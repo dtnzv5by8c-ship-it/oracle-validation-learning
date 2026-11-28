@@ -1,7 +1,4 @@
 fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,provider_home_id,provider_away_id,provider,provider_status,provider_season,identity_status
-8432230,2026-11-28,2026-11-28T21:00:00+00:00,Coquimbo Unido,Deportes Limache,16615,2210,2235,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8749530,2026-11-28,2026-11-28T21:30:00+00:00,Philadelphia Union,New England Revolution,16504,16,11,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8714439,2026-11-28,2026-11-28T21:30:00+00:00,Barcelona,SD Aucas,16714,4322,4331,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8581515,2026-11-28,2026-11-28T23:00:00+00:00,Sportivo Trinidense,Deportivo Recoleta,16533,6684,674432,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8758071,2026-11-28,2026-11-28T23:00:00+00:00,Vélez Sarsfield,Independiente,16571,699,702,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8756570,2026-11-28,2026-11-28T23:30:00+00:00,FC Cincinnati,Nashville SC,16504,8043,677447,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
