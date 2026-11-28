@@ -109,7 +109,8 @@ jobs:
               blockers_pre=[]
           vf=list(Path('/tmp/v16').rglob('v1_6_fixture_integration_summary.json'))
           rf=list(Path('/tmp/risk').rglob('risk_coverage_reconciliation_summary.json'))
-          exact=sum(x.get('identity_status')=='MATCHED_EXACT_DATE_HOME_AWAY' for x in recon)
+          # Provider Fixture ID is the primary governed identity; date/home/away is fallback only.
+          exact=sum(x.get('identity_status') in {'MATCHED_EXACT_PROVIDER_FIXTURE_ID','MATCHED_EXACT_DATE_HOME_AWAY'} for x in recon)
           amb=sum(x.get('identity_status')=='AMBIGUOUS_EXACT_DATE_HOME_AWAY' for x in recon)
           unmatched=sum(x.get('identity_status')=='UNMATCHED_CURRENT_FOOTYSTATS' for x in recon)
           blockers=list(blockers_pre)
