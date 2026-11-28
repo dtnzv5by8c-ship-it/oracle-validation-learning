@@ -124,6 +124,10 @@ jobs:
                   return ""
               return datetime.fromtimestamp(float(ts), tz=timezone.utc).date().isoformat()
 
+          import sys
+          sys.path.insert(0, str(Path.cwd()))
+          from scripts.provider_identity import collapse_exact_provider_id_candidates
+
           provider_by_id = {}
           for m in provider_rows:
               pid = str(m.get("id") or "").strip()
@@ -242,15 +246,14 @@ jobs:
               # The rolling spine already carries the authoritative provider Fixture ID.
               # Identity must be resolved by that exact ID first; date/team matching is not
               # permitted to replace an exact provider identity.
-              if len(id_candidates) == 1:
-                  m = id_candidates[0]
+              m, status, identity_reason = collapse_exact_provider_id_candidates(id_candidates)
+              if status == "MATCHED_EXACT_PROVIDER_FIXTURE_ID":
                   provider_id = str(m.get("id") or "").strip()
                   kickoff_unix = m.get("date_unix")
                   kickoff_utc = (
                       datetime.fromtimestamp(float(kickoff_unix), tz=timezone.utc).isoformat()
                       if kickoff_unix is not None else ""
                   )
-                  status = "MATCHED_EXACT_PROVIDER_FIXTURE_ID"
                   status_counts[status] += 1
                   output.append({
                       **r,
@@ -266,11 +269,10 @@ jobs:
                       "provider_kickoff_utc": kickoff_utc,
                       "provider_kickoff_unix": kickoff_unix,
                       "identity_status": status,
-                      "identity_reason": "Exact provider Fixture ID carried by governed rolling spine",
+                      "identity_reason": identity_reason,
                   })
                   continue
-              if len(id_candidates) > 1:
-                  status = "AMBIGUOUS_PROVIDER_FIXTURE_ID"
+              if id_candidates and status == "AMBIGUOUS_PROVIDER_FIXTURE_ID":
                   status_counts[status] += 1
                   output.append({
                       **r,
@@ -286,10 +288,9 @@ jobs:
                       "provider_kickoff_utc": "",
                       "provider_kickoff_unix": "",
                       "identity_status": status,
-                      "identity_reason": "Multiple current provider rows share the exact Fixture ID",
+                      "identity_reason": identity_reason,
                   })
                   continue
-
               # Exact provider ID not present in the current provider feed is not
               # eligible for a name/date fallback. Keep it explicit and fail closed.
               status = "UNVERIFIED_PROVIDER_FIXTURE_ID_NOT_IN_CURRENT_FEED"
