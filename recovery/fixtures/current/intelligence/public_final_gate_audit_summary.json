@@ -1,10 +1,10 @@
 {
-  "generated_utc": "2026-11-28T19:13:08.005237+00:00",
+  "generated_utc": "2026-11-28T19:23:51.347759+00:00",
   "status": "BLOCKED_FAIL_CLOSED",
   "completion_percent": 90,
   "governed_fixture_rows": 199,
-  "exact_identity_rows": 0,
-  "exact_identity_percent": 0.0,
+  "exact_identity_rows": 192,
+  "exact_identity_percent": 96.48,
   "ambiguous_identity_rows": 0,
   "unmatched_identity_rows": 0,
   "footystats_direct_provider_value_rows": 1194,
@@ -15,7 +15,7 @@
   "pit_chronology_final_verified": false,
   "production_ready": false,
   "blockers": [
-    "FIXTURE_IDENTITY_NOT_100_PERCENT:0/199",
+    "FIXTURE_IDENTITY_NOT_100_PERCENT:192/199",
     "V1_6_PRODUCTION_CERTIFICATION_FALSE",
     "RISK_COVERAGE_NOT_READY"
   ],
