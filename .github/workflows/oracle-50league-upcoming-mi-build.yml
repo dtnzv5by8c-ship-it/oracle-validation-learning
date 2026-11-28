@@ -3,6 +3,8 @@ name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
   schedule:
@@ -26,6 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Run rolling-spine temporal cutoff regression tests
+        run: python -m unittest discover -s tests -p 'test_oracle_upcoming_spine_cutoff.py' -v
+
       - name: Validate provider secret
         run: test -n "${FOOTYSTATS_API_KEY:-}"
 
@@ -38,6 +43,7 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request,urlopen
+          from scripts.oracle_upcoming_spine import filter_future_spine
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
@@ -318,8 +324,21 @@ jobs:
               intel_by_fixture.setdefault(k,{})
               intel_by_fixture[k][z["metric"]]=z["value"]
 
+          # Provider retrieval may cross an upcoming kickoff. The earlier
+          # admission check avoids wasted work; this final cutoff is authoritative
+          # for the persisted spine and the manifest.
+          snap_dt=datetime.now(timezone.utc)
+          snap=snap_dt.isoformat()
+          spine,final_cutoff_excluded=filter_future_spine(spine,snap_dt)
+          if not spine:
+              raise SystemExit("FAIL-CLOSED: no future fixtures remain at final producer cutoff")
+          keep_fixture_ids={r["fixture_id"] for r in spine}
+          intel_by_fixture={k:v for k,v in intel_by_fixture.items() if k[0] in keep_fixture_ids}
+          # The first CSV is provisional; rewrite it to exactly match the final spine.
+          with (out/"governed_50league_upcoming_fixtures.csv").open("w",encoding="utf-8",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=list(spine[0].keys()))
+              w.writeheader(); w.writerows(spine)
           mi=[]
-          snap=datetime.now(timezone.utc).isoformat()
           for r in spine:
               kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               h_over=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix)
@@ -382,7 +401,8 @@ jobs:
             "historical_fallback_used":False,"production_model_logic_changed":False,
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
             "season_match_rows":sum(len(v) for v in season_matches.values()),"last5_fully_verified_fixtures":sum(1 for x in mi if x["last5_status"]=="VERIFIED_PRE_KICKOFF"),
-            "generated_utc":snap
+            "generated_utc":snap,
+            "final_cutoff_excluded_fixture_rows":len(final_cutoff_excluded)
           }
           (out/"build_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
           print(json.dumps(summary,indent=2))

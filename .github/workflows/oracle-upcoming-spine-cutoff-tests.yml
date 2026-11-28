@@ -1,0 +1,28 @@
+name: Oracle Upcoming Spine Cutoff Unit Tests
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - "scripts/oracle_upcoming_spine.py"
+      - "tests/test_oracle_upcoming_spine_cutoff.py"
+      - ".github/workflows/oracle-upcoming-spine-cutoff-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - "scripts/oracle_upcoming_spine.py"
+      - "tests/test_oracle_upcoming_spine_cutoff.py"
+      - ".github/workflows/oracle-upcoming-spine-cutoff-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  temporal-cutoff-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run strict temporal cutoff regression tests
+        run: python -m unittest discover -s tests -p 'test_oracle_upcoming_spine_cutoff.py' -v
