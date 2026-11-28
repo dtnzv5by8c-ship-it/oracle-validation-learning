@@ -3,6 +3,8 @@ name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
   schedule:
