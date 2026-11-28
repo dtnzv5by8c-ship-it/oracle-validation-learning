@@ -43,6 +43,8 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request,urlopen
+          import sys
+          sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
 
           API=os.environ["FOOTYSTATS_API_KEY"]
