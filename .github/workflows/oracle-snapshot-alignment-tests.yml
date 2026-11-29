@@ -53,6 +53,10 @@ on:
       - "tests/test_footystats_h2h.py"
       - "tests/test_omi_master_omi_field_mapping.py"
       - "tests/test_omi_footystats_team_stats.py"
+      - "scripts/footystats_goal_context.py"
+      - "tests/test_footystats_goal_context.py"
+      - "scripts/master_omi_excel_values.py"
+      - "tests/test_master_omi_excel_values.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
 
 permissions:
