@@ -1,7 +1,4 @@
 fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,provider_home_id,provider_away_id,provider,provider_status,provider_season,identity_status
-8749535,2026-11-29,2026-11-29T03:30:00+00:00,Portland Timbers,FC Dallas,16504,20,13,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8553027,2026-11-29,2026-11-29T05:00:00+00:00,Mito Hollyhock,V-Varen Nagasaki,17115,857,873,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8553296,2026-11-29,2026-11-29T05:00:00+00:00,Yokohama F. Marinos,Tokyo,17115,1002,1010,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8553060,2026-11-29,2026-11-29T06:00:00+00:00,Kawasaki Frontale,Gamba Osaka,17115,1013,1005,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8553141,2026-11-29,2026-11-29T06:00:00+00:00,Nagoya Grampus,Avispa Fukuoka,17115,940,877,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8553208,2026-11-29,2026-11-29T07:00:00+00:00,Machida Zelvia,Tokyo Verdy,17115,872,868,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
