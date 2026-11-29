@@ -21,6 +21,9 @@ on:
       - "scripts/master_omi_field_mapping.py"
       - "scripts/build_master_omi_current.py"
       - "tests/test_omi_master_omi_field_mapping.py"
+      - "scripts/omi_report_naming.py"
+      - "tests/test_omi_report_naming.py"
+      - "docs/master_omi/MASTER_OMI_WEEKLY_OPERATING_CONTRACT.md"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
