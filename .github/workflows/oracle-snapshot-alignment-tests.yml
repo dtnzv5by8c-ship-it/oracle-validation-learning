@@ -21,6 +21,8 @@ on:
       - "scripts/master_omi_field_mapping.py"
       - "scripts/build_master_omi_current.py"
       - "tests/test_omi_master_omi_field_mapping.py"
+      - "scripts/footystats_prematch_state.py"
+      - "tests/test_footystats_prematch_state.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
@@ -48,5 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Run strict pre-match Last-X ordering / cutoff tests
+        run: python -m unittest discover -s tests -p 'test_footystats_prematch_state.py' -v
       - name: Run locked cohort / orchestration regression tests
         run: python -m unittest discover -s tests -p 'test_omi_*.py' -v
