@@ -67,10 +67,11 @@ jobs:
           from datetime import datetime,timezone
           root=Path("."); out=root/"recovery/fixtures/current/intelligence"; out.mkdir(parents=True,exist_ok=True)
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
-          # Current V1.6 production evidence must be explicitly current; never select a historical recovered ledger as production evidence.
-          ledger_candidates=sorted(root.glob("recovery/master_omi_source/*/omi_ledger.csv"))
-          current_ledgers=[p for p in ledger_candidates if p.parent.name in {"current","2026-11-16","2026-11-17","2026-11-18"}]
-          led=current_ledgers[-1] if current_ledgers else None
+          # Only the governed current prediction ledger is admissible for production evidence.
+          # Historical/recovered ledgers are diagnostic evidence only.
+          led=root/"research/four_model/outputs/omi_prediction_ledger_current.csv"
+          if not led.is_file() or not led.stat().st_size:
+              led=None
           ft=out/"footystats_current_fixture_intelligence_summary.json"
           rf=next(Path("/tmp/recent").rglob("recent_form_last5.csv"),None)
           hh=next(Path("/tmp/h2h").rglob("h2h_same_league.csv"),None)
@@ -81,6 +82,13 @@ jobs:
           def key(r): return (str(r.get("date","")),norm(r.get("home_team") or r.get("provider_home_name")),norm(r.get("away_team") or r.get("provider_away_name")))
           fixtures=list(csv.DictReader(fix.open(encoding="utf-8",newline="")))
           ledger=list(csv.DictReader(led.open(encoding="utf-8",newline=""))) if led else []
+          spine_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in fixtures}
+          ledger_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in ledger}
+          if "" in spine_ids:
+              raise SystemExit("FAIL-CLOSED: current reconciliation contains blank Fixture ID")
+          exact_provider=sum(r.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID" for r in fixtures)
+          if exact_provider != len(fixtures) or len(spine_ids) != len(fixtures):
+              raise SystemExit("FAIL-CLOSED: current fixture reconciliation is not 100% exact provider Fixture-ID identity")
           forms=list(csv.DictReader(rf.open(encoding="utf-8",newline="")))
           h2hs=list(csv.DictReader(hh.open(encoding="utf-8",newline="")))
           lmap={key(x):x for x in ledger}
@@ -88,14 +96,19 @@ jobs:
           hmap={key(x):x for x in h2hs}
           rows=[]
           for f in fixtures:
-              k=key(f); exact=f.get("identity_status")=="MATCHED_EXACT_DATE_HOME_AWAY"
+              k=key(f); exact=f.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID"
               home=fmap.get((k[0],k[1],k[2],"HOME")) if exact else None
               away=fmap.get((k[0],k[1],k[2],"AWAY")) if exact else None
               h=hmap.get(k) if exact else None
               rows.append({"date":k[0],"home_team":k[1],"away_team":k[2],"fixture_identity":"EXACT" if exact else "NOT_EXACT","v1_6_snapshot":"RECOVERED" if exact and k in lmap else "MISSING","recent_form":"AVAILABLE" if home and away else "MISSING","h2h":h.get("status","MISSING") if h else "MISSING","certification":"RESEARCH_INTEGRATION_ONLY"})
           with (out/"v1_6_fixture_integration_audit.csv").open("w",encoding="utf-8",newline="") as fh:
               w=csv.DictWriter(fh,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(x["fixture_identity"]=="EXACT" for x in rows),"recent_form_rows":len(forms),"h2h_rows":len(h2hs),"v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,"production_certification":False,"status":"RESEARCH_INTEGRATION_ONLY","reason":"No current-date V1.6 production ledger is present in the public repository; historical recovered ledgers are excluded.","oracle_v1_6_changed":False,"master_omi_a_et_changed":False}
+          required={"prediction_timestamp","data_cutoff_date","feature_snapshot_id","source_manifest_hash","model_code_sha","calibration_id"}
+          strict_provenance=bool(ledger) and required.issubset(set(ledger[0].keys())) and all(str(r.get("prediction_timestamp","")).strip() and str(r.get("data_cutoff_date","")).strip() for r in ledger)
+          ledger_exact_set=bool(ledger) and ledger_ids==spine_ids
+          engine_present=any((root/p).is_file() and (root/p).stat().st_size for p in ["scripts/oracle_four_model_live_predict.py","scripts/oracle_all_markets_walk_forward_v1.py","scripts/oracle_btts_cohort_gate_v1.py"])
+          production_certification=bool(engine_present and ledger and strict_provenance and ledger_exact_set and exact_provider==len(fixtures))
+          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(x["fixture_identity"]=="EXACT" for x in rows),"recent_form_rows":len(forms),"h2h_rows":len(h2hs),"v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,"production_certification":production_certification,"status":"READY_FOR_PRODUCTION_CERTIFICATION" if production_certification else "RESEARCH_INTEGRATION_ONLY","reason":"" if production_certification else "Public V1.6 engine and current governed prediction ledger with strict pre-match provenance and exact Fixture-ID set are required.","public_v1_6_engine_present":engine_present,"ledger_strict_pre_match_provenance":strict_provenance,"ledger_exact_fixture_set":ledger_exact_set,"oracle_v1_6_changed":False,"master_omi_a_et_changed":False}
           (out/"v1_6_fixture_integration_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
           print(json.dumps(summary,indent=2))
           PY

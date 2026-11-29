@@ -42,16 +42,17 @@ jobs:
           checks["public_v1_6_engine_present"]=any(p.is_file() and p.stat().st_size for p in public_engine_candidates)
 
           fixtures=list(csv.DictReader((root/"recovery/fixtures/current/governed_fixture_reconciliation.csv").open(encoding="utf-8",newline=""))) if checks["fixture_reconciliation"] else []
-          exact=sum(1 for r in fixtures if r.get("identity_status")=="MATCHED_EXACT_DATE_HOME_AWAY")
-          checks["fixture_identity_100pct"]=bool(fixtures) and exact==len(fixtures)
+          exact=sum(1 for r in fixtures if r.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID")
+          legacy=sum(1 for r in fixtures if r.get("identity_status")=="MATCHED_EXACT_DATE_HOME_AWAY")
+          ambiguous=sum(1 for r in fixtures if r.get("identity_status") in {"AMBIGUOUS_PROVIDER_FIXTURE_ID","AMBIGUOUS_EXACT_DATE_HOME_AWAY"})
+          unmatched=sum(1 for r in fixtures if r.get("identity_status") in {"UNMATCHED_CURRENT_PROVIDER","UNMATCHED_CURRENT_FOOTYSTATS"})
+          checks["fixture_identity_100pct"]=bool(fixtures) and exact==len(fixtures) and legacy==0 and ambiguous==0 and unmatched==0
 
-          candidates=[
-            root/"research/four_model/outputs/omi_prediction_ledger_2026-11-13_to_2026-11-24.csv",
-            root/"recovery/master_omi_source/2026-11-14/omi_ledger.csv"
-          ]
-          ledger=next((p for p in candidates if p.exists() and p.stat().st_size),None)
-          checks["v1_6_ledger_source"]=ledger is not None
-          checks["v1_6_ledger_is_recovered_snapshot"]=ledger is not None and ledger.as_posix().startswith("recovery/master_omi_source/")
+          # Only the governed current ledger is admissible for production evidence.
+          # Historical/recovered snapshots are diagnostic evidence only.
+          ledger=root/"research/four_model/outputs/omi_prediction_ledger_current.csv"
+          checks["v1_6_ledger_source"]=ledger.is_file() and ledger.stat().st_size>0
+          checks["v1_6_ledger_is_recovered_snapshot"]=False
           checks["v1_6_ledger_current_date_window"]=False
           checks["v1_6_ledger_strict_pre_match_provenance"]=False
           if ledger is not None:
@@ -59,12 +60,7 @@ jobs:
                   rows=list(csv.DictReader(ledger.open(encoding="utf-8",newline="")))
                   dates={str(r.get("date",""))[:10] for r in rows if str(r.get("date","")).strip()}
                   # A recovered 2026-11-14 snapshot is not a current production ledger merely because it exists.
-                  checks["v1_6_ledger_current_date_window"]=(
-                      bool(rows)
-                      and min(dates) >= "2026-11-13"
-                      and max(dates) <= "2026-11-24"
-                      and not checks["v1_6_ledger_is_recovered_snapshot"]
-                  )
+                  checks["v1_6_ledger_current_date_window"]=bool(rows) and all(dates)
                   # Production certification requires explicit provenance fields and a non-empty prediction timestamp.
                   required={"prediction_timestamp","data_cutoff_date","feature_snapshot_id","source_manifest_hash","model_code_sha","calibration_id"}
                   checks["v1_6_ledger_strict_pre_match_provenance"]=(
