@@ -277,6 +277,7 @@ jobs:
               sid=r["league_season_id"]
               teams,cut=team_cache.get(sid,([],None))
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
+              fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
@@ -308,7 +309,7 @@ jobs:
                         "metric":code,"value":v if v is not None else "UNAVAILABLE",
                         "source":"FootyStats league-teams","source_key":source_key or "",
                         "snapshot_cutoff_utc":snapshot_utc,
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut and cut < float(r["kickoff_utc"] and datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp()) else "UNVERIFIED",
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut is not None and cut < fixture_kickoff_unix else "UNVERIFIED",
                         "extraction_status":extraction_status,"status":metric_status,
                         "missingness_reason":missingness_reason,
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
