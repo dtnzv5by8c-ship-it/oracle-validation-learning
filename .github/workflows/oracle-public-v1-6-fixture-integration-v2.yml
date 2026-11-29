@@ -67,8 +67,9 @@ jobs:
           from datetime import datetime,timezone
           root=Path("."); out=root/"recovery/fixtures/current/intelligence"; out.mkdir(parents=True,exist_ok=True)
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
-          # Only the governed current prediction ledger is admissible for production evidence.
-          # Historical/recovered ledgers are diagnostic evidence only.
+          manifest=root/"data/fixtures/governed_50league_current_manifest.json"
+          if not manifest.is_file() or not manifest.stat().st_size:
+              raise SystemExit("FAIL-CLOSED missing current rolling manifest")
           led=root/"research/four_model/outputs/omi_prediction_ledger_current.csv"
           if not led.is_file() or not led.stat().st_size:
               led=None
@@ -82,6 +83,13 @@ jobs:
           def key(r): return (str(r.get("date","")),norm(r.get("home_team") or r.get("provider_home_name")),norm(r.get("away_team") or r.get("provider_away_name")))
           fixtures=list(csv.DictReader(fix.open(encoding="utf-8",newline="")))
           ledger=list(csv.DictReader(led.open(encoding="utf-8",newline=""))) if led else []
+          manifest_data=json.loads(manifest.read_text(encoding="utf-8"))
+          manifest_rows=int(manifest_data.get("fixture_rows") or 0)
+          manifest_unique_ids=int(manifest_data.get("unique_provider_fixture_ids") or 0)
+          if manifest_rows != manifest_unique_ids:
+              raise SystemExit("FAIL-CLOSED: current rolling manifest row/unique-ID counts diverge")
+          if len(fixtures) != manifest_rows:
+              raise SystemExit(f"FAIL-CLOSED: reconciliation generation {len(fixtures)} != current rolling manifest {manifest_rows}")
           spine_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in fixtures}
           ledger_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in ledger}
           if "" in spine_ids:
