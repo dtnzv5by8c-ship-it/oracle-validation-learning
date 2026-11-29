@@ -3,6 +3,15 @@ name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
   workflow_dispatch:
+    inputs:
+      report_start_date:
+        description: "First fixture date to include (YYYY-MM-DD)"
+        required: true
+        type: string
+      report_end_date:
+        description: "Last fixture date to include (YYYY-MM-DD)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -43,36 +52,43 @@ jobs:
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
 
-          # REPORT PERIOD CONTROL: the weekly OMI period is explicitly user-advised and
-          # locked in config/master_omi_reporting_period.json. Runtime date must never
-          # silently redefine the reporting period. Scheduled refreshes operate only
-          # inside the locked period and never create a new period implicitly.
-          period_path=Path("config/master_omi_reporting_period.json")
-          if not period_path.exists():
-              raise SystemExit("FAIL-CLOSED: explicit OMI reporting-period control file is missing")
-          period=json.loads(period_path.read_text(encoding="utf-8"))
-          if period.get("status") != "LOCKED":
-              raise SystemExit("FAIL-CLOSED: OMI reporting period is not LOCKED; awaiting explicit user-advised fixture period")
-          if not period.get("report_start_date") or not period.get("report_end_date") or not period.get("period_id"):
-              raise SystemExit("FAIL-CLOSED: locked OMI reporting period is incomplete")
+          # The workflow dispatcher must supply the two user-selected dates.
+          # Never infer a rolling lookahead or reuse the previous week's dates.
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          inputs=event.get("inputs") or {}
+          start_text=str(inputs.get("report_start_date") or "").strip()
+          end_text=str(inputs.get("report_end_date") or "").strip()
+          if not start_text or not end_text:
+              raise SystemExit("FAIL-CLOSED: report_start_date and report_end_date are mandatory dispatch inputs")
           try:
-              start=datetime.fromisoformat(period["report_start_date"]).date()
-              end=datetime.fromisoformat(period["report_end_date"]).date()
+              start=datetime.fromisoformat(start_text).date()
+              end=datetime.fromisoformat(end_text).date()
           except Exception as e:
-              raise SystemExit(f"FAIL-CLOSED: invalid locked OMI reporting period: {e}")
+              raise SystemExit(f"FAIL-CLOSED: dates must use YYYY-MM-DD: {e}")
+          if start.isoformat()!=start_text or end.isoformat()!=end_text:
+              raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
-              raise SystemExit("FAIL-CLOSED: invalid locked OMI reporting period")
-          # The locked report period is the sole fixture-date admission boundary.
-          # Runtime date only determines whether a fixture inside the locked calendar window is still upcoming.
-          # Runtime date only controls whether a fixture is still upcoming; it never
-          # expands the requested reporting period.
-          if end > start + timedelta(days=14):
-              raise SystemExit("FAIL-CLOSED: report period exceeds 14 days")
+              raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
+          period={
+              "status":"LOCKED",
+              "report_start_date":start.isoformat(),
+              "report_end_date":end.isoformat(),
+              "timezone":"UTC",
+              "period_id":f"OMI-{start.isoformat()}_{end.isoformat()}",
+              "locked_at_utc":datetime.now(timezone.utc).isoformat(),
+              "locked_by":os.environ.get("GITHUB_ACTOR","workflow_dispatch"),
+              "control_rule":"Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
+              "refresh_rule":"All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
+              "change_rule":"A new report window requires explicit workflow dispatch inputs."
+          }
+          period_path=Path("config/master_omi_reporting_period.json")
+          period_path.parent.mkdir(parents=True,exist_ok=True)
+          period_path.write_text(json.dumps(period,indent=2)+"\n",encoding="utf-8")
           print(json.dumps({
               "report_period_id":period["period_id"],
               "report_start_date":start.isoformat(),
               "report_end_date":end.isoformat(),
-              "period_locked_at_utc":period.get("locked_at_utc")
+              "period_locked_at_utc":period["locked_at_utc"]
           }))
 
           selected_ids={
@@ -283,7 +299,7 @@ jobs:
               gf,ga=(hg,ag) if ishome else (ag,hg)
               return gf,ga,("W" if gf>ga else "D" if gf==ga else "L")
 
-          def last5_for(sid,team_id,kickoff_unix,venue=None):
+          def last5_for(sid,team_id,kickoff_unix,venue=None,limit=5):
               rows=[]
               for m in season_matches.get(sid,[]):
                   mt=match_epoch(m)
@@ -295,11 +311,16 @@ jobs:
                   if venue=="away" and not is_away: continue
                   sc=score(m,team_id)
                   if sc is not None: rows.append((mt,sc))
-              rows.sort(key=lambda x:x[0],reverse=True); rows=rows[:5]
+              rows.sort(key=lambda x:x[0],reverse=True); rows=rows[:limit]
               if not rows: return {"form":"UNAVAILABLE","ppg":"UNAVAILABLE","gf_m":"UNAVAILABLE","ga_m":"UNAVAILABLE","sample":0,"cutoff":""}
               pts=sum(3 if x[1][2]=="W" else 1 if x[1][2]=="D" else 0 for x in rows)
               gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
-              return {"form":" ".join(x[1][2] for x in rows),"ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),"sample":len(rows),"cutoff":datetime.fromtimestamp(kickoff_unix,tz=timezone.utc).isoformat()}
+              # Point-in-time cutoff is the latest actual historical fixture used,
+              # not the target kickoff. This must remain strictly earlier than kickoff.
+              latest_used_utc=datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat()
+              if not rows[0][0] < kickoff_unix:
+                  raise SystemExit("FAIL-CLOSED: Last-X historical cutoff is not strictly pre-kickoff")
+              return {"form":" ".join(x[1][2] for x in rows),"ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),"sample":len(rows),"cutoff":latest_used_utc}
 
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
               rows=[]
@@ -492,19 +513,21 @@ jobs:
           trap 'rm -rf "$tmpdir"' EXIT
           cp data/fixtures/governed_50league_current.csv "$tmpdir/"
           cp data/fixtures/governed_50league_current_manifest.json "$tmpdir/"
+          cp config/master_omi_reporting_period.json "$tmpdir/"
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50
+            mkdir -p data/fixtures oracle_upcoming_50 config
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
+            cp "$tmpdir/master_omi_reporting_period.json" config/master_omi_reporting_period.json
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
