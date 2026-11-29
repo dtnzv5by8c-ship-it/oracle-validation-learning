@@ -109,13 +109,27 @@ jobs:
               blockers_pre=[]
           vf=list(Path('/tmp/v16').rglob('v1_6_fixture_integration_summary.json'))
           rf=list(Path('/tmp/risk').rglob('risk_coverage_reconciliation_summary.json'))
-          exact=sum(x.get('identity_status')=='MATCHED_EXACT_DATE_HOME_AWAY' for x in recon)
-          amb=sum(x.get('identity_status')=='AMBIGUOUS_EXACT_DATE_HOME_AWAY' for x in recon)
-          unmatched=sum(x.get('identity_status')=='UNMATCHED_CURRENT_FOOTYSTATS' for x in recon)
+          exact=sum(x.get('identity_status')=='MATCHED_EXACT_PROVIDER_FIXTURE_ID' for x in recon)
+          legacy_exact=sum(x.get('identity_status')=='MATCHED_EXACT_DATE_HOME_AWAY' for x in recon)
+          amb=sum(x.get('identity_status') in ('AMBIGUOUS_EXACT_DATE_HOME_AWAY','AMBIGUOUS_PROVIDER_FIXTURE_ID') for x in recon)
+          unmatched=sum(x.get('identity_status') in ('UNMATCHED_CURRENT_FOOTYSTATS','UNMATCHED_CURRENT_PROVIDER') for x in recon)
+          invalid_identity_rows=sum(
+              x.get('identity_status') not in (
+                  'MATCHED_EXACT_PROVIDER_FIXTURE_ID',
+                  'MATCHED_EXACT_DATE_HOME_AWAY',
+                  'AMBIGUOUS_EXACT_DATE_HOME_AWAY',
+                  'AMBIGUOUS_PROVIDER_FIXTURE_ID',
+                  'UNMATCHED_CURRENT_FOOTYSTATS',
+                  'UNMATCHED_CURRENT_PROVIDER'
+              ) for x in recon
+          )
           blockers=list(blockers_pre)
           if len(recon)!=len(spine): blockers.append(f'RECONCILIATION_ROW_COUNT_MISMATCH:{len(recon)}/{len(spine)}')
           if exact!=len(spine): blockers.append(f'FIXTURE_IDENTITY_NOT_100_PERCENT:{exact}/{len(spine)}')
+          if legacy_exact: blockers.append(f'LEGACY_IDENTITY_STATUS_PRESENT:{legacy_exact}')
           if amb: blockers.append(f'AMBIGUOUS_IDENTITIES:{amb}')
+          if unmatched: blockers.append(f'UNMATCHED_IDENTITIES:{unmatched}')
+          if invalid_identity_rows: blockers.append(f'INVALID_IDENTITY_STATUS:{invalid_identity_rows}')
           if fs.get('unverified_value_rows',0): blockers.append('FOOTYSTATS_UNVERIFIED_VALUES_PRESENT')
           if fs.get('historical_season_fallback_used'): blockers.append('HISTORICAL_FALLBACK_USED')
           if fs.get('fuzzy_matching_used'): blockers.append('FUZZY_MATCHING_USED')
@@ -126,8 +140,9 @@ jobs:
           elif risk.get('status') not in ('PASS','READY'): blockers.append('RISK_COVERAGE_NOT_READY')
           out={'generated_utc':datetime.now(timezone.utc).isoformat(),'status':'PASS' if not blockers else 'BLOCKED_FAIL_CLOSED',
                'completion_percent':100 if not blockers else 90,'governed_fixture_rows':len(spine),
-               'exact_identity_rows':exact,'exact_identity_percent':round(exact/len(recon)*100,2) if recon else 0,
-               'ambiguous_identity_rows':amb,'unmatched_identity_rows':unmatched,
+               'exact_identity_rows':exact,'exact_identity_percent':round(exact/len(spine)*100,2) if spine else 0,
+               'legacy_identity_rows':legacy_exact,'ambiguous_identity_rows':amb,'unmatched_identity_rows':unmatched,
+               'invalid_identity_status_rows':invalid_identity_rows,
                'footystats_direct_provider_value_rows':fs.get('direct_provider_value_rows'),
                'v1_6_production_certified':bool(v16.get('production_certification',False)),
                'master_omi_final_assembled':False,'master_omi_a_et_integrity_verified':False,
