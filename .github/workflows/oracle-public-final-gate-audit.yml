@@ -157,22 +157,37 @@ jobs:
                   blockers.append('RISK_COVERAGE_GENERATION_MISMATCH')
               if risk.get('status') != 'PASS' or risk.get('production_readiness') != 'READY_FOR_FINAL_ASSEMBLY':
                   blockers.append('RISK_COVERAGE_NOT_READY')
-          out={'generated_utc':datetime.now(timezone.utc).isoformat(),'status':'PASS' if not blockers else 'BLOCKED_FAIL_CLOSED',
-               'completion_percent':100 if not blockers else 90,
-               'report_period_id':manifest.get('report_period_id'),
-               'rolling_spine_sha256':spine_sha,'fixture_id_set_sha256':fixture_id_set_sha,
-               'v1_6_run_id':os.environ.get('V16_RUN_ID'),'risk_run_id':os.environ.get('RISK_RUN_ID'),
-               'risk_status':risk.get('status'),'risk_generation_verified':bool(rf) and risk.get('rolling_spine_sha256')==spine_sha and risk.get('fixture_id_set_sha256')==fixture_id_set_sha,
-               'governed_fixture_rows':len(spine),
-               'exact_identity_rows':exact,'exact_identity_percent':round(exact/len(spine)*100,2) if spine else 0,
-               'legacy_identity_rows':legacy_exact,'ambiguous_identity_rows':amb,'unmatched_identity_rows':unmatched,
-               'invalid_identity_status_rows':invalid_identity_rows,
-               'footystats_direct_provider_value_rows':fs.get('direct_provider_value_rows'),
-               'v1_6_production_certified':bool(v16.get('production_certification',False)),
-               'master_omi_final_assembled':False,'master_omi_a_et_integrity_verified':False,
-               'formula_count_preserved':False,'pit_chronology_final_verified':False,'production_ready':not blockers,
-               'blockers':blockers,'private_repository_used':False,'oracle_v1_6_changed':False,'master_omi_a_et_changed':False,
-               'governance':'Audit only; production remains fail-closed.'}
+          out={
+              'generated_utc':datetime.now(timezone.utc).isoformat(),
+              'phase':'PRE_EXPORT',
+              'status':'READY_FOR_EXPORT' if not blockers else 'BLOCKED_FAIL_CLOSED',
+              # This audit only establishes permission to attempt export. It is never the final release certificate.
+              'completion_percent':90,
+              'pre_export_gate_pass':not blockers,
+              'report_period_id':manifest.get('report_period_id'),
+              'rolling_spine_sha256':spine_sha,'fixture_id_set_sha256':fixture_id_set_sha,
+              'v1_6_run_id':os.environ.get('V16_RUN_ID'),'risk_run_id':os.environ.get('RISK_RUN_ID'),
+              'risk_status':risk.get('status'),
+              'risk_generation_verified':bool(rf) and risk.get('rolling_spine_sha256')==spine_sha and risk.get('fixture_id_set_sha256')==fixture_id_set_sha,
+              'governed_fixture_rows':len(spine),
+              'exact_identity_rows':exact,'exact_identity_percent':round(exact/len(spine)*100,2) if spine else 0,
+              'legacy_identity_rows':legacy_exact,'ambiguous_identity_rows':amb,'unmatched_identity_rows':unmatched,
+              'invalid_identity_status_rows':invalid_identity_rows,
+              'footystats_direct_provider_value_rows':fs.get('direct_provider_value_rows'),
+              'v1_6_production_certified':bool(v16.get('production_certification',False)),
+              'master_omi_final_assembled':False,
+              'master_omi_a_et_integrity_verified':False,
+              'formula_count_preserved':False,
+              'pit_chronology_final_verified':False,
+              'production_ready':False,
+              'export_allowed':not blockers,
+              'final_release_certified':False,
+              'blockers':blockers,
+              'private_repository_used':False,
+              'oracle_v1_6_changed':False,
+              'master_omi_a_et_changed':False,
+              'governance':'Pre-export gate only. A separate workbook build and independent final QA are still required.'
+          }
           p=Path('recovery/fixtures/current/intelligence/public_final_gate_audit_summary.json')
           p.write_text(json.dumps(out,indent=2)+'\n'); print(json.dumps(out,indent=2))
 
