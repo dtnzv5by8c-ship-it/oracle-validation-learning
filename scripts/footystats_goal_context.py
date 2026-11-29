@@ -33,6 +33,9 @@ def _normalise_matches(records: Iterable[Mapping[str, Any]]) -> list[dict[str, A
         match_id=str(row.get("id") or row.get("match_id") or row.get("fixture_id") or "").strip()
         if not match_id:
             continue
+        # Provider goal-context features must use completed results only.
+        if str(row.get("status") or "").strip().lower() != "complete":
+            continue
         timestamp_value=row.get("timestamp",row.get("date_unix"))
         if timestamp_value in (None,""):
             continue
@@ -131,6 +134,21 @@ def build_goal_context(
 
     two_year_rates=league_rates(two_year)
     prior_rates=league_rates(prior_same_month)
+
+    two_year_n=len(two_year)
+    two_year_totals=[m["home_goals"]+m["away_goals"] for m in two_year]
+    two_year_rates_pct={
+        "over05":100*sum(total>=1 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "over15":100*sum(total>=2 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "over25":100*sum(total>=3 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "over35":100*sum(total>=4 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "over45":100*sum(total>=5 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "under15":100*sum(total<=1 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "under25":100*sum(total<=2 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "under35":100*sum(total<=3 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "under45":100*sum(total<=4 for total in two_year_totals)/two_year_n if two_year_n else UNAVAILABLE,
+        "btts":100*sum(m["home_goals"]>0 and m["away_goals"]>0 for m in two_year)/two_year_n if two_year_n else UNAVAILABLE
+    }
     latest_rates=league_rates(current)
     home_history=team_venue_rates(two_year,home_id,"home")
     away_history=team_venue_rates(two_year,away_id,"away")
@@ -160,6 +178,16 @@ def build_goal_context(
         "league_2y_total_avg":two_year_rates["total"],
         "league_2y_sample_n":two_year_rates["sample"],
         "league_2y_source_fixture_ids":two_year_rates["ids"],
+        "league_2y_over05_pct":two_year_rates_pct["over05"],
+        "league_2y_over15_pct":two_year_rates_pct["over15"],
+        "league_2y_over25_pct":two_year_rates_pct["over25"],
+        "league_2y_over35_pct":two_year_rates_pct["over35"],
+        "league_2y_over45_pct":two_year_rates_pct["over45"],
+        "league_2y_under15_pct":two_year_rates_pct["under15"],
+        "league_2y_under25_pct":two_year_rates_pct["under25"],
+        "league_2y_under35_pct":two_year_rates_pct["under35"],
+        "league_2y_under45_pct":two_year_rates_pct["under45"],
+        "league_2y_btts_pct":two_year_rates_pct["btts"],
         "prior_year_same_month_home_avg":prior_rates["home"],
         "prior_year_same_month_away_avg":prior_rates["away"],
         "prior_year_same_month_total_avg":prior_rates["total"],

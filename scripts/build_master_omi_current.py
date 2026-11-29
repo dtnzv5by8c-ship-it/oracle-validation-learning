@@ -28,6 +28,7 @@ MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 LEDGER = ROOT / "research/four_model/outputs/omi_prediction_ledger_current.csv"
 INTEL = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
+TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
@@ -80,7 +81,7 @@ alias = {
     "FootyStats Away O2.5 Match %":"fs_away_over25_pct",
     "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
     "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
-    "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
+    "FootyStats History Cutoff UTC":"footystats_max_time_utc",
     "FootyStats Source / Join Status":"intelligence_status",
     "FootyStats Data Quality Status":"intelligence_status",
     "Goal Research Block Reason":"xg_status",
@@ -88,11 +89,11 @@ alias = {
 # Mandatory current-release inputs. Provider-unavailable research fields are not
 # treated as mandatory; missing values here remain a hard release blocker.
 mandatory = {
+    # Identity and timing are release-critical. Descriptive values may be
+    # legitimately unavailable for new teams or insufficient samples; those
+    # rows remain present with explicit N and missingness status.
     "Fixture ID","Fixture Date","League","Fixture","Provider Season ID","Home Team ID","Away Team ID",
     "Schedule Reconciliation","History Cutoff UTC",
-    "Home Last-5 Form","Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
-    "Away Last-5 Form","Away Last-5 N","Away Goals For Avg","Away Goals Against Avg","Away Points Per Game",
-    "FootyStats Home Last 5 PPG","FootyStats Away Last 5 PPG",
 }
 forecast_headers = {
     "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
@@ -102,6 +103,120 @@ forecast_headers = {
     "M-1UP Home","M-1UP Away","Draw Probability (derived)",
     "Goal Line Call (O/U 2.5)","Most Likely Total-Goals Band (derived)",
 }
+numeric_headers = {
+    # Oracle market outputs (promoted only when V1.6 production certification passes).
+    "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
+    "Home over 1.5 goals","Away over 1.5 goals",
+    "Home 1X + Over 1.5","Away X2 + Over 1.5",
+    "Home 1X + Under 4.5","Away X2 + Under 4.5",
+    "M-1UP Home","M-1UP Away","Draw Probability (derived)",
+    # H2H summaries and samples.
+    "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
+    "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
+    # Last-5 / venue / last-3 numeric inputs.
+    "Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
+    "Home-at-Home N","Away Last-5 N","Away Goals For Avg","Away Goals Against Avg","Away Points Per Game",
+    "Away-Away N","Home League Position","Away League Position",
+    "HOME_LAST_3_PPG","HOME_LAST_3_POINTS","HOME_LAST_3_GF","HOME_LAST_3_GA","HOME_LAST_3_SAMPLE",
+    "AWAY_LAST_3_PPG","AWAY_LAST_3_POINTS","AWAY_LAST_3_GF","AWAY_LAST_3_GA","AWAY_LAST_3_SAMPLE",
+    # FootyStats team-season / venue values.
+    "FootyStats Home Last 5 PPG","FootyStats Away Last 5 PPG",
+    "FootyStats Home Last 5 GF/M","FootyStats Away Last 5 GF/M",
+    "FootyStats Home Last 5 GA/M","FootyStats Away Last 5 GA/M",
+    "FootyStats Home Last 5 Total Goals AVG","FootyStats Away Last 5 Total Goals AVG",
+    "FootyStats Home Venue PPG","FootyStats Away Venue PPG",
+    "FootyStats Home Venue GF/M","FootyStats Away Venue GF/M",
+    "FootyStats Home Venue GA/M","FootyStats Away Venue GA/M",
+    "FootyStats Home League Position","FootyStats Away League Position",
+    "FootyStats Home BTTS %","FootyStats Away BTTS %",
+    "FootyStats Home O1.5 Match %","FootyStats Away O1.5 Match %",
+    "FootyStats Home O2.5 Match %","FootyStats Away O2.5 Match %",
+    "FootyStats Home O3.5 Match %","FootyStats Away O3.5 Match %",
+    "FootyStats Home U4.5 Match %","FootyStats Away U4.5 Match %",
+    "FootyStats Home Team O1.5 %","FootyStats Away Team O1.5 %",
+    "FootyStats Home Clean Sheet %","FootyStats Away Clean Sheet %",
+    "FootyStats Home Failed To Score %","FootyStats Away Failed To Score %",
+    "FootyStats Home Overall Sample N","FootyStats Away Overall Sample N",
+    "FootyStats Home Venue Sample N","FootyStats Away Venue Sample N",
+    "FootyStats Pre-Match Avg Goals (Empirical)","FootyStats Pre-Match BTTS % (Empirical)",
+    "FootyStats Pre-Match O0.5 %","FootyStats Pre-Match O1.5 % (Empirical)",
+    "FootyStats Pre-Match O2.5 % (Empirical)","FootyStats Pre-Match O3.5 %",
+    "FootyStats Pre-Match O4.5 %","FootyStats Pre-Match U1.5 % (Derived)",
+    "FootyStats Pre-Match U2.5 % (Derived)","FootyStats Pre-Match U3.5 %",
+    "FootyStats Pre-Match U4.5 % (Empirical)",
+    "FootyStats Home xG For AVG (Provider)","FootyStats Away xG For AVG (Provider)",
+    # Historical goal context / sample sizes / provider xG.
+    "FootyStats League Avg Home Goals (2Y)","FootyStats League Avg Away Goals (2Y)",
+    "FootyStats League Avg Total Goals (2Y)","FootyStats League Sample N (2Y)",
+    "FootyStats Pre-Fixture League Goal Avg","FootyStats Current vs 2Y Goal Environment %",
+    "FootyStats Current vs Prior-Year Same-Month %",
+    "FootyStats Latest Season League Home Avg Goals","FootyStats Latest Season League Away Avg Goals",
+    "FootyStats Latest Season League Total Avg Goals","FootyStats Latest Season League Sample N",
+    "Prior-Year Same-Month Home Avg Goals","Prior-Year Same-Month Away Avg Goals",
+    "Prior-Year Same-Month Total Goals","Prior-Year Same-Month Sample N",
+    "Pre-Fixture League Goal Avg","Current vs 2Y Goal Environment %",
+    "Current vs Prior-Year Same-Month %",
+    "Home Historical Home Scoring Avg","Home Historical Home Conceding Avg",
+    "Away Historical Away Scoring Avg","Away Historical Away Conceding Avg",
+    "Latest Season League Home Avg Goals","Latest Season League Away Avg Goals",
+    "Latest Season League Total Avg Goals","Latest Season League Sample N",
+    "Latest Season Home Team Home Scoring Avg","Latest Season Home Team Home Conceding Avg",
+    "Latest Season Away Team Away Scoring Avg","Latest Season Away Team Away Conceding Avg",
+    "Latest Season vs 2Y Goal Environment %",
+    # Actual results, risk / scoring data.
+    "Actual Home Goals","Actual Away Goals","Actual Total Goals",
+    "League Recent Avg Goals (Team-Form)","League Form Sample (Teams)",
+    "Home Form Rank (League)","Away Form Rank (League)",
+    "Home Form PPG","Away Form PPG","Form PPG Differential",
+}
+integer_headers = {
+    "H2H Sample N (2Y Available)","Home Last-5 N","Home-at-Home N","Away Last-5 N","Away-Away N",
+    "FootyStats Home Overall Sample N","FootyStats Away Overall Sample N",
+    "FootyStats Home Venue Sample N","FootyStats Away Venue Sample N",
+    "FootyStats League Sample N (2Y)","FootyStats Latest Season League Sample N",
+    "Prior-Year Same-Month Sample N","Latest Season League Sample N",
+    "HOME_LAST_3_POINTS","HOME_LAST_3_SAMPLE","AWAY_LAST_3_POINTS","AWAY_LAST_3_SAMPLE",
+    "Actual Home Goals","Actual Away Goals","Actual Total Goals","League Form Sample (Teams)",
+    "Home Form Rank (League)","Away Form Rank (League)",
+}
+
+def excel_typed_value(header, value):
+    """Write formula inputs as numeric/date Excel cells without coercing status text."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        stripped=value.strip()
+        if not stripped:
+            return None
+        upper=stripped.upper()
+        if upper.startswith(("UNAVAILABLE","NO BET","RESEARCH_ONLY","PENDING","NOT AVAILABLE")):
+            return stripped
+        if header=="Fixture Date":
+            try:
+                return datetime.strptime(stripped[:10],"%Y-%m-%d")
+            except ValueError:
+                die("MASTER_OMI_BLOCKED_FIXTURE_DATE_INVALID", value=stripped)
+        if header in numeric_headers:
+            try:
+                numeric=float(stripped.replace(",",""))
+            except ValueError:
+                # Explicit source classifications remain text; unexplained non-numeric
+                # values in a numeric field are blocked rather than silently copied.
+                die("MASTER_OMI_BLOCKED_NON_NUMERIC_VALUE_IN_NUMERIC_FIELD",
+                    header=header,value=stripped)
+            if header in integer_headers:
+                if not numeric.is_integer():
+                    die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",
+                        header=header,value=stripped)
+                return int(numeric)
+            return numeric
+    elif header in integer_headers and isinstance(value,(int,float)):
+        if int(value)!=value:
+            die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",header=header,value=value)
+        return int(value)
+    return value
+
+
 blocked_fields = []
 
 def die(code, **detail):
@@ -133,6 +248,9 @@ if not TEAM_STATE.is_file() or TEAM_STATE.stat().st_size == 0:
 manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
 contract=json.loads(CONTRACT.read_text(encoding="utf-8"))
 schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+if not TEAM_STATE_MANIFEST.is_file() or TEAM_STATE_MANIFEST.stat().st_size==0:
+    die("MASTER_OMI_BLOCKED_CURRENT_TEAM_STATE_MANIFEST_MISSING")
+team_state_manifest=json.loads(TEAM_STATE_MANIFEST.read_text(encoding="utf-8"))
 if manifest.get("governed_leagues") != 50:
     die("MASTER_OMI_BLOCKED_GOVERNED_LEAGUES_NOT_50")
 if contract.get("market_intelligence_columns") != 264 or contract.get("market_intelligence_rows") != "VARIABLE_CURRENT_ROLLING_SPINE":
@@ -180,6 +298,20 @@ team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+team_manifest_generation_ok=(
+    team_state_manifest.get("status")=="PASS"
+    and team_state_manifest.get("report_period_id")==manifest.get("report_period_id")
+    and team_state_manifest.get("rolling_spine_sha256")==spine_sha256
+    and team_state_manifest.get("fixture_id_set_sha256")==fixture_id_set_sha256
+    and int(team_state_manifest.get("rows") or 0)==len(spine_ids)
+    and int(team_state_manifest.get("unique_fixture_ids") or 0)==len(spine_ids)
+)
+if not team_manifest_generation_ok:
+    die("MASTER_OMI_BLOCKED_TEAM_STATE_MANIFEST_LINEAGE_MISMATCH",
+        team_report_period=team_state_manifest.get("report_period_id"),
+        current_report_period=manifest.get("report_period_id"),
+        team_spine_sha256=team_state_manifest.get("rolling_spine_sha256"),
+        current_spine_sha256=spine_sha256)
 v16_integration=json.loads(V16_INTEGRATION.read_text(encoding="utf-8")) if V16_INTEGRATION.is_file() else {}
 predictions_admitted,prediction_block_reason=prediction_release_gate(
     v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger
@@ -195,8 +327,25 @@ for r in spine:
         die("MASTER_OMI_BLOCKED_CROSS_FIXTURE_OR_TEAM_IDENTITY", fixture_id=fid, detail=str(exc))
     kickoff=parse_ts(r.get("kickoff_utc"))
     snap=parse_ts(irow.get("footystats_snapshot_utc"))
-    if snap is None or kickoff is None or snap > kickoff:
-        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT", fixture_id=fid, snapshot=irow.get("footystats_snapshot_utc"), kickoff=r.get("kickoff_utc"))
+    max_time=parse_ts(irow.get("footystats_max_time_utc"))
+    history_capture=parse_ts(irow.get("footystats_matches_retrieved_utc"))
+    state_capture=parse_ts(ts.get("state_pit_cutoff_utc"))
+    state_max_time=parse_ts(ts.get("state_max_time_utc"))
+    state_history_capture=parse_ts(ts.get("history_retrieved_utc"))
+    if (
+        kickoff is None or snap is None or max_time is None or history_capture is None
+        or state_capture is None or state_max_time is None or state_history_capture is None
+        or snap < max_time or state_capture < state_max_time
+        or history_capture != state_history_capture
+        or snap >= kickoff or max_time >= kickoff or history_capture >= kickoff
+        or state_capture >= kickoff or state_max_time >= kickoff or state_history_capture >= kickoff
+    ):
+        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT",
+            fixture_id=fid, provider_retrieved=irow.get("footystats_snapshot_utc"),
+            provider_max_time=irow.get("footystats_max_time_utc"),
+            team_state_retrieved=ts.get("state_pit_cutoff_utc"),
+            team_state_max_time=ts.get("state_max_time_utc"),
+            kickoff=r.get("kickoff_utc"))
     for side in ("home","away"):
         cutoff=parse_ts(ts.get(f"{side}_last5_cutoff_utc"))
         sample=int(float(ts.get(f"{side}_last5_n") or 0))
@@ -293,6 +442,18 @@ for i,srow in enumerate(spine, start=2):
         "Away Goals For Avg":"away_last5_gf_m","Away Goals Against Avg":"away_last5_ga_m",
         "Away Points Per Game":"away_last5_ppg",
         "Away-Away N":"away_venue_sample","Away-Away Form":"away_venue_last5_form",
+        "HOME_LAST_3_PPG":"home_last3_ppg",
+        "HOME_LAST_3_POINTS":"home_last3_points",
+        "HOME_LAST_3_WDL":"home_last3_form",
+        "HOME_LAST_3_GF":"home_last3_gf_m",
+        "HOME_LAST_3_GA":"home_last3_ga_m",
+        "HOME_LAST_3_SAMPLE":"home_last3_n",
+        "AWAY_LAST_3_PPG":"away_last3_ppg",
+        "AWAY_LAST_3_POINTS":"away_last3_points",
+        "AWAY_LAST_3_WDL":"away_last3_form",
+        "AWAY_LAST_3_GF":"away_last3_gf_m",
+        "AWAY_LAST_3_GA":"away_last3_ga_m",
+        "AWAY_LAST_3_SAMPLE":"away_last3_n",
         "FootyStats Home Last 5 Form":"home_last5_form",
         "FootyStats Away Last 5 Form":"away_last5_form",
         "FootyStats Home Last 5 PPG":"home_last5_ppg",
@@ -316,10 +477,16 @@ for i,srow in enumerate(spine, start=2):
     # Current-season FootyStats denominators are distinct from the last-five
     # Team State sample counts. Never populate season sample N with Last-5 N.
     fs_map={
-        "FootyStats Home Overall Sample N":"fs_home_matches_played",
-        "FootyStats Away Overall Sample N":"fs_away_matches_played",
-        "FootyStats Home Venue Sample N":"fs_home_matches_played_home",
-        "FootyStats Away Venue Sample N":"fs_away_matches_played_away",
+        # Recent-form counts mean the exact number of recent matches used,
+        # not a team's total current-season appearances.
+        "FootyStats Home Overall Sample N":"home_overall_sample",
+        "FootyStats Away Overall Sample N":"away_overall_sample",
+        "FootyStats Home Venue Sample N":"home_venue_sample",
+        "FootyStats Away Venue Sample N":"away_venue_sample",
+        "FootyStats Home Overall Source Fixture IDs":"home_last5_source_fixture_ids",
+        "FootyStats Away Overall Source Fixture IDs":"away_last5_source_fixture_ids",
+        "FootyStats Home Venue Source Fixture IDs":"home_venue_source_fixture_ids",
+        "FootyStats Away Venue Source Fixture IDs":"away_venue_source_fixture_ids",
         "FootyStats Home League Position":"fs_home_table_position",
         "FootyStats Away League Position":"fs_away_table_position",
         "FootyStats Home BTTS %":"fs_home_btts_pct",
@@ -332,18 +499,24 @@ for i,srow in enumerate(spine, start=2):
         "FootyStats Away O3.5 Match %":"fs_away_over35_pct",
         "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
         "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
+        "FootyStats Home Team O1.5 %":"fs_home_team_over15_pct",
+        "FootyStats Away Team O1.5 %":"fs_away_team_over15_pct",
+        "FootyStats Home Clean Sheet %":"fs_home_cs_pct",
+        "FootyStats Away Clean Sheet %":"fs_away_cs_pct",
+        "FootyStats Home Failed To Score %":"fs_home_fts_pct",
+        "FootyStats Away Failed To Score %":"fs_away_fts_pct",
         "FootyStats Home Last 5 Total Goals AVG":"home_last5_total_goals_avg",
         "FootyStats Away Last 5 Total Goals AVG":"away_last5_total_goals_avg",
-        "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
-        "FootyStats Source / Join Status":"intelligence_status",
-        "FootyStats Data Quality Status":"intelligence_status",
+        "FootyStats History Cutoff UTC":"footystats_max_time_utc",
+        "FootyStats Source / Join Status":"VALIDATED_JOIN",
+        "FootyStats Data Quality Status":"DIRECT_VALUES_AND_EXPLICIT_MISSINGNESS",
         "Goal Research Block Reason":"xg_status",
     }
     for h,src in fs_map.items():
         if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
             row_data[h]=irow[src]
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
-    row_data["History Cutoff UTC"]=irow.get("footystats_snapshot_utc","")
+    row_data["History Cutoff UTC"]=irow.get("footystats_max_time_utc","")
     row_data["Historical Accuracy Status"]=lrow.get("calibration_status","UNAVAILABLE")
     row_data["Evidence / Schedule Gate"]=(
         "EXACT FIXTURE-ID / TEAM-ID MATCH; V1.6 PRODUCTION CERTIFIED"
@@ -389,7 +562,7 @@ for i,srow in enumerate(spine, start=2):
         cell.protection=copy_style(src.protection)
         if src.comment:
             cell.comment=src.comment
-        cell.value=row_data[h]
+        cell.value=excel_typed_value(h,row_data[h])
 
 # Exact current row count and ID order checks.
 out_ids=[str(ws.cell(r,39).value).strip() for r in range(2,ws.max_row+1)]

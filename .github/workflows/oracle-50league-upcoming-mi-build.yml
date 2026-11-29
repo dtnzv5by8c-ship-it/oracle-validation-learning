@@ -3,6 +3,15 @@ name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
   workflow_dispatch:
+    inputs:
+      report_start_date:
+        description: "First fixture date to include (YYYY-MM-DD)"
+        required: true
+        type: string
+      report_end_date:
+        description: "Last fixture date to include (YYYY-MM-DD)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -29,7 +38,7 @@ jobs:
       - name: Build governed 50-league fixture spine and pre-match FootyStats intelligence
         shell: python
         run: |
-          import csv,json,os,re,time,unicodedata
+          import csv,json,os,re,time,unicodedata,hashlib
           from concurrent.futures import ThreadPoolExecutor,as_completed
           from datetime import datetime,timezone,timedelta
           from pathlib import Path
@@ -39,40 +48,50 @@ jobs:
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
           from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
+          from scripts.footystats_prematch_state import summarize_team_history
+          from scripts.footystats_h2h import summarize_h2h
+          from scripts.footystats_goal_context import build_goal_context
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
 
-          # REPORT PERIOD CONTROL: the weekly OMI period is explicitly user-advised and
-          # locked in config/master_omi_reporting_period.json. Runtime date must never
-          # silently redefine the reporting period. Scheduled refreshes operate only
-          # inside the locked period and never create a new period implicitly.
-          period_path=Path("config/master_omi_reporting_period.json")
-          if not period_path.exists():
-              raise SystemExit("FAIL-CLOSED: explicit OMI reporting-period control file is missing")
-          period=json.loads(period_path.read_text(encoding="utf-8"))
-          if period.get("status") != "LOCKED":
-              raise SystemExit("FAIL-CLOSED: OMI reporting period is not LOCKED; awaiting explicit user-advised fixture period")
-          if not period.get("report_start_date") or not period.get("report_end_date") or not period.get("period_id"):
-              raise SystemExit("FAIL-CLOSED: locked OMI reporting period is incomplete")
+          # The workflow dispatcher must supply the two user-selected dates.
+          # Never infer a rolling lookahead or reuse the previous week's dates.
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          inputs=event.get("inputs") or {}
+          start_text=str(inputs.get("report_start_date") or "").strip()
+          end_text=str(inputs.get("report_end_date") or "").strip()
+          if not start_text or not end_text:
+              raise SystemExit("FAIL-CLOSED: report_start_date and report_end_date are mandatory dispatch inputs")
           try:
-              start=datetime.fromisoformat(period["report_start_date"]).date()
-              end=datetime.fromisoformat(period["report_end_date"]).date()
+              start=datetime.fromisoformat(start_text).date()
+              end=datetime.fromisoformat(end_text).date()
           except Exception as e:
-              raise SystemExit(f"FAIL-CLOSED: invalid locked OMI reporting period: {e}")
+              raise SystemExit(f"FAIL-CLOSED: dates must use YYYY-MM-DD: {e}")
+          if start.isoformat()!=start_text or end.isoformat()!=end_text:
+              raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
-              raise SystemExit("FAIL-CLOSED: invalid locked OMI reporting period")
-          # The locked report period is the sole fixture-date admission boundary.
-          # Runtime date only determines whether a fixture inside the locked calendar window is still upcoming.
-          # Runtime date only controls whether a fixture is still upcoming; it never
-          # expands the requested reporting period.
-          if end > start + timedelta(days=14):
-              raise SystemExit("FAIL-CLOSED: report period exceeds 14 days")
+              raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
+          period={
+              "status":"LOCKED",
+              "report_start_date":start.isoformat(),
+              "report_end_date":end.isoformat(),
+              "timezone":"UTC",
+              "period_id":f"OMI-{start.isoformat()}_{end.isoformat()}",
+              "locked_at_utc":datetime.now(timezone.utc).isoformat(),
+              "locked_by":os.environ.get("GITHUB_ACTOR","workflow_dispatch"),
+              "control_rule":"Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
+              "refresh_rule":"All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
+              "change_rule":"A new report window requires explicit workflow dispatch inputs."
+          }
+          period_path=Path("config/master_omi_reporting_period.json")
+          period_path.parent.mkdir(parents=True,exist_ok=True)
+          period_path.write_text(json.dumps(period,indent=2)+"\n",encoding="utf-8")
           print(json.dumps({
               "report_period_id":period["period_id"],
               "report_start_date":start.isoformat(),
               "report_end_date":end.isoformat(),
-              "period_locked_at_utc":period.get("locked_at_utc")
+              "period_locked_at_utc":period["locked_at_utc"]
           }))
 
           selected_ids={
@@ -111,6 +130,38 @@ jobs:
                           time.sleep(max(1,delay))
                           continue
                       raise
+
+          # Resolve provider league names from the FootyStats catalogue once.
+          # IDs are exact provider season IDs; no team-name or country-based inference.
+          catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
+          league_name_by_season={}
+          seasons_by_exact_league={}
+          season_year_by_id={}
+          for competition in catalogue:
+              league_name=(
+                  competition.get("name")
+                  or competition.get("league_name")
+                  or competition.get("english_name")
+                  or competition.get("shortHand")
+              )
+              league_name=str(league_name or "").strip()
+              if not league_name:
+                  continue
+              for season_entry in competition.get("season") or []:
+                  sid=str(season_entry.get("id") or "").strip()
+                  raw_year=season_entry.get("year") or season_entry.get("season")
+                  try:
+                      season_year=int(str(raw_year)[:4])
+                  except (TypeError,ValueError):
+                      season_year=None
+                  if not sid or season_year is None:
+                      continue
+                  previous=league_name_by_season.get(sid)
+                  if previous and previous!=league_name:
+                      raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue has conflicting league names for season ID {sid}")
+                  league_name_by_season[sid]=league_name
+                  season_year_by_id[sid]=season_year
+                  seasons_by_exact_league.setdefault(league_name,{})[sid]=season_year
 
           def date_of(m):
               ts=m.get("date_unix")
@@ -170,6 +221,12 @@ jobs:
                 "home_team":m.get("home_name") or "",
                 "away_team":m.get("away_name") or "",
                 "league_season_id":str(m.get("competition_id") or ""),
+                "league_code":(
+                    league_name_by_season.get(str(m.get("competition_id") or ""))
+                    or m.get("competition_name")
+                    or m.get("league_name")
+                    or "UNAVAILABLE_PROVIDER_LEAGUE_NAME"
+                ),
                 "provider_home_id":str(m.get("homeID") or ""),
                 "provider_away_id":str(m.get("awayID") or ""),
                 "provider":"FootyStats",
@@ -182,14 +239,26 @@ jobs:
               w=csv.DictWriter(f,fieldnames=list(spine[0].keys()) if spine else ["fixture_id"])
               w.writeheader(); w.writerows(spine)
 
-          # Pull exact pre-match league-team snapshots for every fixture's season.
-          # Do this sequentially and only once per season; never fan out provider calls.
+          # Pull one point-in-time league-team snapshot per exact season and fixture date.
+          # The cutoff is one second before the earliest kickoff on that date. This keeps
+          # same-day fixtures on a consistent table snapshot while allowing later dates
+          # in the user-selected window to include completed results from earlier days.
           team_cache={}
-          for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
-              # Earliest kickoff in this season/window is the conservative snapshot cutoff.
-              cut=min(int(float(m["date_unix"])) for m in fixtures if str(m.get("competition_id") or "")==sid and m.get("date_unix") is not None)-1
+          snapshot_groups=sorted({
+              (r["league_season_id"],r["date"])
+              for r in spine if r.get("league_season_id") and r.get("date")
+          })
+          for sid,date_key in snapshot_groups:
+              group=[m for m in fixtures
+                     if str(m.get("competition_id") or "")==sid
+                     and date_of(m)==date_key
+                     and m.get("date_unix") is not None]
+              if not group:
+                  raise SystemExit(f"FAIL-CLOSED: no provider kickoff found for snapshot group {sid}/{date_key}")
+              cut=min(int(float(m["date_unix"])) for m in group)-1
               p=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
-              team_cache[sid]=(p.get("data") or [],cut)
+              retrieved_utc=datetime.now(timezone.utc).isoformat()
+              team_cache[(sid,date_key)]=(p.get("data") or [],cut,retrieved_utc)
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
@@ -208,6 +277,17 @@ jobs:
             ("GA_M_HOME","seasonConcededAVG_home"),("GA_M_AWAY","seasonConcededAVG_away"),
             ("AVG_GOALS","seasonAVG_overall"),
             ("BTTS_PCT","seasonBTTSPercentage_overall"),
+            ("TEAM_OVER15_PCT","seasonScoredOver15PercentageNum_overall"),
+            ("TEAM_OVER15_PCT_HOME","seasonScoredOver15PercentageNum_home"),
+            ("TEAM_OVER15_PCT_AWAY","seasonScoredOver15PercentageNum_away"),
+            ("XG_FOR_AVG","xg_for_avg_overall"),
+            ("XG_FOR_AVG_HOME","xg_for_avg_home"),
+            ("XG_FOR_AVG_AWAY","xg_for_avg_away"),
+            ("XG_AGAINST_AVG","xg_against_avg_overall"),
+            ("XG_AGAINST_AVG_HOME","xg_against_avg_home"),
+            ("XG_AGAINST_AVG_AWAY","xg_against_avg_away"),
+            ("TEAM_OVER15_PCT_HOME","seasonScoredOver15PercentageNum_home"),
+            ("TEAM_OVER15_PCT_AWAY","seasonScoredOver15PercentageNum_away"),
             ("OVER05_PCT","seasonOver05Percentage_overall"),
             ("OVER15_PCT","seasonOver15Percentage_overall"),
             ("OVER25_PCT","seasonOver25Percentage_overall"),
@@ -223,6 +303,12 @@ jobs:
             ("WIN_PCT","winPercentage_overall"),
             ("DRAW_PCT","drawPercentage_overall"),
             ("LOSS_PCT","losePercentage_overall"),
+            ("XG_FOR_AVG","xg_for_avg_overall"),
+            ("XG_FOR_AVG_HOME","xg_for_avg_home"),
+            ("XG_FOR_AVG_AWAY","xg_for_avg_away"),
+            ("XG_AGAINST_AVG","xg_against_avg_overall"),
+            ("XG_AGAINST_AVG_HOME","xg_against_avg_home"),
+            ("XG_AGAINST_AVG_AWAY","xg_against_avg_away"),
             ("MATCHES_PLAYED","seasonMatchesPlayed_overall"),
             ("MATCHES_PLAYED_HOME","seasonMatchesPlayed_home"),
             ("MATCHES_PLAYED_AWAY","seasonMatchesPlayed_away"),
@@ -232,35 +318,128 @@ jobs:
           intel=[]
           for r in spine:
               sid=r["league_season_id"]
-              teams,cut=team_cache.get(sid,([],None))
+              teams,cut,retrieved_utc=team_cache.get((sid,r["date"]),([],None,""))
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
+              fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
-                      v=get(t,*keys) if t else None
+                      if t:
+                          raw_value,extraction_status,source_key=get_team_stat(t,*keys)
+                      else:
+                          raw_value,extraction_status,source_key=None,"TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT",None
+                      v=raw_value if extraction_status=="DIRECT" else None
+                      if extraction_status=="CONFLICT":
+                          metric_status="PROVIDER_STAT_FIELD_CONFLICT"
+                          missingness_reason="CONFLICTING_VALUES_ACROSS_PROVIDER_STATS_BLOCKS"
+                      elif extraction_status=="TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT":
+                          metric_status="PROVIDER_TEAM_ID_NOT_IN_SNAPSHOT"
+                          missingness_reason="EXACT_PROVIDER_TEAM_ID_NOT_RETURNED"
+                      elif v is None:
+                          metric_status="PROVIDER_FIELD_MISSING"
+                          missingness_reason="DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE"
+                      else:
+                          metric_status="DIRECT_PROVIDER"
+                          missingness_reason=""
+                      snapshot_cutoff_utc=datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else ""
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
-                        "side":side,"metric":code,"value":v if v is not None else "UNAVAILABLE",
-                        "source":"FootyStats league-teams","snapshot_cutoff_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut else "",
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut else "UNVERIFIED",
-                        "status":"DIRECT_PROVIDER" if v is not None else "UNAVAILABLE"
+                        "provider_home_id":r["provider_home_id"],"provider_away_id":r["provider_away_id"],
+                        "side":side,"team_provider_id":str(tid),"team_provider_name":(
+                            t.get("name") or t.get("full_name") or t.get("english_name") or ""
+                        ) if t else "",
+                        "metric":code,"value":v if v is not None else "UNAVAILABLE",
+                        "source":"FootyStats league-teams","source_key":source_key or "",
+                        "snapshot_cutoff_utc":snapshot_cutoff_utc,
+                        "snapshot_retrieved_utc":retrieved_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut is not None and cut < fixture_kickoff_unix and retrieved_utc and datetime.fromisoformat(retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
+                        "extraction_status":extraction_status,"status":metric_status,
+                        "missingness_reason":missingness_reason,
+                        "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
                       })
 
-          # Fixture-specific Last-5: use authoritative season match history with a strict kickoff cutoff.
-          # The prior lastx endpoint had no fixture-specific cutoff provenance and was not safe for promotion.
-          season_matches={}
+          # Pull the current and relevant prior seasons for each exact FootyStats
+          # competition. This supplies Last-5 across season boundaries and same-league
+          # H2H history over the locked two-year window.
+          history_seasons_by_current={}
+          all_history_season_ids=set()
           for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
+              league_name=league_name_by_season.get(sid)
+              if not league_name:
+                  raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact FootyStats league catalogue name")
+              target_dates=[
+                  datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00"))
+                  for r in spine if r["league_season_id"]==sid
+              ]
+              if not target_dates:
+                  raise SystemExit(f"FAIL-CLOSED: no target kickoffs found for provider season {sid}")
+              earliest_target=min(target_dates)
+              # Include season-start years conservatively across the two-year window;
+              # each historical match is then filtered against its exact target kickoff.
+              current_season_start_year=season_year_by_id.get(sid)
+              if current_season_start_year is None:
+                  raise SystemExit(f"FAIL-CLOSED: current season {sid} has no catalogue start year")
+              min_start_year=current_season_start_year-2
+              max_start_year=current_season_start_year
+              eligible_seasons={
+                  hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
+                  if min_start_year<=year<=max_start_year
+              }
+              eligible_seasons.add(sid)
+              history_seasons_by_current[sid]=sorted(eligible_seasons)
+              all_history_season_ids.update(eligible_seasons)
+
+          matches_by_provider_season={}
+          for history_sid in sorted(all_history_season_ids):
               rows=[]
               page=1
               while True:
-                  p=api("league-matches",{"season_id":sid,"page":page,"max_per_page":1000})
+                  p=api("league-matches",{"season_id":history_sid,"page":page,"max_per_page":1000})
                   rows.extend(p.get("data") or [])
                   pager=p.get("pager") or {}
                   mx=int(pager.get("max_page") or page)
                   if page>=mx: break
                   page+=1
-              season_matches[sid]=rows
+              matches_by_provider_season[history_sid]=rows
+
+          # Capture completion time for the entire cross-season history download.
+          # The retrieval itself must precede every target kickoff, not merely the
+          # timestamps of the historical matches returned by the provider.
+          history_retrieved_utc=datetime.now(timezone.utc).isoformat()
+          history_retrieved_ts=datetime.fromisoformat(history_retrieved_utc.replace("Z","+00:00")).timestamp()
+          elapsed_targets=[
+              (r["fixture_id"],r["kickoff_utc"])
+              for r in spine
+              if float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())<=history_retrieved_ts
+          ]
+          if elapsed_targets:
+              raise SystemExit("FAIL-CLOSED: one or more target fixtures kicked off before historical FootyStats retrieval completed: "+json.dumps(elapsed_targets[:10]))
+
+          season_matches={}
+          for current_sid,history_ids in history_seasons_by_current.items():
+              by_match_id={}
+              for source_sid in history_ids:
+                  for match in matches_by_provider_season.get(source_sid,[]):
+                      match_id=str(match.get("id") or match.get("match_id") or match.get("fixture_id") or "").strip()
+                      if not match_id:
+                          continue
+                      signature=(
+                          str(match.get("homeID") or ""),str(match.get("awayID") or ""),
+                          str(match.get("date_unix") or match.get("date") or ""),
+                          str(match.get("homeGoalCount") or match.get("home_goals") or ""),
+                          str(match.get("awayGoalCount") or match.get("away_goals") or ""),
+                          str(match.get("status") or "").strip().lower()
+                      )
+                      if match_id in by_match_id and by_match_id[match_id]["signature"]!=signature:
+                          raise SystemExit(f"FAIL-CLOSED: duplicate historical provider Match ID {match_id} has conflicting identity or scores")
+                      if match_id not in by_match_id:
+                          by_match_id[match_id]={
+                              "signature":signature,
+                              "record":{**match,"oracle_source_season_id":source_sid},
+                              "source_season_id":source_sid
+                          }
+              season_matches[current_sid]=[x["record"] for x in by_match_id.values()]
 
           def num(x):
               try: return float(x)
@@ -274,6 +453,9 @@ jobs:
                       except Exception: pass
               return None
 
+          def match_is_complete(m):
+              return str(m.get("status") or "").strip().lower()=="complete"
+
           def score(m,team_id):
               hg=next((m.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if m.get(k) not in (None,"")),None)
               ag=next((m.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if m.get(k) not in (None,"")),None)
@@ -283,9 +465,10 @@ jobs:
               gf,ga=(hg,ag) if ishome else (ag,hg)
               return gf,ga,("W" if gf>ga else "D" if gf==ga else "L")
 
-          def last5_for(sid,team_id,kickoff_unix,venue=None):
-              rows=[]
+          def last5_for(sid,team_id,kickoff_unix,venue=None,limit=5):
+              history=[]
               for m in season_matches.get(sid,[]):
+                  if not match_is_complete(m): continue
                   mt=match_epoch(m)
                   if mt is None or mt>=kickoff_unix: continue
                   is_home=str(m.get("homeID") or "")==str(team_id)
@@ -293,61 +476,69 @@ jobs:
                   if not (is_home or is_away): continue
                   if venue=="home" and not is_home: continue
                   if venue=="away" and not is_away: continue
-                  sc=score(m,team_id)
-                  if sc is not None: rows.append((mt,sc))
-              rows.sort(key=lambda x:x[0],reverse=True); rows=rows[:5]
-              if not rows: return {"form":"UNAVAILABLE","ppg":"UNAVAILABLE","gf_m":"UNAVAILABLE","ga_m":"UNAVAILABLE","sample":0,"cutoff":""}
-              pts=sum(3 if x[1][2]=="W" else 1 if x[1][2]=="D" else 0 for x in rows)
-              gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
-              return {"form":" ".join(x[1][2] for x in rows),"ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),"sample":len(rows),"cutoff":datetime.fromtimestamp(kickoff_unix,tz=timezone.utc).isoformat()}
+                  result=score(m,team_id)
+                  if result is None: continue
+                  match_id=str(m.get("id") or m.get("match_id") or m.get("fixture_id") or "").strip()
+                  if not match_id:
+                      raise SystemExit("FAIL-CLOSED: historical FootyStats match missing source Fixture ID")
+                  history.append({
+                      "timestamp":mt,
+                      "goals_for":result[0],
+                      "goals_against":result[1],
+                      "result":result[2],
+                      "fixture_id":match_id
+                  })
+              return summarize_team_history(history,limit=limit,kickoff_unix=kickoff_unix)
 
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
-              rows=[]
-              target_home=str(home_id); target_away=str(away_id)
-              for m in season_matches.get(sid,[]):
-                  mt=match_epoch(m)
-                  if mt is None or mt>=kickoff_unix: continue
-                  match_home=str(m.get("homeID") or "")
-                  match_away=str(m.get("awayID") or "")
-                  # Same two provider team IDs in either venue order. Convert scorelines
-                  # to the target fixture's home/away orientation before calculating H2H.
-                  if (match_home,match_away)==(target_home,target_away):
-                      home_is_provider_home=True
-                  elif (match_home,match_away)==(target_away,target_home):
-                      home_is_provider_home=False
-                  else:
+              records=[]
+              for match in season_matches.get(sid,[]):
+                  match_id=str(match.get("id") or match.get("match_id") or match.get("fixture_id") or "").strip()
+                  if not match_id:
                       continue
-                  hg=num(next((m.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if m.get(k) not in (None,"")),None))
-                  ag=num(next((m.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if m.get(k) not in (None,"")),None))
-                  if hg is None or ag is None: continue
-                  target_h,target_a=(hg,ag) if home_is_provider_home else (ag,hg)
-                  rows.append((mt,target_h,target_a))
-              rows.sort(key=lambda x:x[0],reverse=True)
-              n=len(rows)
-              if n==0:
-                  return {"sample":0,"home_wins":"UNAVAILABLE","draws":"UNAVAILABLE","away_wins":"UNAVAILABLE","btts_pct":"UNAVAILABLE","over25_pct":"UNAVAILABLE","avg_goals":"UNAVAILABLE","last_meeting_utc":"UNAVAILABLE","last5_summary":"UNAVAILABLE","status":"UNAVAILABLE_NO_AUTHORITATIVE_H2H"}
-              last5=[]
-              for mt,h,a in rows[:5]:
-                  when=datetime.fromtimestamp(mt,tz=timezone.utc).date().isoformat()
-                  last5.append(f"{when} {home_name} {int(h)}-{int(a)} {away_name}")
-              return {
-                  "sample":n,
-                  "home_wins":sum(h> a for _,h,a in rows),
-                  "draws":sum(h==a for _,h,a in rows),
-                  "away_wins":sum(h< a for _,h,a in rows),
-                  "btts_pct":100*sum(h>0 and a>0 for _,h,a in rows)/n,
-                  "over25_pct":100*sum((h+a)>2.5 for _,h,a in rows)/n,
-                  "avg_goals":sum(h+a for _,h,a in rows)/n,
-                  "last_meeting_utc":datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat(),
-                  "last5_summary":"\n".join(last5),
-                  "status":"VERIFIED_PRE_KICKOFF"
-              }
+                  match_time=match_epoch(match)
+                  if match_time is None:
+                      continue
+                  home_goals=num(next((match.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if match.get(k) not in (None,"")),None))
+                  away_goals=num(next((match.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if match.get(k) not in (None,"")),None))
+                  if home_goals is None or away_goals is None:
+                      continue
+                  records.append({
+                      "fixture_id":match_id,
+                      "timestamp":datetime.fromtimestamp(match_time,tz=timezone.utc),
+                      "home_team_id":str(match.get("homeID") or ""),
+                      "away_team_id":str(match.get("awayID") or ""),
+                      "home_goals":home_goals,
+                      "away_goals":away_goals,
+                      "source_season_id":str(match.get("oracle_source_season_id") or ""),
+                      "status":str(match.get("status") or "").strip().lower()
+                  })
+              return summarize_h2h(
+                  records,
+                  target_home_id=home_id,
+                  target_away_id=away_id,
+                  target_home_name=home_name,
+                  target_away_name=away_name,
+                  kickoff_utc=datetime.fromtimestamp(kickoff_unix,tz=timezone.utc),
+                  max_meetings=5
+              )
 
           intel_by_fixture={}
+          intel_meta_by_fixture={}
           for z in intel:
               k=(z["fixture_id"],z["side"])
               intel_by_fixture.setdefault(k,{})
+              intel_meta_by_fixture.setdefault(k,{})
               intel_by_fixture[k][z["metric"]]=z["value"]
+              intel_meta_by_fixture[k][z["metric"]]={
+                  "status":z["status"],
+                  "source_key":z["source_key"],
+                  "snapshot_cutoff_utc":z["snapshot_cutoff_utc"],
+                  "snapshot_retrieved_utc":z["snapshot_retrieved_utc"],
+                  "missingness_reason":z["missingness_reason"],
+                  "team_provider_id":z["team_provider_id"],
+                  "team_provider_name":z["team_provider_name"]
+              }
 
           # Provider retrieval may cross an upcoming kickoff. The earlier
           # admission check avoids wasted work; this final cutoff is authoritative
@@ -364,19 +555,42 @@ jobs:
               w=csv.DictWriter(f,fieldnames=list(spine[0].keys()))
               w.writeheader(); w.writerows(spine)
           mi=[]
+          team_state_rows=[]
           for r in spine:
               kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              h_last3=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,limit=3)
+              a_last3=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,limit=3)
               h_over=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix)
               a_over=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix)
               h_venue=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,"home")
               a_venue=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,"away")
               hh=h2h_for(r["league_season_id"],r["provider_home_id"],r["provider_away_id"],kickoff_unix,r["home_team"],r["away_team"])
+              goal_context=build_goal_context(
+                  matches_by_provider_season.get(r["league_season_id"],[]),
+                  season_matches.get(r["league_season_id"],[]),
+                  target_home_id=r["provider_home_id"],
+                  target_away_id=r["provider_away_id"],
+                  kickoff_utc=r["kickoff_utc"]
+              )
               row={
                 **r,
+                **goal_context,
+                "home_last3_form":h_last3["form"],"away_last3_form":a_last3["form"],
+                "home_last3_points":h_last3["points"],"away_last3_points":a_last3["points"],
+                "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],"away_last3_source_fixture_ids":a_last3["source_fixture_ids"],
                 "home_last5_form":h_over["form"],"away_last5_form":a_over["form"],
+                "home_last5_points":h_over["points"],"away_last5_points":a_over["points"],
+                "home_last5_source_fixture_ids":h_over["source_fixture_ids"],"away_last5_source_fixture_ids":a_over["source_fixture_ids"],
+                "home_venue_source_fixture_ids":h_venue["source_fixture_ids"],"away_venue_source_fixture_ids":a_venue["source_fixture_ids"],
                 "home_last5_ppg":h_over["ppg"],"away_last5_ppg":a_over["ppg"],
                 "home_last5_gf_m":h_over["gf_m"],"away_last5_gf_m":a_over["gf_m"],
                 "home_last5_ga_m":h_over["ga_m"],"away_last5_ga_m":a_over["ga_m"],
+                "home_last5_total_goals_avg":(
+                    h_over["gf_m"]+h_over["ga_m"] if h_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+                ),
+                "away_last5_total_goals_avg":(
+                    a_over["gf_m"]+a_over["ga_m"] if a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+                ),
                 "home_venue_last5_form":h_venue["form"],"away_venue_last5_form":a_venue["form"],
                 "home_venue_ppg":h_venue["ppg"],"away_venue_ppg":a_venue["ppg"],
                 "home_venue_gf_m":h_venue["gf_m"],"away_venue_gf_m":a_venue["gf_m"],
@@ -385,31 +599,151 @@ jobs:
                 "home_venue_sample":h_venue["sample"],"away_venue_sample":a_venue["sample"],
                 "home_last5_cutoff_utc":h_over["cutoff"],"away_last5_cutoff_utc":a_over["cutoff"],
                 "home_venue_cutoff_utc":h_venue["cutoff"],"away_venue_cutoff_utc":a_venue["cutoff"],
-                "footystats_snapshot_utc":snap,
-                "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["sample"]==5 and a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["sample"]==5 and a_venue["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "footystats_snapshot_utc":retrieved_utc,
+                "footystats_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "footystats_matches_retrieved_utc":history_retrieved_utc,
+                "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["complete"] and a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "last3_status":"VERIFIED_PRE_KICKOFF" if h_last3["complete"] and a_last3["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["complete"] and a_venue["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "last5_source":"FootyStats league-matches",
                 "h2h_sample_n":hh["sample"],"h2h_home_wins":hh["home_wins"],"h2h_draws":hh["draws"],"h2h_away_wins":hh["away_wins"],
                 "h2h_btts_pct":hh["btts_pct"],"h2h_over25_pct":hh["over25_pct"],"h2h_avg_goals":hh["avg_goals"],
-                "h2h_last_meeting_utc":hh["last_meeting_utc"],"h2h_last5_summary":hh["last5_summary"],"h2h_status":hh["status"],
-                "xg_status":"UNVERIFIED_NO_CAPTURE_TIMESTAMP",
+                "h2h_current_home_avg_goals":hh["current_home_avg_goals"],
+                "h2h_current_away_avg_goals":hh["current_away_avg_goals"],
+                "h2h_available_history_window":hh["history_window"],
+                "h2h_goal_trend":hh["goal_trend"],
+                "h2h_source_fixture_ids":hh["source_fixture_ids"],
+                "h2h_source_season_ids":hh["source_season_ids"],
+                "h2h_last_meeting_utc":hh["last_meeting_utc"],
+                "h2h_last5_summary":hh["last5_summary"],"h2h_status":hh["status"],
+                "xg_status":"VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT" if all(
+                    intel_by_fixture.get((r["fixture_id"],side),{}).get(code,"UNAVAILABLE") not in (None,"","UNAVAILABLE")
+                    for side in ("HOME","AWAY")
+                    for code in ("XG_FOR_AVG","XG_AGAINST_AVG")
+                ) else "UNAVAILABLE_PROVIDER_XG_METRIC",
                 "intelligence_status":"DIRECT_PROVIDER_PREMATCH"
               }
               for side in ("HOME","AWAY"):
                   vals=intel_by_fixture.get((r["fixture_id"],side),{})
+                  metas=intel_meta_by_fixture.get((r["fixture_id"],side),{})
                   prefix="home_" if side=="HOME" else "away_"
                   for code,v in vals.items():
-                      row[f"fs_{prefix}{code.lower()}"]=v
-                      row[f"fs_{prefix}{code.lower()}_source"]="FootyStats league-teams"
-                      row[f"fs_{prefix}{code.lower()}_snapshot_cutoff_utc"]=next((z["snapshot_cutoff_utc"] for z in intel if z["fixture_id"]==r["fixture_id"] and z["side"]==side), "")
-                      row[f"fs_{prefix}{code.lower()}_status"]="VERIFIED_PRE_KICKOFF" if v not in (None,"UNAVAILABLE") else "UNAVAILABLE"
+                      field=f"fs_{prefix}{code.lower()}"
+                      meta=metas.get(code,{})
+                      row[field]=v
+                      row[field+"_source"]="FootyStats league-teams"
+                      row[field+"_source_key"]=meta.get("source_key") or ""
+                      row[field+"_snapshot_cutoff_utc"]=meta.get("snapshot_cutoff_utc") or ""
+                      row[field+"_snapshot_retrieved_utc"]=meta.get("snapshot_retrieved_utc") or ""
+                      row[field+"_status"]=meta.get("status") or "PROVIDER_FIELD_MISSING"
+                      row[field+"_missingness_reason"]=meta.get("missingness_reason") or ""
+                      row[field+"_provider_team_id"]=meta.get("team_provider_id") or ""
+                      row[field+"_provider_team_name"]=meta.get("team_provider_name") or ""
               mi.append(row)
+
+              team_state_rows.append({
+                "fixture_id":r["fixture_id"],
+                "kickoff_utc":r["kickoff_utc"],
+                "league_code":r.get("league_code") or "UNAVAILABLE_PROVIDER_LEAGUE_NAME",
+                "league_season_id":r["league_season_id"],
+                "provider_home_id":r["provider_home_id"],
+                "provider_away_id":r["provider_away_id"],
+                "home_team":r["home_team"],
+                "away_team":r["away_team"],
+                # This legacy field describes venue/stadium metadata, not venue-specific
+                # team form. Keep it unavailable unless a direct venue field exists.
+                "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
+                "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "state_pit_cutoff_utc":retrieved_utc,
+                "state_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "history_retrieved_utc":history_retrieved_utc,
+                "home_last3_form":h_last3["form"],
+                "home_last3_points":h_last3["points"],
+                "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],
+                "home_last5_form":h_over["form"],
+                "home_last5_points":h_over["points"],
+                "home_last5_source_fixture_ids":h_over["source_fixture_ids"],
+                "home_venue_source_fixture_ids":h_venue["source_fixture_ids"],
+                "home_last5_cutoff_utc":h_over["cutoff"],
+                "away_last5_cutoff_utc":a_over["cutoff"],
+                "home_last3_n":h_last3["sample"],
+                "home_last3_ppg":h_last3["ppg"],
+                "home_last3_gf_m":h_last3["gf_m"],
+                "home_last3_ga_m":h_last3["ga_m"],
+                "home_last5_n":h_over["sample"],
+                "home_last5_ppg":h_over["ppg"],
+                "home_last5_gf_m":h_over["gf_m"],
+                "home_last5_ga_m":h_over["ga_m"],
+                "home_last5_btts":h_over["btts"],
+                "home_last5_fts":h_over["fts"],
+                "home_last5_cs":h_over["cs"],
+                "home_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "home_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "home_venue_sample":h_venue["sample"],
+                "home_venue_last5_form":h_venue["form"],
+                "home_venue_ppg":h_venue["ppg"],
+                "home_venue_gf_m":h_venue["gf_m"],
+                "home_venue_ga_m":h_venue["ga_m"],
+                "home_venue_cutoff_utc":h_venue["cutoff"],
+                "away_last3_n":a_last3["sample"],
+                "away_last3_form":a_last3["form"],
+                "away_last3_points":a_last3["points"],
+                "away_last3_source_fixture_ids":a_last3["source_fixture_ids"],
+                "away_last3_ppg":a_last3["ppg"],
+                "away_last3_gf_m":a_last3["gf_m"],
+                "away_last3_ga_m":a_last3["ga_m"],
+                "away_last5_n":a_over["sample"],
+                "away_last5_form":a_over["form"],
+                "away_last5_points":a_over["points"],
+                "away_last5_source_fixture_ids":a_over["source_fixture_ids"],
+                "away_venue_source_fixture_ids":a_venue["source_fixture_ids"],
+                "away_last5_ppg":a_over["ppg"],
+                "away_last5_gf_m":a_over["gf_m"],
+                "away_last5_ga_m":a_over["ga_m"],
+                "away_last5_btts":a_over["btts"],
+                "away_last5_fts":a_over["fts"],
+                "away_last5_cs":a_over["cs"],
+                "away_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "away_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "away_venue_sample":a_venue["sample"],
+                "away_venue_last5_form":a_venue["form"],
+                "away_venue_ppg":a_venue["ppg"],
+                "away_venue_gf_m":a_venue["gf_m"],
+                "away_venue_ga_m":a_venue["ga_m"],
+                "away_venue_cutoff_utc":a_venue["cutoff"],
+                "source_provider":"FootyStats",
+                "source_scope":"FootyStats league-matches exact team IDs",
+                "provenance_spine_sha256":"",
+                "provenance_manifest_generated_utc":snap
+              })
 
           # The first MI construction above is authoritative.
           # Do not overwrite it with a second path that referenced an undefined LastX cache.
           with (out/"footystats_market_intelligence.csv").open("w",encoding="utf-8",newline="") as f:
               w=csv.DictWriter(f,fieldnames=list(mi[0].keys()) if mi else ["fixture_id"])
               w.writeheader(); w.writerows(mi)
+
+          team_state_fields=[
+              "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
+              "home_team","away_team","venue_status","home_history_status","away_history_status",
+              "state_pit_cutoff_utc","state_max_time_utc","history_retrieved_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
+              "home_last3_n","home_last3_form","home_last3_points","home_last3_source_fixture_ids","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
+              "home_last5_n","home_last5_form","home_last5_points","home_last5_source_fixture_ids","home_venue_source_fixture_ids","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
+              "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
+              "home_venue_sample","home_venue_last5_form","home_venue_ppg","home_venue_gf_m","home_venue_ga_m","home_venue_cutoff_utc",
+              "away_last3_n","away_last3_form","away_last3_points","away_last3_source_fixture_ids","away_last3_ppg","away_last3_gf_m","away_last3_ga_m",
+              "away_last5_n","away_last5_form","away_last5_points","away_last5_source_fixture_ids","away_venue_source_fixture_ids","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
+              "away_last5_btts","away_last5_fts","away_last5_cs","away_last5_shots","away_last5_sot",
+              "away_venue_sample","away_venue_last5_form","away_venue_ppg","away_venue_gf_m","away_venue_ga_m","away_venue_cutoff_utc",
+              "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc"
+          ]
+          team_state_path=Path("database/current_prematch_team_state.csv")
+          team_state_path.parent.mkdir(parents=True,exist_ok=True)
+          with team_state_path.open("w",encoding="utf-8",newline="") as fh:
+              writer=csv.DictWriter(fh,fieldnames=team_state_fields)
+              writer.writeheader()
+              writer.writerows(team_state_rows)
 
           actual_dates=sorted({r["date"] for r in spine if r.get("date")})
           summary={
@@ -445,6 +779,56 @@ jobs:
           (Path("data/fixtures")/"governed_50league_current_manifest.json").write_text(
               json.dumps(summary,indent=2),encoding="utf-8"
           )
+
+          # Bind Team State to the exact bytes and report generation of this fixture spine.
+          rolling_spine_sha256=hashlib.sha256(Path("data/fixtures/governed_50league_current.csv").read_bytes()).hexdigest()
+          team_state_ids=[str(x.get("fixture_id") or "").strip() for x in team_state_rows]
+          spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          missing_league_names=[x["fixture_id"] for x in spine if str(x.get("league_code") or "").startswith("UNAVAILABLE")]
+          if missing_league_names:
+              raise SystemExit("FAIL-CLOSED: provider league-name resolution missing for Fixture IDs "+",".join(missing_league_names[:10]))
+          if not team_state_ids or "" in team_state_ids or len(team_state_ids)!=len(set(team_state_ids)):
+              raise SystemExit("FAIL-CLOSED: current Team State contains blank or duplicate Fixture IDs")
+          if set(team_state_ids)!=set(spine_ids) or len(team_state_ids)!=len(spine_ids):
+              raise SystemExit("FAIL-CLOSED: current Team State Fixture-ID set does not exactly equal current spine")
+          for state_row,fixture_row in zip(team_state_rows,spine):
+              for key in ("fixture_id","home_team","away_team","league_season_id","provider_home_id","provider_away_id","kickoff_utc"):
+                  if str(state_row.get(key) or "")!=str(fixture_row.get(key) or ""):
+                      raise SystemExit(f"FAIL-CLOSED: Team State identity mismatch {key} for Fixture ID {fixture_row['fixture_id']}")
+              kickoff_unix=float(datetime.fromisoformat(state_row["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              for side in ("home","away"):
+                  cutoff=state_row.get(f"{side}_last5_cutoff_utc") or ""
+                  if int(float(state_row.get(f"{side}_last5_n") or 0))==5:
+                      cutoff_unix=datetime.fromisoformat(cutoff.replace("Z","+00:00")).timestamp()
+                      if cutoff_unix>=kickoff_unix:
+                          raise SystemExit(f"FAIL-CLOSED: Team State {side} Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
+                  state_row["provenance_spine_sha256"]=rolling_spine_sha256
+          with team_state_path.open("w",encoding="utf-8",newline="") as fh:
+              writer=csv.DictWriter(fh,fieldnames=team_state_fields)
+              writer.writeheader()
+              writer.writerows(team_state_rows)
+
+          team_state_manifest={
+              "status":"PASS",
+              "generated_utc":snap,
+              "report_period_id":period["period_id"],
+              "report_start_date":start.isoformat(),
+              "report_end_date":end.isoformat(),
+              "governed_leagues":50,
+              "rows":len(team_state_rows),
+              "unique_fixture_ids":len(set(team_state_ids)),
+              "rolling_spine_sha256":rolling_spine_sha256,
+              "fixture_id_set_sha256":hashlib.sha256("\\n".join(sorted(spine_ids)).encode()).hexdigest(),
+              "strict_pre_kickoff":True,
+              "fuzzy_matching_used":False,
+              "historical_fallback_used":False,
+              "source":"FootyStats league-matches by exact season/team provider IDs",
+              "venue_scope":"home-only for home team and away-only for away team",
+              "model_logic_changed":False
+          }
+          team_state_manifest_path=Path("data/current_team_state_manifest.json")
+          team_state_manifest_path.parent.mkdir(parents=True,exist_ok=True)
+          team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\\n",encoding="utf-8")
 
       - name: Validate rolling current fixture spine persistence
         run: |
@@ -492,19 +876,25 @@ jobs:
           trap 'rm -rf "$tmpdir"' EXIT
           cp data/fixtures/governed_50league_current.csv "$tmpdir/"
           cp data/fixtures/governed_50league_current_manifest.json "$tmpdir/"
+          cp database/current_prematch_team_state.csv "$tmpdir/"
+          cp data/current_team_state_manifest.json "$tmpdir/"
+          cp config/master_omi_reporting_period.json "$tmpdir/"
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50
+            mkdir -p data/fixtures oracle_upcoming_50 config database
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
+            cp "$tmpdir/current_prematch_team_state.csv" database/current_prematch_team_state.csv
+            cp "$tmpdir/current_team_state_manifest.json" data/current_team_state_manifest.json
+            cp "$tmpdir/master_omi_reporting_period.json" config/master_omi_reporting_period.json
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
