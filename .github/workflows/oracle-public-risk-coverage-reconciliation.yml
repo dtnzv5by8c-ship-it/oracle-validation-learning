@@ -2,18 +2,6 @@ name: Oracle Public Risk Coverage Reconciliation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/oracle-public-risk-coverage-reconciliation.yml"
-  workflow_run:
-    workflows:
-      - "Oracle Public V1.6 Fixture Integration Audit V2"
-    types:
-      - completed
-    branches:
-      - main
 
 permissions:
   contents: read
