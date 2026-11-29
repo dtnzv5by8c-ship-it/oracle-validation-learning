@@ -83,3 +83,8 @@ The main-branch Excel exporter already labels a successfully certified workbook 
 6. Update this checkpoint and the Memory Pack from new evidence. Do not declare 100% until independent final QA passes.
 
 **Current release posture:** 90% audit/control completion; production and betting eligibility FALSE; no certified Master OMI workbook yet.
+
+
+## User instruction reaffirmed — public repository only
+
+Nolan has explicitly directed that all configuration and ongoing Project Oracle work stay in public repository `dtnzv5by8c-ship-it/oracle-validation-learning`. The private `dtnzv5by8c-ship-it/oracle-football-data` repository is exhausted and prohibited. Do not access, search, fetch, clone, read, write, dispatch or depend on it. All workflows, code, manifests, evidence, templates/payloads, checkpoints and reports must be managed in the public repository. If any required item is missing from valid public evidence, record the public-side dependency and fail closed; never route execution through the private repository.
