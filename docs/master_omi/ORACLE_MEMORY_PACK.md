@@ -738,3 +738,15 @@ Nolan explicitly reconfirmed that all Project Oracle configuration and ongoing w
 - If a required production engine, prediction ledger, source snapshot, or serializer is not available in admissible public evidence, record the exact public-side dependency and remain fail-closed. Do not retrieve it from the private repository or create a substitute from unverified information.
 - This boundary applies to all three scheduled lanes: Build is the only public-repository writer; Signal Validation and Accuracy QA are public-evidence-only read-only auditors.
 - Preserve the locked OMI reporting dates supplied by Nolan, canonical encrypted workbook, A:ET hash, 264-column contract and Oracle V1.6 production logic.
+
+
+## 2026-11-29 — Public final-gate export authorization fix
+
+- Root cause: the public cohort coordinator previously launched Excel export when the final-gate workflow completed successfully, without inspecting the audit's actual fail-closed decision. The audit could also report `completion_percent=100` and `production_ready=true` before workbook assembly and final certification had occurred.
+- Permanent fix merged to public `main` in PR #77, merge commit `e790713aa62bbdbaf88493eb654b6e28eaa9f025`.
+- The coordinator now downloads the exact same-run final-gate artifact and only launches Excel export for `READY_FOR_EXPORT`, `PRE_EXPORT`, `pre_export_gate_pass=true`, `export_allowed=true`, no blockers, and an exact report-period match. The GitHub token is not forwarded to the signed artifact host.
+- The final audit is now explicitly pre-export; overall completion stays capped at 90%, and production readiness/final-release certification remain false until workbook assembly and independent QA pass.
+- Final PR-head CI passed: Snapshot Alignment Tests run `46273981443`; H2H Exact-ID Join Tests run `46273981411`.
+- Full details: `docs/master_omi/checkpoints/2026-11-29-public-final-gate-export-control.md`.
+- No provider request, private-repository access, Oracle V1.6 change, canonical workbook/A:ET change or schema change was made.
+- Remaining blockers are unchanged: public V1.6 engine and strict-provenance current ledger missing; original A:ET serializer unavailable; current 164-fixture source stale for the 90-minute freshness gate. Production/betting eligibility remains FALSE.
