@@ -1,15 +1,11 @@
 name: Oracle Public Fixture Reconciliation - FootyStats Current
 
 on:
-  workflow_run:
-    workflows:
-      - "Oracle 50-League Upcoming Fixture + MI Build"
-    types:
-      - completed
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: oracle-public-current-evidence-writer
@@ -17,7 +13,6 @@ concurrency:
 
 jobs:
   reconcile:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -507,6 +502,15 @@ jobs:
           path: recovery/fixtures/current/
           retention-days: 30
 
+
+      - name: Dispatch V1.6 integration audit after current evidence persistence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${REPOSITORY}/actions/workflows/oracle-public-v1-6-fixture-integration-v2.yml/dispatches" -f ref=main
 # 2026-11-27 20:37 SAST: force runtime validation of the rolling-spine reconciliation contract fix.
 
 # 2026-11-27 21:08 SAST: remove push-triggered consumer execution; consumers must run only after the rolling producer via schedule/manual dispatch to prevent control-plane commits from consuming stale spines.
