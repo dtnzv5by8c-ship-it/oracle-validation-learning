@@ -137,9 +137,10 @@ jobs:
           for r in fixtures:
               st=r.get("identity_status","")
               counts[st]=counts.get(st,0)+1
-          exact=counts.get("MATCHED_EXACT_DATE_HOME_AWAY",0)
-          ambiguous=counts.get("AMBIGUOUS_EXACT_DATE_HOME_AWAY",0)
-          unmatched=len(fixtures)-exact-ambiguous
+          exact=counts.get("MATCHED_EXACT_PROVIDER_FIXTURE_ID",0)
+          legacy_exact=counts.get("MATCHED_EXACT_DATE_HOME_AWAY",0)
+          ambiguous=counts.get("AMBIGUOUS_PROVIDER_FIXTURE_ID",0)+counts.get("AMBIGUOUS_EXACT_DATE_HOME_AWAY",0)
+          unmatched=counts.get("UNMATCHED_CURRENT_PROVIDER",0)+counts.get("UNMATCHED_CURRENT_FOOTYSTATS",0)
           direct=f.get("direct_provider_value_rows",0)
           unavailable=f.get("unavailable_value_rows",0)
           expected=s.get("expected_league_count",50)
@@ -174,6 +175,7 @@ jobs:
           actual=len(current_selected_ids)
           blockers=[]
           if exact < len(fixtures): blockers.append("FIXTURE_IDENTITY_COVERAGE_BELOW_100")
+          if legacy_exact: blockers.append("LEGACY_IDENTITY_STATUS_PRESENT")
           if ambiguous: blockers.append("AMBIGUOUS_FIXTURE_IDENTITIES")
           if actual < expected: blockers.append("CURRENT_FOOTYSTATS_LEAGUE_COVERAGE_BELOW_100")
           if stale_selected_unresolved: blockers.append("STALE_PROVIDER_SEASON_ENTRIES_UNRESOLVED")
