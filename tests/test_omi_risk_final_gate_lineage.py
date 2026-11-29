@@ -8,9 +8,15 @@ WF = ROOT / ".github" / "workflows"
 class OmiRiskFinalGateLineageTests(unittest.TestCase):
     def test_risk_reconciliation_runs_after_successful_v16_integration(self):
         risk = (WF / "oracle-public-risk-coverage-reconciliation.yml").read_text(encoding="utf-8")
-        self.assertIn("workflow_run:", risk)
-        self.assertIn("Oracle Public V1.6 Fixture Integration Audit V2", risk)
-        self.assertIn("github.event.workflow_run.conclusion == 'success'", risk)
+        self.assertIn("workflow_dispatch:", risk)
+        self.assertNotIn("workflow_run:", risk)
+        self.assertNotIn("schedule:", risk)
+        self.assertNotIn("push:", risk)
+        coordinator=(WF / "oracle-public-current-cohort-pipeline.yml").read_text(encoding="utf-8")
+        self.assertLess(
+            coordinator.index("oracle-public-v1-6-fixture-integration-v2.yml"),
+            coordinator.index("oracle-public-risk-coverage-reconciliation.yml")
+        )
         self.assertIn("concurrency:", risk)
 
     def test_risk_summary_persists_same_generation_identity(self):
@@ -29,9 +35,15 @@ class OmiRiskFinalGateLineageTests(unittest.TestCase):
 
     def test_final_gate_runs_after_risk_and_checks_same_generation(self):
         gate = (WF / "oracle-public-final-gate-audit.yml").read_text(encoding="utf-8")
-        self.assertIn("workflow_run:", gate)
-        self.assertIn("Oracle Public Risk Coverage Reconciliation", gate)
-        self.assertIn("github.event.workflow_run.conclusion == 'success'", gate)
+        self.assertIn("workflow_dispatch:", gate)
+        self.assertNotIn("workflow_run:", gate)
+        self.assertNotIn("schedule:", gate)
+        self.assertNotIn("push:", gate)
+        coordinator=(WF / "oracle-public-current-cohort-pipeline.yml").read_text(encoding="utf-8")
+        self.assertLess(
+            coordinator.index("oracle-public-risk-coverage-reconciliation.yml"),
+            coordinator.index("oracle-public-final-gate-audit.yml")
+        )
         for token in (
             "RISK_COVERAGE_GENERATION_MISMATCH",
             "risk.get('rolling_spine_sha256') == spine_sha",
