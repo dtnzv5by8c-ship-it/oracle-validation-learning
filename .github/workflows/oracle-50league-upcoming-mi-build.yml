@@ -2,18 +2,10 @@
 name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
-  schedule:
-    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: oracle-public-current-evidence-writer
@@ -496,14 +488,6 @@ jobs:
           echo "FAIL-CLOSED: could not persist rolling-current artifacts after 5 safe latest-main refresh attempts."
           exit 1
 
-      - name: Dispatch serialized public current-cohort pipeline
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api --method POST "repos/${REPOSITORY}/actions/workflows/oracle-public-current-cohort-pipeline.yml/dispatches" -f ref=main
 
       - name: Upload 50-league fixture and MI evidence
         uses: actions/upload-artifact@v4
