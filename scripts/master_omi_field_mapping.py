@@ -101,11 +101,24 @@ def current_summary_fields(
     h2h_n = int(_number(intelligence.get("h2h_sample_n")) or 0)
     h2h_status = _text(intelligence.get("h2h_status"))
     h2h_summary = _text(intelligence.get("h2h_last5_summary"))
-    if h2h_n <= 0 or h2h_status != "VERIFIED_PRE_KICKOFF" or not h2h_summary:
+    h2h_has_data = h2h_n>0 and h2h_status=="VERIFIED_PRE_KICKOFF"
+    if not h2h_has_data or not h2h_summary:
         h2h_summary = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
-    h2h_avg = intelligence.get("h2h_avg_goals")
-    if h2h_n <= 0 or h2h_status != "VERIFIED_PRE_KICKOFF" or _number(h2h_avg) is None:
+    h2h_avg = _number(intelligence.get("h2h_avg_goals"))
+    h2h_home_avg = _number(intelligence.get("h2h_current_home_avg_goals"))
+    h2h_away_avg = _number(intelligence.get("h2h_current_away_avg_goals"))
+    h2h_window = _text(intelligence.get("h2h_available_history_window"))
+    h2h_trend = _text(intelligence.get("h2h_goal_trend"))
+    if not h2h_has_data or h2h_avg is None:
         h2h_avg = UNAVAILABLE
+    if not h2h_has_data or h2h_home_avg is None:
+        h2h_home_avg = UNAVAILABLE
+    if not h2h_has_data or h2h_away_avg is None:
+        h2h_away_avg = UNAVAILABLE
+    if not h2h_has_data or not h2h_window:
+        h2h_window = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
+    if not h2h_has_data or not h2h_trend:
+        h2h_trend = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
 
     home_pos = _text(home_position)
     away_pos = _text(away_position)
@@ -137,6 +150,12 @@ def current_summary_fields(
         "TOTAL Index": "UNAVAILABLE: SOURCE INDEX NOT PRESENT",
         "H2H Last 5 Summary": h2h_summary,
         "H2H Avg Total Goals": h2h_avg,
+        "H2H Available History Window": h2h_window,
+        "H2H Current Home Avg Goals": h2h_home_avg,
+        "H2H Current Away Avg Goals": h2h_away_avg,
+        "H2H Avg Total Goals (2Y Available)": h2h_avg,
+        "H2H Sample N (2Y Available)": h2h_n if h2h_has_data else 0,
+        "H2H Goal Trend": h2h_trend,
         "Home League Position": home_pos,
         "Away League Position": away_pos,
         "FootyStats Home Last 5 Total Goals AVG": (
