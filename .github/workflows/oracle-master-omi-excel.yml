@@ -1,33 +1,18 @@
 name: Oracle Master OMI Excel Export
 
 on:
-  push:
-    paths:
-      - ".github/workflows/oracle-master-omi-excel.yml"
-      - "data/fixtures/governed_50league_current.csv"
-      - "data/fixtures/governed_50league_current_manifest.json"
-      - "research/four_model/outputs/omi_prediction_ledger_current.csv"
-      - "database/current_prematch_team_state.csv"
-      - "oracle_upcoming_50/footystats_market_intelligence.csv"
-      - "scripts/build_master_omi_current.py"
-      - "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
-      - "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
-      - "ci/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx.gpg"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Oracle Public Current Data Execution"]
-    types: [completed]
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: master-omi-current-export
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   export:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -215,17 +200,82 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_HEADER_CONTRACT")
           base_wb=load_workbook(Path("runtime/work/Master_OMI_Report_BASE.xlsx"),data_only=False,read_only=False)
           base_locked=base_wb["Market Intelligence"]
-          base_payload=[(base_locked.cell(r,c).coordinate,base_locked.cell(r,c).value) for r in range(1,base_locked.max_row+1) for c in range(1,151)]
-          base_hash=hashlib.sha256(json.dumps(base_payload,default=str,separators=(",",":")).encode()).hexdigest()
+          # Use the same full contract serializer as the builder: coordinate, value,
+          # native type, number format and comment text for every A:ET cell.
+          base_payload=[
+              (
+                  base_locked.cell(r,c).coordinate,
+                  base_locked.cell(r,c).value,
+                  base_locked.cell(r,c).data_type,
+                  base_locked.cell(r,c).number_format,
+                  base_locked.cell(r,c).comment.text if base_locked.cell(r,c).comment else None,
+              )
+              for r in range(1,base_locked.max_row+1)
+              for c in range(1,151)
+          ]
+          base_hash=hashlib.sha256(json.dumps(list(base_payload),default=str,separators=(",",":")).encode()).hexdigest()
           build_hash=status.get("canonical_a_et_surface_sha256")
           if build_hash != base_hash:
               raise SystemExit(f"MASTER_OMI_BLOCKED_A_ET_CANONICAL_SURFACE_CHANGED baseline={base_hash} build={build_hash}")
           print({"status":"PASS","current_rows":current.max_row-1,"columns":current.max_column,"locked_canonical_rows":locked.max_row,"locked_canonical_columns":locked.max_column,"locked_surface":"UNCHANGED","a_et_sha256":base_hash})
           PY
 
+      - name: Assign SAST daily report label after independent 100% certification
+        id: release_name
+        working-directory: oracle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, shutil, urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from scripts.omi_report_naming import next_omi_report_label
+
+          build_path=Path("data/master_omi_current_build_status.json")
+          gate_path=Path("recovery/fixtures/current/intelligence/public_final_gate_audit_summary.json")
+          qa_path=Path("recovery/fixtures/current/intelligence/master_omi_independent_qa_summary.json")
+          for path in (build_path,gate_path,qa_path):
+              if not path.is_file():
+                  raise SystemExit(f"OMI_RELEASE_BLOCKED_REQUIRED_CERTIFICATION_EVIDENCE_MISSING={path}")
+          build=json.loads(build_path.read_text(encoding="utf-8"))
+          gate=json.loads(gate_path.read_text(encoding="utf-8"))
+          qa=json.loads(qa_path.read_text(encoding="utf-8"))
+          if gate.get("rolling_spine_sha256") != build.get("spine_sha256"):
+              raise SystemExit("OMI_RELEASE_BLOCKED_FINAL_GATE_SPINE_MISMATCH")
+          if gate.get("fixture_id_set_sha256") != build.get("fixture_ids_sha256"):
+              raise SystemExit("OMI_RELEASE_BLOCKED_FINAL_GATE_FIXTURE_ID_SET_MISMATCH")
+
+          repo=os.environ["REPOSITORY"]
+          token=os.environ["GH_TOKEN"]
+          url=f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=100"
+          request=urllib.request.Request(url,headers={
+              "Authorization":f"Bearer {token}",
+              "Accept":"application/vnd.github+json"
+          })
+          with urllib.request.urlopen(request,timeout=30) as response:
+              artifacts=json.load(response).get("artifacts",[])
+          existing=[a.get("name","") for a in artifacts if not a.get("expired")]
+
+          label=next_omi_report_label(
+              generated_at=datetime.now(timezone.utc),
+              existing_artifact_names=existing,
+              build_status=build,
+              final_gate=gate,
+              independent_qa=qa,
+          )
+          filename=label+".xlsx"
+          shutil.copy2("Master_OMI_Report_CURRENT.xlsx",filename)
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as output:
+              output.write(f"report_name={label}\n")
+              output.write(f"report_filename={filename}\n")
+          print(json.dumps({"report_name":label,"filename":filename,"release":"CERTIFIED"}))
+          PY
+
       - name: Upload certified current Master OMI
         uses: actions/upload-artifact@v4
         with:
-          name: Oracle-Master-OMI-Current
-          path: oracle/Master_OMI_Report_CURRENT.xlsx
+          name: ${{ steps.release_name.outputs.report_name }}
+          path: oracle/${{ steps.release_name.outputs.report_filename }}
           retention-days: 30
