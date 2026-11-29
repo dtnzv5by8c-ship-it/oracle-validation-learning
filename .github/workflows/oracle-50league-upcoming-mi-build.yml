@@ -654,8 +654,8 @@ jobs:
                 # This legacy field describes venue/stadium metadata, not venue-specific
                 # team form. Keep it unavailable unless a direct venue field exists.
                 "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
-                "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "home_history_status":"VERIFIED" if h_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "away_history_status":"VERIFIED" if a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "state_pit_cutoff_utc":retrieved_utc,
                 "state_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
                 "history_retrieved_utc":history_retrieved_utc,
@@ -821,10 +821,18 @@ jobs:
               kickoff_unix=float(datetime.fromisoformat(state_row["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side in ("home","away"):
                   cutoff=state_row.get(f"{side}_last5_cutoff_utc") or ""
-                  if int(float(state_row.get(f"{side}_last5_n") or 0))==5:
+                  if int(float(state_row.get(f"{side}_last5_n") or 0))>0:
                       cutoff_unix=datetime.fromisoformat(cutoff.replace("Z","+00:00")).timestamp()
                       if cutoff_unix>=kickoff_unix:
                           raise SystemExit(f"FAIL-CLOSED: Team State {side} Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
+                  venue_cutoff=state_row.get(f"{side}_venue_cutoff_utc") or ""
+                  venue_n=int(float(state_row.get(f"{side}_venue_sample") or 0))
+                  if venue_n>0:
+                      if not venue_cutoff:
+                          raise SystemExit(f"FAIL-CLOSED: Team State {side} venue Last-5 missing cutoff: {state_row['fixture_id']}")
+                      venue_cutoff_unix=datetime.fromisoformat(venue_cutoff.replace("Z","+00:00")).timestamp()
+                      if venue_cutoff_unix>=kickoff_unix:
+                          raise SystemExit(f"FAIL-CLOSED: Team State {side} venue Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
                   state_row["provenance_spine_sha256"]=rolling_spine_sha256
           with team_state_path.open("w",encoding="utf-8",newline="") as fh:
               writer=csv.DictWriter(fh,fieldnames=team_state_fields)
