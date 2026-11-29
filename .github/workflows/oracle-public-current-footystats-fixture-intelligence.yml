@@ -27,10 +27,11 @@ jobs:
           SPINE=Path("data/fixtures/governed_50league_current.csv")
           MANIFEST=Path("data/fixtures/governed_50league_current_manifest.json")
           MI=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
+          GOAL_AUDIT=Path("oracle_upcoming_50/goal_context_evidence.csv")
           OUT=Path("recovery/fixtures/current/intelligence")
           OUT.mkdir(parents=True,exist_ok=True)
 
-          for path in (SPINE,MANIFEST,MI):
+          for path in (SPINE,MANIFEST,MI,GOAL_AUDIT):
               if not path.is_file() or not path.stat().st_size:
                   raise SystemExit(f"FAIL-CLOSED: producer output missing or empty: {path}")
 
@@ -52,6 +53,7 @@ jobs:
 
           spine=read(SPINE)
           mi=read(MI)
+          goal_context_rows=read(GOAL_AUDIT)
           manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
           ids=[norm(x.get("fixture_id")) for x in spine]
           mi_ids=[norm(x.get("fixture_id")) for x in mi]
@@ -69,6 +71,50 @@ jobs:
           spine_sha=hashlib.sha256(SPINE.read_bytes()).hexdigest()
           id_sha=hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
           mi_by={norm(x["fixture_id"]):x for x in mi}
+
+          # Independently reconcile every historical-goal sample count to its
+          # persisted exact provider Match-ID list.
+          goal_ids=[norm(x.get("fixture_id")) for x in goal_context_rows]
+          if (
+              len(goal_ids)!=len(set(goal_ids))
+              or set(goal_ids)!=set(ids)
+              or len(goal_ids)!=len(ids)
+          ):
+              raise SystemExit("FAIL-CLOSED: goal-context evidence Fixture-ID set differs from exact current spine")
+
+          goal_context_by={norm(x["fixture_id"]):x for x in goal_context_rows}
+          goal_sample_groups=[
+              ("two_year","league_2y_sample_n","league_2y_source_fixture_ids"),
+              ("prior_year_same_month","prior_year_same_month_sample_n","prior_year_same_month_source_fixture_ids"),
+              ("latest_season","latest_season_league_sample_n","latest_season_source_fixture_ids"),
+              ("home_historical_home","home_historical_home_sample_n","home_historical_home_source_fixture_ids"),
+              ("away_historical_away","away_historical_away_sample_n","away_historical_away_source_fixture_ids"),
+              ("latest_season_home_team_home","latest_season_home_team_home_sample_n","latest_season_home_team_home_source_fixture_ids"),
+              ("latest_season_away_team_away","latest_season_away_team_away_sample_n","latest_season_away_team_away_source_fixture_ids"),
+          ]
+          goal_sample_counts={name:0 for name,_,_ in goal_sample_groups}
+          for fixture in spine:
+              fid=norm(fixture["fixture_id"])
+              context=goal_context_by[fid]
+              for key in ("league_season_id","home_team","away_team","provider_home_id","provider_away_id","kickoff_utc"):
+                  if norm(context.get(key))!=norm(fixture.get(key)):
+                      raise SystemExit(f"FAIL-CLOSED: goal context identity mismatch for Fixture ID {fid}, field {key}")
+              for group_name,count_key,ids_key in goal_sample_groups:
+                  try:
+                      sample_count=int(float(context.get(count_key) or 0))
+                  except (TypeError,ValueError):
+                      raise SystemExit(f"FAIL-CLOSED: invalid {group_name} sample count for Fixture ID {fid}")
+                  match_ids=[x for x in norm(context.get(ids_key)).split("|") if x]
+                  if (
+                      sample_count!=len(match_ids)
+                      or len(match_ids)!=len(set(match_ids))
+                      or (sample_count==0 and match_ids)
+                  ):
+                      raise SystemExit(
+                          f"FAIL-CLOSED: {group_name} sample N/source Match-ID count mismatch for Fixture ID {fid}"
+                      )
+                  if sample_count>0:
+                      goal_sample_counts[group_name]+=1
           source_metrics=[
               ("PPG","PPG","ppg","matches_played"),
               ("PPG Home","PPG_HOME","ppg_home","matches_played_home"),
@@ -273,6 +319,9 @@ jobs:
               "denominator_unavailable_rows":denom_missing,
               "unverified_value_rows":unverified,
               "metrics_requested":len(source_metrics),
+              "goal_context_fixture_rows":len(goal_context_rows),
+              "goal_context_sample_coverage_by_group":goal_sample_counts,
+              "goal_context_source_match_ids_verified":True,
               "private_repository_used":False,
               "historical_season_fallback_used":False,
               "fuzzy_matching_used":False,
