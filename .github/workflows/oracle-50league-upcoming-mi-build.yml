@@ -724,6 +724,28 @@ jobs:
               w=csv.DictWriter(f,fieldnames=list(mi[0].keys()) if mi else ["fixture_id"])
               w.writeheader(); w.writerows(mi)
 
+          # Traceable historical-goal evidence: one row per fixture with the exact
+          # provider match IDs used for each baseline, separate from displayed values.
+          goal_context_fields=[
+              "fixture_id","date","league_code","league_season_id","home_team","away_team",
+              "provider_home_id","provider_away_id","kickoff_utc",
+              "goal_context_window_start_utc","goal_context_window_end_utc",
+              "league_2y_sample_n","league_2y_source_fixture_ids",
+              "prior_year_same_month_sample_n","prior_year_same_month_source_fixture_ids",
+              "latest_season_league_sample_n","latest_season_source_fixture_ids",
+              "home_historical_home_sample_n","home_historical_home_source_fixture_ids",
+              "away_historical_away_sample_n","away_historical_away_source_fixture_ids",
+              "latest_season_home_team_home_sample_n","latest_season_home_team_home_source_fixture_ids",
+              "latest_season_away_team_away_sample_n","latest_season_away_team_away_source_fixture_ids",
+              "goal_context_history_source","goal_context_cutoff_utc"
+          ]
+          goal_context_path=out/"goal_context_evidence.csv"
+          with goal_context_path.open("w",encoding="utf-8",newline="") as fh:
+              writer=csv.DictWriter(fh,fieldnames=goal_context_fields)
+              writer.writeheader()
+              for row in mi:
+                  writer.writerow({key:row.get(key,"") for key in goal_context_fields})
+
           team_state_fields=[
               "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
               "home_team","away_team","venue_status","home_history_status","away_history_status",
@@ -880,6 +902,7 @@ jobs:
           cp data/current_team_state_manifest.json "$tmpdir/"
           cp config/master_omi_reporting_period.json "$tmpdir/"
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
+          cp oracle_upcoming_50/goal_context_evidence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
           for attempt in 1 2 3 4 5; do
@@ -892,9 +915,10 @@ jobs:
             cp "$tmpdir/current_team_state_manifest.json" data/current_team_state_manifest.json
             cp "$tmpdir/master_omi_reporting_period.json" config/master_omi_reporting_period.json
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
+            cp "$tmpdir/goal_context_evidence.csv" oracle_upcoming_50/goal_context_evidence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/goal_context_evidence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
