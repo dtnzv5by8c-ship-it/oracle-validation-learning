@@ -38,6 +38,7 @@ jobs:
           import sys
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
+          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
@@ -191,26 +192,41 @@ jobs:
               team_cache[sid]=(p.get("data") or [],cut)
 
           def flat(t):
-              s=t.get("stats")
-              if isinstance(s,dict): return {**t,**s}
-              if isinstance(s,list) and s and isinstance(s[0],dict): return {**t,**s[0]}
-              return t
+              values,conflicts=flatten_team_stats(t)
+              values["_stats_conflicts"]=conflicts
+              return values
           def get(t,*keys):
-              t=flat(t)
-              for k in keys:
-                  if k in t and t[k] not in (None,"","null"): return t[k]
-              return None
+              value,status,source_key=get_team_stat(t,*keys)
+              return value if status=="DIRECT" else None
 
+          # Use the documented FootyStats field names; stale aliases silently returned
+          # UNAVAILABLE for current-season GF/M, GA/M, BTTS and goal-rate metrics.
           metrics=[
             ("PPG","seasonPPG_overall"),("PPG_HOME","seasonPPG_home"),("PPG_AWAY","seasonPPG_away"),
-            ("GF_M","seasonAVG_goals_scored","goals_scored_per_match","avg_goals_scored"),
-            ("GA_M","seasonAVG_goals_conceded","goals_conceded_per_match","avg_goals_conceded"),
-            ("AVG_GOALS","seasonAVG_total_goals","average_goals"),
-            ("BTTS_PCT","seasonBTTSPercentage","btts_percentage"),
-            ("OVER15_PCT","seasonOver15Percentage","over15_percentage"),
-            ("OVER25_PCT","seasonOver25Percentage","over25_percentage"),
-            ("OVER35_PCT","seasonOver35Percentage","over35_percentage"),
-            ("UNDER45_PCT","seasonUnder45Percentage","under45_percentage"),
+            ("GF_M","seasonScoredAVG_overall"),("GA_M","seasonConcededAVG_overall"),
+            ("GF_M_HOME","seasonScoredAVG_home"),("GF_M_AWAY","seasonScoredAVG_away"),
+            ("GA_M_HOME","seasonConcededAVG_home"),("GA_M_AWAY","seasonConcededAVG_away"),
+            ("AVG_GOALS","seasonAVG_overall"),
+            ("BTTS_PCT","seasonBTTSPercentage_overall"),
+            ("OVER05_PCT","seasonOver05Percentage_overall"),
+            ("OVER15_PCT","seasonOver15Percentage_overall"),
+            ("OVER25_PCT","seasonOver25Percentage_overall"),
+            ("OVER35_PCT","seasonOver35Percentage_overall"),
+            ("OVER45_PCT","seasonOver45Percentage_overall"),
+            ("UNDER05_PCT","seasonUnder05Percentage_overall"),
+            ("UNDER15_PCT","seasonUnder15Percentage_overall"),
+            ("UNDER25_PCT","seasonUnder25Percentage_overall"),
+            ("UNDER35_PCT","seasonUnder35Percentage_overall"),
+            ("UNDER45_PCT","seasonUnder45Percentage_overall"),
+            ("CS_PCT","seasonCSPercentage_overall"),
+            ("FTS_PCT","seasonFTSPercentage_overall"),
+            ("WIN_PCT","winPercentage_overall"),
+            ("DRAW_PCT","drawPercentage_overall"),
+            ("LOSS_PCT","losePercentage_overall"),
+            ("MATCHES_PLAYED","seasonMatchesPlayed_overall"),
+            ("MATCHES_PLAYED_HOME","seasonMatchesPlayed_home"),
+            ("MATCHES_PLAYED_AWAY","seasonMatchesPlayed_away"),
+            ("TABLE_POSITION","table_position","leaguePosition_overall"),
           ]
 
           intel=[]
@@ -285,21 +301,35 @@ jobs:
               gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
               return {"form":" ".join(x[1][2] for x in rows),"ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),"sample":len(rows),"cutoff":datetime.fromtimestamp(kickoff_unix,tz=timezone.utc).isoformat()}
 
-          def h2h_for(sid,home_id,away_id,kickoff_unix):
+          def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
               rows=[]
+              target_home=str(home_id); target_away=str(away_id)
               for m in season_matches.get(sid,[]):
                   mt=match_epoch(m)
                   if mt is None or mt>=kickoff_unix: continue
-                  if str(m.get("homeID") or "")!=str(home_id) or str(m.get("awayID") or "")!=str(away_id):
+                  match_home=str(m.get("homeID") or "")
+                  match_away=str(m.get("awayID") or "")
+                  # Same two provider team IDs in either venue order. Convert scorelines
+                  # to the target fixture's home/away orientation before calculating H2H.
+                  if (match_home,match_away)==(target_home,target_away):
+                      home_is_provider_home=True
+                  elif (match_home,match_away)==(target_away,target_home):
+                      home_is_provider_home=False
+                  else:
                       continue
                   hg=num(next((m.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if m.get(k) not in (None,"")),None))
                   ag=num(next((m.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if m.get(k) not in (None,"")),None))
                   if hg is None or ag is None: continue
-                  rows.append((mt,hg,ag))
+                  target_h,target_a=(hg,ag) if home_is_provider_home else (ag,hg)
+                  rows.append((mt,target_h,target_a))
               rows.sort(key=lambda x:x[0],reverse=True)
               n=len(rows)
               if n==0:
-                  return {"sample":0,"home_wins":"UNAVAILABLE","draws":"UNAVAILABLE","away_wins":"UNAVAILABLE","btts_pct":"UNAVAILABLE","over25_pct":"UNAVAILABLE","avg_goals":"UNAVAILABLE","last_meeting_utc":"UNAVAILABLE","status":"UNAVAILABLE_NO_AUTHORITATIVE_H2H"}
+                  return {"sample":0,"home_wins":"UNAVAILABLE","draws":"UNAVAILABLE","away_wins":"UNAVAILABLE","btts_pct":"UNAVAILABLE","over25_pct":"UNAVAILABLE","avg_goals":"UNAVAILABLE","last_meeting_utc":"UNAVAILABLE","last5_summary":"UNAVAILABLE","status":"UNAVAILABLE_NO_AUTHORITATIVE_H2H"}
+              last5=[]
+              for mt,h,a in rows[:5]:
+                  when=datetime.fromtimestamp(mt,tz=timezone.utc).date().isoformat()
+                  last5.append(f"{when} {home_name} {int(h)}-{int(a)} {away_name}")
               return {
                   "sample":n,
                   "home_wins":sum(h> a for _,h,a in rows),
@@ -309,6 +339,7 @@ jobs:
                   "over25_pct":100*sum((h+a)>2.5 for _,h,a in rows)/n,
                   "avg_goals":sum(h+a for _,h,a in rows)/n,
                   "last_meeting_utc":datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat(),
+                  "last5_summary":"\n".join(last5),
                   "status":"VERIFIED_PRE_KICKOFF"
               }
 
@@ -339,7 +370,7 @@ jobs:
               a_over=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix)
               h_venue=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,"home")
               a_venue=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,"away")
-              hh=h2h_for(r["league_season_id"],r["provider_home_id"],r["provider_away_id"],kickoff_unix)
+              hh=h2h_for(r["league_season_id"],r["provider_home_id"],r["provider_away_id"],kickoff_unix,r["home_team"],r["away_team"])
               row={
                 **r,
                 "home_last5_form":h_over["form"],"away_last5_form":a_over["form"],
@@ -360,7 +391,7 @@ jobs:
                 "last5_source":"FootyStats league-matches",
                 "h2h_sample_n":hh["sample"],"h2h_home_wins":hh["home_wins"],"h2h_draws":hh["draws"],"h2h_away_wins":hh["away_wins"],
                 "h2h_btts_pct":hh["btts_pct"],"h2h_over25_pct":hh["over25_pct"],"h2h_avg_goals":hh["avg_goals"],
-                "h2h_last_meeting_utc":hh["last_meeting_utc"],"h2h_status":hh["status"],
+                "h2h_last_meeting_utc":hh["last_meeting_utc"],"h2h_last5_summary":hh["last5_summary"],"h2h_status":hh["status"],
                 "xg_status":"UNVERIFIED_NO_CAPTURE_TIMESTAMP",
                 "intelligence_status":"DIRECT_PROVIDER_PREMATCH"
               }

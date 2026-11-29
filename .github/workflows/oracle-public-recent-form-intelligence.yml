@@ -2,75 +2,160 @@ name: Oracle Public Recent Form Intelligence
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "35 * * * *"
-  push:
-    paths:
-      - ".github/workflows/oracle-public-recent-form-intelligence.yml"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: oracle-public-recent-form-intelligence
+  cancel-in-progress: false
 
 jobs:
   recent-form:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build strict pre-match last-5 Recent Form
-        shell: bash
+
+      - name: Build exact-ID, same-generation pre-match Last-5
+        shell: python
         run: |
-          python - <<'PY'
-          import csv,json,re
+          import csv, hashlib, json
           from pathlib import Path
-          from datetime import datetime,timezone
-          FIX=Path("recovery/fixtures/current/governed_fixture_reconciliation.csv")
-          snapshots=sorted(Path("recovery/current-state").glob("*/database/current_matches.csv"))
-          if not snapshots: raise SystemExit("FAIL-CLOSED: no public current match snapshot available.")
-          MATCH=snapshots[-1]
-          SNAPSHOT=MATCH.parent.parent.name
-          OUT=Path("recovery/fixtures/current/intelligence"); OUT.mkdir(parents=True,exist_ok=True)
-          if not FIX.exists() or not MATCH.exists(): raise SystemExit("FAIL-CLOSED: required public current sources missing.")
-          fixtures=list(csv.DictReader(FIX.open(encoding="utf-8",newline="")))
-          matches=list(csv.DictReader(MATCH.open(encoding="utf-8",newline="")))
-          def norm(s):
-              return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9]+"," ",str(s or "").casefold())).strip()
-          def parse_dt(v):
-              if not v:return None
-              try:return datetime.fromisoformat(v.replace("Z","+00:00")).astimezone(timezone.utc)
-              except:return None
-          completed=[]
-          for m in matches:
-              if str(m.get("finished","")).lower() not in ("true","1","yes") or str(m.get("cancelled","")).lower() in ("true","1","yes"): continue
-              md=parse_dt(m.get("date_utc") or m.get("date") or m.get("kickoff_utc"))
-              try:hg=float(m.get("home_goals"));ag=float(m.get("away_goals"))
-              except:continue
-              if md: completed.append({"dt":md,"home":m.get("home_team",""),"away":m.get("away_team",""),"hn":norm(m.get("home_team")),"an":norm(m.get("away_team")),"hg":hg,"ag":ag,"league":m.get("league","")})
-          rows=[]; audit=[]
-          for f in fixtures:
-              if f.get("identity_status")!="MATCHED_EXACT_DATE_HOME_AWAY":
-                  audit.append({**f,"status":"UNAVAILABLE","reason":"FIXTURE_IDENTITY_NOT_EXACT"});continue
-              kick=parse_dt(f.get("provider_kickoff_utc"))
-              if not kick:
-                  audit.append({**f,"status":"UNAVAILABLE","reason":"KICKOFF_TIME_UNAVAILABLE"});continue
-              for side,team in [("HOME",norm(f.get("provider_home_name"))),("AWAY",norm(f.get("provider_away_name")))]:
-                  hist=[]
-                  for m in completed:
-                      if m["dt"]>=kick: continue
-                      if team==m["hn"]:
-                          gf,ga=m["hg"],m["ag"];venue="HOME"
-                      elif team==m["an"]:
-                          gf,ga=m["ag"],m["hg"];venue="AWAY"
-                      else: continue
-                      result="W" if gf>ga else "D" if gf==ga else "L"
-                      hist.append({"dt":m["dt"],"result":result,"gf":gf,"ga":ga,"pts":3 if result=="W" else 1 if result=="D" else 0,"venue":venue})
-                  hist=sorted(hist,key=lambda x:x["dt"],reverse=True)[:5]
-                  rows.append({"league_code":f.get("league_code"),"date":f.get("date"),"home_team":f.get("provider_home_name"),"away_team":f.get("provider_away_name"),"kickoff_utc":kick.isoformat(),"provider_fixture_id":f.get("provider_fixture_id"),"team_side":side,"sample_size":len(hist),"sample_required":5,"sample_status":"SUFFICIENT" if len(hist)>=5 else "INSUFFICIENT","W":sum(x["result"]=="W" for x in hist),"D":sum(x["result"]=="D" for x in hist),"L":sum(x["result"]=="L" for x in hist),"GF":sum(x["gf"] for x in hist),"GA":sum(x["ga"] for x in hist),"points":sum(x["pts"] for x in hist),"form_sequence":"".join(x["result"] for x in hist),"home_matches":sum(x["venue"]=="HOME" for x in hist),"away_matches":sum(x["venue"]=="AWAY" for x in hist),"source":"FootyStats current_matches snapshot","source_snapshot":SNAPSHOT,"strict_pre_kickoff":True,"status":"VALIDATED" if len(hist)>=5 else "INSUFFICIENT_DATA"})
-          fields=list(rows[0]) if rows else ["provider_fixture_id"]
-          with (OUT/"recent_form_last5.csv").open("w",encoding="utf-8",newline="") as fh: w=csv.DictWriter(fh,fieldnames=fields);w.writeheader();w.writerows(rows)
-          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(f.get("identity_status")=="MATCHED_EXACT_DATE_HOME_AWAY" for f in fixtures),"recent_form_rows":len(rows),"teams_with_5_matches":sum(r["sample_status"]=="SUFFICIENT" for r in rows),"teams_insufficient":sum(r["sample_status"]=="INSUFFICIENT" for r in rows),"source_snapshot":"2026-11-16-0758","strict_pre_kickoff":True,"fuzzy_matching_used":False,"historical_fallback_used":False,"oracle_v1_6_changed":False}
-          (OUT/"recent_form_last5_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+          from datetime import datetime, timezone
+
+          SPINE=Path("data/fixtures/governed_50league_current.csv")
+          MANIFEST=Path("data/fixtures/governed_50league_current_manifest.json")
+          MI=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
+          TEAM=Path("database/current_prematch_team_state.csv")
+          OUT=Path("recovery/fixtures/current/intelligence")
+          OUT.mkdir(parents=True,exist_ok=True)
+          for p in (SPINE,MANIFEST,MI,TEAM):
+              if not p.is_file() or not p.stat().st_size:
+                  raise SystemExit(f"FAIL-CLOSED: required current source missing: {p}")
+
+          def read(path):
+              with path.open(encoding="utf-8-sig",newline="") as f:
+                  return list(csv.DictReader(f))
+          def dt(value):
+              if not value: return None
+              try:
+                  parsed=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+                  if parsed.tzinfo is None or parsed.utcoffset() is None: return None
+                  return parsed.astimezone(timezone.utc)
+              except (TypeError,ValueError):
+                  return None
+          def norm(value): return str(value or "").strip()
+
+          manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
+          spine=read(SPINE); mi=read(MI); team=read(TEAM)
+          ids=[norm(x.get("fixture_id")) for x in spine]
+          if not ids or any(not x for x in ids) or len(ids)!=len(set(ids)):
+              raise SystemExit("FAIL-CLOSED: spine Fixture IDs blank, empty or duplicated")
+          mi_ids=[norm(x.get("fixture_id")) for x in mi]
+          team_ids=[norm(x.get("fixture_id")) for x in team]
+          if len(mi_ids)!=len(set(mi_ids)) or set(mi_ids)!=set(ids):
+              raise SystemExit(f"FAIL-CLOSED: FootyStats MI Fixture-ID set mismatch: {len(mi_ids)}/{len(ids)}")
+          if len(team_ids)!=len(set(team_ids)) or set(team_ids)!=set(ids):
+              raise SystemExit(f"FAIL-CLOSED: Team State Fixture-ID set mismatch: {len(team_ids)}/{len(ids)}")
+
+          spine_sha=hashlib.sha256(SPINE.read_bytes()).hexdigest()
+          fixture_sha=hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
+          if manifest.get("report_period_id") is None or int(manifest.get("governed_leagues") or 0)!=50:
+              raise SystemExit("FAIL-CLOSED: invalid reporting-period or governed-league manifest")
+          if int(manifest.get("fixture_rows") or 0)!=len(spine):
+              raise SystemExit("FAIL-CLOSED: manifest/spine row-count mismatch")
+
+          mi_by={norm(x["fixture_id"]):x for x in mi}
+          team_by={norm(x["fixture_id"]):x for x in team}
+          output=[]
+          identity_failures=[]
+          chronology_failures=[]
+          insufficient=0
+          for f in spine:
+              fid=norm(f["fixture_id"]); m=mi_by[fid]; t=team_by[fid]
+              expected=(norm(f.get("home_team")),norm(f.get("away_team")),
+                        norm(f.get("provider_home_id")),norm(f.get("provider_away_id")),
+                        norm(f.get("league_season_id")))
+              mi_identity=(norm(m.get("home_team")),norm(m.get("away_team")),
+                           norm(m.get("provider_home_id")),norm(m.get("provider_away_id")),
+                           norm(m.get("league_season_id")))
+              team_identity=(norm(t.get("home_team")),norm(t.get("away_team")),
+                             norm(t.get("provider_home_id")),norm(t.get("provider_away_id")),
+                             norm(t.get("league_season_id")))
+              identity_ok=(expected==mi_identity==team_identity)
+              if not identity_ok: identity_failures.append(fid)
+              kickoff=dt(f.get("kickoff_utc"))
+              for side in ("HOME","AWAY"):
+                  prefix="home_" if side=="HOME" else "away_"
+                  cutoff=dt(t.get(prefix+"last5_cutoff_utc"))
+                  n=int(float(t.get(prefix+"last5_n") or 0))
+                  form=norm(m.get(prefix+"last5_form"))
+                  ppg=norm(t.get(prefix+"last5_ppg"))
+                  gf=norm(t.get(prefix+"last5_gf_m"))
+                  ga=norm(t.get(prefix+"last5_ga_m"))
+                  status=norm(m.get("last5_status"))
+                  strict=bool(kickoff and cutoff and cutoff<kickoff)
+                  available=bool(n==5 and len(form.replace(" ",""))==5 and ppg and gf and ga and status=="VERIFIED_PRE_KICKOFF")
+                  if not strict: chronology_failures.append((fid,side))
+                  if n<5 or not available: insufficient+=1
+                  if not identity_ok:
+                      lane_status="UNVERIFIED_IDENTITY_MISMATCH"
+                  elif not strict:
+                      lane_status="UNVERIFIED_CHRONOLOGY"
+                  elif not available:
+                      lane_status="INSUFFICIENT_DATA"
+                  else:
+                      lane_status="VALIDATED"
+                  output.append({
+                      "fixture_id":fid,"provider_fixture_id":fid,"date":f.get("date"),
+                      "league_season_id":f.get("league_season_id"),
+                      "league":t.get("league_code"),
+                      "home_team":f.get("home_team"),"away_team":f.get("away_team"),
+                      "provider_home_id":f.get("provider_home_id"),"provider_away_id":f.get("provider_away_id"),
+                      "team_side":side,
+                      "team_provider_id":t.get("provider_home_id" if side=="HOME" else "provider_away_id"),
+                      "team_name":t.get("home_team" if side=="HOME" else "away_team"),
+                      "sample_size":n,"sample_required":5,"sample_status":"SUFFICIENT" if available else "INSUFFICIENT",
+                      "form_sequence":form,"ppg":ppg,"gf_m":gf,"ga_m":ga,
+                      "cutoff_utc":cutoff.isoformat() if cutoff else "",
+                      "kickoff_utc":kickoff.isoformat() if kickoff else "",
+                      "strict_pre_kickoff":strict,
+                      "source":"FootyStats current fixture MI + exact-ID Team State",
+                      "source_spine_sha256":spine_sha,
+                      "source_fixture_id_set_sha256":fixture_sha,
+                      "report_period_id":manifest.get("report_period_id"),
+                      "source_generated_utc":manifest.get("generated_utc"),
+                      "status":lane_status
+                  })
+
+          if identity_failures:
+              raise SystemExit("FAIL-CLOSED: identity mismatches found: "+",".join(identity_failures[:10]))
+          if chronology_failures:
+              raise SystemExit("FAIL-CLOSED: Last-5 cutoff not strictly before kickoff: "+str(chronology_failures[:10]))
+
+          fields=list(output[0].keys()) if output else ["fixture_id"]
+          target=OUT/"recent_form_last5.csv"
+          with target.open("w",encoding="utf-8",newline="") as fh:
+              w=csv.DictWriter(fh,fieldnames=fields); w.writeheader(); w.writerows(output)
+          summary={
+              "generated_utc":datetime.now(timezone.utc).isoformat(),
+              "report_period_id":manifest.get("report_period_id"),
+              "source_generated_utc":manifest.get("generated_utc"),
+              "rolling_spine_sha256":spine_sha,
+              "fixture_id_set_sha256":fixture_sha,
+              "governed_leagues":50,"governed_fixture_rows":len(spine),
+              "recent_form_rows":len(output),
+              "exact_fixture_id_rows":len(spine),
+              "validated_team_rows":sum(x["status"]=="VALIDATED" for x in output),
+              "insufficient_team_rows":sum(x["status"]=="INSUFFICIENT_DATA" for x in output),
+              "strict_pre_kickoff":True,"fuzzy_matching_used":False,
+              "historical_fallback_used":False,"oracle_v1_6_changed":False
+          }
+          (OUT/"recent_form_last5_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
           print(json.dumps(summary,indent=2))
-          PY
+          if len(output)!=2*len(spine):
+              raise SystemExit("FAIL-CLOSED: Last-5 output must contain exactly two team rows per fixture")
+
       - name: Upload Recent Form evidence
         uses: actions/upload-artifact@v4
         with:

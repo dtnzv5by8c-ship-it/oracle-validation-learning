@@ -84,37 +84,109 @@ jobs:
           required=[fix,ft,rf,hh]
           for p in required:
               if not p or not p.exists(): raise SystemExit("FAIL-CLOSED missing evidence: "+str(p))
-          def norm(s): return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9]+"," ",str(s or "").casefold())).strip()
-          def key(r): return (str(r.get("date","")),norm(r.get("home_team") or r.get("provider_home_name")),norm(r.get("away_team") or r.get("provider_away_name")))
           fixtures=list(csv.DictReader(fix.open(encoding="utf-8",newline="")))
           ledger=list(csv.DictReader(led.open(encoding="utf-8",newline=""))) if led else []
-          spine_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in fixtures}
-          ledger_ids={str(r.get("fixture_id") or r.get("Fixture ID") or "").strip() for r in ledger}
-          if "" in spine_ids:
-              raise SystemExit("FAIL-CLOSED: current reconciliation contains blank Fixture ID")
-          exact_provider=sum(r.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID" for r in fixtures)
-          if exact_provider != len(fixtures) or len(spine_ids) != len(fixtures):
-              raise SystemExit("FAIL-CLOSED: current fixture reconciliation is not 100% exact provider Fixture-ID identity")
           forms=list(csv.DictReader(rf.open(encoding="utf-8",newline="")))
           h2hs=list(csv.DictReader(hh.open(encoding="utf-8",newline="")))
-          lmap={key(x):x for x in ledger}
-          fmap={(str(x.get("date","")),norm(x.get("home_team")),norm(x.get("away_team")),x.get("team_side")):x for x in forms}
-          hmap={key(x):x for x in h2hs}
+          spine_by={str(x.get("fixture_id") or x.get("Fixture ID") or "").strip():x for x in fixtures}
+          spine_ids=set(spine_by)
+          ledger_ids=[str(x.get("fixture_id") or x.get("Fixture ID") or "").strip() for x in ledger]
+          if not spine_ids or "" in spine_ids or len(spine_ids)!=len(fixtures):
+              raise SystemExit("FAIL-CLOSED: current reconciliation has blank/duplicate Fixture IDs")
+          exact_provider=sum(x.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID" for x in fixtures)
+          if exact_provider!=len(fixtures):
+              raise SystemExit("FAIL-CLOSED: current fixture reconciliation is not 100% exact provider Fixture-ID identity")
+
+          form_by={}
+          for x in forms:
+              fid=str(x.get("provider_fixture_id") or x.get("fixture_id") or "").strip()
+              side=str(x.get("team_side") or "").strip().upper()
+              key=(fid,side)
+              if key in form_by:
+                  raise SystemExit("FAIL-CLOSED: duplicate Recent Form row for "+str(key))
+              form_by[key]=x
+          h2h_by={}
+          for x in h2hs:
+              fid=str(x.get("provider_fixture_id") or x.get("fixture_id") or "").strip()
+              if fid in h2h_by:
+                  raise SystemExit("FAIL-CLOSED: duplicate H2H row for "+fid)
+              h2h_by[fid]=x
+
+          if set(x[0] for x in form_by)!=spine_ids or len(form_by)!=2*len(spine_ids):
+              raise SystemExit("FAIL-CLOSED: Recent Form fixture/team-side parity is not exact")
+          if set(h2h_by)!=spine_ids:
+              raise SystemExit("FAIL-CLOSED: H2H fixture parity is not exact")
+          if "" in ledger_ids or len(ledger_ids)!=len(set(ledger_ids)):
+              raise SystemExit("FAIL-CLOSED: current prediction ledger has blank/duplicate Fixture IDs")
+
+          def as_utc(value):
+              if not value:return None
+              try:
+                  d=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+                  if d.tzinfo is None or d.utcoffset() is None:return None
+                  return d.astimezone(timezone.utc)
+              except (TypeError,ValueError):return None
+
           rows=[]
-          for f in fixtures:
-              k=key(f); exact=f.get("identity_status")=="MATCHED_EXACT_PROVIDER_FIXTURE_ID"
-              home=fmap.get((k[0],k[1],k[2],"HOME")) if exact else None
-              away=fmap.get((k[0],k[1],k[2],"AWAY")) if exact else None
-              h=hmap.get(k) if exact else None
-              rows.append({"date":k[0],"home_team":k[1],"away_team":k[2],"fixture_identity":"EXACT" if exact else "NOT_EXACT","v1_6_snapshot":"RECOVERED" if exact and k in lmap else "MISSING","recent_form":"AVAILABLE" if home and away else "MISSING","h2h":h.get("status","MISSING") if h else "MISSING","certification":"RESEARCH_INTEGRATION_ONLY"})
+          for fid,f in spine_by.items():
+              home=form_by.get((fid,"HOME")); away=form_by.get((fid,"AWAY")); h=h2h_by.get(fid)
+              if not home or not away or not h:
+                  raise SystemExit("FAIL-CLOSED: missing row-level intelligence for Fixture ID "+fid)
+              for form_row,expected_id,expected_name in (
+                  (home,str(f.get("provider_home_id") or ""),str(f.get("provider_home_name") or f.get("home_team") or "")),
+                  (away,str(f.get("provider_away_id") or ""),str(f.get("provider_away_name") or f.get("away_team") or "")),
+              ):
+                  if str(form_row.get("team_provider_id") or "")!=expected_id:
+                      raise SystemExit("FAIL-CLOSED: Recent Form provider team ID mismatch for Fixture ID "+fid)
+                  if str(form_row.get("team_name") or "")!=expected_name:
+                      raise SystemExit("FAIL-CLOSED: Recent Form team name mismatch for Fixture ID "+fid)
+                  if form_row.get("report_period_id")!=snapshot_alignment["report_period_id"] or form_row.get("source_spine_sha256")!=snapshot_alignment["rolling_spine_sha256"] or form_row.get("source_fixture_id_set_sha256")!=snapshot_alignment["fixture_id_set_sha256"]:
+                      raise SystemExit("FAIL-CLOSED: Recent Form source generation mismatch for Fixture ID "+fid)
+              if h.get("report_period_id")!=snapshot_alignment["report_period_id"] or h.get("source_spine_sha256")!=snapshot_alignment["rolling_spine_sha256"] or h.get("source_fixture_id_set_sha256")!=snapshot_alignment["fixture_id_set_sha256"]:
+                  raise SystemExit("FAIL-CLOSED: H2H source generation mismatch for Fixture ID "+fid)
+              ledger_row=next((x for x in ledger if str(x.get("fixture_id") or x.get("Fixture ID") or "").strip()==fid),None)
+              rows.append({
+                  "fixture_id":fid,"date":f.get("date"),"home_team":f.get("home_team"),"away_team":f.get("away_team"),
+                  "fixture_identity":"EXACT_PROVIDER_FIXTURE_ID",
+                  "v1_6_snapshot":"PRESENT" if ledger_row else "MISSING",
+                  "recent_form":"AVAILABLE" if home.get("status")=="VALIDATED" and away.get("status")=="VALIDATED" else "INSUFFICIENT_OR_UNVERIFIED",
+                  "h2h":h.get("status","MISSING"),
+                  "certification":"RESEARCH_INTEGRATION_ONLY"
+              })
           with (out/"v1_6_fixture_integration_audit.csv").open("w",encoding="utf-8",newline="") as fh:
               w=csv.DictWriter(fh,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
           required={"prediction_timestamp","data_cutoff_date","feature_snapshot_id","source_manifest_hash","model_code_sha","calibration_id"}
-          strict_provenance=bool(ledger) and required.issubset(set(ledger[0].keys())) and all(str(r.get("prediction_timestamp","")).strip() and str(r.get("data_cutoff_date","")).strip() for r in ledger)
-          ledger_exact_set=bool(ledger) and ledger_ids==spine_ids
+          strict_provenance=bool(ledger) and required.issubset(set(ledger[0].keys()))
+          if strict_provenance:
+              for r in ledger:
+                  prediction_ts=as_utc(r.get("prediction_timestamp"))
+                  cutoff_ts=as_utc(r.get("data_cutoff_date"))
+                  fid=str(r.get("fixture_id") or "").strip()
+                  kickoff=as_utc(spine_by.get(fid,{}).get("provider_kickoff_utc") or spine_by.get(fid,{}).get("kickoff_utc"))
+                  if not all(str(r.get(k) or "").strip() for k in required) or not prediction_ts or not cutoff_ts or not kickoff or prediction_ts>kickoff or cutoff_ts>kickoff:
+                      strict_provenance=False
+                      break
+          ledger_exact_set=bool(ledger) and len(ledger_ids)==len(spine_ids) and set(ledger_ids)==spine_ids
           engine_present=any((root/p).is_file() and (root/p).stat().st_size for p in ["scripts/oracle_four_model_live_predict.py","scripts/oracle_all_markets_walk_forward_v1.py","scripts/oracle_btts_cohort_gate_v1.py"])
           production_certification=bool(engine_present and ledger and strict_provenance and ledger_exact_set and exact_provider==len(fixtures))
-          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"report_period_id":snapshot_alignment["report_period_id"],"source_generated_utc":snapshot_alignment["source_generated_utc"],"rolling_spine_sha256":snapshot_alignment["rolling_spine_sha256"],"fixture_id_set_sha256":snapshot_alignment["fixture_id_set_sha256"],"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(x["fixture_identity"]=="EXACT" for x in rows),"recent_form_rows":len(forms),"h2h_rows":len(h2hs),"v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,"production_certification":production_certification,"status":"READY_FOR_PRODUCTION_CERTIFICATION" if production_certification else "RESEARCH_INTEGRATION_ONLY","reason":"" if production_certification else "Public V1.6 engine and current governed prediction ledger with strict pre-match provenance and exact Fixture-ID set are required.","public_v1_6_engine_present":engine_present,"ledger_strict_pre_match_provenance":strict_provenance,"ledger_exact_fixture_set":ledger_exact_set,"oracle_v1_6_changed":False,"master_omi_a_et_changed":False}
+          summary={
+              "generated_utc":datetime.now(timezone.utc).isoformat(),
+              "report_period_id":snapshot_alignment["report_period_id"],
+              "source_generated_utc":snapshot_alignment["source_generated_utc"],
+              "rolling_spine_sha256":snapshot_alignment["rolling_spine_sha256"],
+              "fixture_id_set_sha256":snapshot_alignment["fixture_id_set_sha256"],
+              "governed_fixture_rows":len(fixtures),
+              "exact_fixture_rows":sum(x["fixture_identity"]=="EXACT_PROVIDER_FIXTURE_ID" for x in rows),
+              "recent_form_rows":len(forms),"recent_form_fixture_parity":len(set(x[0] for x in form_by))==len(spine_ids),
+              "h2h_rows":len(h2hs),"h2h_fixture_parity":set(h2h_by)==spine_ids,
+              "v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,
+              "production_certification":production_certification,
+              "status":"READY_FOR_PRODUCTION_CERTIFICATION" if production_certification else "RESEARCH_INTEGRATION_ONLY",
+              "reason":"" if production_certification else "Public V1.6 engine and current governed prediction ledger with complete strict pre-match provenance and exact Fixture-ID set are required.",
+              "public_v1_6_engine_present":engine_present,"ledger_strict_pre_match_provenance":strict_provenance,
+              "ledger_exact_fixture_set":ledger_exact_set,"oracle_v1_6_changed":False,"master_omi_a_et_changed":False
+          }
           (out/"v1_6_fixture_integration_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
           print(json.dumps(summary,indent=2))
           PY

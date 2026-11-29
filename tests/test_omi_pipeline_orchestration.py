@@ -9,11 +9,21 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def read(self, name):
         return (WF / name).read_text(encoding="utf-8")
 
-    def test_only_coordinator_has_hourly_schedule(self):
+    def test_weekly_coordinator_and_provider_children_are_manual_only(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
-        producer = self.read("oracle-50league-upcoming-mi-build.yml")
-        self.assertIn('cron: "15 * * * *"', coordinator)
-        self.assertNotIn("schedule:", producer)
+        self.assertIn("workflow_dispatch:", coordinator)
+        self.assertNotIn("schedule:", coordinator)
+        self.assertNotIn("push:", coordinator)
+        for name in (
+            "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-public-recent-form-intelligence.yml",
+            "oracle-public-h2h-intelligence.yml",
+        ):
+            content = self.read(name)
+            self.assertIn("workflow_dispatch:", content, name)
+            self.assertNotIn("schedule:", content, name)
+            self.assertNotIn("push:", content, name)
 
     def test_coordinator_runs_stages_in_required_order(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
@@ -21,6 +31,8 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             '("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60)',
             '("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25)',
             '("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65)',
+            '("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25)',
+            '("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25)',
             '("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25)',
         ]
         positions = [coordinator.index(x) for x in stages]
@@ -31,6 +43,8 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             "oracle-50league-upcoming-mi-build.yml",
             "oracle-public-fixture-reconciliation.yml",
             "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-public-recent-form-intelligence.yml",
+            "oracle-public-h2h-intelligence.yml",
             "oracle-public-v1-6-fixture-integration-v2.yml",
         ):
             content = self.read(name)
