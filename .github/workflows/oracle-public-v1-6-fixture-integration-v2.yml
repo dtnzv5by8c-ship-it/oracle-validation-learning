@@ -1,8 +1,12 @@
 name: Oracle Public V1.6 Fixture Integration Audit V2
 
 on:
-  schedule:
-    - cron: "25 * * * *"
+  workflow_run:
+    workflows:
+      - "Oracle Public Fixture Reconciliation - FootyStats Current"
+      - "Oracle Public Current FootyStats Fixture Intelligence"
+    types:
+      - completed
   workflow_dispatch:
   push:
     paths:
@@ -14,6 +18,7 @@ permissions:
 
 jobs:
   integrate:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,8 +70,20 @@ jobs:
           import csv,json,re
           from pathlib import Path
           from datetime import datetime,timezone
+          from scripts.validate_omi_snapshot_contract import validate_snapshot_alignment
           root=Path("."); out=root/"recovery/fixtures/current/intelligence"; out.mkdir(parents=True,exist_ok=True)
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
+          manifest_path=root/"data/fixtures/governed_50league_current_manifest.json"
+          spine_path=root/"data/fixtures/governed_50league_current.csv"
+          recon_summary_path=root/"recovery/fixtures/current/governed_fixture_reconciliation_summary.json"
+          mi_summary_path=out/"footystats_current_fixture_intelligence_summary.json"
+          snapshot_alignment=validate_snapshot_alignment(
+              spine_path.read_bytes(),
+              json.loads(manifest_path.read_text(encoding="utf-8")),
+              json.loads(recon_summary_path.read_text(encoding="utf-8")),
+              json.loads(mi_summary_path.read_text(encoding="utf-8")),
+          )
+          print("SNAPSHOT_ALIGNMENT_PASS "+json.dumps(snapshot_alignment,sort_keys=True))
           # Only the governed current prediction ledger is admissible for production evidence.
           # Historical/recovered ledgers are diagnostic evidence only.
           led=root/"research/four_model/outputs/omi_prediction_ledger_current.csv"
@@ -108,7 +125,7 @@ jobs:
           ledger_exact_set=bool(ledger) and ledger_ids==spine_ids
           engine_present=any((root/p).is_file() and (root/p).stat().st_size for p in ["scripts/oracle_four_model_live_predict.py","scripts/oracle_all_markets_walk_forward_v1.py","scripts/oracle_btts_cohort_gate_v1.py"])
           production_certification=bool(engine_present and ledger and strict_provenance and ledger_exact_set and exact_provider==len(fixtures))
-          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(x["fixture_identity"]=="EXACT" for x in rows),"recent_form_rows":len(forms),"h2h_rows":len(h2hs),"v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,"production_certification":production_certification,"status":"READY_FOR_PRODUCTION_CERTIFICATION" if production_certification else "RESEARCH_INTEGRATION_ONLY","reason":"" if production_certification else "Public V1.6 engine and current governed prediction ledger with strict pre-match provenance and exact Fixture-ID set are required.","public_v1_6_engine_present":engine_present,"ledger_strict_pre_match_provenance":strict_provenance,"ledger_exact_fixture_set":ledger_exact_set,"oracle_v1_6_changed":False,"master_omi_a_et_changed":False}
+          summary={"generated_utc":datetime.now(timezone.utc).isoformat(),"report_period_id":snapshot_alignment["report_period_id"],"source_generated_utc":snapshot_alignment["source_generated_utc"],"rolling_spine_sha256":snapshot_alignment["rolling_spine_sha256"],"fixture_id_set_sha256":snapshot_alignment["fixture_id_set_sha256"],"governed_fixture_rows":len(fixtures),"exact_fixture_rows":sum(x["fixture_identity"]=="EXACT" for x in rows),"recent_form_rows":len(forms),"h2h_rows":len(h2hs),"v1_6_snapshot_ledger_rows":len(ledger),"v1_6_snapshot_source":str(led) if led else None,"production_certification":production_certification,"status":"READY_FOR_PRODUCTION_CERTIFICATION" if production_certification else "RESEARCH_INTEGRATION_ONLY","reason":"" if production_certification else "Public V1.6 engine and current governed prediction ledger with strict pre-match provenance and exact Fixture-ID set are required.","public_v1_6_engine_present":engine_present,"ledger_strict_pre_match_provenance":strict_provenance,"ledger_exact_fixture_set":ledger_exact_set,"oracle_v1_6_changed":False,"master_omi_a_et_changed":False}
           (out/"v1_6_fixture_integration_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
           print(json.dumps(summary,indent=2))
           PY

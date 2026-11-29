@@ -1,8 +1,11 @@
 name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
-  schedule:
-    - cron: "25 * * * *"
+  workflow_run:
+    workflows:
+      - "Oracle 50-League Upcoming Fixture + MI Build"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -14,6 +17,7 @@ concurrency:
 
 jobs:
   enrich:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -27,7 +31,7 @@ jobs:
       - name: Pull current pre-match FootyStats team intelligence
         shell: python
         run: |
-          import csv, json, os, re, time, unicodedata
+          import csv, hashlib, json, os, re, time, unicodedata
           from collections import Counter
           from datetime import datetime, timezone
           from pathlib import Path
@@ -40,9 +44,15 @@ jobs:
           OUT=Path("recovery/fixtures/current/intelligence")
           OUT.mkdir(parents=True,exist_ok=True)
 
+          spine_raw=SRC.read_bytes()
           rows=list(csv.DictReader(SRC.open(encoding="utf-8",newline="")))
           manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
           governed_fixture_rows=len(rows)
+          fixture_ids=[str(r.get("fixture_id") or "").strip() for r in rows]
+          if any(not x for x in fixture_ids) or len(set(fixture_ids)) != len(fixture_ids):
+              raise SystemExit("FAIL-CLOSED: current spine has blank or duplicate Fixture IDs")
+          rolling_spine_sha256=hashlib.sha256(spine_raw).hexdigest()
+          fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(fixture_ids)).encode("utf-8")).hexdigest()
           if governed_fixture_rows <= 0:
               raise SystemExit("FAIL-CLOSED: current governed fixture spine is empty")
           if int(manifest.get("governed_leagues") or 0) != 50:
@@ -262,7 +272,14 @@ jobs:
 
           summary={
               "generated_utc":datetime.now(timezone.utc).isoformat(),
+              "source_generated_utc":manifest.get("generated_utc"),
+              "rolling_spine_sha256":rolling_spine_sha256,
+              "fixture_id_set_sha256":fixture_id_set_sha256,
+              "report_period_id":manifest.get("report_period_id"),
+              "window_start":manifest.get("window_start"),
+              "window_end":manifest.get("window_end"),
               "governed_fixture_rows":governed_fixture_rows,
+              "unique_provider_fixture_ids":len(set(fixture_ids)),
               "governed_leagues":int(manifest.get("governed_leagues") or 0),
               "season_ids_with_fixtures":int(manifest.get("season_ids_with_fixtures") or 0),
               "exact_fixture_rows":len(exact),
