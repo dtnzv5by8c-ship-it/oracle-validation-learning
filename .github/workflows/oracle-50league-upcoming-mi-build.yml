@@ -635,7 +635,14 @@ jobs:
                 "last5_source":"FootyStats league-matches",
                 "h2h_sample_n":hh["sample"],"h2h_home_wins":hh["home_wins"],"h2h_draws":hh["draws"],"h2h_away_wins":hh["away_wins"],
                 "h2h_btts_pct":hh["btts_pct"],"h2h_over25_pct":hh["over25_pct"],"h2h_avg_goals":hh["avg_goals"],
-                "h2h_last_meeting_utc":hh["last_meeting_utc"],"h2h_last5_summary":hh["last5_summary"],"h2h_status":hh["status"],
+                "h2h_current_home_avg_goals":hh["current_home_avg_goals"],
+                "h2h_current_away_avg_goals":hh["current_away_avg_goals"],
+                "h2h_available_history_window":hh["history_window"],
+                "h2h_goal_trend":hh["goal_trend"],
+                "h2h_source_fixture_ids":hh["source_fixture_ids"],
+                "h2h_source_season_ids":hh["source_season_ids"],
+                "h2h_last_meeting_utc":hh["last_meeting_utc"],
+                "h2h_last5_summary":hh["last5_summary"],"h2h_status":hh["status"],
                 "xg_status":"VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT" if all(
                     intel_by_fixture.get((r["fixture_id"],side),{}).get(code,"UNAVAILABLE") not in (None,"","UNAVAILABLE")
                     for side in ("HOME","AWAY")
