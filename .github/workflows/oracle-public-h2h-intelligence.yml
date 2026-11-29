@@ -5,67 +5,136 @@ on:
   schedule:
     - cron: "40 * * * *"
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/oracle-public-h2h-intelligence.yml"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: oracle-public-h2h-intelligence
+  cancel-in-progress: false
 
 jobs:
   h2h:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build strict same-league pre-match H2H
-        shell: bash
+
+      - name: Build exact-ID same-league pre-match H2H
+        shell: python
         run: |
-          python - <<'PY'
-          import csv,json,re
+          import csv,hashlib,json
           from pathlib import Path
           from datetime import datetime,timezone
-          FIX=Path("recovery/fixtures/current/governed_fixture_reconciliation.csv")
-          snapshots=sorted(Path("recovery/current-state").glob("*/database/current_matches.csv"))
-          if not snapshots: raise SystemExit("FAIL-CLOSED: no public current match snapshot available.")
-          MATCH=snapshots[-1]
-          SNAPSHOT=MATCH.parent.parent.name
-          OUT=Path("recovery/fixtures/current/intelligence"); OUT.mkdir(parents=True,exist_ok=True)
-          if not FIX.exists() or not MATCH.exists(): raise SystemExit("FAIL-CLOSED: required public current sources missing.")
-          fixtures=list(csv.DictReader(FIX.open(encoding="utf-8",newline="")))
-          matches=list(csv.DictReader(MATCH.open(encoding="utf-8",newline="")))
-          def norm(s): return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9]+"," ",str(s or "").casefold())).strip()
+
+          SPINE=Path("data/fixtures/governed_50league_current.csv")
+          MANIFEST=Path("data/fixtures/governed_50league_current_manifest.json")
+          MI=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
+          OUT=Path("recovery/fixtures/current/intelligence")
+          OUT.mkdir(parents=True,exist_ok=True)
+          for p in (SPINE,MANIFEST,MI):
+              if not p.is_file() or not p.stat().st_size:
+                  raise SystemExit(f"FAIL-CLOSED: required current source missing: {p}")
+
+          def read(path):
+              with path.open(encoding="utf-8-sig",newline="") as f:
+                  return list(csv.DictReader(f))
           def dt(v):
-              try:return datetime.fromisoformat(v.replace("Z","+00:00")).astimezone(timezone.utc)
-              except:return None
-          hist=[]
-          for m in matches:
-              if str(m.get("finished","")).lower() not in ("true","1","yes") or str(m.get("cancelled","")).lower() in ("true","1","yes"): continue
-              d=dt(m.get("date_utc") or m.get("date") or "")
-              try:hg=float(m.get("home_goals"));ag=float(m.get("away_goals"))
-              except:continue
-              if d: hist.append((d,str(m.get("league_id") or "").strip(),norm(m.get("home_team")),norm(m.get("away_team")),m.get("home_team",""),m.get("away_team",""),hg,ag))
-          rows=[]
-          for f in fixtures:
-              if f.get("identity_status")!="MATCHED_EXACT_DATE_HOME_AWAY": continue
-              kick=dt(f.get("provider_kickoff_utc") or "")
-              if not kick: continue
-              league=str(f.get("provider_competition_id") or "").strip()
-              hn,an=norm(f.get("provider_home_name")),norm(f.get("provider_away_name"))
-              # Same-league only. League code must exactly match the governed fixture code.
-              if not league: continue
-              games=[x for x in hist if x[0]<kick and x[1]==league and ((x[2]==hn and x[3]==an) or (x[2]==an and x[3]==hn))]
-              games=sorted(games,key=lambda x:x[0],reverse=True)
-              hw=dw=aw=0
-              for x in games:
-                  home=x[6]>x[7]; draw=x[6]==x[7]
-                  if draw: dw+=1
-                  elif (x[2]==hn and home) or (x[3]==hn and not home): hw+=1
-                  else: aw+=1
-              rows.append({"league_code":f.get("league_code"),"date":f.get("date"),"home_team":f.get("provider_home_name"),"away_team":f.get("provider_away_name"),"kickoff_utc":kick.isoformat(),"provider_fixture_id":f.get("provider_fixture_id"),"same_league_only":True,"h2h_count":len(games),"home_wins":hw,"draws":dw,"away_wins":aw,"sample_status":"SUFFICIENT" if len(games)>=5 else "SMALL_SAMPLE" if len(games)>0 else "NO_SAMPLE","status":"VALIDATED" if len(games)>=5 else "NON_BLOCKING_RESEARCH","strict_pre_kickoff":True,"source":"FootyStats current_matches snapshot","source_snapshot":SNAPSHOT})
-          fields=list(rows[0]) if rows else ["provider_fixture_id"]
-          with (OUT/"h2h_same_league.csv").open("w",encoding="utf-8",newline="") as fh:w=csv.DictWriter(fh,fieldnames=fields);w.writeheader();w.writerows(rows)
-          s={"generated_utc":datetime.now(timezone.utc).isoformat(),"governed_fixture_rows":len(fixtures),"h2h_rows":len(rows),"sufficient_5plus":sum(r["sample_status"]=="SUFFICIENT" for r in rows),"small_sample":sum(r["sample_status"]=="SMALL_SAMPLE" for r in rows),"no_sample":sum(r["sample_status"]=="NO_SAMPLE" for r in rows),"same_league_only":True,"strict_pre_kickoff":True,"non_blocking":True,"fuzzy_matching_used":False,"historical_fallback_used":False,"oracle_v1_6_changed":False}
-          (OUT/"h2h_same_league_summary.json").write_text(json.dumps(s,indent=2),encoding="utf-8");print(json.dumps(s,indent=2))
-          PY
+              if not v:return None
+              try:
+                  d=datetime.fromisoformat(str(v).replace("Z","+00:00"))
+                  if d.tzinfo is None or d.utcoffset() is None:return None
+                  return d.astimezone(timezone.utc)
+              except (TypeError,ValueError):return None
+          def norm(v):return str(v or "").strip()
+
+          manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
+          spine=read(SPINE); mi=read(MI)
+          ids=[norm(x.get("fixture_id")) for x in spine]
+          mi_ids=[norm(x.get("fixture_id")) for x in mi]
+          if not ids or any(not x for x in ids) or len(ids)!=len(set(ids)):
+              raise SystemExit("FAIL-CLOSED: spine Fixture IDs invalid")
+          if len(mi_ids)!=len(set(mi_ids)) or set(mi_ids)!=set(ids):
+              raise SystemExit("FAIL-CLOSED: producer MI does not match exact current Fixture-ID set")
+          if int(manifest.get("governed_leagues") or 0)!=50 or int(manifest.get("fixture_rows") or 0)!=len(spine):
+              raise SystemExit("FAIL-CLOSED: current 50-league manifest mismatch")
+
+          spine_sha=hashlib.sha256(SPINE.read_bytes()).hexdigest()
+          fixture_sha=hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
+          mi_by={norm(x["fixture_id"]):x for x in mi}
+          output=[]
+          identity_failures=[]
+          chronology_failures=[]
+          for f in spine:
+              fid=norm(f["fixture_id"]); m=mi_by[fid]
+              identity_ok=(
+                  norm(m.get("home_team"))==norm(f.get("home_team"))
+                  and norm(m.get("away_team"))==norm(f.get("away_team"))
+                  and norm(m.get("provider_home_id"))==norm(f.get("provider_home_id"))
+                  and norm(m.get("provider_away_id"))==norm(f.get("provider_away_id"))
+                  and norm(m.get("league_season_id"))==norm(f.get("league_season_id"))
+              )
+              if not identity_ok:identity_failures.append(fid)
+              kickoff=dt(f.get("kickoff_utc"))
+              last_meeting=dt(m.get("h2h_last_meeting_utc"))
+              try:n=int(float(m.get("h2h_sample_n") or 0))
+              except Exception:n=0
+              h2h_status=norm(m.get("h2h_status"))
+              strict=(kickoff is not None and (last_meeting is None or last_meeting<kickoff))
+              if n>0 and not strict:chronology_failures.append(fid)
+              sample_status="SUFFICIENT" if n>=5 else "SMALL_SAMPLE" if n>0 else "NO_SAMPLE"
+              if not identity_ok: status="UNVERIFIED_IDENTITY_MISMATCH"
+              elif not strict: status="UNVERIFIED_CHRONOLOGY"
+              elif n>0 and h2h_status=="VERIFIED_PRE_KICKOFF": status="VALIDATED" if n>=5 else "NON_BLOCKING_RESEARCH"
+              else: status="NON_BLOCKING_NO_H2H"
+              output.append({
+                  "fixture_id":fid,"provider_fixture_id":fid,"date":f.get("date"),
+                  "league":m.get("league_season_id"),"league_season_id":f.get("league_season_id"),
+                  "home_team":f.get("home_team"),"away_team":f.get("away_team"),
+                  "provider_home_id":f.get("provider_home_id"),"provider_away_id":f.get("provider_away_id"),
+                  "kickoff_utc":f.get("kickoff_utc"),
+                  "same_league_only":True,"h2h_count":n,
+                  "home_wins":m.get("h2h_home_wins"),"draws":m.get("h2h_draws"),"away_wins":m.get("h2h_away_wins"),
+                  "btts_pct":m.get("h2h_btts_pct"),"over25_pct":m.get("h2h_over25_pct"),
+                  "average_total_goals":m.get("h2h_avg_goals"),
+                  "last_meeting_utc":m.get("h2h_last_meeting_utc"),
+                  "sample_status":sample_status,"strict_pre_kickoff":strict,
+                  "source":"FootyStats league-matches exact team IDs, same season",
+                  "source_spine_sha256":spine_sha,"source_fixture_id_set_sha256":fixture_sha,
+                  "report_period_id":manifest.get("report_period_id"),
+                  "source_generated_utc":manifest.get("generated_utc"),
+                  "status":status
+              })
+
+          if identity_failures:
+              raise SystemExit("FAIL-CLOSED: H2H identity mismatches: "+",".join(identity_failures[:10]))
+          if chronology_failures:
+              raise SystemExit("FAIL-CLOSED: H2H evidence not strictly pre-kickoff: "+",".join(chronology_failures[:10]))
+
+          fields=list(output[0].keys()) if output else ["fixture_id"]
+          with (OUT/"h2h_same_league.csv").open("w",encoding="utf-8",newline="") as fh:
+              w=csv.DictWriter(fh,fieldnames=fields);w.writeheader();w.writerows(output)
+          summary={
+              "generated_utc":datetime.now(timezone.utc).isoformat(),
+              "report_period_id":manifest.get("report_period_id"),
+              "source_generated_utc":manifest.get("generated_utc"),
+              "rolling_spine_sha256":spine_sha,"fixture_id_set_sha256":fixture_sha,
+              "governed_leagues":50,"governed_fixture_rows":len(spine),
+              "h2h_rows":len(output),"exact_fixture_id_rows":len(output),
+              "sufficient_5plus":sum(x["sample_status"]=="SUFFICIENT" for x in output),
+              "small_sample":sum(x["sample_status"]=="SMALL_SAMPLE" for x in output),
+              "no_sample":sum(x["sample_status"]=="NO_SAMPLE" for x in output),
+              "same_league_only":True,"strict_pre_kickoff":True,
+              "fuzzy_matching_used":False,"historical_fallback_used":False,"oracle_v1_6_changed":False
+          }
+          (OUT/"h2h_same_league_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(summary,indent=2))
+          if len(output)!=len(spine):
+              raise SystemExit("FAIL-CLOSED: H2H must classify every current fixture by exact Fixture ID")
+
       - uses: actions/upload-artifact@v4
         with:
           name: oracle-public-h2h-${{ github.run_id }}
