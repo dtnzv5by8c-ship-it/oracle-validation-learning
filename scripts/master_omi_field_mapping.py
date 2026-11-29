@@ -62,6 +62,113 @@ def validate_exact_fixture_identity(
                 )
 
 
+def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
+    """Map empirical same-league history and point-in-time baselines to OMI headings.
+
+    Every rate is calculated from exact provider league-match IDs strictly before
+    the target kickoff. Research-only consensus fields remain unavailable until a
+    governed formula is locked.
+    """
+    def v(key: str) -> Any:
+        value=intelligence.get(key)
+        if value in (None,""):
+            return UNAVAILABLE
+        return _number(value) if isinstance(value,(int,float)) or _text(value).replace(".","",1).replace("-","",1).isdigit() else value
+
+    n=int(_number(intelligence.get("league_2y_sample_n")) or 0)
+    latest_n=int(_number(intelligence.get("latest_season_league_sample_n")) or 0)
+    history_source=_text(intelligence.get("goal_context_history_source"))
+    history_start=_text(intelligence.get("goal_context_window_start_utc"))
+    history_end=_text(intelligence.get("goal_context_window_end_utc"))
+    history_ok=bool(n>0 and latest_n>0 and history_source and history_start and history_end)
+
+    mapping={
+        "FootyStats League Avg Home Goals (2Y)":"league_2y_home_avg",
+        "FootyStats League Avg Away Goals (2Y)":"league_2y_away_avg",
+        "FootyStats League Avg Total Goals (2Y)":"league_2y_total_avg",
+        "FootyStats League Sample N (2Y)":"league_2y_sample_n",
+        "FootyStats Pre-Fixture League Goal Avg":"pre_fixture_league_goal_avg",
+        "FootyStats Current vs 2Y Goal Environment %":"current_vs_2y_goal_environment_pct",
+        "FootyStats Current vs Prior-Year Same-Month %":"current_vs_prior_year_same_month_pct",
+        "FootyStats Latest Season League Home Avg Goals":"latest_season_league_home_avg",
+        "FootyStats Latest Season League Away Avg Goals":"latest_season_league_away_avg",
+        "FootyStats Latest Season League Total Avg Goals":"latest_season_league_total_avg",
+        "FootyStats Latest Season League Sample N":"latest_season_league_sample_n",
+        "FootyStats Historical Goal Consensus":"historical_goal_consensus",
+        "FootyStats Historical Consensus Spread":"historical_consensus_spread",
+        "FootyStats Historical Consensus Strength":"historical_consensus_strength",
+        "FootyStats Potential Total Goals Research Range":"potential_total_goals_research_range",
+        "FootyStats Historical Goal Evidence Quality":"historical_goal_evidence_quality",
+        "FootyStats Goal Signal":"historical_goal_consensus",
+        "FootyStats Signal Quality":"historical_goal_evidence_quality",
+        "FootyStats Evidence Label":"goal_context_history_source",
+        "Prior-Year Same-Month Home Avg Goals":"prior_year_same_month_home_avg",
+        "Prior-Year Same-Month Away Avg Goals":"prior_year_same_month_away_avg",
+        "Prior-Year Same-Month Total Goals":"prior_year_same_month_total_avg",
+        "Prior-Year Same-Month Sample N":"prior_year_same_month_sample_n",
+        "Pre-Fixture League Goal Avg":"pre_fixture_league_goal_avg",
+        "Current vs 2Y Goal Environment %":"current_vs_2y_goal_environment_pct",
+        "Current vs Prior-Year Same-Month %":"current_vs_prior_year_same_month_pct",
+        "Home Historical Home Scoring Avg":"home_historical_home_scoring_avg",
+        "Home Historical Home Conceding Avg":"home_historical_home_conceding_avg",
+        "Away Historical Away Scoring Avg":"away_historical_away_scoring_avg",
+        "Away Historical Away Conceding Avg":"away_historical_away_conceding_avg",
+        "Historical Goal Consensus":"historical_goal_consensus",
+        "Historical Consensus Spread":"historical_consensus_spread",
+        "Historical Consensus Strength":"historical_consensus_strength",
+        "Potential Total Goals Research Range":"potential_total_goals_research_range",
+        "Historical Goal Evidence Quality":"historical_goal_evidence_quality",
+        "Latest Season League Home Avg Goals":"latest_season_league_home_avg",
+        "Latest Season League Away Avg Goals":"latest_season_league_away_avg",
+        "Latest Season League Total Avg Goals":"latest_season_league_total_avg",
+        "Latest Season League Sample N":"latest_season_league_sample_n",
+        "Latest Season Home Team Home Scoring Avg":"latest_season_home_team_home_scoring_avg",
+        "Latest Season Home Team Home Conceding Avg":"latest_season_home_team_home_conceding_avg",
+        "Latest Season Away Team Away Scoring Avg":"latest_season_away_team_away_scoring_avg",
+        "Latest Season Away Team Away Conceding Avg":"latest_season_away_team_away_conceding_avg",
+        "Latest Season vs 2Y Goal Environment %":"latest_season_vs_2y_goal_environment_pct",
+        "Goal Context Direction":"goal_context_direction",
+        "Goal Context Confidence":"goal_context_confidence",
+        "FootyStats History Cutoff UTC":"goal_context_window_end_utc",
+        "FootyStats Pre-Match Avg Goals (Empirical)":"league_2y_total_avg",
+        "FootyStats Pre-Match BTTS % (Empirical)":"league_2y_btts_pct",
+        "FootyStats Pre-Match O0.5 %":"league_2y_over05_pct",
+        "FootyStats Pre-Match O1.5 % (Empirical)":"league_2y_over15_pct",
+        "FootyStats Pre-Match O2.5 % (Empirical)":"league_2y_over25_pct",
+        "FootyStats Pre-Match O3.5 %":"league_2y_over35_pct",
+        "FootyStats Pre-Match O4.5 %":"league_2y_over45_pct",
+        "FootyStats Pre-Match U1.5 % (Derived)":"league_2y_under15_pct",
+        "FootyStats Pre-Match U2.5 % (Derived)":"league_2y_under25_pct",
+        "FootyStats Pre-Match U3.5 %":"league_2y_under35_pct",
+        "FootyStats Pre-Match U4.5 % (Empirical)":"league_2y_under45_pct",
+    }
+    output={}
+    for heading,source_key in mapping.items():
+        value=intelligence.get(source_key)
+        if value in (None,""):
+            output[heading]=UNAVAILABLE
+        elif isinstance(value,str) and value.startswith("UNAVAILABLE"):
+            output[heading]=value
+        else:
+            number=_number(value)
+            output[heading]=number if number is not None else value
+
+    # Context data completeness is descriptive; it never confers production or
+    # betting eligibility and does not turn research-only metrics into signals.
+    if history_ok:
+        output["FootyStats Evidence Label"]="DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY"
+    else:
+        output["FootyStats Evidence Label"]="UNAVAILABLE: HISTORICAL_MATCH_SAMPLE_MISSING"
+    output["FootyStats Goal Signal"]="UNAVAILABLE: RESEARCH_ONLY_SIGNAL_FORMULA_NOT_LOCKED"
+    output["FootyStats Signal Quality"]="UNAVAILABLE: RESEARCH_ONLY_QUALITY_RULE_NOT_LOCKED"
+    output["FootyStats Historical Goal Consensus"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
+    output["FootyStats Historical Consensus Spread"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
+    output["FootyStats Historical Consensus Strength"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
+    output["FootyStats Potential Total Goals Research Range"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
+    output["FootyStats Historical Goal Evidence Quality"]="UNAVAILABLE: RESEARCH_ONLY_QA_RULE_NOT_LOCKED"
+    return output
+
+
 def current_summary_fields(
     fixture: Mapping[str, Any],
     intelligence: Mapping[str, Any],
@@ -133,6 +240,7 @@ def current_summary_fields(
     return {
         **footystats_empirical_fields(fixture,intelligence),
         **footystats_provider_xg_fields(fixture,intelligence),
+        **footystats_goal_context_fields(intelligence),
         "Fixture Date": fixture.get("date", UNAVAILABLE),
         "League": _text(team_state.get("league_code")) or UNAVAILABLE,
         "Fixture": f"{_text(fixture.get('home_team'))} vs {_text(fixture.get('away_team'))}",
