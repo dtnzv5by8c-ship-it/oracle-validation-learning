@@ -2,6 +2,15 @@ name: Oracle Public Current Cohort Pipeline Coordinator
 
 on:
   workflow_dispatch:
+    inputs:
+      report_start_date:
+        description: "First fixture date (YYYY-MM-DD)"
+        required: true
+        type: string
+      report_end_date:
+        description: "Last fixture date (YYYY-MM-DD)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,12 +23,14 @@ concurrency:
 jobs:
   current-cohort:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 360
     steps:
       - name: Dispatch and await reconciliation, FootyStats intelligence, then V1.6 audit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
+          REPORT_START_DATE: ${{ inputs.report_start_date }}
+          REPORT_END_DATE: ${{ inputs.report_end_date }}
         shell: bash
         run: |
           python - <<'PY'
@@ -40,10 +51,21 @@ jobs:
           def parse_time(value):
               return datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(timezone.utc)
 
-          def dispatch_and_wait(workflow_file, label, timeout_minutes=65):
+          from datetime import date
+          start_date=date.fromisoformat(os.environ["REPORT_START_DATE"])
+          end_date=date.fromisoformat(os.environ["REPORT_END_DATE"])
+          if end_date < start_date or (end_date-start_date).days > 14:
+              raise SystemExit("Report period must be ordered and no longer than 15 calendar dates.")
+          report_start_date=start_date.isoformat()
+          report_end_date=end_date.isoformat()
+
+          def dispatch_and_wait(workflow_file, label, timeout_minutes=65, workflow_inputs=None):
               before=datetime.now(timezone.utc)-timedelta(seconds=5)
               endpoint=f"repos/{repo}/actions/workflows/{workflow_file}/dispatches"
-              gh_api("--method","POST",endpoint,"-f","ref=main")
+              args=["--method","POST",endpoint,"-f","ref=main"]
+              for key,value in (workflow_inputs or {}).items():
+                  args.extend(["-f",f"inputs[{key}]={value}"])
+              gh_api(*args)
               deadline=time.time()+timeout_minutes*60
               selected=None
               while time.time()<deadline:
@@ -75,14 +97,23 @@ jobs:
               )
 
           stages=[
-              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60),
-              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25),
-              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65),
-              ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25),
-              ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25),
-              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25),
+              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60,
+               {"report_start_date":report_start_date,"report_end_date":report_end_date}),
+              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25,None),
+              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
+              ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25,None),
+              ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25,None),
+              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25,None),
+              ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",25,None),
+              ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",20,None),
+              ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",30,None),
           ]
-          for workflow_file,label,timeout_minutes in stages:
-              dispatch_and_wait(workflow_file,label,timeout_minutes)
+          print(json.dumps({
+              "report_start_date":report_start_date,
+              "report_end_date":report_end_date,
+              "report_period_id":f"OMI-{report_start_date}_{report_end_date}"
+          }))
+          for workflow_file,label,timeout_minutes,workflow_inputs in stages:
+              dispatch_and_wait(workflow_file,label,timeout_minutes,workflow_inputs)
           print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_COMPLETED")
           PY
