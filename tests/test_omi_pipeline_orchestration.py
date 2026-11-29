@@ -145,9 +145,17 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn('summary.get("report_period_id")==expected_period', coordinator)
         self.assertIn("FINAL_GATE_BLOCKED_EXPORT", coordinator)
         self.assertIn("NoCrossHostAuthRedirect", coordinator)
+        self.assertIn(
+            'if workflow_file=="oracle-public-final-gate-audit.yml":\n                  verify_final_gate_artifact(completed_run)',
+            coordinator
+        )
         self.assertLess(
-            coordinator.index("verify_final_gate_artifact(completed_run)"),
+            coordinator.index('("oracle-public-final-gate-audit.yml","Independent Final Gate Audit"'),
             coordinator.index('("oracle-master-omi-excel.yml","Named Master OMI Workbook Export"')
+        )
+        self.assertGreater(
+            coordinator.index("verify_final_gate_artifact(completed_run)"),
+            coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
         )
 
     def test_pre_export_gate_never_claims_final_release_or_100_percent(self):
