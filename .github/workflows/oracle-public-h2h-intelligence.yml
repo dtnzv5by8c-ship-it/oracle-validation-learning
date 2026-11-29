@@ -2,13 +2,6 @@ name: Oracle Public Same-League H2H Intelligence
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "40 * * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/oracle-public-h2h-intelligence.yml"
 
 permissions:
   contents: read
