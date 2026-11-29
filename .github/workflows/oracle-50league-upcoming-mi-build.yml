@@ -133,6 +133,8 @@ jobs:
           # IDs are exact provider season IDs; no team-name or country-based inference.
           catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
           league_name_by_season={}
+          seasons_by_exact_league={}
+          season_year_by_id={}
           for competition in catalogue:
               league_name=(
                   competition.get("name")
@@ -140,15 +142,24 @@ jobs:
                   or competition.get("english_name")
                   or competition.get("shortHand")
               )
+              league_name=str(league_name or "").strip()
+              if not league_name:
+                  continue
               for season_entry in competition.get("season") or []:
                   sid=str(season_entry.get("id") or "").strip()
-                  season_label=str(season_entry.get("year") or season_entry.get("season") or "")
-                  if not sid or "2026" not in season_label or not league_name:
+                  raw_year=season_entry.get("year") or season_entry.get("season")
+                  try:
+                      season_year=int(str(raw_year)[:4])
+                  except (TypeError,ValueError):
+                      season_year=None
+                  if not sid or season_year is None:
                       continue
                   previous=league_name_by_season.get(sid)
-                  if previous and previous!=str(league_name).strip():
+                  if previous and previous!=league_name:
                       raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue has conflicting league names for season ID {sid}")
-                  league_name_by_season[sid]=str(league_name).strip()
+                  league_name_by_season[sid]=league_name
+                  season_year_by_id[sid]=season_year
+                  seasons_by_exact_league.setdefault(league_name,{})[sid]=season_year
 
           def date_of(m):
               ts=m.get("date_unix")
@@ -346,20 +357,66 @@ jobs:
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
                       })
 
-          # Fixture-specific Last-5: use authoritative season match history with a strict kickoff cutoff.
-          # The prior lastx endpoint had no fixture-specific cutoff provenance and was not safe for promotion.
-          season_matches={}
+          # Pull the current and relevant prior seasons for each exact FootyStats
+          # competition. This supplies Last-5 across season boundaries and same-league
+          # H2H history over the locked two-year window.
+          history_seasons_by_current={}
+          all_history_season_ids=set()
           for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
+              league_name=league_name_by_season.get(sid)
+              if not league_name:
+                  raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact FootyStats league catalogue name")
+              target_dates=[
+                  datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00"))
+                  for r in spine if r["league_season_id"]==sid
+              ]
+              if not target_dates:
+                  raise SystemExit(f"FAIL-CLOSED: no target kickoffs found for provider season {sid}")
+              earliest_target=min(target_dates)
+              # Include season-start years conservatively across the two-year window;
+              # each historical match is then filtered against its exact target kickoff.
+              min_start_year=earliest_target.year-3
+              max_start_year=max(d.year for d in target_dates)
+              eligible_seasons={
+                  hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
+                  if min_start_year<=year<=max_start_year
+              }
+              eligible_seasons.add(sid)
+              history_seasons_by_current[sid]=sorted(eligible_seasons)
+              all_history_season_ids.update(eligible_seasons)
+
+          matches_by_provider_season={}
+          for history_sid in sorted(all_history_season_ids):
               rows=[]
               page=1
               while True:
-                  p=api("league-matches",{"season_id":sid,"page":page,"max_per_page":1000})
+                  p=api("league-matches",{"season_id":history_sid,"page":page,"max_per_page":1000})
                   rows.extend(p.get("data") or [])
                   pager=p.get("pager") or {}
                   mx=int(pager.get("max_page") or page)
                   if page>=mx: break
                   page+=1
-              season_matches[sid]=rows
+              matches_by_provider_season[history_sid]=rows
+
+          season_matches={}
+          for current_sid,history_ids in history_seasons_by_current.items():
+              by_match_id={}
+              for source_sid in history_ids:
+                  for match in matches_by_provider_season.get(source_sid,[]):
+                      match_id=str(match.get("id") or match.get("match_id") or match.get("fixture_id") or "").strip()
+                      if not match_id:
+                          continue
+                      signature=(
+                          str(match.get("homeID") or ""),str(match.get("awayID") or ""),
+                          str(match.get("date_unix") or match.get("date") or ""),
+                          str(match.get("homeGoalCount") or match.get("home_goals") or ""),
+                          str(match.get("awayGoalCount") or match.get("away_goals") or "")
+                      )
+                      if match_id in by_match_id and by_match_id[match_id]["signature"]!=signature:
+                          raise SystemExit(f"FAIL-CLOSED: duplicate historical provider Match ID {match_id} has conflicting identity or scores")
+                      if match_id not in by_match_id:
+                          by_match_id[match_id]={"signature":signature,"record":match,"source_season_id":source_sid}
+              season_matches[current_sid]=[x["record"] for x in by_match_id.values()]
 
           def num(x):
               try: return float(x)
