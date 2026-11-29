@@ -3,15 +3,29 @@ name: Oracle Public Risk Coverage Reconciliation
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/oracle-public-risk-coverage-reconciliation.yml"
+  workflow_run:
+    workflows:
+      - "Oracle Public V1.6 Fixture Integration Audit V2"
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: oracle-public-risk-coverage-reconciliation
+  cancel-in-progress: false
+
 jobs:
   reconcile:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +41,7 @@ jobs:
           import json,os,urllib.request
           repo=os.environ["GITHUB_REPOSITORY"]; token=os.environ["GH_TOKEN"]
           req=urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/runs?per_page=100",
+              f"https://api.github.com/repos/{repo}/actions/runs?per_page=100&branch=main",
               headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json"}
           )
           data=json.load(urllib.request.urlopen(req))
@@ -63,7 +77,7 @@ jobs:
           import json,os,urllib.request
           repo=os.environ["GITHUB_REPOSITORY"]; token=os.environ["GH_TOKEN"]
           req=urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/runs?per_page=100",
+              f"https://api.github.com/repos/{repo}/actions/runs?per_page=100&branch=main",
               headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json"}
           )
           data=json.load(urllib.request.urlopen(req,timeout=30))
@@ -87,11 +101,14 @@ jobs:
           path: /tmp/footystats
 
       - name: Build fail-closed risk and coverage matrix
+        env:
+          V16_RUN_ID: ${{ steps.resolve.outputs.run }}
+          FOOTYSTATS_RUN_ID: ${{ steps.footystats.outputs.run }}
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
-          import csv,json
+          import csv,json,hashlib,os
           from pathlib import Path
           from datetime import datetime,timezone
           root=Path(".")
@@ -106,6 +123,35 @@ jobs:
           f=json.loads(fts.read_text())
           s=json.loads(src.read_text())
           i=json.loads(integ.read_text())
+          spine_path=root/"data/fixtures/governed_50league_current.csv"
+          spine=list(csv.DictReader(spine_path.open(encoding="utf-8",newline="")))
+          spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          if not spine_ids or "" in spine_ids or len(spine_ids)!=len(set(spine_ids)):
+              raise SystemExit("FAIL-CLOSED: rolling spine Fixture IDs are blank, duplicated, or empty")
+          spine_sha=hashlib.sha256(spine_path.read_bytes()).hexdigest()
+          fixture_id_set_sha=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+          report_period_id=str(s.get("report_period_id") or "").strip()
+          source_generated_utc=str(s.get("generated_utc") or "").strip()
+          recon_ids=[str(x.get("fixture_id") or x.get("Fixture ID") or "").strip() for x in fixtures]
+          blockers=[]
+          if len(fixtures)!=len(spine) or set(recon_ids)!=set(spine_ids) or "" in recon_ids:
+              blockers.append("RECONCILIATION_FIXTURE_SET_OR_ROW_MISMATCH")
+          if report_period_id!=str(i.get("report_period_id") or ""):
+              blockers.append("V1_6_REPORT_PERIOD_MISMATCH")
+          if source_generated_utc!=str(i.get("source_generated_utc") or ""):
+              blockers.append("V1_6_SOURCE_GENERATION_MISMATCH")
+          if spine_sha!=str(i.get("rolling_spine_sha256") or ""):
+              blockers.append("V1_6_ROLLING_SPINE_SHA_MISMATCH")
+          if fixture_id_set_sha!=str(i.get("fixture_id_set_sha256") or ""):
+              blockers.append("V1_6_FIXTURE_ID_SET_SHA_MISMATCH")
+          if report_period_id!=str(f.get("report_period_id") or ""):
+              blockers.append("FOOTYSTATS_REPORT_PERIOD_MISMATCH")
+          if source_generated_utc!=str(f.get("source_generated_utc") or ""):
+              blockers.append("FOOTYSTATS_SOURCE_GENERATION_MISMATCH")
+          if spine_sha!=str(f.get("rolling_spine_sha256") or ""):
+              blockers.append("FOOTYSTATS_ROLLING_SPINE_SHA_MISMATCH")
+          if fixture_id_set_sha!=str(f.get("fixture_id_set_sha256") or ""):
+              blockers.append("FOOTYSTATS_FIXTURE_ID_SET_SHA_MISMATCH")
           counts={}
           for r in fixtures:
               st=r.get("identity_status","")
@@ -142,7 +188,6 @@ jobs:
               stale_selected_unresolved.append(x)
           # The rolling manifest is the authoritative governed-league count for this run.
           actual=int(s.get("governed_leagues") or 0)
-          blockers=[]
           if exact < len(fixtures): blockers.append("FIXTURE_IDENTITY_COVERAGE_BELOW_100")
           if legacy_exact: blockers.append("LEGACY_IDENTITY_STATUS_PRESENT")
           if ambiguous: blockers.append("AMBIGUOUS_FIXTURE_IDENTITIES")
@@ -151,7 +196,13 @@ jobs:
           if not i.get("production_certification",False): blockers.append("V1_6_CURRENT_PRODUCTION_CERTIFICATION_UNAVAILABLE")
           summary={
             "generated_utc":datetime.now(timezone.utc).isoformat(),
-            "governed_fixture_rows":len(fixtures),
+            "report_period_id":report_period_id,
+            "source_generated_utc":source_generated_utc,
+            "rolling_spine_sha256":spine_sha,
+            "fixture_id_set_sha256":fixture_id_set_sha,
+            "v1_6_run_id":os.environ.get("V16_RUN_ID"),
+            "footystats_run_id":os.environ.get("FOOTYSTATS_RUN_ID"),
+            "governed_fixture_rows":len(spine),
             "exact_identity_rows":exact,
             "ambiguous_identity_rows":ambiguous,
             "unmatched_identity_rows":unmatched,
@@ -168,7 +219,8 @@ jobs:
             "stale_provider_season_unresolved_leagues":len(stale_selected_unresolved),
             "stale_provider_season_unresolved_names":[x.get("league") for x in stale_selected_unresolved],
             "v1_6_production_certified":bool(i.get("production_certification",False)),
-            "production_readiness":"BLOCKED" if blockers else "READY_FOR_FINAL_ASSEMBLY",
+            "status":"PASS" if not blockers else "BLOCKED",
+            "production_readiness":"READY_FOR_FINAL_ASSEMBLY" if not blockers else "BLOCKED",
             "blockers":blockers,
             "oracle_v1_6_changed":False,
             "master_omi_a_et_changed":False,
@@ -181,7 +233,7 @@ jobs:
               w=csv.writer(fh); w.writerow(["gate","value","status","reason"])
               for k,v in summary.items():
                   if isinstance(v,(dict,list)): continue
-                  w.writerow([k,v,"PASS" if k not in ("production_readiness",) and not (k=="footystats_actual_leagues" and actual<expected) else "REVIEW",""])
+                  w.writerow([k,v,"PASS" if not blockers else "REVIEW",""])
           print(json.dumps(summary,indent=2))
           if blockers: print("FAIL-CLOSED: blockers remain; no production certification.")
           PY
