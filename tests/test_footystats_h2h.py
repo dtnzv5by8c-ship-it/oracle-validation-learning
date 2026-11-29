@@ -24,10 +24,11 @@ class FootyStatsH2HTests(unittest.TestCase):
                              target_home_name="Home FC",target_away_name="Away FC",
                              kickoff_utc=self.kickoff)
         self.assertEqual(result["sample"],5)
-        # Home FC scored 1,2,1,0,1 in chronological H1...H5 order.
+        # Home FC scored 1,0,1,2,1 in chronological H1...H5 order.
         self.assertAlmostEqual(result["current_home_avg_goals"],1.0)
-        # Away FC scored 2,1,1,1,3.
-        self.assertAlmostEqual(result["current_away_avg_goals"],1.6)
+        # Away FC scored 2,1,1,0,3.
+        self.assertAlmostEqual(result["current_away_avg_goals"],1.4)
+        self.assertEqual(result["goal_trend"],"RISING")
         self.assertEqual(result["source_fixture_ids"],"H1|H2|H3|H4|H5")
         self.assertEqual(result["source_season_ids"],"2024|2025|2026")
         self.assertEqual(result["history_window"],"2025-01-01 to 2026-11-01")
