@@ -376,8 +376,11 @@ jobs:
               earliest_target=min(target_dates)
               # Include season-start years conservatively across the two-year window;
               # each historical match is then filtered against its exact target kickoff.
-              min_start_year=earliest_target.year-3
-              max_start_year=max(d.year for d in target_dates)
+              current_season_start_year=season_year_by_id.get(sid)
+              if current_season_start_year is None:
+                  raise SystemExit(f"FAIL-CLOSED: current season {sid} has no catalogue start year")
+              min_start_year=current_season_start_year-1
+              max_start_year=current_season_start_year
               eligible_seasons={
                   hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
                   if min_start_year<=year<=max_start_year
