@@ -5,13 +5,21 @@ on:
     - cron: "55 * * * *"
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
-      - ".github/workflows/oracle-public-final-gate-audit.yml"
       - "recovery/fixtures/current/governed_fixture_reconciliation.csv"
       - "data/fixtures/governed_50league_current.csv"
       - "data/fixtures/governed_50league_current_manifest.json"
       - "recovery/fixtures/current/intelligence/footystats_current_fixture_intelligence_summary.json"
       - "artifacts/oracle_50_league_fixture_source_reconciliation.json"
+  workflow_run:
+    workflows:
+      - "Oracle Public Risk Coverage Reconciliation"
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -23,6 +31,7 @@ concurrency:
 
 jobs:
   final-gate:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,7 +49,7 @@ jobs:
           repo=os.environ['REPO']; token=os.environ['GH_TOKEN']
           h={'Authorization':f'Bearer {token}','Accept':'application/vnd.github+json'}
           def latest(w):
-              u=f'https://api.github.com/repos/{repo}/actions/workflows/{w}/runs?per_page=20'
+              u=f'https://api.github.com/repos/{repo}/actions/workflows/{w}/runs?per_page=20&branch=main'
               req=urllib.request.Request(u,headers=h)
               with urllib.request.urlopen(req) as r: d=json.load(r)['workflow_runs']
               ok=[x for x in d if x.get('status')=='completed' and x.get('conclusion')=='success']
@@ -81,9 +90,12 @@ jobs:
           path: /tmp/risk
 
       - name: Compute fail-closed final gate
+        env:
+          V16_RUN_ID: ${{ steps.resolve.outputs.v16_run_id }}
+          RISK_RUN_ID: ${{ steps.resolve.outputs.risk_run_id }}
         shell: python
         run: |
-          import csv,json
+          import csv,json,hashlib,os
           from pathlib import Path
           from datetime import datetime,timezone
           def lj(p): return json.loads(Path(p).read_text())
@@ -100,6 +112,8 @@ jobs:
               raise SystemExit('FAIL-CLOSED: current rolling spine contains blank Fixture ID')
           if len(spine_ids) != len(spine):
               raise SystemExit('FAIL-CLOSED: current rolling spine contains duplicate Fixture IDs')
+          spine_sha=hashlib.sha256(Path('data/fixtures/governed_50league_current.csv').read_bytes()).hexdigest()
+          fixture_id_set_sha=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
           recon_ids={str(x.get('fixture_id') or x.get('Fixture ID') or '').strip() for x in recon}
           if '' in recon_ids:
               raise SystemExit('FAIL-CLOSED: reconciliation contains blank Fixture ID')
@@ -136,10 +150,38 @@ jobs:
           if fs.get('private_repository_used'): blockers.append('PRIVATE_REPOSITORY_USED')
           v16=lj(vf[0]) if vf else {}; risk=lj(rf[0]) if rf else {}
           if not vf or not v16.get('production_certification',False): blockers.append('V1_6_PRODUCTION_CERTIFICATION_FALSE')
-          if not rf: blockers.append('RISK_COVERAGE_SUMMARY_MISSING')
-          elif risk.get('status') not in ('PASS','READY'): blockers.append('RISK_COVERAGE_NOT_READY')
+          if v16 and (
+              v16.get('report_period_id') != manifest.get('report_period_id')
+              or v16.get('source_generated_utc') != manifest.get('generated_utc')
+              or v16.get('rolling_spine_sha256') != spine_sha
+              or v16.get('fixture_id_set_sha256') != fixture_id_set_sha
+              or int(v16.get('governed_fixture_rows') or 0) != len(spine)
+          ):
+              blockers.append('V1_6_CURRENT_GENERATION_MISMATCH')
+          if fs.get('report_period_id') != manifest.get('report_period_id') or fs.get('source_generated_utc') != manifest.get('generated_utc') or fs.get('rolling_spine_sha256') != spine_sha or fs.get('fixture_id_set_sha256') != fixture_id_set_sha:
+              blockers.append('FOOTYSTATS_CURRENT_GENERATION_MISMATCH')
+          if not rf:
+              blockers.append('RISK_COVERAGE_SUMMARY_MISSING')
+          else:
+              risk_generation_ok=(
+                  risk.get('report_period_id') == manifest.get('report_period_id')
+                  and risk.get('source_generated_utc') == manifest.get('generated_utc')
+                  and risk.get('rolling_spine_sha256') == spine_sha
+                  and risk.get('fixture_id_set_sha256') == fixture_id_set_sha
+                  and int(risk.get('governed_fixture_rows') or 0) == len(spine)
+                  and risk.get('v1_6_run_id') == os.environ.get('V16_RUN_ID')
+              )
+              if not risk_generation_ok:
+                  blockers.append('RISK_COVERAGE_GENERATION_MISMATCH')
+              if risk.get('status') != 'PASS' or risk.get('production_readiness') != 'READY_FOR_FINAL_ASSEMBLY':
+                  blockers.append('RISK_COVERAGE_NOT_READY')
           out={'generated_utc':datetime.now(timezone.utc).isoformat(),'status':'PASS' if not blockers else 'BLOCKED_FAIL_CLOSED',
-               'completion_percent':100 if not blockers else 90,'governed_fixture_rows':len(spine),
+               'completion_percent':100 if not blockers else 90,
+               'report_period_id':manifest.get('report_period_id'),
+               'rolling_spine_sha256':spine_sha,'fixture_id_set_sha256':fixture_id_set_sha,
+               'v1_6_run_id':os.environ.get('V16_RUN_ID'),'risk_run_id':os.environ.get('RISK_RUN_ID'),
+               'risk_status':risk.get('status'),'risk_generation_verified':bool(rf) and risk.get('rolling_spine_sha256')==spine_sha and risk.get('fixture_id_set_sha256')==fixture_id_set_sha,
+               'governed_fixture_rows':len(spine),
                'exact_identity_rows':exact,'exact_identity_percent':round(exact/len(spine)*100,2) if spine else 0,
                'legacy_identity_rows':legacy_exact,'ambiguous_identity_rows':amb,'unmatched_identity_rows':unmatched,
                'invalid_identity_status_rows':invalid_identity_rows,

@@ -10,6 +10,9 @@ on:
       - "scripts/validate_omi_snapshot_contract.py"
       - "tests/test_omi_snapshot_alignment.py"
       - "tests/test_omi_pipeline_orchestration.py"
+      - ".github/workflows/oracle-public-risk-coverage-reconciliation.yml"
+      - ".github/workflows/oracle-public-final-gate-audit.yml"
+      - "tests/test_omi_risk_final_gate_lineage.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
