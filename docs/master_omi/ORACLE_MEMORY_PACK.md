@@ -711,3 +711,17 @@ The objective remains: **close the canonical runtime materialisation gate and ce
 - Do not change the expected SHA, compare only values, bypass the A:ET gate, or use whole-workbook SHA as a substitute for A:ET.
 - Once algorithm is proven, run focused deterministic regression on canonical source; then allow one export attempt and inspect certification plus artifact. Continue from this checkpoint; do not restart.
 
+
+
+## 2026-11-29 — Live readiness and automation reactivation
+
+Current authoritative checkpoint: `docs/master_omi/checkpoints/2026-11-29-live-readiness-and-automation-reactivation.md`.
+
+- The encrypted V2.1.2 canonical workbook is present at `ci/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx.gpg`; whole-workbook SHA-256 is `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e`. Protected A:ET hash remains `b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564`; never modify or relax.
+- Locked OMI period remains `OMI-2026-11-27_2026-12-02`. Monday 30 Nov refresh must use explicit dates 2026-11-27 through 2026-12-02, not rolling seven days. The sequential GitHub coordinator is workflow_dispatch-only and provider-backed.
+- Three ChatGPT tasks are now enabled hourly in Africa/Johannesburg: Build :00 (single writer, no provider/API calls or spend), Signal Validation :20 (read-only), Accuracy QA :40 (read-only). Their IDs are in the checkpoint. Only Build may write.
+- Last source generation: 164/164 exact Fixture IDs, 50 leagues; FootyStats MI 984 direct values / 4,592 unavailable. Generation timestamp 2026-11-29T05:56:37Z is stale for the 90-minute exporter freshness gate.
+- Latest readiness audit found the public V1.6 production engine missing and current 164-row ledger without required strict provenance. Same-generation risk coverage remains blocked on V1.6; final gate remains 90%, fail-closed.
+- Current A:ET serializer does not reproduce the locked hash. Historical Run 11 Library workbooks do not contain the exact current serializer implementation. Do not infer a substitute.
+- Report label `OMI Report DD Mon YYYY N#` is implemented in the main exporter and is allocated only on successful certified export.
+- Production/betting eligibility remains FALSE until V1.6 production evidence, A:ET hash proof, freshness, point-in-time provenance, and independent final workbook QA pass.
