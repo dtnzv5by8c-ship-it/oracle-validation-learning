@@ -19,6 +19,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             "oracle-public-current-footystats-fixture-intelligence.yml",
             "oracle-public-recent-form-intelligence.yml",
             "oracle-public-h2h-intelligence.yml",
+            "oracle-public-risk-coverage-reconciliation.yml",
+            "oracle-public-final-gate-audit.yml",
+            "oracle-master-omi-excel.yml",
         ):
             content = self.read(name)
             self.assertIn("workflow_dispatch:", content, name)
@@ -34,6 +37,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             '("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25)',
             '("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25)',
             '("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25)',
+            '("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",25)',
+            '("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",20)',
+            '("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",30)',
         ]
         positions = [coordinator.index(x) for x in stages]
         self.assertEqual(positions, sorted(positions))
@@ -46,6 +52,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             "oracle-public-recent-form-intelligence.yml",
             "oracle-public-h2h-intelligence.yml",
             "oracle-public-v1-6-fixture-integration-v2.yml",
+            "oracle-public-risk-coverage-reconciliation.yml",
+            "oracle-public-final-gate-audit.yml",
+            "oracle-master-omi-excel.yml",
         ):
             content = self.read(name)
             self.assertIn("workflow_dispatch:", content, name)
@@ -58,6 +67,27 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("master_omi_reporting_period.json", producer)
         self.assertIn("report_start_date", producer)
         self.assertIn("report_end_date", producer)
+
+
+    def test_date_inputs_are_dispatched_as_a_json_inputs_object(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        producer = self.read("oracle-50league-upcoming-mi-build.yml")
+        self.assertIn("REPORT_START_DATE", coordinator)
+        self.assertIn("REPORT_END_DATE", coordinator)
+        self.assertIn('payload["inputs"]=workflow_inputs', coordinator)
+        self.assertIn('"--input","-"', coordinator)
+        self.assertIn("report_start_date", producer)
+        self.assertIn("report_end_date", producer)
+        self.assertIn("FAIL-CLOSED: report_start_date and report_end_date are mandatory", producer)
+
+    def test_daily_report_label_uses_sast_success_count(self):
+        exporter = self.read("oracle-master-omi-excel.yml")
+        self.assertIn("Africa/Johannesburg", exporter)
+        self.assertIn("prior_successful_reports_today", exporter)
+        self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} N{len(seen)+1}"', exporter)
+        self.assertIn("REPORT_FILE_NAME", exporter)
+        self.assertIn("${{ env.REPORT_LABEL }}", exporter)
+        self.assertIn("${{ env.REPORT_FILE_NAME }}", exporter)
 
     def test_private_current_data_workflow_is_explicitly_disabled(self):
         legacy = self.read("oracle-public-current-data.yml")
