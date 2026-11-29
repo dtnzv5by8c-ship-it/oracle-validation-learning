@@ -214,14 +214,17 @@ for r in spine:
     kickoff=parse_ts(r.get("kickoff_utc"))
     snap=parse_ts(irow.get("footystats_snapshot_utc"))
     max_time=parse_ts(irow.get("footystats_max_time_utc"))
+    history_capture=parse_ts(irow.get("footystats_matches_retrieved_utc"))
     state_capture=parse_ts(ts.get("state_pit_cutoff_utc"))
     state_max_time=parse_ts(ts.get("state_max_time_utc"))
+    state_history_capture=parse_ts(ts.get("history_retrieved_utc"))
     if (
-        kickoff is None or snap is None or max_time is None
-        or state_capture is None or state_max_time is None
+        kickoff is None or snap is None or max_time is None or history_capture is None
+        or state_capture is None or state_max_time is None or state_history_capture is None
         or snap < max_time or state_capture < state_max_time
-        or snap >= kickoff or max_time >= kickoff
-        or state_capture >= kickoff or state_max_time >= kickoff
+        or history_capture != state_history_capture
+        or snap >= kickoff or max_time >= kickoff or history_capture >= kickoff
+        or state_capture >= kickoff or state_max_time >= kickoff or state_history_capture >= kickoff
     ):
         die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT",
             fixture_id=fid, provider_retrieved=irow.get("footystats_snapshot_utc"),
