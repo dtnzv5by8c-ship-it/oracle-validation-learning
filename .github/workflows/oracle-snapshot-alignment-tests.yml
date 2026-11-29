@@ -21,6 +21,7 @@ on:
       - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
       - "scripts/validate_omi_snapshot_contract.py"
       - "tests/test_omi_snapshot_alignment.py"
+      - "tests/test_omi_pipeline_orchestration.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
 
 permissions:
