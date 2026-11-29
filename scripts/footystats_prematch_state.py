@@ -25,6 +25,11 @@ def summarize_team_history(
 
     eligible = []
     for row in records:
+        # Score values are not enough to prove a match was completed. Admit only
+        # provider-confirmed full-time results to pre-match form calculations.
+        status=str(row.get("status") or "").strip().lower()
+        if status not in {"complete","completed","finished","full-time","fulltime","ft"}:
+            continue
         timestamp = float(row["timestamp"])
         if timestamp >= float(kickoff_unix):
             continue
