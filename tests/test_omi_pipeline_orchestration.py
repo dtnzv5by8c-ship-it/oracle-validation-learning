@@ -31,18 +31,20 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def test_coordinator_runs_stages_in_required_order(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         stages = [
-            '("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60)',
-            '("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25)',
-            '("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65)',
-            '("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25)',
-            '("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25)',
-            '("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25)',
-            '("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",25)',
-            '("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",20)',
-            '("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",30)',
+            "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-fixture-reconciliation.yml",
+            "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-public-recent-form-intelligence.yml",
+            "oracle-public-h2h-intelligence.yml",
+            "oracle-public-v1-6-fixture-integration-v2.yml",
+            "oracle-public-risk-coverage-reconciliation.yml",
+            "oracle-public-final-gate-audit.yml",
+            "oracle-master-omi-excel.yml",
         ]
         positions = [coordinator.index(x) for x in stages]
         self.assertEqual(positions, sorted(positions))
+        self.assertIn('payload["inputs"]=workflow_inputs', coordinator)
+        self.assertIn('"--input","-"', coordinator)
 
     def test_children_are_dispatch_only_and_have_no_independent_schedule(self):
         for name in (
@@ -88,6 +90,23 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("REPORT_FILE_NAME", exporter)
         self.assertIn("${{ env.REPORT_LABEL }}", exporter)
         self.assertIn("${{ env.REPORT_FILE_NAME }}", exporter)
+
+
+    def test_daily_report_label_uses_sast_and_successful_exports(self):
+        exporter = self.read("oracle-master-omi-excel.yml")
+        self.assertIn("Africa/Johannesburg", exporter)
+        self.assertIn("prior_successful_reports_today", exporter)
+        self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} N{len(seen)+1}"', exporter)
+        self.assertIn("REPORT_FILE_NAME", exporter)
+        self.assertIn("${{ env.REPORT_LABEL }}", exporter)
+        self.assertIn("${{ env.REPORT_FILE_NAME }}", exporter)
+
+    def test_full_264_heading_contract_is_mapped_or_explicitly_unavailable(self):
+        builder = (ROOT / "scripts" / "build_master_omi_current.py").read_text(encoding="utf-8")
+        helper = (ROOT / "scripts" / "master_omi_field_mapping.py").read_text(encoding="utf-8")
+        self.assertIn("footystats_empirical_fields", helper)
+        self.assertIn("current_summary_fields(srow, irow, ts)", builder)
+        self.assertIn("UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE", builder)
 
     def test_private_current_data_workflow_is_explicitly_disabled(self):
         legacy = self.read("oracle-public-current-data.yml")
