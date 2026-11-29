@@ -25,6 +25,8 @@ on:
       - "tests/test_footystats_prematch_state.py"
       - "scripts/footystats_h2h.py"
       - "tests/test_footystats_h2h.py"
+      - "scripts/footystats_goal_context.py"
+      - "tests/test_footystats_goal_context.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
@@ -47,6 +49,8 @@ on:
       - "tests/test_footystats_prematch_state.py"
       - "scripts/footystats_h2h.py"
       - "tests/test_footystats_h2h.py"
+      - "scripts/footystats_goal_context.py"
+      - "tests/test_footystats_goal_context.py"
       - "tests/test_omi_master_omi_field_mapping.py"
       - "tests/test_omi_footystats_team_stats.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
@@ -61,6 +65,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run exact-ID two-year H2H tests
         run: python -m unittest discover -s tests -p 'test_footystats_h2h.py' -v
+      - name: Run two-year historical goal context tests
+        run: python -m unittest discover -s tests -p 'test_footystats_goal_context.py' -v
       - name: Run strict pre-match Last-X ordering / cutoff tests
         run: python -m unittest discover -s tests -p 'test_footystats_prematch_state.py' -v
       - name: Run locked cohort / orchestration regression tests
