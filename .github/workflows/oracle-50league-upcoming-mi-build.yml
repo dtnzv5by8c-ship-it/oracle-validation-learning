@@ -402,6 +402,19 @@ jobs:
                   page+=1
               matches_by_provider_season[history_sid]=rows
 
+          # Capture completion time for the entire cross-season history download.
+          # The retrieval itself must precede every target kickoff, not merely the
+          # timestamps of the historical matches returned by the provider.
+          history_retrieved_utc=datetime.now(timezone.utc).isoformat()
+          history_retrieved_ts=datetime.fromisoformat(history_retrieved_utc.replace("Z","+00:00")).timestamp()
+          elapsed_targets=[
+              (r["fixture_id"],r["kickoff_utc"])
+              for r in spine
+              if float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())<=history_retrieved_ts
+          ]
+          if elapsed_targets:
+              raise SystemExit("FAIL-CLOSED: one or more target fixtures kicked off before historical FootyStats retrieval completed: "+json.dumps(elapsed_targets[:10]))
+
           season_matches={}
           for current_sid,history_ids in history_seasons_by_current.items():
               by_match_id={}
@@ -414,7 +427,8 @@ jobs:
                           str(match.get("homeID") or ""),str(match.get("awayID") or ""),
                           str(match.get("date_unix") or match.get("date") or ""),
                           str(match.get("homeGoalCount") or match.get("home_goals") or ""),
-                          str(match.get("awayGoalCount") or match.get("away_goals") or "")
+                          str(match.get("awayGoalCount") or match.get("away_goals") or ""),
+                          str(match.get("status") or "").strip().lower()
                       )
                       if match_id in by_match_id and by_match_id[match_id]["signature"]!=signature:
                           raise SystemExit(f"FAIL-CLOSED: duplicate historical provider Match ID {match_id} has conflicting identity or scores")
@@ -438,6 +452,9 @@ jobs:
                       except Exception: pass
               return None
 
+          def match_is_complete(m):
+              return str(m.get("status") or "").strip().lower()=="complete"
+
           def score(m,team_id):
               hg=next((m.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if m.get(k) not in (None,"")),None)
               ag=next((m.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if m.get(k) not in (None,"")),None)
@@ -450,6 +467,7 @@ jobs:
           def last5_for(sid,team_id,kickoff_unix,venue=None,limit=5):
               history=[]
               for m in season_matches.get(sid,[]):
+                  if not match_is_complete(m): continue
                   mt=match_epoch(m)
                   if mt is None or mt>=kickoff_unix: continue
                   is_home=str(m.get("homeID") or "")==str(team_id)
@@ -491,7 +509,8 @@ jobs:
                       "away_team_id":str(match.get("awayID") or ""),
                       "home_goals":home_goals,
                       "away_goals":away_goals,
-                      "source_season_id":str(match.get("oracle_source_season_id") or "")
+                      "source_season_id":str(match.get("oracle_source_season_id") or ""),
+                      "status":str(match.get("status") or "").strip().lower()
                   })
               return summarize_h2h(
                   records,
@@ -567,6 +586,7 @@ jobs:
                 "home_venue_cutoff_utc":h_venue["cutoff"],"away_venue_cutoff_utc":a_venue["cutoff"],
                 "footystats_snapshot_utc":retrieved_utc,
                 "footystats_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "footystats_matches_retrieved_utc":history_retrieved_utc,
                 "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["complete"] and a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "last3_status":"VERIFIED_PRE_KICKOFF" if h_last3["complete"] and a_last3["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["complete"] and a_venue["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
@@ -622,6 +642,7 @@ jobs:
                 "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "state_pit_cutoff_utc":retrieved_utc,
                 "state_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "history_retrieved_utc":history_retrieved_utc,
                 "home_last3_form":h_last3["form"],
                 "home_last3_points":h_last3["points"],
                 "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],
@@ -691,7 +712,7 @@ jobs:
           team_state_fields=[
               "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
               "home_team","away_team","venue_status","home_history_status","away_history_status",
-              "state_pit_cutoff_utc","state_max_time_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
+              "state_pit_cutoff_utc","state_max_time_utc","history_retrieved_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
               "home_last3_n","home_last3_form","home_last3_points","home_last3_source_fixture_ids","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
               "home_last5_n","home_last5_form","home_last5_points","home_last5_source_fixture_ids","home_venue_source_fixture_ids","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
               "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
