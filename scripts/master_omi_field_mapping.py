@@ -184,6 +184,7 @@ def _field_direct_value(
         or not source_key
         or not expected_team_id
         or source_team_id!=expected_team_id
+        or retrieved_dt<cutoff_dt
         or cutoff_dt>=kickoff_dt
         or retrieved_dt>=kickoff_dt
     ):
