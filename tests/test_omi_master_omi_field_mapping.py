@@ -225,6 +225,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"],2.5)
         self.assertEqual(fields["FootyStats League Sample N (2Y)"],160)
         self.assertAlmostEqual(fields["FootyStats Pre-Match O1.5 % (Empirical)"],74.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U1.5 % (Derived)"],26.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U2.5 % (Derived)"],52.0)
         self.assertAlmostEqual(fields["FootyStats Pre-Match U4.5 % (Empirical)"],92.0)
         self.assertEqual(fields["FootyStats Evidence Label"],"DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
         self.assertEqual(fields["FootyStats Historical Goal Consensus"],"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED")
