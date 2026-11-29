@@ -13,6 +13,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
     def setUp(self):
         self.fixture = {
             "fixture_id": "9001", "date": "2026-11-29",
+            "kickoff_utc": "2026-11-29T13:00:00+00:00",
             "home_team": "Home FC", "away_team": "Away FC",
             "provider_home_id": "101", "provider_away_id": "202",
             "league_season_id": "17115",
@@ -81,6 +82,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             f"fs_{prefix}{metric}_provider_team_id":self.fixture["provider_home_id" if side=="home" else "provider_away_id"],
             f"fs_{prefix}{metric}_provider_team_name":self.fixture["home_team" if side=="home" else "away_team"],
             f"fs_{prefix}{metric}_snapshot_cutoff_utc":"2026-11-29T10:00:00+00:00",
+            f"fs_{prefix}{metric}_snapshot_retrieved_utc":"2026-11-29T10:10:00+00:00",
         }
 
     def test_empirical_goal_fields_are_means_of_two_exact_team_sides(self):
@@ -111,6 +113,15 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertTrue(str(fields["FootyStats Pre-Match O1.5 % (Empirical)"]).startswith("UNAVAILABLE:"))
         self.assertTrue(str(fields["FootyStats Pre-Match O2.5 % (Empirical)"]).startswith("UNAVAILABLE:"))
 
+
+    def test_provider_retrieval_timestamp_must_also_be_pre_kickoff(self):
+        intel=dict(self.intel)
+        for side in ("home","away"):
+            intel.update(self._direct_provider_stat(side,"btts_pct",62,"seasonBTTSPercentage_overall"))
+        intel["fs_home_btts_pct_snapshot_retrieved_utc"]="2026-11-29T14:00:00+00:00"
+        fields=footystats_empirical_fields(self.fixture,intel)
+        self.assertTrue(str(fields["FootyStats Pre-Match BTTS % (Empirical)"]).startswith("UNAVAILABLE:"))
+
     def test_xg_fields_are_point_in_time_but_research_only(self):
         intel=dict(self.intel)
         values={"home":(1.8,1.1),"away":(1.3,1.5)}
@@ -131,6 +142,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             intel.update(self._direct_provider_stat(side,"xg_against_avg",0.8,"xg_against_avg_overall"))
         intel["fs_away_xg_for_avg_provider_team_id"]="999"
         intel["fs_home_xg_for_avg_snapshot_cutoff_utc"]="2026-11-29T12:00:00+00:00"
+        intel["fs_home_xg_for_avg_snapshot_retrieved_utc"]="2026-11-29T14:00:00+00:00"
         fields=footystats_provider_xg_fields(self.fixture,intel)
         self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
         self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
