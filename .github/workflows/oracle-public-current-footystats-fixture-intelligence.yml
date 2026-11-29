@@ -161,10 +161,11 @@ jobs:
                           identity_mismatches.append({"fixture_id":fid,"side":side,"metric":code,"expected_team_id":expected_id,"actual_team_id":team_id,"expected_team_name":expected_name,"actual_team_name":team_name})
                       elif (
                           source_cutoff is None or source_retrieved is None or kickoff is None
+                          or source_retrieved<source_cutoff
                           or source_cutoff>=kickoff or source_retrieved>=kickoff
                       ):
                           metric_status="UNVERIFIED"
-                          reason="SOURCE_CUTOFF_OR_RETRIEVAL_NOT_STRICTLY_PRE_KICKOFF"
+                          reason="SOURCE_CUTOFF_OR_RETRIEVAL_ORDER_OR_PIT_INVALID"
                           chronology_failures.append({
                               "fixture_id":fid,"side":side,"metric":code,
                               "source_cutoff":source_time,"source_retrieved":retrieved_time,
