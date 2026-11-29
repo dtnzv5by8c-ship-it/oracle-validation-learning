@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Deterministic Master OMI column-contract and locked-surface validator.
+
+This validator does NOT invent or replace the governed A:ET serializer hash.
+It provides a direct workbook-level safety check:
+- exactly 264 canonical Market Intelligence headings;
+- exact A:ET header/value/type/format/comment equality to the supplied canonical binary;
+- every canonical heading has a comment;
+- optional current-surface Fixture-ID parity against the supplied current spine;
+- no blank canonical headings and no duplicate headings;
+- no Excel error literals in the current surface.
+
+Use this as a pre-export and independent QA guard. It is intentionally read-only.
+"""
+from __future__ import annotations
+import argparse, csv, json, sys
+from pathlib import Path
+from openpyxl import load_workbook
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
+EXPECTED_AET = "b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564"
+
+def die(msg: str, **extra):
+    payload={"status":"FAIL","error":msg,**extra}
+    print(json.dumps(payload, indent=2))
+    raise SystemExit(1)
+
+def read_ids(path: Path) -> set[str]:
+    with path.open(newline="", encoding="utf-8") as f:
+        rows=list(csv.DictReader(f))
+    if not rows or "fixture_id" not in rows[0]:
+        die("CURRENT_SPINE_MISSING_FIXTURE_ID_COLUMN", path=str(path))
+    ids=[str(r["fixture_id"]).strip() for r in rows if str(r.get("fixture_id","")).strip()]
+    if len(ids)!=len(set(ids)):
+        die("CURRENT_SPINE_DUPLICATE_FIXTURE_IDS", path=str(path))
+    return set(ids)
+
+def cell_signature(cell):
+    comment = cell.comment.text if cell.comment else None
+    return (cell.value, cell.data_type, cell.number_format, comment)
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--candidate", required=True)
+    ap.add_argument("--canonical", required=True)
+    ap.add_argument("--current-spine")
+    args=ap.parse_args()
+
+    schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+    headers=schema.get("headers", [])
+    if len(headers)!=264:
+        die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
+    if len(set(headers))!=264:
+        die("SCHEMA_HEADERS_NOT_UNIQUE")
+    if schema.get("immutable_range")!="A:ET" or schema.get("immutable_column_count")!=150:
+        die("SCHEMA_IMMUTABLE_CONTRACT_INVALID")
+
+    canonical=load_workbook(args.canonical, data_only=False, read_only=False)
+    candidate=load_workbook(args.candidate, data_only=False, read_only=False)
+
+    if "Market Intelligence" not in canonical.sheetnames:
+        die("CANONICAL_MARKET_INTELLIGENCE_MISSING")
+    if "Market Intelligence" not in candidate.sheetnames:
+        die("CANDIDATE_MARKET_INTELLIGENCE_MISSING")
+
+    cws=canonical["Market Intelligence"]
+    aws=candidate["Market Intelligence"]
+
+    if cws.max_column!=264:
+        die("CANONICAL_MARKET_INTELLIGENCE_WIDTH_INVALID", columns=cws.max_column)
+    if [cws.cell(1,c).value for c in range(1,265)] != headers:
+        die("CANONICAL_HEADER_CONTRACT_MISMATCH")
+    if [aws.cell(1,c).value for c in range(1,265)] != headers:
+        die("CANDIDATE_HEADER_CONTRACT_MISMATCH")
+
+    missing_comments=[headers[c-1] for c in range(1,265) if not aws.cell(1,c).comment]
+    if missing_comments:
+        die("CANDIDATE_HEADING_COMMENTS_MISSING", count=len(missing_comments), columns=missing_comments[:20])
+
+    # Direct A:ET comparison against the exact canonical binary. This is deliberately
+    # independent of any guessed/hash-replacement serializer implementation.
+    if aws.max_row < cws.max_row:
+        die("CANDIDATE_CANONICAL_SURFACE_HAS_FEWER_ROWS", candidate_rows=aws.max_row, canonical_rows=cws.max_row)
+
+    differences=[]
+    for r in range(1,cws.max_row+1):
+        for col in range(1,151):
+            a=cell_signature(cws.cell(r,col))
+            b=cell_signature(aws.cell(r,col))
+            if a!=b:
+                differences.append({
+                    "cell":aws.cell(r,col).coordinate,
+                    "canonical":a,
+                    "candidate":b,
+                })
+                if len(differences)>=25:
+                    break
+        if len(differences)>=25:
+            break
+    if differences:
+        die("A_ET_DIRECT_COMPARISON_FAILED", difference_count_at_least=len(differences), examples=differences)
+
+    current_ids=None
+    if "Market Intelligence CURRENT" in candidate.sheetnames:
+        cur=candidate["Market Intelligence CURRENT"]
+        if cur.max_column!=264:
+            die("CURRENT_SURFACE_WIDTH_INVALID", columns=cur.max_column)
+        if [cur.cell(1,c).value for c in range(1,265)] != headers:
+            die("CURRENT_SURFACE_HEADER_CONTRACT_MISMATCH")
+        if args.current_spine:
+            current_ids=read_ids(Path(args.current_spine))
+            # Fixture ID is canonical column AM = 39.
+            out_ids=[str(cur.cell(r,39).value).strip() for r in range(2,cur.max_row+1) if str(cur.cell(r,39).value).strip()]
+            if len(out_ids)!=len(set(out_ids)):
+                die("CURRENT_SURFACE_DUPLICATE_FIXTURE_IDS")
+            if set(out_ids)!=current_ids:
+                die("CURRENT_SURFACE_FIXTURE_ID_PARITY_FAILED",
+                    current_surface=len(out_ids), spine=len(current_ids),
+                    missing_from_surface=sorted(current_ids-set(out_ids))[:20],
+                    unexpected_in_surface=sorted(set(out_ids)-current_ids)[:20])
+
+        errors=[]
+        for row in cur.iter_rows():
+            for cell in row:
+                if isinstance(cell.value,str) and cell.value.startswith("#"):
+                    errors.append(cell.coordinate)
+                    if len(errors)>=20:
+                        break
+            if len(errors)>=20:
+                break
+        if errors:
+            die("CURRENT_SURFACE_EXCEL_ERROR_LITERALS", examples=errors)
+
+    print(json.dumps({
+        "status":"PASS",
+        "schema_columns":264,
+        "immutable_columns":"A:ET",
+        "immutable_column_count":150,
+        "heading_comments":264,
+        "direct_a_et_comparison":"PASS",
+        "current_surface_present":"Market Intelligence CURRENT" in candidate.sheetnames,
+        "current_fixture_id_parity":"PASS" if current_ids is not None else "NOT_REQUESTED",
+        "serializer_hash_contract_remains":EXPECTED_AET,
+        "note":"Direct comparison is a complementary QA guard; it does not replace the governed A:ET hash contract."
+    }, indent=2))
+
+if __name__=="__main__":
+    main()
