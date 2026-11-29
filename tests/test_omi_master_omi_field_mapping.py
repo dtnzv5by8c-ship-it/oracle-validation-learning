@@ -65,7 +65,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["H2H Last 5 Summary"],
                          "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H")
         self.assertEqual(fields["H2H Avg Total Goals"],
-                         "UNAVAILABLE: NO VERIFIED SOURCE VALUE")
+                         "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
 
     def test_predictions_require_same_generation_v16_certificate(self):
         manifest = {"report_period_id": "OMI-X", "generated_utc": "2026-11-29T00:00:00Z"}
