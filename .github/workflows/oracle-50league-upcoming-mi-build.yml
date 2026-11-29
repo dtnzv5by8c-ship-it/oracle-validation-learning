@@ -38,7 +38,7 @@ jobs:
       - name: Build governed 50-league fixture spine and pre-match FootyStats intelligence
         shell: python
         run: |
-          import csv,json,os,re,time,unicodedata
+          import csv,json,os,re,time,unicodedata,hashlib
           from concurrent.futures import ThreadPoolExecutor,as_completed
           from datetime import datetime,timezone,timedelta
           from pathlib import Path
@@ -477,11 +477,9 @@ jobs:
                 "provider_away_id":r["provider_away_id"],
                 "home_team":r["home_team"],
                 "away_team":r["away_team"],
-                "venue_status":(
-                    "VERIFIED_5_VENUE_MATCH"
-                    if h_venue["sample"]==5 and a_venue["sample"]==5
-                    else "UNAVAILABLE_INSUFFICIENT_VENUE_SAMPLE"
-                ),
+                # This legacy field describes venue/stadium metadata, not venue-specific
+                # team form. Keep it unavailable unless a direct venue field exists.
+                "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
                 "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "state_pit_cutoff_utc":snap,
@@ -500,6 +498,12 @@ jobs:
                 "home_last5_cs":h_over["cs"],
                 "home_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
                 "home_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "home_venue_sample":h_venue["sample"],
+                "home_venue_last5_form":h_venue["form"],
+                "home_venue_ppg":h_venue["ppg"],
+                "home_venue_gf_m":h_venue["gf_m"],
+                "home_venue_ga_m":h_venue["ga_m"],
+                "home_venue_cutoff_utc":h_venue["cutoff"],
                 "away_last3_n":a_last3["sample"],
                 "away_last3_ppg":a_last3["ppg"],
                 "away_last3_gf_m":a_last3["gf_m"],
@@ -513,6 +517,12 @@ jobs:
                 "away_last5_cs":a_over["cs"],
                 "away_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
                 "away_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "away_venue_sample":a_venue["sample"],
+                "away_venue_last5_form":a_venue["form"],
+                "away_venue_ppg":a_venue["ppg"],
+                "away_venue_gf_m":a_venue["gf_m"],
+                "away_venue_ga_m":a_venue["ga_m"],
+                "away_venue_cutoff_utc":a_venue["cutoff"],
                 "source_provider":"FootyStats",
                 "source_scope":"FootyStats league-matches exact team IDs",
                 "provenance_spine_sha256":"",
@@ -532,9 +542,11 @@ jobs:
               "home_last3_n","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
               "home_last5_n","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
               "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
+              "home_venue_sample","home_venue_last5_form","home_venue_ppg","home_venue_gf_m","home_venue_ga_m","home_venue_cutoff_utc",
               "away_last3_n","away_last3_ppg","away_last3_gf_m","away_last3_ga_m",
               "away_last5_n","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
               "away_last5_btts","away_last5_fts","away_last5_cs","away_last5_shots","away_last5_sot",
+              "away_venue_sample","away_venue_last5_form","away_venue_ppg","away_venue_gf_m","away_venue_ga_m","away_venue_cutoff_utc",
               "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc"
           ]
           team_state_path=Path("database/current_prematch_team_state.csv")
@@ -583,6 +595,9 @@ jobs:
           rolling_spine_sha256=hashlib.sha256(Path("data/fixtures/governed_50league_current.csv").read_bytes()).hexdigest()
           team_state_ids=[str(x.get("fixture_id") or "").strip() for x in team_state_rows]
           spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          missing_league_names=[x["fixture_id"] for x in spine if str(x.get("league_code") or "").startswith("UNAVAILABLE")]
+          if missing_league_names:
+              raise SystemExit("FAIL-CLOSED: provider league-name resolution missing for Fixture IDs "+",".join(missing_league_names[:10]))
           if not team_state_ids or "" in team_state_ids or len(team_state_ids)!=len(set(team_state_ids)):
               raise SystemExit("FAIL-CLOSED: current Team State contains blank or duplicate Fixture IDs")
           if set(team_state_ids)!=set(spine_ids) or len(team_state_ids)!=len(spine_ids):
