@@ -81,7 +81,7 @@ alias = {
     "FootyStats Away O2.5 Match %":"fs_away_over25_pct",
     "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
     "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
-    "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
+    "FootyStats History Cutoff UTC":"footystats_max_time_utc",
     "FootyStats Source / Join Status":"intelligence_status",
     "FootyStats Data Quality Status":"intelligence_status",
     "Goal Research Block Reason":"xg_status",
