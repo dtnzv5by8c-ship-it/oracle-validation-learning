@@ -30,6 +30,7 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
+          from scripts.footystats_team_stats import flatten_team_stats
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           SRC=Path("data/fixtures/governed_50league_current.csv")
@@ -94,24 +95,27 @@ jobs:
           ambiguous=[]
           unmatched=[]
 
+          # Field names below follow FootyStats' documented league-teams team-stat schema.
+          # Do not substitute model probabilities or derive predictions from these descriptive rates.
           metrics=[
-            ("PPG","PPG","seasonPPG_overall","points_per_game"),
-            ("PPG Home","PPG_HOME","seasonPPG_home","home_ppg"),
-            ("PPG Away","PPG_AWAY","seasonPPG_away","away_ppg"),
-            ("GF/M","GF_PER_MATCH","seasonAVG_goals_scored","goals_scored_per_match","avg_goals_scored"),
-            ("GA/M","GA_PER_MATCH","seasonAVG_goals_conceded","goals_conceded_per_match","avg_goals_conceded"),
-            ("Average Goals","AVERAGE_GOALS","seasonAVG_total_goals","average_goals"),
-            ("BTTS %","BTTS_PCT","seasonBTTSPercentage","btts_percentage"),
-            ("Over 0.5 %","OVER_0_5_PCT","seasonOver05Percentage","over05_percentage"),
-            ("Over 1.5 %","OVER_1_5_PCT","seasonOver15Percentage","over15_percentage"),
-            ("Over 2.5 %","OVER_2_5_PCT","seasonOver25Percentage","over25_percentage"),
-            ("Over 3.5 %","OVER_3_5_PCT","seasonOver35Percentage","over35_percentage"),
-            ("Over 4.5 %","OVER_4_5_PCT","seasonOver45Percentage","over45_percentage"),
-            ("Under 0.5 %","UNDER_0_5_PCT","seasonUnder05Percentage","under05_percentage"),
-            ("Under 1.5 %","UNDER_1_5_PCT","seasonUnder15Percentage","under15_percentage"),
-            ("Under 2.5 %","UNDER_2_5_PCT","seasonUnder25Percentage","under25_percentage"),
-            ("Under 3.5 %","UNDER_3_5_PCT","seasonUnder35Percentage","under35_percentage"),
-            ("Under 4.5 %","UNDER_4_5_PCT","seasonUnder45Percentage","under45_percentage"),
+            ("PPG","PPG","seasonPPG_overall"),
+            ("PPG Home","PPG_HOME","seasonPPG_home"),
+            ("PPG Away","PPG_AWAY","seasonPPG_away"),
+            ("GF/M","GF_PER_MATCH","seasonScoredAVG_overall"),
+            ("GA/M","GA_PER_MATCH","seasonConcededAVG_overall"),
+            ("Average Goals","AVERAGE_GOALS","seasonAVG_overall"),
+            ("BTTS %","BTTS_PCT","seasonBTTSPercentage_overall"),
+            ("Over 0.5 %","OVER_0_5_PCT","seasonOver05Percentage_overall"),
+            ("Over 1.5 %","OVER_1_5_PCT","seasonOver15Percentage_overall"),
+            ("Over 2.5 %","OVER_2_5_PCT","seasonOver25Percentage_overall"),
+            ("Over 3.5 %","OVER_3_5_PCT","seasonOver35Percentage_overall"),
+            ("Over 4.5 %","OVER_4_5_PCT","seasonOver45Percentage_overall"),
+            ("Under 0.5 %","UNDER_0_5_PCT","seasonUnder05Percentage_overall"),
+            ("Under 1.5 %","UNDER_1_5_PCT","seasonUnder15Percentage_overall"),
+            ("Under 2.5 %","UNDER_2_5_PCT","seasonUnder25Percentage_overall"),
+            ("Under 3.5 %","UNDER_3_5_PCT","seasonUnder35Percentage_overall"),
+            ("Under 4.5 %","UNDER_4_5_PCT","seasonUnder45Percentage_overall"),
+            ("League Position","TABLE_POSITION","table_position","leaguePosition_overall"),
           ]
 
           # todays-matches exposes the numeric league-season identifier in provider_competition_id.
@@ -121,15 +125,16 @@ jobs:
           audit=[]
 
           def flat(t):
-              s=t.get("stats")
-              if isinstance(s,dict): return {**t,**s}
-              if isinstance(s,list) and s and isinstance(s[0],dict): return {**t,**s[0]}
-              return t
+              values,conflicts=flatten_team_stats(t)
+              values["_stats_conflicts"]=conflicts
+              return values
 
           def get(t,*keys):
-              t=flat(t)
+              conflicts=t.get("_stats_conflicts",{}) if isinstance(t,dict) else {}
               for k in keys:
-                  if k in t and t[k] not in (None,"","null"):
+                  if k in conflicts:
+                      return None
+                  if isinstance(t,dict) and k in t and t[k] not in (None,"","null","UNAVAILABLE"):
                       return t[k]
               return None
 
@@ -181,18 +186,23 @@ jobs:
                   st=flat(t)
                   for label,code,*keys in metrics:
                       v=get(st,*keys)
-                      if label=="PPG":
-                          denom_key="seasonMatchesPlayed_overall"
-                      elif label=="PPG Home" and side=="Home":
+                      field_conflict=any(k in st.get("_stats_conflicts",{}) for k in keys)
+                      if label=="PPG Home":
                           denom_key="seasonMatchesPlayed_home"
-                      elif label=="PPG Away" and side=="Away":
+                      elif label=="PPG Away":
                           denom_key="seasonMatchesPlayed_away"
+                      elif label=="League Position":
+                          denom_key="seasonMatchesPlayed_overall"
                       else:
                           denom_key="seasonMatchesPlayed_overall"
                       sample=get(st,denom_key)
                       value_ok=v is not None
                       chronology_ok=cutoff<kickoff
-                      if not value_ok:
+                      if field_conflict:
+                          status="UNVERIFIED"
+                          reason="PROVIDER_STAT_FIELD_CONFLICT"
+                          quality="UNVERIFIED"
+                      elif not value_ok:
                           status="UNAVAILABLE"
                           reason="PROVIDER_FIELD_MISSING"
                           quality="UNAVAILABLE"
@@ -200,7 +210,7 @@ jobs:
                           status="UNVERIFIED"
                           reason="SOURCE_NOT_PRE_KICKOFF"
                           quality="UNVERIFIED"
-                      elif sample is None:
+                      elif sample is None and label!="League Position":
                           status="FOOTYSTATS_DIRECT_DENOMINATOR_UNAVAILABLE"
                           reason="PROVIDER_DENOMINATOR_FIELD_MISSING"
                           quality="DIRECT_PROVIDER_VALUE"
@@ -222,6 +232,9 @@ jobs:
                           "provider_season":sid,
                           "provider_league":r.get("provider_competition_id") or "",
                           "side":side,
+                          "team_provider_id":str(t.get("id") or ""),
+                          "team_provider_name":t.get("name") or t.get("full_name") or t.get("english_name") or "",
+                          "table_position":st.get("table_position") or st.get("leaguePosition_overall") or "",
                           "metric":label,
                           "metric_code":code,
                           "value":v if value_ok else "UNAVAILABLE",
