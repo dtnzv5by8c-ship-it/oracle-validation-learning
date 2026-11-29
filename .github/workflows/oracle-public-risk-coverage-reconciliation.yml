@@ -140,7 +140,8 @@ jobs:
               if sid and sid in gap_nonempty_ids:
                   continue
               stale_selected_unresolved.append(x)
-          actual=len(current_selected_ids)
+          # The rolling manifest is the authoritative governed-league count for this run.
+          actual=int(s.get("governed_leagues") or 0)
           blockers=[]
           if exact < len(fixtures): blockers.append("FIXTURE_IDENTITY_COVERAGE_BELOW_100")
           if legacy_exact: blockers.append("LEGACY_IDENTITY_STATUS_PRESENT")
