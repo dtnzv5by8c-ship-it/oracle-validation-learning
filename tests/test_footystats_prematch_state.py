@@ -7,11 +7,11 @@ class FootyStatsPrematchStateTests(unittest.TestCase):
     def setUp(self):
         # Records intentionally arrive newest-first, as the provider query does.
         self.records = [
-            {"timestamp": 500, "goals_for": 0, "goals_against": 1, "result": "L", "fixture_id": "F5"},
-            {"timestamp": 400, "goals_for": 2, "goals_against": 0, "result": "W", "fixture_id": "F4"},
-            {"timestamp": 300, "goals_for": 1, "goals_against": 1, "result": "D", "fixture_id": "F3"},
-            {"timestamp": 200, "goals_for": 3, "goals_against": 2, "result": "W", "fixture_id": "F2"},
-            {"timestamp": 100, "goals_for": 0, "goals_against": 2, "result": "L", "fixture_id": "F1"},
+            {"timestamp": 500, "goals_for": 0, "goals_against": 1, "result": "L", "fixture_id": "F5","status":"complete"},
+            {"timestamp": 400, "goals_for": 2, "goals_against": 0, "result": "W", "fixture_id": "F4","status":"complete"},
+            {"timestamp": 300, "goals_for": 1, "goals_against": 1, "result": "D", "fixture_id": "F3","status":"complete"},
+            {"timestamp": 200, "goals_for": 3, "goals_against": 2, "result": "W", "fixture_id": "F2","status":"complete"},
+            {"timestamp": 100, "goals_for": 0, "goals_against": 2, "result": "L", "fixture_id": "F1","status":"complete"},
         ]
 
     def test_form_is_oldest_to_newest_and_last_character_is_latest(self):
