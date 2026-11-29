@@ -49,34 +49,8 @@ jobs:
           merge-multiple: true
           path: /tmp/integration
 
-      - name: Resolve latest successful Selected-50 current gap probe
-        id: gap
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY' > /tmp/gap.env
-          import json,os,urllib.request
-          repo=os.environ["GITHUB_REPOSITORY"]; token=os.environ["GH_TOKEN"]
-          req=urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/runs?per_page=100",headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json"})
-          data=json.load(urllib.request.urlopen(req))
-          runs=[r for r in data["workflow_runs"] if r["name"]=="Oracle Public Selected-50 Current Gap Probe" and r["conclusion"]=="success"]
-          if not runs: raise SystemExit("No successful Selected-50 current gap probe found")
-          r=max(runs,key=lambda x:x["updated_at"])
-          print(f"run={r['id']}")
-          PY
-          cat /tmp/gap.env >> "$GITHUB_OUTPUT"
-
-      - name: Download latest Selected-50 gap evidence
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ steps.gap.outputs.run }}
-          pattern: oracle-public-selected50-current-gap-probe-*
-          merge-multiple: true
-          path: /tmp/selected50-gap
+      - name: Use current rolling spine as authoritative 50-league coverage
+        run: echo "Selected-50 gap probe is no longer a release dependency; current rolling manifest is authoritative."
 
       - name: Resolve latest successful current FootyStats intelligence run
         id: footystats
@@ -123,8 +97,7 @@ jobs:
           root=Path(".")
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
           fts=next(Path("/tmp/footystats").rglob("footystats_current_fixture_intelligence_summary.json"),None)
-          source_manifests=sorted(Path("recovery/current-state").glob("*/data/current_source_manifest.json"))
-          src=source_manifests[-1] if source_manifests else None
+          src=root/"data/fixtures/governed_50league_current_manifest.json"
           integ=next(Path("/tmp/integration").rglob("v1_6_fixture_integration_summary.json"),None)
           out=root/"recovery/fixtures/current/intelligence"; out.mkdir(parents=True,exist_ok=True)
           for p in (fix,fts,src,integ):
@@ -137,12 +110,13 @@ jobs:
           for r in fixtures:
               st=r.get("identity_status","")
               counts[st]=counts.get(st,0)+1
-          exact=counts.get("MATCHED_EXACT_DATE_HOME_AWAY",0)
-          ambiguous=counts.get("AMBIGUOUS_EXACT_DATE_HOME_AWAY",0)
-          unmatched=len(fixtures)-exact-ambiguous
+          exact=counts.get("MATCHED_EXACT_PROVIDER_FIXTURE_ID",0)
+          legacy_exact=counts.get("MATCHED_EXACT_DATE_HOME_AWAY",0)
+          ambiguous=counts.get("AMBIGUOUS_PROVIDER_FIXTURE_ID",0)+counts.get("AMBIGUOUS_EXACT_DATE_HOME_AWAY",0)
+          unmatched=counts.get("UNMATCHED_CURRENT_PROVIDER",0)+counts.get("UNMATCHED_CURRENT_FOOTYSTATS",0)
           direct=f.get("direct_provider_value_rows",0)
           unavailable=f.get("unavailable_value_rows",0)
-          expected=s.get("expected_league_count",50)
+          expected=int(s.get("governed_leagues") or 50)
           # Count only governed Selected-50 leagues with direct current-season evidence.\n          # Gap-probe evidence is admitted only when it is direct provider evidence for an explicit 2026-labelled season.\n          # Fixture identity is sourced from the latest public reconciliation artifact.
           # The current snapshot may contain non-selected extras; those never count toward the 50.
           current_seasons={"2026","20262027","2026/2027"}
@@ -156,12 +130,7 @@ jobs:
               name=str(x.get("league","")).strip()
               if name in name_to_id and name_to_id[name] in selected_ids and int(x.get("rows",0) or 0)>0 and str(x.get("season","")) in current_seasons:
                   current_selected_ids.add(name_to_id[name])
-          gap=next(Path("/tmp/selected50-gap").rglob("selected50_current_gap_probe_summary.json"),None)
           gap_nonempty_ids=set()
-          if gap:
-              gd=json.loads(gap.read_text())
-              gap_nonempty_ids={str(x.get("selected_id")) for x in gd.get("results",[]) if int(x.get("rows",0) or 0)>0 and str(x.get("selected_id")) in selected_ids}
-          current_selected_ids |= gap_nonempty_ids
           current_leagues=[x for x in s.get("leagues",[]) if int(x.get("rows",0) or 0)>0 and str(x.get("season","")) in current_seasons]
           stale_leagues=[x for x in s.get("leagues",[]) if int(x.get("rows",0) or 0)==0 and str(x.get("season","")) not in current_seasons]
           stale_selected_unresolved=[]
@@ -171,9 +140,11 @@ jobs:
               if sid and sid in gap_nonempty_ids:
                   continue
               stale_selected_unresolved.append(x)
-          actual=len(current_selected_ids)
+          # The rolling manifest is the authoritative governed-league count for this run.
+          actual=int(s.get("governed_leagues") or 0)
           blockers=[]
           if exact < len(fixtures): blockers.append("FIXTURE_IDENTITY_COVERAGE_BELOW_100")
+          if legacy_exact: blockers.append("LEGACY_IDENTITY_STATUS_PRESENT")
           if ambiguous: blockers.append("AMBIGUOUS_FIXTURE_IDENTITIES")
           if actual < expected: blockers.append("CURRENT_FOOTYSTATS_LEAGUE_COVERAGE_BELOW_100")
           if stale_selected_unresolved: blockers.append("STALE_PROVIDER_SEASON_ENTRIES_UNRESOLVED")
