@@ -28,6 +28,7 @@ MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 LEDGER = ROOT / "research/four_model/outputs/omi_prediction_ledger_current.csv"
 INTEL = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
+TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
@@ -88,11 +89,11 @@ alias = {
 # Mandatory current-release inputs. Provider-unavailable research fields are not
 # treated as mandatory; missing values here remain a hard release blocker.
 mandatory = {
+    # Identity and timing are release-critical. Descriptive values may be
+    # legitimately unavailable for new teams or insufficient samples; those
+    # rows remain present with explicit N and missingness status.
     "Fixture ID","Fixture Date","League","Fixture","Provider Season ID","Home Team ID","Away Team ID",
     "Schedule Reconciliation","History Cutoff UTC",
-    "Home Last-5 Form","Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
-    "Away Last-5 Form","Away Last-5 N","Away Goals For Avg","Away Goals Against Avg","Away Points Per Game",
-    "FootyStats Home Last 5 PPG","FootyStats Away Last 5 PPG",
 }
 forecast_headers = {
     "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
@@ -133,6 +134,9 @@ if not TEAM_STATE.is_file() or TEAM_STATE.stat().st_size == 0:
 manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
 contract=json.loads(CONTRACT.read_text(encoding="utf-8"))
 schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+if not TEAM_STATE_MANIFEST.is_file() or TEAM_STATE_MANIFEST.stat().st_size==0:
+    die("MASTER_OMI_BLOCKED_CURRENT_TEAM_STATE_MANIFEST_MISSING")
+team_state_manifest=json.loads(TEAM_STATE_MANIFEST.read_text(encoding="utf-8"))
 if manifest.get("governed_leagues") != 50:
     die("MASTER_OMI_BLOCKED_GOVERNED_LEAGUES_NOT_50")
 if contract.get("market_intelligence_columns") != 264 or contract.get("market_intelligence_rows") != "VARIABLE_CURRENT_ROLLING_SPINE":
@@ -180,6 +184,20 @@ team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+team_manifest_generation_ok=(
+    team_state_manifest.get("status")=="PASS"
+    and team_state_manifest.get("report_period_id")==manifest.get("report_period_id")
+    and team_state_manifest.get("rolling_spine_sha256")==spine_sha256
+    and team_state_manifest.get("fixture_id_set_sha256")==fixture_id_set_sha256
+    and int(team_state_manifest.get("rows") or 0)==len(spine_ids)
+    and int(team_state_manifest.get("unique_fixture_ids") or 0)==len(spine_ids)
+)
+if not team_manifest_generation_ok:
+    die("MASTER_OMI_BLOCKED_TEAM_STATE_MANIFEST_LINEAGE_MISMATCH",
+        team_report_period=team_state_manifest.get("report_period_id"),
+        current_report_period=manifest.get("report_period_id"),
+        team_spine_sha256=team_state_manifest.get("rolling_spine_sha256"),
+        current_spine_sha256=spine_sha256)
 v16_integration=json.loads(V16_INTEGRATION.read_text(encoding="utf-8")) if V16_INTEGRATION.is_file() else {}
 predictions_admitted,prediction_block_reason=prediction_release_gate(
     v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger
