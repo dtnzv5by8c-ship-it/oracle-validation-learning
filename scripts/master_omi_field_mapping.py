@@ -108,6 +108,8 @@ def current_summary_fields(
         recent_points = f"{home_points} vs {away_points}"
 
     return {
+        **footystats_empirical_fields(fixture,intelligence),
+        **footystats_provider_xg_fields(fixture,intelligence),
         "Fixture Date": fixture.get("date", UNAVAILABLE),
         "League": _text(team_state.get("league_code")) or UNAVAILABLE,
         "Fixture": f"{_text(fixture.get('home_team'))} vs {_text(fixture.get('away_team'))}",
@@ -134,6 +136,120 @@ def current_summary_fields(
             _number(away_gf) + _number(away_ga)
             if _number(away_gf) is not None and _number(away_ga) is not None else UNAVAILABLE
         ),
+    }
+
+
+def _field_direct_value(
+    intelligence: Mapping[str, Any],
+    fixture: Mapping[str, Any],
+    side: str,
+    metric: str,
+) -> float | None:
+    """Read a single direct FootyStats metric only when source/team/PIT lineage passes."""
+    prefix="home_" if side=="home" else "away_"
+    expected_team_id=_text(fixture.get("provider_home_id" if side=="home" else "provider_away_id"))
+    field=f"fs_{prefix}{metric}"
+    value=_number(intelligence.get(field))
+    status=_text(intelligence.get(field+"_status"))
+    source_key=_text(intelligence.get(field+"_source_key"))
+    source_team_id=_text(intelligence.get(field+"_provider_team_id"))
+    source_cutoff=_text(intelligence.get(field+"_snapshot_cutoff_utc"))
+    kickoff=_text(fixture.get("kickoff_utc"))
+    cutoff_dt=None
+    kickoff_dt=None
+    try:
+        cutoff_dt=datetime.fromisoformat(source_cutoff.replace("Z","+00:00"))
+        kickoff_dt=datetime.fromisoformat(kickoff.replace("Z","+00:00"))
+        if cutoff_dt.tzinfo is None or kickoff_dt.tzinfo is None:
+            return None
+    except (TypeError,ValueError):
+        return None
+    if (
+        value is None
+        or status!="DIRECT_PROVIDER"
+        or not source_key
+        or not expected_team_id
+        or source_team_id!=expected_team_id
+        or cutoff_dt>=kickoff_dt
+    ):
+        return None
+    return value
+
+
+def footystats_empirical_fields(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Build canonical empirical fields from direct, same-fixture FootyStats values.
+
+    These are descriptive empirical rates, never Oracle probabilities. Fields that
+    require a fixture-level market prediction remain unavailable rather than being
+    inferred from team-season averages.
+    """
+    metrics={
+        "home_avg_goals":_field_direct_value(intelligence,fixture,"home","avg_goals"),
+        "away_avg_goals":_field_direct_value(intelligence,fixture,"away","avg_goals"),
+        "home_btts":_field_direct_value(intelligence,fixture,"home","btts_pct"),
+        "away_btts":_field_direct_value(intelligence,fixture,"away","btts_pct"),
+        "home_o15":_field_direct_value(intelligence,fixture,"home","over15_pct"),
+        "away_o15":_field_direct_value(intelligence,fixture,"away","over15_pct"),
+        "home_o25":_field_direct_value(intelligence,fixture,"home","over25_pct"),
+        "away_o25":_field_direct_value(intelligence,fixture,"away","over25_pct"),
+        "home_u45":_field_direct_value(intelligence,fixture,"home","under45_pct"),
+        "away_u45":_field_direct_value(intelligence,fixture,"away","under45_pct"),
+    }
+
+    def mean_pair(left: str, right: str) -> float | str:
+        a,b=metrics[left],metrics[right]
+        return (a+b)/2 if a is not None and b is not None else "UNAVAILABLE: BOTH TEAM-SIDE VALUES REQUIRED"
+
+    o15=mean_pair("home_o15","away_o15")
+    o25=mean_pair("home_o25","away_o25")
+
+    def complement(value: float | str) -> float | str:
+        return 100.0-float(value) if isinstance(value,(int,float)) else "UNAVAILABLE: EMPIRICAL OVER VALUE REQUIRED"
+
+    return {
+        "FootyStats Pre-Match Avg Goals (Empirical)":mean_pair("home_avg_goals","away_avg_goals"),
+        "FootyStats Pre-Match BTTS % (Empirical)":mean_pair("home_btts","away_btts"),
+        "FootyStats Pre-Match O1.5 % (Empirical)":o15,
+        "FootyStats Pre-Match O2.5 % (Empirical)":o25,
+        "FootyStats Pre-Match U1.5 % (Derived)":complement(o15),
+        "FootyStats Pre-Match U2.5 % (Derived)":complement(o25),
+        "FootyStats Pre-Match U4.5 % (Empirical)":mean_pair("home_u45","away_u45"),
+        "FootyStats Pre-Match O0.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
+        "FootyStats Pre-Match O3.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
+        "FootyStats Pre-Match O4.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
+        "FootyStats Pre-Match U3.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
+        "FootyStats Home Win % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
+        "FootyStats Draw % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
+        "FootyStats Away Win % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
+        "FootyStats Home Prediction Risk %":"UNAVAILABLE: NO_VERIFIED_FIXTURE_RISK_PERCENTAGE",
+        "FootyStats Away Prediction Risk %":"UNAVAILABLE: NO_VERIFIED_FIXTURE_RISK_PERCENTAGE",
+    }
+
+
+def footystats_provider_xg_fields(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Expose point-in-time team-season xG averages without granting model eligibility."""
+    home_for=_field_direct_value(intelligence,fixture,"home","xg_for_avg")
+    away_for=_field_direct_value(intelligence,fixture,"away","xg_for_avg")
+    home_against=_field_direct_value(intelligence,fixture,"home","xg_against_avg")
+    away_against=_field_direct_value(intelligence,fixture,"away","xg_against_avg")
+    all_direct=all(x is not None for x in (home_for,away_for,home_against,away_against))
+    status="VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT" if all_direct else "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG"
+    return {
+        "FootyStats Home xG For AVG (Provider)":home_for if home_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
+        "FootyStats Away xG For AVG (Provider)":away_for if away_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
+        "FootyStats Total xG AVG (Provider)":"UNAVAILABLE: NO VERIFIED FIXTURE-LEVEL COMBINED XG FIELD",
+        "FootyStats Pre-Match Home xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
+        "FootyStats Pre-Match Away xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
+        "FootyStats Pre-Match Total xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
+        "FootyStats xG Temporal Provenance Status":status,
+        "FootyStats xG Prediction Use Status":"RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6",
+        "FootyStats xG Betting Eligibility":"NO",
     }
 
 
