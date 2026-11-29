@@ -69,12 +69,6 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
     the target kickoff. Research-only consensus fields remain unavailable until a
     governed formula is locked.
     """
-    def v(key: str) -> Any:
-        value=intelligence.get(key)
-        if value in (None,""):
-            return UNAVAILABLE
-        return _number(value) if isinstance(value,(int,float)) or _text(value).replace(".","",1).replace("-","",1).isdigit() else value
-
     n=int(_number(intelligence.get("league_2y_sample_n")) or 0)
     history_source=_text(intelligence.get("goal_context_history_source"))
     history_start=_text(intelligence.get("goal_context_window_start_utc"))
@@ -151,6 +145,19 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
         else:
             number=_number(value)
             output[heading]=number if number is not None else value
+
+    # Under 1.5 / Under 2.5 are explicit complements of the empirical
+    # Over 1.5 / Over 2.5 fields, preserving the locked derived-field semantics.
+    for under_heading,over_heading in (
+        ("FootyStats Pre-Match U1.5 % (Derived)","FootyStats Pre-Match O1.5 % (Empirical)"),
+        ("FootyStats Pre-Match U2.5 % (Derived)","FootyStats Pre-Match O2.5 % (Empirical)"),
+    ):
+        over_value=output.get(over_heading)
+        output[under_heading]=(
+            100.0-float(over_value)
+            if isinstance(over_value,(int,float))
+            else "UNAVAILABLE: EMPIRICAL OVER VALUE REQUIRED"
+        )
 
     # Context data completeness is descriptive; it never confers production or
     # betting eligibility and does not turn research-only metrics into signals.
