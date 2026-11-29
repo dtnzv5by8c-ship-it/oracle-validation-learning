@@ -750,3 +750,15 @@ Nolan explicitly reconfirmed that all Project Oracle configuration and ongoing w
 - Full details: `docs/master_omi/checkpoints/2026-11-29-public-final-gate-export-control.md`.
 - No provider request, private-repository access, Oracle V1.6 change, canonical workbook/A:ET change or schema change was made.
 - Remaining blockers are unchanged: public V1.6 engine and strict-provenance current ledger missing; original A:ET serializer unavailable; current 164-fixture source stale for the 90-minute freshness gate. Production/betting eligibility remains FALSE.
+
+## 2026-11-29 — Nolan updated the next Master OMI reporting window
+
+- New next-report window: **2026-12-04 through 2026-12-08 inclusive, UTC**.
+- Period ID: `OMI-2026-12-04_2026-12-08`.
+- Authoritative control: `config/master_omi_reporting_period.json`.
+- This supersedes the 2026-11-27 through 2026-12-02 window for the next report only; earlier report records remain unchanged.
+- Include every fixture in the governed 50-league universe for the inclusive dates; no hand-selection, rolling lookahead, or reuse of the earlier 164-fixture generation.
+- The sequential GitHub coordinator `.github/workflows/oracle-public-current-cohort-pipeline.yml` must be manually dispatched with `report_start_date=2026-12-04` and `report_end_date=2026-12-08`.
+- The coordinator is provider-backed. No provider call or GitHub workflow was started while recording this change.
+- Preserve canonical workbook/A:ET hashes, the 264-column contract, and Oracle V1.6 logic. Production certification remains fail-closed until the V1.6 strict-provenance ledger and original A:ET serializer gates pass.
+- Detailed handover: `docs/master_omi/checkpoints/2026-11-29-reporting-window-update-2026-12-04-to-2026-12-08.md`.
