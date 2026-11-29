@@ -1,13 +1,6 @@
 name: Oracle Public Current Cohort Pipeline Coordinator
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/oracle-public-current-cohort-pipeline.yml"
-  schedule:
-    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
