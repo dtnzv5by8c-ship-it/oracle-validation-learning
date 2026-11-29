@@ -13,9 +13,6 @@ on:
   # Deliberately no independent hourly schedule: this consumer must not race the :15 producer.
   # The producer-completion workflow_run trigger below is the sole recurring trigger.
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Oracle 50-League Upcoming Fixture + MI Build"]
-    types: [completed]
 
 permissions:
   contents: write
