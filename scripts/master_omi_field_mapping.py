@@ -165,13 +165,16 @@ def _field_direct_value(
     source_key=_text(intelligence.get(field+"_source_key"))
     source_team_id=_text(intelligence.get(field+"_provider_team_id"))
     source_cutoff=_text(intelligence.get(field+"_snapshot_cutoff_utc"))
+    source_retrieved=_text(intelligence.get(field+"_snapshot_retrieved_utc"))
     kickoff=_text(fixture.get("kickoff_utc"))
     cutoff_dt=None
+    retrieved_dt=None
     kickoff_dt=None
     try:
         cutoff_dt=datetime.fromisoformat(source_cutoff.replace("Z","+00:00"))
+        retrieved_dt=datetime.fromisoformat(source_retrieved.replace("Z","+00:00"))
         kickoff_dt=datetime.fromisoformat(kickoff.replace("Z","+00:00"))
-        if cutoff_dt.tzinfo is None or kickoff_dt.tzinfo is None:
+        if any(x.tzinfo is None or x.utcoffset() is None for x in (cutoff_dt,retrieved_dt,kickoff_dt)):
             return None
     except (TypeError,ValueError):
         return None
@@ -182,6 +185,7 @@ def _field_direct_value(
         or not expected_team_id
         or source_team_id!=expected_team_id
         or cutoff_dt>=kickoff_dt
+        or retrieved_dt>=kickoff_dt
     ):
         return None
     return value
