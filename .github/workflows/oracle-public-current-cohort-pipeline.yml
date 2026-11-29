@@ -1,0 +1,93 @@
+name: Oracle Public Current Cohort Pipeline Coordinator
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/oracle-public-current-cohort-pipeline.yml"
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: oracle-public-current-cohort-coordinator
+  cancel-in-progress: false
+
+jobs:
+  current-cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Dispatch and await reconciliation, FootyStats intelligence, then V1.6 audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+          from datetime import datetime, timezone, timedelta
+
+          repo=os.environ["REPOSITORY"]
+
+          def gh_api(*args):
+              p=subprocess.run(["gh","api",*args],capture_output=True,text=True)
+              if p.returncode:
+                  raise RuntimeError("GitHub API command failed: "+p.stderr[-2000:])
+              return json.loads(p.stdout) if p.stdout.strip() else None
+
+          def parse_time(value):
+              return datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(timezone.utc)
+
+          def dispatch_and_wait(workflow_file, label, timeout_minutes=65):
+              before=datetime.now(timezone.utc)-timedelta(seconds=5)
+              endpoint=f"repos/{repo}/actions/workflows/{workflow_file}/dispatches"
+              gh_api("--method","POST",endpoint,"-f","ref=main")
+              deadline=time.time()+timeout_minutes*60
+              selected=None
+              while time.time()<deadline:
+                  data=gh_api("repos/"+repo+"/actions/workflows/"+workflow_file+"/runs?event=workflow_dispatch&branch=main&per_page=30")
+                  candidates=[
+                      r for r in data.get("workflow_runs",[])
+                      if r.get("event")=="workflow_dispatch"
+                      and r.get("head_branch")=="main"
+                      and parse_time(r.get("created_at","1970-01-01T00:00:00Z"))>=before
+                  ]
+                  if candidates:
+                      selected=max(candidates,key=lambda r:r.get("created_at",""))
+                      if selected.get("status")=="completed":
+                          if selected.get("conclusion")!="success":
+                              raise RuntimeError(
+                                  f"{label} failed: run {selected.get('id')} conclusion={selected.get('conclusion')}"
+                              )
+                          print(json.dumps({
+                              "stage":label,
+                              "run_id":selected.get("id"),
+                              "conclusion":selected.get("conclusion"),
+                              "url":selected.get("html_url")
+                          }))
+                          return selected
+                  time.sleep(15)
+              raise TimeoutError(
+                  f"{label} did not complete within {timeout_minutes} minutes; "
+                  f"last_run={selected.get('id') if selected else 'not observed'}"
+              )
+
+          stages=[
+              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60),
+              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25),
+              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65),
+              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25),
+          ]
+          for workflow_file,label,timeout_minutes in stages:
+              dispatch_and_wait(workflow_file,label,timeout_minutes)
+          print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_COMPLETED")
+          PY

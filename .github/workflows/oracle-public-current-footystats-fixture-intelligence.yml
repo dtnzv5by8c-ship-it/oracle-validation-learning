@@ -1,13 +1,7 @@
 name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
-  workflow_run:
-    workflows:
-      - "Oracle 50-League Upcoming Fixture + MI Build"
-    types:
-      - completed
   workflow_dispatch:
-
 permissions:
   contents: write
 
@@ -17,7 +11,6 @@ concurrency:
 
 jobs:
   enrich:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

@@ -9,6 +9,7 @@ on:
       - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
       - "scripts/validate_omi_snapshot_contract.py"
       - "tests/test_omi_snapshot_alignment.py"
+      - "tests/test_omi_pipeline_orchestration.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
       - "scripts/validate_omi_snapshot_contract.py"
       - "tests/test_omi_snapshot_alignment.py"
+      - "tests/test_omi_pipeline_orchestration.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
 
 permissions:
@@ -30,5 +32,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run locked cohort / snapshot alignment regression tests
-        run: python -m unittest discover -s tests -p 'test_omi_snapshot_alignment.py' -v
+      - name: Run locked cohort / orchestration regression tests
+        run: python -m unittest discover -s tests -p 'test_omi_*.py' -v

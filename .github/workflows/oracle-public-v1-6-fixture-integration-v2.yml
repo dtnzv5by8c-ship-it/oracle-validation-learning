@@ -1,24 +1,13 @@
 name: Oracle Public V1.6 Fixture Integration Audit V2
 
 on:
-  workflow_run:
-    workflows:
-      - "Oracle Public Fixture Reconciliation - FootyStats Current"
-      - "Oracle Public Current FootyStats Fixture Intelligence"
-    types:
-      - completed
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
-
 permissions:
   contents: read
   actions: read
 
 jobs:
   integrate:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

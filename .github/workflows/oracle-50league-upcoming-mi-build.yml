@@ -2,13 +2,6 @@
 name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
-  schedule:
-    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -69,7 +62,7 @@ jobs:
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: invalid locked OMI reporting period")
           # The locked report period is the sole fixture-date admission boundary.
-          # LOOKAHEAD_DAYS is intentionally ignored for report-universe construction.
+          # Runtime date only determines whether a fixture inside the locked calendar window is still upcoming.
           # Runtime date only controls whether a fixture is still upcoming; it never
           # expands the requested reporting period.
           if end > start + timedelta(days=14):
@@ -494,6 +487,7 @@ jobs:
           done
           echo "FAIL-CLOSED: could not persist rolling-current artifacts after 5 safe latest-main refresh attempts."
           exit 1
+
 
       - name: Upload 50-league fixture and MI evidence
         uses: actions/upload-artifact@v4
