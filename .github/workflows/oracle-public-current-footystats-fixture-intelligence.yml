@@ -130,10 +130,14 @@ jobs:
                       team_name=norm(row.get(field+"_provider_team_name"))
                       missing_reason=norm(row.get(field+"_missingness_reason"))
                       source_cutoff=utc(source_time)
-                      expected_identity=(team_id==expected_id and team_name==expected_name)
+                      # Provider Team ID is the authoritative join key. Provider display
+                      # names can vary in punctuation/transliteration; record the variance,
+                      # but never allow a different provider ID into the row.
+                      expected_identity=(team_id==expected_id)
+                      provider_name_match=(team_name==expected_name)
                       if not expected_identity:
                           metric_status="UNVERIFIED"
-                          reason="PROVIDER_TEAM_ID_OR_NAME_MISMATCH"
+                          reason="PROVIDER_TEAM_ID_MISMATCH"
                           identity_mismatches.append({"fixture_id":fid,"side":side,"metric":code,"expected_team_id":expected_id,"actual_team_id":team_id,"expected_team_name":expected_name,"actual_team_name":team_name})
                       elif source_cutoff is None or kickoff is None or source_cutoff>=kickoff:
                           metric_status="UNVERIFIED"
@@ -184,6 +188,7 @@ jobs:
                           "source_quality":"DIRECT_PROVIDER_VALUE" if metric_status.startswith("FOOTYSTATS_DIRECT") else metric_status,
                           "substitution_flag":"FALSE","missingness_reason":reason,
                           "source_key":source_key,"status":metric_status,
+                          "provider_team_name_match":provider_name_match,
                           "report_period_id":manifest.get("report_period_id"),
                           "source_generated_utc":manifest.get("generated_utc"),
                           "rolling_spine_sha256":spine_sha,
