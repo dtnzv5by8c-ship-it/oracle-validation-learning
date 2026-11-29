@@ -179,13 +179,31 @@ ledger_by={str(r["fixture_id"]).strip():r for r in ledger}
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
+spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
+fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+v16_integration=json.loads(V16_INTEGRATION.read_text(encoding="utf-8")) if V16_INTEGRATION.is_file() else {}
+predictions_admitted,prediction_block_reason=prediction_release_gate(
+    v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger
+)
+
 for r in spine:
     fid=str(r["fixture_id"]).strip()
-    irow=intel_by.get(fid)
-    snap=parse_ts(irow.get("footystats_snapshot_utc") if irow else None)
+    irow=intel_by[fid]
+    ts=team_state_by[fid]
+    try:
+        validate_exact_fixture_identity(r, irow, ts)
+    except ValueError as exc:
+        die("MASTER_OMI_BLOCKED_CROSS_FIXTURE_OR_TEAM_IDENTITY", fixture_id=fid, detail=str(exc))
     kickoff=parse_ts(r.get("kickoff_utc"))
+    snap=parse_ts(irow.get("footystats_snapshot_utc"))
     if snap is None or kickoff is None or snap > kickoff:
-        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT", fixture_id=fid, snapshot=(irow or {}).get("footystats_snapshot_utc"), kickoff=r.get("kickoff_utc"))
+        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT", fixture_id=fid, snapshot=irow.get("footystats_snapshot_utc"), kickoff=r.get("kickoff_utc"))
+    for side in ("home","away"):
+        cutoff=parse_ts(ts.get(f"{side}_last5_cutoff_utc"))
+        sample=int(float(ts.get(f"{side}_last5_n") or 0))
+        if sample >= 5 and (cutoff is None or kickoff is None or cutoff >= kickoff):
+            die("MASTER_OMI_BLOCKED_LAST5_CHRONOLOGY", fixture_id=fid, side=side,
+                cutoff=ts.get(f"{side}_last5_cutoff_utc"), kickoff=r.get("kickoff_utc"))
 
 # Load an untouched canonical workbook instance solely as the immutable A:ET baseline.
 base_wb=load_workbook(CANONICAL, data_only=False)
