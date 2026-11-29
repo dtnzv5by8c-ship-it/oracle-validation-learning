@@ -1,11 +1,11 @@
 {
-  "generated_utc": "2026-11-28T07:31:09.300770+00:00",
-  "fotmob_rows": 2712,
+  "generated_utc": "2026-11-29T05:50:17.124791+00:00",
+  "fotmob_rows": 2585,
   "sofascore_rows": 0,
   "matched": 0,
   "agree": 0,
   "conflict": 0,
-  "unverified": 2712,
+  "unverified": 2585,
   "source_errors": [
     {
       "date": "2026-09-30",
@@ -253,6 +253,10 @@
     },
     {
       "date": "2026-12-05",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "date": "2026-12-06",
       "error": "HTTP Error 403: Forbidden"
     }
   ],

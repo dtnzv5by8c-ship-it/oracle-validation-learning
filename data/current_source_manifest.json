@@ -1,24 +1,15 @@
 {
-  "generated_utc": "2026-11-28T07:30:56.580366+00:00",
+  "generated_utc": "2026-11-29T05:50:00.168397+00:00",
   "source": "FootyStats API",
   "source_role": "PRIMARY_CURRENT_DATA",
   "api_endpoint": "https://api.football-data-api.com/",
   "research_cutoff": "2026-09-20",
   "window": {
-    "start": "2026-09-29",
-    "end": "2026-12-05"
+    "start": "2026-09-30",
+    "end": "2026-12-06"
   },
   "errors": [],
   "leagues": [
-    {
-      "league": "USA MLS",
-      "season_id": 16504,
-      "season": "2026",
-      "status": "OK",
-      "pages": 1,
-      "rows": 134,
-      "errors": []
-    },
     {
       "league": "Paraguay Division Profesional",
       "season_id": 16533,
@@ -43,7 +34,7 @@
       "season": "2026",
       "status": "OK",
       "pages": 1,
-      "rows": 59,
+      "rows": 64,
       "errors": []
     },
     {
@@ -70,7 +61,7 @@
       "season": "2026",
       "status": "OK",
       "pages": 1,
-      "rows": 52,
+      "rows": 57,
       "errors": []
     },
     {
@@ -79,7 +70,7 @@
       "season": "2026",
       "status": "OK",
       "pages": 1,
-      "rows": 53,
+      "rows": 59,
       "errors": []
     },
     {
@@ -97,7 +88,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 84,
+      "rows": 88,
       "errors": []
     },
     {
@@ -106,7 +97,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 38,
+      "rows": 40,
       "errors": []
     },
     {
@@ -115,7 +106,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 43,
+      "rows": 47,
       "errors": []
     },
     {
@@ -124,7 +115,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 68,
+      "rows": 72,
       "errors": []
     },
     {
@@ -142,7 +133,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 69,
+      "rows": 72,
       "errors": []
     },
     {
@@ -151,7 +142,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 69,
+      "rows": 72,
       "errors": []
     },
     {
@@ -160,7 +151,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 93,
+      "rows": 97,
       "errors": []
     },
     {
@@ -169,7 +160,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 51,
+      "rows": 58,
       "errors": []
     },
     {
@@ -178,7 +169,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 39,
+      "rows": 42,
       "errors": []
     },
     {
@@ -187,7 +178,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 87,
+      "rows": 90,
       "errors": []
     },
     {
@@ -205,7 +196,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 62,
+      "rows": 65,
       "errors": []
     },
     {
@@ -232,7 +223,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 45,
+      "rows": 48,
       "errors": []
     },
     {
@@ -241,7 +232,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 132,
+      "rows": 133,
       "errors": []
     },
     {
@@ -250,7 +241,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 60,
+      "rows": 62,
       "errors": []
     },
     {
@@ -259,7 +250,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 77,
+      "rows": 81,
       "errors": []
     },
     {
@@ -268,7 +259,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 70,
+      "rows": 72,
       "errors": []
     },
     {
@@ -277,7 +268,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 69,
+      "rows": 72,
       "errors": []
     },
     {
@@ -286,7 +277,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 57,
+      "rows": 61,
       "errors": []
     },
     {
@@ -295,7 +286,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 60,
+      "rows": 63,
       "errors": []
     },
     {
@@ -304,7 +295,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 67,
+      "rows": 71,
       "errors": []
     },
     {
@@ -313,16 +304,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 100,
-      "errors": []
-    },
-    {
-      "league": "Australia A-League",
-      "season_id": 17326,
-      "season": "2026/2027",
-      "status": "OK",
-      "pages": 1,
-      "rows": 31,
+      "rows": 105,
       "errors": []
     },
     {
@@ -331,7 +313,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 49,
+      "rows": 54,
       "errors": []
     },
     {
@@ -340,16 +322,7 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 96,
-      "errors": []
-    },
-    {
-      "league": "Saudi Arabia Professional League",
-      "season_id": 17426,
-      "season": "2026/2027",
-      "status": "OK",
-      "pages": 1,
-      "rows": 60,
+      "rows": 100,
       "errors": []
     },
     {
@@ -358,313 +331,292 @@
       "season": "2026/2027",
       "status": "OK",
       "pages": 1,
-      "rows": 36,
+      "rows": 38,
       "errors": []
     }
   ],
   "files": [
     {
       "endpoint": "governed_50league_current.csv",
-      "sha256": "97bdedfd22d05f55d746ce532d14e1807cc3fca2cc265ae29e7667b9b0c74484",
-      "bytes": 42267
+      "sha256": "21f9657717521074ef82d332fa076dcdbfbf83ad6f063da87c20f61dcb1ba219",
+      "bytes": 23385
     },
     {
       "endpoint": "league-list",
-      "sha256": "9c469944644dda7b82ada73d378a3575240362f694d6b000d4de6275841db218",
+      "sha256": "36facc19e646c2645296009803ded79c57710540315aa5f2e325f95b0127a86b",
       "bytes": 655296
-    },
-    {
-      "endpoint": "league-matches",
-      "season_id": 16504,
-      "page": 1,
-      "sha256": "01f7a32feed868d3d370629ba686e318b70aa13fb784623b920ce2dd4eeff4cf",
-      "bytes": 2709182
     },
     {
       "endpoint": "league-matches",
       "season_id": 16533,
       "page": 1,
-      "sha256": "5987a2c5db95b12ed8c27e2fb6fc5bcf95075a799d378a0a8c6a68feb737e89b",
-      "bytes": 1342803
+      "sha256": "b159885f9d36632d6777099bd9d0f3d150eb0ec20c6c0d2fdf381bdc2272d81d",
+      "bytes": 1342821
     },
     {
       "endpoint": "league-matches",
       "season_id": 16544,
       "page": 1,
-      "sha256": "fd27476a33e84c9a29747645b1f73e9b92a170dd5717a0131fc7a49574b1774a",
-      "bytes": 1927989
+      "sha256": "0be892932efd3a1177c8d674e173ebf04525537ae3765a1fdee12412513175a2",
+      "bytes": 1928614
     },
     {
       "endpoint": "league-matches",
       "season_id": 16558,
       "page": 1,
-      "sha256": "3a5fca004c76c73e5e8f0b2145d800f0d87148411edbd532b6484bacf527ab3d",
-      "bytes": 1209008
+      "sha256": "12890cea6b8c42ef841d85085b173382f9cbd13370827ab6772d315382248bf6",
+      "bytes": 1209116
     },
     {
       "endpoint": "league-matches",
       "season_id": 16571,
       "page": 1,
-      "sha256": "81d74ee5c29fd18a7f64da154f3afd976ad8968e05c026e59575425403064254",
-      "bytes": 2589220
+      "sha256": "7684f00aeb914b275f80dea42c0a3df0a2f0e9e243626abe5307d0937867de7f",
+      "bytes": 2589332
     },
     {
       "endpoint": "league-matches",
       "season_id": 16576,
       "page": 1,
-      "sha256": "cec8a72f22e2fd2e5f01cdd78b7a761c0073cb78ad9d6f51038537c2e7c88fd1",
-      "bytes": 1208921
+      "sha256": "6f99a5a138271a5135e5053367f480dc096e29c13592862cf174331cd5a8236d",
+      "bytes": 1208908
     },
     {
       "endpoint": "league-matches",
       "season_id": 16615,
       "page": 1,
-      "sha256": "96058368ac9013027db4810d455daeb5b3af87ae0ba5c2486fff1dd15e1d8f3a",
-      "bytes": 1222187
+      "sha256": "666e6201d1f8cba046a917e939d3cae0b8186fd5187024c1784d0b0b986d8c4c",
+      "bytes": 1222172
     },
     {
       "endpoint": "league-matches",
       "season_id": 16714,
       "page": 1,
-      "sha256": "e72d0d61c251a3d8fb8263b3c7da25b286ee00c34baae75c89d23710427c084a",
-      "bytes": 1581356
+      "sha256": "f234932675dde9ff7d207022241491e051d9332e12a360b038c5b95a76392940",
+      "bytes": 1581382
     },
     {
       "endpoint": "league-matches",
       "season_id": 16905,
       "page": 1,
-      "sha256": "dc890052f9dc25d843697d49a03d99de0f54c0307ffa58bf1deaf286830de4a8",
-      "bytes": 1569891
+      "sha256": "6dab24a45fae83c7c10885184ba7612b553041401073757489633571c936e24d",
+      "bytes": 1569892
     },
     {
       "endpoint": "league-matches",
       "season_id": 17084,
       "page": 1,
-      "sha256": "63230e87d43fef21300db8eb919eccca7ef9c6681e5e7bcd8891eaa21fb88f76",
-      "bytes": 1875913
+      "sha256": "d65965729fc2563bca2bfad9127c9bcab2a39491472060ac42500a27b0658cb0",
+      "bytes": 1875893
     },
     {
       "endpoint": "league-matches",
       "season_id": 17087,
       "page": 1,
-      "sha256": "73cfa7f2d6eb80d9d8d42e7f9dc7518fd948fb022711a9e177f0723ac2ea82ce",
-      "bytes": 894936
+      "sha256": "a01b435a20190be9857b7bc20fc3145ac93ba4ae09bc95cc6dbd61b65ed6dec3",
+      "bytes": 895093
     },
     {
       "endpoint": "league-matches",
       "season_id": 17091,
       "page": 1,
-      "sha256": "30ca1f4af426a89cdd578f92ad492d490640fb4eb1e58f7a2b500286ed16ecfc",
-      "bytes": 662801
+      "sha256": "d257c631444c4b2c0a6a5046220d2d235c5c37370f2d0fb08a061aae3810614e",
+      "bytes": 662805
     },
     {
       "endpoint": "league-matches",
       "season_id": 17097,
       "page": 1,
-      "sha256": "231737c9f84482c99c025b47cfc633cdc8fbbf63a510c819445193e9063c5905",
-      "bytes": 1523237
+      "sha256": "83de36df8744c19efc8cdf9888e4cd29122f0a1fbe60ab244151eb3b3dffbc68",
+      "bytes": 1523373
     },
     {
       "endpoint": "league-matches",
       "season_id": 17099,
       "page": 1,
-      "sha256": "3ee339493091c3ac0acc0252665222804b4edef0cd16382f0faceb3244c7047c",
-      "bytes": 823696
+      "sha256": "8368173b7ae5b24c625c32441b3c616d358b1c93f9b32ee50b78087c0cc8e551",
+      "bytes": 823750
     },
     {
       "endpoint": "league-matches",
       "season_id": 17102,
       "page": 1,
-      "sha256": "dc735e232e44c23314767fbf2530b98fc893b1ad698d917912d5c1737981ed3f",
-      "bytes": 1523049
+      "sha256": "b26841bdbfedd535a4ba08a3be62959181ca53a615515c3a9cd68376a73ca24a",
+      "bytes": 1523453
     },
     {
       "endpoint": "league-matches",
       "season_id": 17112,
       "page": 1,
-      "sha256": "d80bbf417ba675af27f70fb38a609553f940786b76a7ed6f63a50b52c4e99ebf",
-      "bytes": 1536213
+      "sha256": "5dcb70bbc1a4bbefb342f8f2efa13edf6450d75e34121802cbe29886328786e8",
+      "bytes": 1536417
     },
     {
       "endpoint": "league-matches",
       "season_id": 17115,
       "page": 1,
-      "sha256": "ee24d84cb6a9f2bceed182d70287dd1fc3bfe8d9389f96a1a3ca4a918ee61ad1",
-      "bytes": 1890496
+      "sha256": "be92c481c1b7e0918ff3c5ee75f9628a1192eac0707cd646347fa1e83aa645b6",
+      "bytes": 1890585
     },
     {
       "endpoint": "league-matches",
       "season_id": 17119,
       "page": 1,
-      "sha256": "c23b0788bacfb3403395d111d1c26ec3b723eab5d29dd236a33fb3a6deda607a",
-      "bytes": 916690
+      "sha256": "3c236365ad8132aa34582d8f5cfea9eeea174886a0d52402bafc55ed1c00d5d6",
+      "bytes": 916787
     },
     {
       "endpoint": "league-matches",
       "season_id": 17129,
       "page": 1,
-      "sha256": "d0419a88de1152cf0154b047eab0dd5fba8d386be2428b8667eeefdca4997ed8",
-      "bytes": 661760
+      "sha256": "a6ddd4c84c393353f55b0123d3d1804f99abf90de6a1fe9f68d74beeca38f129",
+      "bytes": 661769
     },
     {
       "endpoint": "league-matches",
       "season_id": 17146,
       "page": 1,
-      "sha256": "9d714aa4f685b4fc1df6a4bdd6734c75e58fc30c44d3ccdf91259c3c6b92f8f5",
-      "bytes": 1883204
+      "sha256": "711f49557d1fcde6be8373b078ac5a7f59beb1a48ccc1cee56e8f6572abada8b",
+      "bytes": 1883587
     },
     {
       "endpoint": "league-matches",
       "season_id": 17148,
       "page": 1,
-      "sha256": "2da2ea2c8f3635ecc291f393bcaae45f898c8436673dbcb3e0293b395db0aba6",
-      "bytes": 984199
+      "sha256": "d0a3dc8827c0db0f756fa0254b963ef5e3c4598c08ae0a9f6392a7f80d623e36",
+      "bytes": 984759
     },
     {
       "endpoint": "league-matches",
       "season_id": 17157,
       "page": 1,
-      "sha256": "16353df27cc437fd817e8bd3c253c729a9cd5a81b68dc34b511c7edbab335e3c",
-      "bytes": 1205042
+      "sha256": "224597c8844b2aaa9e91441da3e025ee92c18aac02763db00a1b99c7eb428446",
+      "bytes": 1205177
     },
     {
       "endpoint": "league-matches",
       "season_id": 17171,
       "page": 1,
-      "sha256": "39a42feaca5935cb8ee7cfca0606d521cc5e2fbd92c16aa3db4717a6877e917e",
-      "bytes": 1517317
+      "sha256": "f6eb588fbc60445981089ea4824b3a4f5611950b2b9aae4270d98b2d30e32cd3",
+      "bytes": 1517504
     },
     {
       "endpoint": "league-matches",
       "season_id": 17180,
       "page": 1,
-      "sha256": "304f5480569b651c4f2bf44ddcabae3a1b10bab7da334dc88f6f005a819875ff",
-      "bytes": 2746125
+      "sha256": "e93b95b9d9a1ae523aab54b0413490a0baba8ea47d9625a6319d9ad8dae8d61a",
+      "bytes": 2747631
     },
     {
       "endpoint": "league-matches",
       "season_id": 17181,
       "page": 1,
-      "sha256": "0090f44110c78dc1f9dcf2057f8d860d4f625a915bee35007228cd0cc6e02526",
-      "bytes": 661771
+      "sha256": "ae208230749bc4d39fbf7ab28a93a7e50474ddde342e47af92652ab2c6cf1b7f",
+      "bytes": 661842
     },
     {
       "endpoint": "league-matches",
       "season_id": 17184,
       "page": 1,
-      "sha256": "fe446e6041e69956986c96a5612a1bb81ea1dd0e49ddf8180ea4e8a3c0102658",
-      "bytes": 2749572
+      "sha256": "15d21d72a68a22c48b0081a9e6461f382e7b8a953913fcf97da8dc430b523f1e",
+      "bytes": 2749646
     },
     {
       "endpoint": "league-matches",
       "season_id": 17191,
       "page": 1,
-      "sha256": "4792a5214b7a9a137cfd566c9ebe14813e0193463970aab03993e4baa3b8b77b",
-      "bytes": 1197985
+      "sha256": "f3e97abd42fb93ebe8ef5d3eb77aa3f2bd170ff63f988deb95f57a964333a71d",
+      "bytes": 1198024
     },
     {
       "endpoint": "league-matches",
       "season_id": 17199,
       "page": 1,
-      "sha256": "ff40a3c587ea7d8bd02bfc38aee02b6e1262804373fc9b6962624718ca68cd52",
-      "bytes": 1892246
+      "sha256": "a43bcb61b855e5484d16ce9a15352d8664de4decaaee0d63d179439e2dcca76a",
+      "bytes": 1892704
     },
     {
       "endpoint": "league-matches",
       "season_id": 17210,
       "page": 1,
-      "sha256": "bb43c4036a1313ba256c7cd6d24dbba8543277bd67750a7bb443e08dc293c50c",
-      "bytes": 1519521
+      "sha256": "3f697e7d9ecab5c04d870afe98448e3a28d1bdf5a4832e14b18d5a2c3164a568",
+      "bytes": 1519921
     },
     {
       "endpoint": "league-matches",
       "season_id": 17212,
       "page": 1,
-      "sha256": "22e6437abc2c6375f3892dcb40f8727f70ea3d2ada468ebfeaf16bede637abfc",
-      "bytes": 1525536
+      "sha256": "1f60b80e655c02c9f51555c235e9620783c679d1c2db3327ec0075f5a73e23b7",
+      "bytes": 1525627
     },
     {
       "endpoint": "league-matches",
       "season_id": 17215,
       "page": 1,
-      "sha256": "0d556b490474d1f3bcf3d07d7a320d0d58e717db7dea7e98d513dc9904e96941",
-      "bytes": 1516747
+      "sha256": "28cb8bfcdb8ad8edda5c42e280d66805d78b9da243c0e65eb6d7f8c0c8af205a",
+      "bytes": 1517420
     },
     {
       "endpoint": "league-matches",
       "season_id": 17247,
       "page": 1,
-      "sha256": "7139630e28ec12cb90efe1439c0de1cde32ec3b523bbd6a05cef5249f92c1c21",
-      "bytes": 1208120
+      "sha256": "c33ebc3a32133b36850cafcc3dd77ae139ae60e6df4ae6fdd805076dce8ac8c3",
+      "bytes": 1208182
     },
     {
       "endpoint": "league-matches",
       "season_id": 17265,
       "page": 1,
-      "sha256": "e5dfaf24a7e9cdef32250dee22d0fab5479e6724beb5a5cd6ee3f7cd42540a72",
-      "bytes": 1522429
+      "sha256": "6cf57bba5499f2e33bd3130dbee1fa3ddfe3823d89d12aabdaca1a193ad9e5a8",
+      "bytes": 1522412
     },
     {
       "endpoint": "league-matches",
       "season_id": 17269,
       "page": 1,
-      "sha256": "6d7c6c2964ed567a50730a9f026e87f01170e4512ef38fe29d32c02729662424",
-      "bytes": 2295999
-    },
-    {
-      "endpoint": "league-matches",
-      "season_id": 17326,
-      "page": 1,
-      "sha256": "c2b559a373ca4a366bbc2471cb04862283b60fd3b30722f07c8f071008b09dbf",
-      "bytes": 772752
+      "sha256": "224f68fe2b7ef893b9f99eef89171263a42c9a8bd86cd7fad2072c0487424742",
+      "bytes": 2295931
     },
     {
       "endpoint": "league-matches",
       "season_id": 17356,
       "page": 1,
-      "sha256": "0b897695e186522167a9314443275334e9808d0d5a0e84fce9cc8d6c4c4ddc84",
-      "bytes": 908182
+      "sha256": "2ced8b21d5bb46e311a06900232d76a40355e9878826c9570f86b11dc774f292",
+      "bytes": 908141
     },
     {
       "endpoint": "league-matches",
       "season_id": 17404,
       "page": 1,
-      "sha256": "0163389a3cdca192aecdf7afd296c64d6584927b0ce1456c4ef334cd05118169",
-      "bytes": 1882157
-    },
-    {
-      "endpoint": "league-matches",
-      "season_id": 17426,
-      "page": 1,
-      "sha256": "ce3cfb3529e8e0b982cf36a8e35d6210da446d4fa2d33e7d42187c685c47a51b",
-      "bytes": 1519746
+      "sha256": "8d47fcebde9e3279bcb6549220b91c51e54bb0d05af1d9be9711083bc8e0236b",
+      "bytes": 1882051
     },
     {
       "endpoint": "league-matches",
       "season_id": 17444,
       "page": 1,
-      "sha256": "21b08d858c3686676f01ea9b20cc24ec10c58ed87f27bf0bd718535718c12c3d",
-      "bytes": 1195191
+      "sha256": "4ecfc236953df2452531f1f317f57d8d106efb8f503ab8aafd9a40d1b2a6cba4",
+      "bytes": 1195199
     }
   ],
-  "governed_spine_rows": 296,
-  "governed_spine_unique_provider_fixture_ids": 296,
-  "governed_spine_season_ids": 39,
+  "governed_spine_rows": 164,
+  "governed_spine_unique_provider_fixture_ids": 164,
+  "governed_spine_season_ids": 36,
   "selected_league_count": 50,
   "selection_source": "ROLLING_50_LEAGUE_PUBLIC_SPINE",
-  "match_rows": 2712,
-  "completed_match_rows": 2251,
-  "goal_event_rows": 6596,
-  "completed_matches_with_shots": 2251,
-  "completed_matches_with_sot": 2251,
-  "upcoming_match_rows": 461,
-  "xg_prematch_rows": 2712,
-  "goal_market_rows": 2712,
-  "avg_goals_prematch_rows": 2712,
-  "over25_prematch_rows": 2712,
-  "under25_prematch_rows": 2712,
-  "odds_1x2_rows": 2712,
-  "source_hash_count": 41,
+  "match_rows": 2585,
+  "completed_match_rows": 2170,
+  "goal_event_rows": 6317,
+  "completed_matches_with_shots": 2170,
+  "completed_matches_with_sot": 2170,
+  "upcoming_match_rows": 415,
+  "xg_prematch_rows": 2585,
+  "goal_market_rows": 2585,
+  "avg_goals_prematch_rows": 2585,
+  "over25_prematch_rows": 2585,
+  "under25_prematch_rows": 2585,
+  "odds_1x2_rows": 2585,
+  "source_hash_count": 38,
   "integrity": [
     "FootyStats is the primary current-data source for this lane.",
     "The rolling 50-league public spine is the sole weekly fixture universe; provider season IDs are derived from that spine.",
