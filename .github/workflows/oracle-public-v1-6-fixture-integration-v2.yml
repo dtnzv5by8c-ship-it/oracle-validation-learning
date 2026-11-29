@@ -8,9 +8,6 @@ on:
     types:
       - completed
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
 
 permissions:
   contents: read
