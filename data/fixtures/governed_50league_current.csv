@@ -1,5 +1,4 @@
 fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,provider_home_id,provider_away_id,provider,provider_status,provider_season,identity_status
-8758021,2026-11-29,2026-11-29T03:10:00+00:00,América,Monterrey,17099,1420,1430,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8749535,2026-11-29,2026-11-29T03:30:00+00:00,Portland Timbers,FC Dallas,16504,20,13,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8553027,2026-11-29,2026-11-29T05:00:00+00:00,Mito Hollyhock,V-Varen Nagasaki,17115,857,873,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8553296,2026-11-29,2026-11-29T05:00:00+00:00,Yokohama F. Marinos,Tokyo,17115,1002,1010,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
