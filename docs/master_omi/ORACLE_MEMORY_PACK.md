@@ -725,3 +725,16 @@ Current authoritative checkpoint: `docs/master_omi/checkpoints/2026-11-29-live-r
 - Current A:ET serializer does not reproduce the locked hash. Historical Run 11 Library workbooks do not contain the exact current serializer implementation. Do not infer a substitute.
 - Report label `OMI Report DD Mon YYYY N#` is implemented in the main exporter and is allocated only on successful certified export.
 - Production/betting eligibility remains FALSE until V1.6 production evidence, A:ET hash proof, freshness, point-in-time provenance, and independent final workbook QA pass.
+
+
+## 2026-11-29 — User reconfirmed public-repository-only execution
+
+Nolan explicitly reconfirmed that all Project Oracle configuration and ongoing work must be carried out in the public repository, not the exhausted private repository.
+
+- Authoritative ongoing execution repository: `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- Private repository `dtnzv5by8c-ship-it/oracle-football-data` is exhausted and prohibited for all ongoing execution.
+- Do not access, search, fetch, clone, read, write, dispatch, or depend on the private repository.
+- All code, workflow configuration, fixtures, current evidence, OMI reports, checkpoints, report registry and automation handovers must be stored/managed in the public repository.
+- If a required production engine, prediction ledger, source snapshot, or serializer is not available in admissible public evidence, record the exact public-side dependency and remain fail-closed. Do not retrieve it from the private repository or create a substitute from unverified information.
+- This boundary applies to all three scheduled lanes: Build is the only public-repository writer; Signal Validation and Accuracy QA are public-evidence-only read-only auditors.
+- Preserve the locked OMI reporting dates supplied by Nolan, canonical encrypted workbook, A:ET hash, 264-column contract and Oracle V1.6 production logic.
