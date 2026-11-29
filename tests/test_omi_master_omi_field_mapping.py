@@ -31,6 +31,10 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "h2h_current_away_avg_goals": "1.0",
             "h2h_available_history_window": "2025-10-01 to 2026-02-01",
             "h2h_goal_trend": "INSUFFICIENT_SAMPLE",
+            "h2h_current_home_avg_goals": "1.5",
+            "h2h_current_away_avg_goals": "1.0",
+            "h2h_available_history_window": "2025-10-01 to 2026-02-01",
+            "h2h_goal_trend": "INSUFFICIENT_SAMPLE",
         }
         self.team = {
             "fixture_id": "9001", "home_team": "Home FC", "away_team": "Away FC",
@@ -54,7 +58,13 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["Avg. Points (Last 5)"], "2.0 vs 1.0")
         self.assertEqual(fields["TOTAL Index"], "UNAVAILABLE: SOURCE INDEX NOT PRESENT")
         self.assertEqual(fields["H2H Last 5 Summary"], "2026-02-01 Home FC 2-1 Away FC")
-        self.assertEqual(fields["H2H Avg Total Goals"], "2.5")
+        self.assertEqual(fields["H2H Avg Total Goals"], 2.5)
+        self.assertEqual(fields["H2H Available History Window"], "2025-10-01 to 2026-02-01")
+        self.assertEqual(fields["H2H Current Home Avg Goals"], 1.5)
+        self.assertEqual(fields["H2H Current Away Avg Goals"], 1.0)
+        self.assertEqual(fields["H2H Avg Total Goals (2Y Available)"], 2.5)
+        self.assertEqual(fields["H2H Sample N (2Y Available)"], 2)
+        self.assertEqual(fields["H2H Goal Trend"], "INSUFFICIENT_SAMPLE")
         self.assertEqual(fields["H2H Available History Window"], "2025-10-01 to 2026-02-01")
         self.assertEqual(fields["H2H Current Home Avg Goals"], 1.5)
         self.assertEqual(fields["H2H Current Away Avg Goals"], 1.0)
