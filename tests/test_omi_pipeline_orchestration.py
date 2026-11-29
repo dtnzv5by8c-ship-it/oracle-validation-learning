@@ -108,6 +108,25 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("current_summary_fields(srow, irow, ts)", builder)
         self.assertIn("UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE", builder)
 
+
+    def test_export_is_explicitly_final_and_never_push_triggered(self):
+        exporter = self.read("oracle-master-omi-excel.yml")
+        self.assertIn("workflow_dispatch:", exporter)
+        self.assertNotIn("push:", exporter)
+        self.assertNotIn("workflow_run:", exporter)
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertLess(
+            coordinator.index("oracle-public-final-gate-audit.yml"),
+            coordinator.index("oracle-master-omi-excel.yml")
+        )
+
+    def test_date_inputs_are_required_not_silently_defaulted(self):
+        producer = self.read("oracle-50league-upcoming-mi-build.yml")
+        for field in ("report_start_date", "report_end_date"):
+            self.assertIn(field + ":", producer)
+            self.assertIn("required: true", producer)
+        self.assertIn("FAIL-CLOSED: report_start_date and report_end_date are mandatory", producer)
+
     def test_private_current_data_workflow_is_explicitly_disabled(self):
         legacy = self.read("oracle-public-current-data.yml")
         self.assertIn("DISABLED (Private Dependency)", legacy)
