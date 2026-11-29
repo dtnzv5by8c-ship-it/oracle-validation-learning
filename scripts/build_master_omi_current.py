@@ -404,9 +404,19 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":264,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
-    "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
-    "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
+    "status":"PASS",
+    "report_period_id":manifest.get("report_period_id"),
+    "rows":len(spine_ids),
+    "governed_fixture_rows":len(spine_ids),
+    "columns":264,
+    "fixture_ids_sha256":fixture_id_set_sha256,
+    "spine_sha256":spine_sha256,
+    "workbook_sha256":sha,
+    "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED",
+    "canonical_a_et_surface_sha256":canonical_aet_sha256,
+    "current_surface":"Market Intelligence CURRENT",
+    "locked_canonical_surface":"Market Intelligence",
+    "model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":264,"workbook":str(OUT),"sha256":sha}))
 
