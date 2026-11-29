@@ -7,11 +7,16 @@ from scripts.omi_report_naming import next_omi_report_label
 class OmiReportNamingTests(unittest.TestCase):
     def evidence(self):
         sha = "a" * 64
-        build = {"status": "PASS", "workbook_sha256": sha, "report_period_id": "OMI-X"}
+        spine_sha = "c" * 64
+        fixture_sha = "d" * 64
+        build = {"status": "PASS", "workbook_sha256": sha, "report_period_id": "OMI-X",
+                 "spine_sha256": spine_sha, "fixture_id_set_sha256": fixture_sha}
         gate = {"status": "PASS", "completion_percent": 100, "production_ready": True,
-                "report_period_id": "OMI-X"}
+                "report_period_id": "OMI-X", "rolling_spine_sha256": spine_sha,
+                "fixture_id_set_sha256": fixture_sha}
         qa = {"status": "PASS", "completion_percent": 100, "workbook_sha256": sha,
-              "report_period_id": "OMI-X"}
+              "report_period_id": "OMI-X", "rolling_spine_sha256": spine_sha,
+              "fixture_id_set_sha256": fixture_sha}
         return build, gate, qa
 
     def test_next_daily_sequence_uses_sast_calendar_day(self):
@@ -52,6 +57,16 @@ class OmiReportNamingTests(unittest.TestCase):
         build, gate, qa = self.evidence()
         qa["workbook_sha256"] = "b" * 64
         with self.assertRaisesRegex(ValueError, "does not match"):
+            next_omi_report_label(
+                generated_at=datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc),
+                existing_artifact_names=[], build_status=build,
+                final_gate=gate, independent_qa=qa,
+            )
+
+    def test_generation_hash_mismatch_is_rejected(self):
+        build, gate, qa = self.evidence()
+        qa["fixture_id_set_sha256"] = "e" * 64
+        with self.assertRaisesRegex(ValueError, "Fixture-ID-set hash"):
             next_omi_report_label(
                 generated_at=datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc),
                 existing_artifact_names=[], build_status=build,
