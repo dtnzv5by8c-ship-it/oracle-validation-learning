@@ -1,13 +1,13 @@
 {
-  "generated_utc": "2026-11-28T18:59:26.538668+00:00",
-  "source_generated_utc": "2026-11-28T18:34:32.698169+00:00",
-  "rolling_spine_sha256": "278cfe3bcfdd193de5e1d35bafa595fcb5e4b46e6b1502a12930d97cc4a4cf85",
-  "fixture_id_set_sha256": "a7d86b963f8e0f12258a1d829e04ecc3ac96c5bc0ebbac7fd40b0959c728cc05",
+  "generated_utc": "2026-11-29T00:42:14.649509+00:00",
+  "source_generated_utc": "2026-11-28T22:33:55.499768+00:00",
+  "rolling_spine_sha256": "0d2f86e584817f1a252f676f7d645427b37d610579ace2381eb5e9b6e2cfb210",
+  "fixture_id_set_sha256": "5fd71e3bf624844572c092529118153b8fd924669b2e76ad84f5c0a840a89831",
   "source": "FootyStats API",
   "endpoint": "todays-matches",
-  "governed_fixture_rows": 199,
+  "governed_fixture_rows": 182,
   "governed_leagues": 50,
-  "unique_provider_fixture_ids": 199,
+  "unique_provider_fixture_ids": 182,
   "provider_rows_retrieved": 331,
   "provider_dates_retrieved": [
     "2026-11-28",
@@ -16,7 +16,7 @@
     "2026-12-01",
     "2026-12-02"
   ],
-  "matched_exact": 192,
+  "matched_exact": 182,
   "matched_exact_date_home_away": 0,
   "ambiguous_exact": 0,
   "unmatched_current": 0,
@@ -30,31 +30,31 @@
   "retrievals": [
     {
       "date": "2026-11-28",
-      "retrieved_utc": "2026-11-28T18:59:25.952038+00:00",
+      "retrieved_utc": "2026-11-29T00:42:14.341162+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-11-29",
-      "retrieved_utc": "2026-11-28T18:59:26.123734+00:00",
+      "retrieved_utc": "2026-11-29T00:42:14.466048+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-11-30",
-      "retrieved_utc": "2026-11-28T18:59:26.235739+00:00",
+      "retrieved_utc": "2026-11-29T00:42:14.523832+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-01",
-      "retrieved_utc": "2026-11-28T18:59:26.415700+00:00",
+      "retrieved_utc": "2026-11-29T00:42:14.578494+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-02",
-      "retrieved_utc": "2026-11-28T18:59:26.534274+00:00",
+      "retrieved_utc": "2026-11-29T00:42:14.643245+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     }
