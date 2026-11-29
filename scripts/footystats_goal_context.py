@@ -33,6 +33,9 @@ def _normalise_matches(records: Iterable[Mapping[str, Any]]) -> list[dict[str, A
         match_id=str(row.get("id") or row.get("match_id") or row.get("fixture_id") or "").strip()
         if not match_id:
             continue
+        # Provider goal-context features must use completed results only.
+        if str(row.get("status") or "").strip().lower() != "complete":
+            continue
         timestamp_value=row.get("timestamp",row.get("date_unix"))
         if timestamp_value in (None,""):
             continue
