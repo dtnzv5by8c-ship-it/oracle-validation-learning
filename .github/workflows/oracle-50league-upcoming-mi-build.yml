@@ -38,6 +38,7 @@ jobs:
           import sys
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
+          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
@@ -191,26 +192,41 @@ jobs:
               team_cache[sid]=(p.get("data") or [],cut)
 
           def flat(t):
-              s=t.get("stats")
-              if isinstance(s,dict): return {**t,**s}
-              if isinstance(s,list) and s and isinstance(s[0],dict): return {**t,**s[0]}
-              return t
+              values,conflicts=flatten_team_stats(t)
+              values["_stats_conflicts"]=conflicts
+              return values
           def get(t,*keys):
-              t=flat(t)
-              for k in keys:
-                  if k in t and t[k] not in (None,"","null"): return t[k]
-              return None
+              value,status,source_key=get_team_stat(t,*keys)
+              return value if status=="DIRECT" else None
 
+          # Use the documented FootyStats field names; stale aliases silently returned
+          # UNAVAILABLE for current-season GF/M, GA/M, BTTS and goal-rate metrics.
           metrics=[
             ("PPG","seasonPPG_overall"),("PPG_HOME","seasonPPG_home"),("PPG_AWAY","seasonPPG_away"),
-            ("GF_M","seasonAVG_goals_scored","goals_scored_per_match","avg_goals_scored"),
-            ("GA_M","seasonAVG_goals_conceded","goals_conceded_per_match","avg_goals_conceded"),
-            ("AVG_GOALS","seasonAVG_total_goals","average_goals"),
-            ("BTTS_PCT","seasonBTTSPercentage","btts_percentage"),
-            ("OVER15_PCT","seasonOver15Percentage","over15_percentage"),
-            ("OVER25_PCT","seasonOver25Percentage","over25_percentage"),
-            ("OVER35_PCT","seasonOver35Percentage","over35_percentage"),
-            ("UNDER45_PCT","seasonUnder45Percentage","under45_percentage"),
+            ("GF_M","seasonScoredAVG_overall"),("GA_M","seasonConcededAVG_overall"),
+            ("GF_M_HOME","seasonScoredAVG_home"),("GF_M_AWAY","seasonScoredAVG_away"),
+            ("GA_M_HOME","seasonConcededAVG_home"),("GA_M_AWAY","seasonConcededAVG_away"),
+            ("AVG_GOALS","seasonAVG_overall"),
+            ("BTTS_PCT","seasonBTTSPercentage_overall"),
+            ("OVER05_PCT","seasonOver05Percentage_overall"),
+            ("OVER15_PCT","seasonOver15Percentage_overall"),
+            ("OVER25_PCT","seasonOver25Percentage_overall"),
+            ("OVER35_PCT","seasonOver35Percentage_overall"),
+            ("OVER45_PCT","seasonOver45Percentage_overall"),
+            ("UNDER05_PCT","seasonUnder05Percentage_overall"),
+            ("UNDER15_PCT","seasonUnder15Percentage_overall"),
+            ("UNDER25_PCT","seasonUnder25Percentage_overall"),
+            ("UNDER35_PCT","seasonUnder35Percentage_overall"),
+            ("UNDER45_PCT","seasonUnder45Percentage_overall"),
+            ("CS_PCT","seasonCSPercentage_overall"),
+            ("FTS_PCT","seasonFTSPercentage_overall"),
+            ("WIN_PCT","winPercentage_overall"),
+            ("DRAW_PCT","drawPercentage_overall"),
+            ("LOSS_PCT","losePercentage_overall"),
+            ("MATCHES_PLAYED","seasonMatchesPlayed_overall"),
+            ("MATCHES_PLAYED_HOME","seasonMatchesPlayed_home"),
+            ("MATCHES_PLAYED_AWAY","seasonMatchesPlayed_away"),
+            ("TABLE_POSITION","table_position","leaguePosition_overall"),
           ]
 
           intel=[]
