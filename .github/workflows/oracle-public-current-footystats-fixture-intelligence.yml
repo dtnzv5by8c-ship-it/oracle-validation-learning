@@ -2,10 +2,8 @@ name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
   workflow_dispatch:
-
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: oracle-public-current-evidence-writer
@@ -336,15 +334,6 @@ jobs:
           path: recovery/fixtures/current/intelligence/
           retention-days: 30
 
-
-      - name: Dispatch V1.6 integration audit after current evidence persistence
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api --method POST "repos/${REPOSITORY}/actions/workflows/oracle-public-v1-6-fixture-integration-v2.yml/dispatches" -f ref=main
 # 2026-11-27 21:08 SAST: remove push-triggered consumer execution; consumers must run only after the rolling producer via schedule/manual dispatch to prevent control-plane commits from consuming stale spines.
 
 # 2026-11-27 21:08 SAST: serialize all public current-evidence writers under one concurrency group; prevent producer/reconciliation/intelligence main-branch write races.
