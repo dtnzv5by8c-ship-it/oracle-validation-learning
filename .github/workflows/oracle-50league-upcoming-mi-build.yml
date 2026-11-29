@@ -62,7 +62,7 @@ jobs:
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: invalid locked OMI reporting period")
           # The locked report period is the sole fixture-date admission boundary.
-          # LOOKAHEAD_DAYS is intentionally ignored for report-universe construction.
+          # Runtime date only determines whether a fixture inside the locked calendar window is still upcoming.
           # Runtime date only controls whether a fixture is still upcoming; it never
           # expands the requested reporting period.
           if end > start + timedelta(days=14):
