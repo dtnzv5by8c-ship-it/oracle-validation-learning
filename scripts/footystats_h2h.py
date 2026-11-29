@@ -54,6 +54,10 @@ def summarize_h2h(
         match_id=str(record.get("fixture_id") or "").strip()
         if not match_id:
             continue
+        # FootyStats identifies final matches as status="complete".
+        # A score value alone (especially 0-0) is not proof a match finished.
+        if str(record.get("status") or "").strip().lower() != "complete":
+            continue
         match_time=_utc(record.get("timestamp"))
         if match_time>=kickoff or match_time<start:
             continue
