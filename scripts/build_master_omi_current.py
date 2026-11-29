@@ -168,11 +168,15 @@ if not spine_ids or any(not x for x in spine_ids) or len(spine_ids)!=len(set(spi
 if int(manifest.get("fixture_rows",-1)) != len(spine_ids) or int(manifest.get("unique_provider_fixture_ids",-1)) != len(spine_ids):
     die("MASTER_OMI_BLOCKED_MANIFEST_SPINE_PARITY")
 for label, source_ids in (("LEDGER",ledger_ids),("INTELLIGENCE",intel_ids),("TEAM_STATE",team_state_ids)):
-    if any(not x for x in source_ids) or len(source_ids)!=len(set(source_ids)) or set(source_ids)!=set(spine_ids):
-        die(f"MASTER_OMI_BLOCKED_{label}_FIXTURE_ID_SET_MISMATCH",
-            spine_rows=len(spine_ids), source_rows=len(source_ids),
-            missing=sorted(set(spine_ids)-set(source_ids))[:10],
-            extra=sorted(set(source_ids)-set(spine_ids))[:10])
+    if any(not x for x in source_ids) or len(source_ids)!=len(set(source_ids)):
+        die(f"MASTER_OMI_BLOCKED_{label}_FIXTURE_ID_IDENTITY_INVALID",
+            spine_rows=len(spine_ids), source_rows=len(source_ids))
+if set(ledger_ids)!=set(spine_ids):
+    die("MASTER_OMI_BLOCKED_LEDGER_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), ledger_rows=len(ledger_ids))
+if set(intel_ids)!=set(spine_ids):
+    die("MASTER_OMI_BLOCKED_INTELLIGENCE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), intelligence_rows=len(intel_ids))
+if set(team_state_ids)!=set(spine_ids):
+    die("MASTER_OMI_BLOCKED_TEAM_STATE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), team_state_rows=len(team_state_ids))
 
 # Preserve exact row identity order from the fresh spine.
 ledger_by={str(r["fixture_id"]).strip():r for r in ledger}
