@@ -18,10 +18,10 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def test_coordinator_runs_stages_in_required_order(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         stages = [
-            '("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer")',
-            '("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation")',
-            '("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence")',
-            '("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit")',
+            '("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60)',
+            '("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25)',
+            '("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65)',
+            '("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25)',
         ]
         positions = [coordinator.index(x) for x in stages]
         self.assertEqual(positions, sorted(positions))
