@@ -128,6 +128,27 @@ jobs:
                           continue
                       raise
 
+          # Resolve provider league names from the FootyStats catalogue once.
+          # IDs are exact provider season IDs; no team-name or country-based inference.
+          catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
+          league_name_by_season={}
+          for competition in catalogue:
+              league_name=(
+                  competition.get("name")
+                  or competition.get("league_name")
+                  or competition.get("english_name")
+                  or competition.get("shortHand")
+              )
+              for season_entry in competition.get("season") or []:
+                  sid=str(season_entry.get("id") or "").strip()
+                  season_label=str(season_entry.get("year") or season_entry.get("season") or "")
+                  if not sid or "2026" not in season_label or not league_name:
+                      continue
+                  previous=league_name_by_season.get(sid)
+                  if previous and previous!=str(league_name).strip():
+                      raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue has conflicting league names for season ID {sid}")
+                  league_name_by_season[sid]=str(league_name).strip()
+
           def date_of(m):
               ts=m.get("date_unix")
               return datetime.fromtimestamp(float(ts),tz=timezone.utc).date().isoformat() if ts is not None else ""
@@ -186,6 +207,12 @@ jobs:
                 "home_team":m.get("home_name") or "",
                 "away_team":m.get("away_name") or "",
                 "league_season_id":str(m.get("competition_id") or ""),
+                "league_code":(
+                    league_name_by_season.get(str(m.get("competition_id") or ""))
+                    or m.get("competition_name")
+                    or m.get("league_name")
+                    or "UNAVAILABLE_PROVIDER_LEAGUE_NAME"
+                ),
                 "provider_home_id":str(m.get("homeID") or ""),
                 "provider_away_id":str(m.get("awayID") or ""),
                 "provider":"FootyStats",
@@ -312,15 +339,27 @@ jobs:
                   sc=score(m,team_id)
                   if sc is not None: rows.append((mt,sc))
               rows.sort(key=lambda x:x[0],reverse=True); rows=rows[:limit]
-              if not rows: return {"form":"UNAVAILABLE","ppg":"UNAVAILABLE","gf_m":"UNAVAILABLE","ga_m":"UNAVAILABLE","sample":0,"cutoff":""}
+              if not rows:
+                  return {
+                    "form":"UNAVAILABLE","points":"UNAVAILABLE","ppg":"UNAVAILABLE",
+                    "gf_m":"UNAVAILABLE","ga_m":"UNAVAILABLE","btts":"UNAVAILABLE",
+                    "fts":"UNAVAILABLE","cs":"UNAVAILABLE","sample":0,"cutoff":""
+                  }
               pts=sum(3 if x[1][2]=="W" else 1 if x[1][2]=="D" else 0 for x in rows)
               gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
+              btts=sum(x[1][0]>0 and x[1][1]>0 for x in rows)/len(rows)
+              fts=sum(x[1][0]==0 for x in rows)/len(rows)
+              cs=sum(x[1][1]==0 for x in rows)/len(rows)
               # Point-in-time cutoff is the latest actual historical fixture used,
               # not the target kickoff. This must remain strictly earlier than kickoff.
               latest_used_utc=datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat()
               if not rows[0][0] < kickoff_unix:
                   raise SystemExit("FAIL-CLOSED: Last-X historical cutoff is not strictly pre-kickoff")
-              return {"form":" ".join(x[1][2] for x in rows),"ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),"sample":len(rows),"cutoff":latest_used_utc}
+              return {
+                "form":" ".join(x[1][2] for x in rows),"points":pts,
+                "ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),
+                "btts":btts,"fts":fts,"cs":cs,"sample":len(rows),"cutoff":latest_used_utc
+              }
 
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
               rows=[]
@@ -385,8 +424,11 @@ jobs:
               w=csv.DictWriter(f,fieldnames=list(spine[0].keys()))
               w.writeheader(); w.writerows(spine)
           mi=[]
+          team_state_rows=[]
           for r in spine:
               kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              h_last3=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,limit=3)
+              a_last3=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,limit=3)
               h_over=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix)
               a_over=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix)
               h_venue=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,"home")
@@ -426,11 +468,81 @@ jobs:
                       row[f"fs_{prefix}{code.lower()}_status"]="VERIFIED_PRE_KICKOFF" if v not in (None,"UNAVAILABLE") else "UNAVAILABLE"
               mi.append(row)
 
+              team_state_rows.append({
+                "fixture_id":r["fixture_id"],
+                "kickoff_utc":r["kickoff_utc"],
+                "league_code":r.get("league_code") or "UNAVAILABLE_PROVIDER_LEAGUE_NAME",
+                "league_season_id":r["league_season_id"],
+                "provider_home_id":r["provider_home_id"],
+                "provider_away_id":r["provider_away_id"],
+                "home_team":r["home_team"],
+                "away_team":r["away_team"],
+                "venue_status":(
+                    "VERIFIED_5_VENUE_MATCH"
+                    if h_venue["sample"]==5 and a_venue["sample"]==5
+                    else "UNAVAILABLE_INSUFFICIENT_VENUE_SAMPLE"
+                ),
+                "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "state_pit_cutoff_utc":snap,
+                "home_last5_cutoff_utc":h_over["cutoff"],
+                "away_last5_cutoff_utc":a_over["cutoff"],
+                "home_last3_n":h_last3["sample"],
+                "home_last3_ppg":h_last3["ppg"],
+                "home_last3_gf_m":h_last3["gf_m"],
+                "home_last3_ga_m":h_last3["ga_m"],
+                "home_last5_n":h_over["sample"],
+                "home_last5_ppg":h_over["ppg"],
+                "home_last5_gf_m":h_over["gf_m"],
+                "home_last5_ga_m":h_over["ga_m"],
+                "home_last5_btts":h_over["btts"],
+                "home_last5_fts":h_over["fts"],
+                "home_last5_cs":h_over["cs"],
+                "home_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "home_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "away_last3_n":a_last3["sample"],
+                "away_last3_ppg":a_last3["ppg"],
+                "away_last3_gf_m":a_last3["gf_m"],
+                "away_last3_ga_m":a_last3["ga_m"],
+                "away_last5_n":a_over["sample"],
+                "away_last5_ppg":a_over["ppg"],
+                "away_last5_gf_m":a_over["gf_m"],
+                "away_last5_ga_m":a_over["ga_m"],
+                "away_last5_btts":a_over["btts"],
+                "away_last5_fts":a_over["fts"],
+                "away_last5_cs":a_over["cs"],
+                "away_last5_shots":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "away_last5_sot":"UNAVAILABLE_NOT_CAPTURED_BY_CURRENT_ENDPOINT",
+                "source_provider":"FootyStats",
+                "source_scope":"FootyStats league-matches exact team IDs",
+                "provenance_spine_sha256":"",
+                "provenance_manifest_generated_utc":snap
+              })
+
           # The first MI construction above is authoritative.
           # Do not overwrite it with a second path that referenced an undefined LastX cache.
           with (out/"footystats_market_intelligence.csv").open("w",encoding="utf-8",newline="") as f:
               w=csv.DictWriter(f,fieldnames=list(mi[0].keys()) if mi else ["fixture_id"])
               w.writeheader(); w.writerows(mi)
+
+          team_state_fields=[
+              "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
+              "home_team","away_team","venue_status","home_history_status","away_history_status",
+              "state_pit_cutoff_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
+              "home_last3_n","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
+              "home_last5_n","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
+              "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
+              "away_last3_n","away_last3_ppg","away_last3_gf_m","away_last3_ga_m",
+              "away_last5_n","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
+              "away_last5_btts","away_last5_fts","away_last5_cs","away_last5_shots","away_last5_sot",
+              "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc"
+          ]
+          team_state_path=Path("database/current_prematch_team_state.csv")
+          team_state_path.parent.mkdir(parents=True,exist_ok=True)
+          with team_state_path.open("w",encoding="utf-8",newline="") as fh:
+              writer=csv.DictWriter(fh,fieldnames=team_state_fields)
+              writer.writeheader()
+              writer.writerows(team_state_rows)
 
           actual_dates=sorted({r["date"] for r in spine if r.get("date")})
           summary={
@@ -466,6 +578,53 @@ jobs:
           (Path("data/fixtures")/"governed_50league_current_manifest.json").write_text(
               json.dumps(summary,indent=2),encoding="utf-8"
           )
+
+          # Bind Team State to the exact bytes and report generation of this fixture spine.
+          rolling_spine_sha256=hashlib.sha256(Path("data/fixtures/governed_50league_current.csv").read_bytes()).hexdigest()
+          team_state_ids=[str(x.get("fixture_id") or "").strip() for x in team_state_rows]
+          spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          if not team_state_ids or "" in team_state_ids or len(team_state_ids)!=len(set(team_state_ids)):
+              raise SystemExit("FAIL-CLOSED: current Team State contains blank or duplicate Fixture IDs")
+          if set(team_state_ids)!=set(spine_ids) or len(team_state_ids)!=len(spine_ids):
+              raise SystemExit("FAIL-CLOSED: current Team State Fixture-ID set does not exactly equal current spine")
+          for state_row,fixture_row in zip(team_state_rows,spine):
+              for key in ("fixture_id","home_team","away_team","league_season_id","provider_home_id","provider_away_id","kickoff_utc"):
+                  if str(state_row.get(key) or "")!=str(fixture_row.get(key) or ""):
+                      raise SystemExit(f"FAIL-CLOSED: Team State identity mismatch {key} for Fixture ID {fixture_row['fixture_id']}")
+              kickoff_unix=float(datetime.fromisoformat(state_row["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              for side in ("home","away"):
+                  cutoff=state_row.get(f"{side}_last5_cutoff_utc") or ""
+                  if int(float(state_row.get(f"{side}_last5_n") or 0))==5:
+                      cutoff_unix=datetime.fromisoformat(cutoff.replace("Z","+00:00")).timestamp()
+                      if cutoff_unix>=kickoff_unix:
+                          raise SystemExit(f"FAIL-CLOSED: Team State {side} Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
+                  state_row["provenance_spine_sha256"]=rolling_spine_sha256
+          with team_state_path.open("w",encoding="utf-8",newline="") as fh:
+              writer=csv.DictWriter(fh,fieldnames=team_state_fields)
+              writer.writeheader()
+              writer.writerows(team_state_rows)
+
+          team_state_manifest={
+              "status":"PASS",
+              "generated_utc":snap,
+              "report_period_id":period["period_id"],
+              "report_start_date":start.isoformat(),
+              "report_end_date":end.isoformat(),
+              "governed_leagues":50,
+              "rows":len(team_state_rows),
+              "unique_fixture_ids":len(set(team_state_ids)),
+              "rolling_spine_sha256":rolling_spine_sha256,
+              "fixture_id_set_sha256":hashlib.sha256("\\n".join(sorted(spine_ids)).encode()).hexdigest(),
+              "strict_pre_kickoff":True,
+              "fuzzy_matching_used":False,
+              "historical_fallback_used":False,
+              "source":"FootyStats league-matches by exact season/team provider IDs",
+              "venue_scope":"home-only for home team and away-only for away team",
+              "model_logic_changed":False
+          }
+          team_state_manifest_path=Path("data/current_team_state_manifest.json")
+          team_state_manifest_path.parent.mkdir(parents=True,exist_ok=True)
+          team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\\n",encoding="utf-8")
 
       - name: Validate rolling current fixture spine persistence
         run: |
@@ -513,6 +672,8 @@ jobs:
           trap 'rm -rf "$tmpdir"' EXIT
           cp data/fixtures/governed_50league_current.csv "$tmpdir/"
           cp data/fixtures/governed_50league_current_manifest.json "$tmpdir/"
+          cp database/current_prematch_team_state.csv "$tmpdir/"
+          cp data/current_team_state_manifest.json "$tmpdir/"
           cp config/master_omi_reporting_period.json "$tmpdir/"
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
@@ -520,14 +681,16 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50 config
+            mkdir -p data/fixtures oracle_upcoming_50 config database
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
+            cp "$tmpdir/current_prematch_team_state.csv" database/current_prematch_team_state.csv
+            cp "$tmpdir/current_team_state_manifest.json" data/current_team_state_manifest.json
             cp "$tmpdir/master_omi_reporting_period.json" config/master_omi_reporting_period.json
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
