@@ -225,14 +225,25 @@ jobs:
               w=csv.DictWriter(f,fieldnames=list(spine[0].keys()) if spine else ["fixture_id"])
               w.writeheader(); w.writerows(spine)
 
-          # Pull exact pre-match league-team snapshots for every fixture's season.
-          # Do this sequentially and only once per season; never fan out provider calls.
+          # Pull one point-in-time league-team snapshot per exact season and fixture date.
+          # The cutoff is one second before the earliest kickoff on that date. This keeps
+          # same-day fixtures on a consistent table snapshot while allowing later dates
+          # in the user-selected window to include completed results from earlier days.
           team_cache={}
-          for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
-              # Earliest kickoff in this season/window is the conservative snapshot cutoff.
-              cut=min(int(float(m["date_unix"])) for m in fixtures if str(m.get("competition_id") or "")==sid and m.get("date_unix") is not None)-1
+          snapshot_groups=sorted({
+              (r["league_season_id"],r["date"])
+              for r in spine if r.get("league_season_id") and r.get("date")
+          })
+          for sid,date_key in snapshot_groups:
+              group=[m for m in fixtures
+                     if str(m.get("competition_id") or "")==sid
+                     and date_of(m)==date_key
+                     and m.get("date_unix") is not None]
+              if not group:
+                  raise SystemExit(f"FAIL-CLOSED: no provider kickoff found for snapshot group {sid}/{date_key}")
+              cut=min(int(float(m["date_unix"])) for m in group)-1
               p=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
-              team_cache[sid]=(p.get("data") or [],cut)
+              team_cache[(sid,date_key)]=(p.get("data") or [],cut)
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
@@ -275,7 +286,7 @@ jobs:
           intel=[]
           for r in spine:
               sid=r["league_season_id"]
-              teams,cut=team_cache.get(sid,([],None))
+              teams,cut=team_cache.get((sid,r["date"]),([],None))
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
               fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
@@ -372,6 +383,10 @@ jobs:
                   }
               pts=sum(3 if x[1][2]=="W" else 1 if x[1][2]=="D" else 0 for x in rows)
               gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
+              # A field labelled Last-3 or Last-5 must contain the full requested
+              # window. Partial samples keep their real N/cutoff but are not
+              # mislabelled or promoted as a complete Last-X metric.
+              complete=len(rows)==limit
               btts=sum(x[1][0]>0 and x[1][1]>0 for x in rows)/len(rows)
               fts=sum(x[1][0]==0 for x in rows)/len(rows)
               cs=sum(x[1][1]==0 for x in rows)/len(rows)
@@ -380,10 +395,17 @@ jobs:
               latest_used_utc=datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat()
               if not rows[0][0] < kickoff_unix:
                   raise SystemExit("FAIL-CLOSED: Last-X historical cutoff is not strictly pre-kickoff")
+              unavailable="UNAVAILABLE_INSUFFICIENT_SAMPLE"
               return {
-                "form":" ".join(x[1][2] for x in rows),"points":pts,
-                "ppg":pts/len(rows),"gf_m":gf/len(rows),"ga_m":ga/len(rows),
-                "btts":btts,"fts":fts,"cs":cs,"sample":len(rows),"cutoff":latest_used_utc
+                "form":" ".join(x[1][2] for x in rows) if complete else unavailable,
+                "points":pts if complete else unavailable,
+                "ppg":pts/len(rows) if complete else unavailable,
+                "gf_m":gf/len(rows) if complete else unavailable,
+                "ga_m":ga/len(rows) if complete else unavailable,
+                "btts":btts if complete else unavailable,
+                "fts":fts if complete else unavailable,
+                "cs":cs if complete else unavailable,
+                "sample":len(rows),"cutoff":latest_used_utc
               }
 
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
