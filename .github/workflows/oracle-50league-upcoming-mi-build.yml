@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 60
     env:
       FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
-      LOOKAHEAD_DAYS: "7"
     steps:
       - uses: actions/checkout@v4
 
