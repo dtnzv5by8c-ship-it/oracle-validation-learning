@@ -42,8 +42,13 @@ jobs:
 
           repo=os.environ["REPOSITORY"]
 
-          def gh_api(*args):
-              p=subprocess.run(["gh","api",*args],capture_output=True,text=True)
+          def gh_api(*args, input_text=None):
+              p=subprocess.run(
+                  ["gh","api",*args],
+                  input=input_text,
+                  capture_output=True,
+                  text=True
+              )
               if p.returncode:
                   raise RuntimeError("GitHub API command failed: "+p.stderr[-2000:])
               return json.loads(p.stdout) if p.stdout.strip() else None
@@ -62,10 +67,13 @@ jobs:
           def dispatch_and_wait(workflow_file, label, timeout_minutes=65, workflow_inputs=None):
               before=datetime.now(timezone.utc)-timedelta(seconds=5)
               endpoint=f"repos/{repo}/actions/workflows/{workflow_file}/dispatches"
-              args=["--method","POST",endpoint,"-f","ref=main"]
-              for key,value in (workflow_inputs or {}).items():
-                  args.extend(["-f",f"inputs[{key}]={value}"])
-              gh_api(*args)
+              payload={"ref":"main"}
+              if workflow_inputs:
+                  payload["inputs"]=workflow_inputs
+              gh_api(
+                  "--method","POST",endpoint,"--input","-",
+                  input_text=json.dumps(payload)
+              )
               deadline=time.time()+timeout_minutes*60
               selected=None
               while time.time()<deadline:
