@@ -243,9 +243,14 @@ for r in spine:
     for side in ("home","away"):
         cutoff=parse_ts(ts.get(f"{side}_last5_cutoff_utc"))
         sample=int(float(ts.get(f"{side}_last5_n") or 0))
-        if sample >= 5 and (cutoff is None or kickoff is None or cutoff >= kickoff):
+        if sample > 0 and (cutoff is None or kickoff is None or cutoff >= kickoff):
             die("MASTER_OMI_BLOCKED_LAST5_CHRONOLOGY", fixture_id=fid, side=side,
                 cutoff=ts.get(f"{side}_last5_cutoff_utc"), kickoff=r.get("kickoff_utc"))
+        venue_cutoff=parse_ts(ts.get(f"{side}_venue_cutoff_utc"))
+        venue_sample=int(float(ts.get(f"{side}_venue_sample") or 0))
+        if venue_sample > 0 and (venue_cutoff is None or kickoff is None or venue_cutoff >= kickoff):
+            die("MASTER_OMI_BLOCKED_VENUE_LAST5_CHRONOLOGY", fixture_id=fid, side=side,
+                cutoff=ts.get(f"{side}_venue_cutoff_utc"), kickoff=r.get("kickoff_utc"))
 
 # Load an untouched canonical workbook instance solely as the immutable A:ET baseline.
 base_wb=load_workbook(CANONICAL, data_only=False)
