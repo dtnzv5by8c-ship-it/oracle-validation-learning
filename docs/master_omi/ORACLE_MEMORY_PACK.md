@@ -762,3 +762,14 @@ Nolan explicitly reconfirmed that all Project Oracle configuration and ongoing w
 - The coordinator is provider-backed. No provider call or GitHub workflow was started while recording this change.
 - Preserve canonical workbook/A:ET hashes, the 264-column contract, and Oracle V1.6 logic. Production certification remains fail-closed until the V1.6 strict-provenance ledger and original A:ET serializer gates pass.
 - Detailed handover: `docs/master_omi/checkpoints/2026-11-29-reporting-window-update-2026-12-04-to-2026-12-08.md`.
+
+## 2026-11-29 — Permanent Market Intelligence column-contract clarification
+
+- Current Master OMI schema is **264 columns**, with immutable **A:ET (150 columns)** and append-only **EU:JD (114 columns)**.
+- The Library workbook named `Oracle_Master_OMI_Report_TEMPLATE_LOCKED_WITH_HEADING_DESCRIPTIONS_15Nov2026.xlsx` is a **legacy 239-column review template** ending at IE. It is historical evidence only and must not be used as the current weekly template.
+- The current schema source of truth is `docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json`; the encrypted canonical workbook remains the binary source of truth.
+- IF:JD is the later Last-3 + Team Score block and must remain part of the 264-column contract.
+- New validator: `scripts/validate_master_omi_column_contract.py`. It directly compares candidate A:ET against the supplied canonical binary and validates the full 264-column header/comment contract and current Fixture-ID parity. It does **not** replace or infer the governed A:ET serializer hash.
+- The Excel exporter now runs this direct comparison as an additional deterministic gate before report publication.
+- Detailed audit: `docs/master_omi/MASTER_OMI_COLUMN_CONTRACT_AUDIT_2026-11-29.md`.
+
