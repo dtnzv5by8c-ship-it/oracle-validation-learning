@@ -19,10 +19,10 @@ def _pair(home: Any, away: Any) -> str:
 
 
 def _points_from_form(form: Any) -> int | None:
-    sequence = "".join(ch for ch in _text(form).upper() if ch in "WDL")
-    if len(sequence) != 5:
+    tokens = _text(form).upper().split()
+    if len(tokens) != 5 or any(token not in {"W","D","L"} for token in tokens):
         return None
-    return sum(3 if ch == "W" else 1 if ch == "D" else 0 for ch in sequence)
+    return sum(3 if token == "W" else 1 if token == "D" else 0 for token in tokens)
 
 
 def _number(value: Any) -> float | None:
@@ -77,10 +77,19 @@ def current_summary_fields(
 
     home_position = intelligence.get("fs_home_table_position")
     away_position = intelligence.get("fs_away_table_position")
-    if home_position in (None, "", "UNAVAILABLE") or away_position in (None, "", "UNAVAILABLE"):
+    home_position_status = _text(intelligence.get("fs_home_table_position_status"))
+    away_position_status = _text(intelligence.get("fs_away_table_position_status"))
+    if (
+        home_position in (None, "", "UNAVAILABLE")
+        or away_position in (None, "", "UNAVAILABLE")
+        or home_position_status != "DIRECT_PROVIDER"
+        or away_position_status != "DIRECT_PROVIDER"
+    ):
         league_position = UNAVAILABLE
+        league_table_status = "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_TABLE_POSITION"
     else:
         league_position = _pair(home_position, away_position)
+        league_table_status = "VERIFIED_PRE_KICKOFF_PROVIDER_SNAPSHOT"
 
     home_gf = team_state.get("home_last5_gf_m")
     away_gf = team_state.get("away_last5_gf_m")
@@ -117,6 +126,7 @@ def current_summary_fields(
         "Recent Form (5)": _pair(home_form, away_form),
         "Recent Form Points (Last 5)": recent_points,
         "League Position": league_position,
+        "League Table Status": league_table_status,
         "Avg. Goals Scored (Last 5)": _pair(home_gf, away_gf),
         "Avg. Goals Conceded (Last 5)": _pair(home_ga, away_ga),
         "Avg. Points (Last 5)": _pair(home_ppg, away_ppg),
