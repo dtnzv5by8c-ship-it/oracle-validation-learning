@@ -415,7 +415,11 @@ jobs:
                       if match_id in by_match_id and by_match_id[match_id]["signature"]!=signature:
                           raise SystemExit(f"FAIL-CLOSED: duplicate historical provider Match ID {match_id} has conflicting identity or scores")
                       if match_id not in by_match_id:
-                          by_match_id[match_id]={"signature":signature,"record":match,"source_season_id":source_sid}
+                          by_match_id[match_id]={
+                              "signature":signature,
+                              "record":{**match,"oracle_source_season_id":source_sid},
+                              "source_season_id":source_sid
+                          }
               season_matches[current_sid]=[x["record"] for x in by_match_id.values()]
 
           def num(x):
@@ -463,16 +467,27 @@ jobs:
                   })
               return summarize_team_history(history,limit=limit,kickoff_unix=kickoff_unix)
 
+          def two_years_before(kickoff_dt):
+              try:
+                  return kickoff_dt.replace(year=kickoff_dt.year-2)
+              except ValueError:
+                  # 29 February -> 28 February when the earlier year is not leap.
+                  return kickoff_dt.replace(year=kickoff_dt.year-2,month=2,day=28)
+
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
+              kickoff_dt=datetime.fromtimestamp(kickoff_unix,tz=timezone.utc)
+              history_start=two_years_before(kickoff_dt)
+              history_start_unix=history_start.timestamp()
               rows=[]
               target_home=str(home_id); target_away=str(away_id)
               for m in season_matches.get(sid,[]):
                   mt=match_epoch(m)
-                  if mt is None or mt>=kickoff_unix: continue
+                  if mt is None or mt>=kickoff_unix or mt<history_start_unix:
+                      continue
                   match_home=str(m.get("homeID") or "")
                   match_away=str(m.get("awayID") or "")
                   # Same two provider team IDs in either venue order. Convert scorelines
-                  # to the target fixture's home/away orientation before calculating H2H.
+                  # to the scheduled fixture's home/away orientation before calculating H2H.
                   if (match_home,match_away)==(target_home,target_away):
                       home_is_provider_home=True
                   elif (match_home,match_away)==(target_away,target_home):
@@ -481,27 +496,72 @@ jobs:
                       continue
                   hg=num(next((m.get(k) for k in ("homeGoalCount","home_goals","homeGoals","home_score") if m.get(k) not in (None,"")),None))
                   ag=num(next((m.get(k) for k in ("awayGoalCount","away_goals","awayGoals","away_score") if m.get(k) not in (None,"")),None))
-                  if hg is None or ag is None: continue
+                  if hg is None or ag is None:
+                      continue
+                  match_id=str(m.get("id") or m.get("match_id") or m.get("fixture_id") or "").strip()
+                  if not match_id:
+                      continue
                   target_h,target_a=(hg,ag) if home_is_provider_home else (ag,hg)
-                  rows.append((mt,target_h,target_a))
-              rows.sort(key=lambda x:x[0],reverse=True)
+                  rows.append({
+                      "timestamp":mt,"home_goals":target_h,"away_goals":target_a,
+                      "match_id":match_id,
+                      "source_season_id":str(m.get("oracle_source_season_id") or "")
+                  })
+              rows.sort(key=lambda x:x["timestamp"],reverse=True)
+              rows=rows[:5]
               n=len(rows)
               if n==0:
-                  return {"sample":0,"home_wins":"UNAVAILABLE","draws":"UNAVAILABLE","away_wins":"UNAVAILABLE","btts_pct":"UNAVAILABLE","over25_pct":"UNAVAILABLE","avg_goals":"UNAVAILABLE","last_meeting_utc":"UNAVAILABLE","last5_summary":"UNAVAILABLE","status":"UNAVAILABLE_NO_AUTHORITATIVE_H2H"}
+                  return {
+                      "sample":0,"home_wins":"UNAVAILABLE","draws":"UNAVAILABLE","away_wins":"UNAVAILABLE",
+                      "btts_pct":"UNAVAILABLE","over25_pct":"UNAVAILABLE","avg_goals":"UNAVAILABLE",
+                      "current_home_avg_goals":"UNAVAILABLE","current_away_avg_goals":"UNAVAILABLE",
+                      "last_meeting_utc":"UNAVAILABLE","history_window":"UNAVAILABLE",
+                      "goal_trend":"INSUFFICIENT_SAMPLE","last5_summary":"UNAVAILABLE",
+                      "source_fixture_ids":"","source_season_ids":"","status":"UNAVAILABLE_NO_AUTHORITATIVE_H2H"
+                  }
+
+              newest_to_oldest=rows
+              oldest_to_newest=list(reversed(rows))
+              total_goals=[x["home_goals"]+x["away_goals"] for x in newest_to_oldest]
+              current_home_avg=sum(x["home_goals"] for x in newest_to_oldest)/n
+              current_away_avg=sum(x["away_goals"] for x in newest_to_oldest)/n
+              avg_total=sum(total_goals)/n
+              if n<4:
+                  trend="INSUFFICIENT_SAMPLE"
+              else:
+                  recent_mean=sum(total_goals[:3])/3
+                  older_values=total_goals[3:]
+                  older_mean=sum(older_values)/len(older_values)
+                  delta=recent_mean-older_mean
+                  trend="RISING" if delta>=0.50 else "FALLING" if delta<=-0.50 else "STABLE"
+
               last5=[]
-              for mt,h,a in rows[:5]:
-                  when=datetime.fromtimestamp(mt,tz=timezone.utc).date().isoformat()
-                  last5.append(f"{when} {home_name} {int(h)}-{int(a)} {away_name}")
+              for item in oldest_to_newest:
+                  when=datetime.fromtimestamp(item["timestamp"],tz=timezone.utc).date().isoformat()
+                  last5.append(
+                      f"{when} {home_name} {int(item['home_goals'])}-{int(item['away_goals'])} {away_name}"
+                  )
+              history_window=(
+                  datetime.fromtimestamp(oldest_to_newest[0]["timestamp"],tz=timezone.utc).date().isoformat()
+                  +" to "+
+                  datetime.fromtimestamp(oldest_to_newest[-1]["timestamp"],tz=timezone.utc).date().isoformat()
+              )
               return {
                   "sample":n,
-                  "home_wins":sum(h> a for _,h,a in rows),
-                  "draws":sum(h==a for _,h,a in rows),
-                  "away_wins":sum(h< a for _,h,a in rows),
-                  "btts_pct":100*sum(h>0 and a>0 for _,h,a in rows)/n,
-                  "over25_pct":100*sum((h+a)>2.5 for _,h,a in rows)/n,
-                  "avg_goals":sum(h+a for _,h,a in rows)/n,
-                  "last_meeting_utc":datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat(),
-                  "last5_summary":"\n".join(last5),
+                  "home_wins":sum(x["home_goals"]>x["away_goals"] for x in newest_to_oldest),
+                  "draws":sum(x["home_goals"]==x["away_goals"] for x in newest_to_oldest),
+                  "away_wins":sum(x["home_goals"]<x["away_goals"] for x in newest_to_oldest),
+                  "btts_pct":100*sum(x["home_goals"]>0 and x["away_goals"]>0 for x in newest_to_oldest)/n,
+                  "over25_pct":100*sum((x["home_goals"]+x["away_goals"])>2.5 for x in newest_to_oldest)/n,
+                  "avg_goals":avg_total,
+                  "current_home_avg_goals":current_home_avg,
+                  "current_away_avg_goals":current_away_avg,
+                  "last_meeting_utc":datetime.fromtimestamp(newest_to_oldest[0]["timestamp"],tz=timezone.utc).isoformat(),
+                  "history_window":history_window,
+                  "goal_trend":trend,
+                  "last5_summary":"\\n".join(last5),
+                  "source_fixture_ids":"|".join(x["match_id"] for x in oldest_to_newest),
+                  "source_season_ids":"|".join(dict.fromkeys(x["source_season_id"] for x in oldest_to_newest if x["source_season_id"])),
                   "status":"VERIFIED_PRE_KICKOFF"
               }
 
