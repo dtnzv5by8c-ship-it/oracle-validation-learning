@@ -134,5 +134,37 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertNotIn("git clone", legacy)
 
 
+    def test_coordinator_requires_same_run_final_gate_artifact_before_export(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertIn("verify_final_gate_artifact(completed_run)", coordinator)
+        self.assertIn("oracle-public-final-gate-audit.yml", coordinator)
+        self.assertIn("public_final_gate_audit_summary.json", coordinator)
+        self.assertIn('summary.get("status")=="READY_FOR_EXPORT"', coordinator)
+        self.assertIn('summary.get("pre_export_gate_pass") is True', coordinator)
+        self.assertIn('summary.get("export_allowed") is True', coordinator)
+        self.assertIn('summary.get("report_period_id")==expected_period', coordinator)
+        self.assertIn("FINAL_GATE_BLOCKED_EXPORT", coordinator)
+        self.assertIn("NoCrossHostAuthRedirect", coordinator)
+        self.assertLess(
+            coordinator.index("verify_final_gate_artifact(completed_run)"),
+            coordinator.index('("oracle-master-omi-excel.yml","Named Master OMI Workbook Export"')
+        )
+
+    def test_pre_export_gate_never_claims_final_release_or_100_percent(self):
+        gate = self.read("oracle-public-final-gate-audit.yml")
+        self.assertIn("'phase':'PRE_EXPORT'", gate)
+        self.assertIn("'status':'READY_FOR_EXPORT' if not blockers else 'BLOCKED_FAIL_CLOSED'", gate)
+        self.assertIn("'completion_percent':90", gate)
+        self.assertIn("'pre_export_gate_pass':not blockers", gate)
+        self.assertIn("'export_allowed':not blockers", gate)
+        self.assertIn("'production_ready':False", gate)
+        self.assertIn("'final_release_certified':False", gate)
+
+    def test_coordinator_never_dispatches_private_current_data_workflow(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertNotIn("oracle-public-current-data.yml", coordinator)
+        self.assertNotIn("oracle-football-data", coordinator)
+
+
 if __name__ == "__main__":
     unittest.main()
