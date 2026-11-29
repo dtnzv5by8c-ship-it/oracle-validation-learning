@@ -3,6 +3,7 @@ import unittest
 from scripts.master_omi_field_mapping import (
     current_summary_fields,
     footystats_empirical_fields,
+    footystats_goal_context_fields,
     footystats_provider_xg_fields,
     prediction_release_gate,
     validate_exact_fixture_identity,
@@ -167,6 +168,67 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
         self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
         self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],"UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG")
+
+    def test_goal_context_mapping_populates_available_fields_and_gates_research_signals(self):
+        intel={
+            "league_2y_home_avg":"1.4",
+            "league_2y_away_avg":"1.1",
+            "league_2y_total_avg":"2.5",
+            "league_2y_sample_n":"160",
+            "league_2y_source_fixture_ids":"M1|M2|M3",
+            "league_2y_over05_pct":"92.0",
+            "league_2y_over15_pct":"74.0",
+            "league_2y_over25_pct":"48.0",
+            "league_2y_over35_pct":"24.0",
+            "league_2y_over45_pct":"8.0",
+            "league_2y_under15_pct":"26.0",
+            "league_2y_under25_pct":"52.0",
+            "league_2y_under35_pct":"76.0",
+            "league_2y_under45_pct":"92.0",
+            "league_2y_btts_pct":"54.0",
+            "prior_year_same_month_home_avg":"1.5",
+            "prior_year_same_month_away_avg":"1.2",
+            "prior_year_same_month_total_avg":"2.7",
+            "prior_year_same_month_sample_n":"18",
+            "latest_season_league_home_avg":"1.6",
+            "latest_season_league_away_avg":"1.0",
+            "latest_season_league_total_avg":"2.6",
+            "latest_season_league_sample_n":"80",
+            "pre_fixture_league_goal_avg":"2.6",
+            "current_vs_2y_goal_environment_pct":"4.0",
+            "current_vs_prior_year_same_month_pct":"-3.7",
+            "latest_season_vs_2y_goal_environment_pct":"4.0",
+            "home_historical_home_scoring_avg":"1.7",
+            "home_historical_home_conceding_avg":"1.1",
+            "home_historical_home_sample_n":"22",
+            "home_historical_home_source_fixture_ids":"H1|H2",
+            "away_historical_away_scoring_avg":"1.2",
+            "away_historical_away_conceding_avg":"1.6",
+            "away_historical_away_sample_n":"20",
+            "away_historical_away_source_fixture_ids":"A1|A2",
+            "latest_season_home_team_home_scoring_avg":"1.8",
+            "latest_season_home_team_home_conceding_avg":"1.0",
+            "latest_season_away_team_away_scoring_avg":"1.3",
+            "latest_season_away_team_away_conceding_avg":"1.4",
+            "goal_context_history_source":"FootyStats exact provider match IDs",
+            "goal_context_window_start_utc":"2024-12-02T20:00:00+00:00",
+            "goal_context_window_end_utc":"2026-12-02T20:00:00+00:00",
+            "historical_goal_consensus":"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED",
+            "historical_consensus_spread":"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED",
+            "historical_consensus_strength":"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED",
+            "potential_total_goals_research_range":"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED",
+            "historical_goal_evidence_quality":"UNAVAILABLE: RESEARCH_ONLY_QA_RULE_NOT_LOCKED",
+            "goal_context_confidence":"UNAVAILABLE: CONFIDENCE_THRESHOLD_NOT_LOCKED",
+        }
+        fields=footystats_goal_context_fields(intel)
+        self.assertAlmostEqual(fields["FootyStats League Avg Home Goals (2Y)"],1.4)
+        self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"],2.5)
+        self.assertEqual(fields["FootyStats League Sample N (2Y)"],160)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match O1.5 % (Empirical)"],74.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U4.5 % (Empirical)"],92.0)
+        self.assertEqual(fields["FootyStats Evidence Label"],"DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
+        self.assertEqual(fields["FootyStats Historical Goal Consensus"],"UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED")
+        self.assertEqual(fields["Goal Context Direction"],"UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
 
     def test_predictions_require_same_generation_v16_certificate(self):
         manifest = {"report_period_id": "OMI-X", "generated_utc": "2026-11-29T00:00:00Z"}
