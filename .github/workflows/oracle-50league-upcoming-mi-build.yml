@@ -48,6 +48,7 @@ jobs:
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
           from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
+          from scripts.footystats_prematch_state import summarize_team_history
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
@@ -363,7 +364,7 @@ jobs:
               return gf,ga,("W" if gf>ga else "D" if gf==ga else "L")
 
           def last5_for(sid,team_id,kickoff_unix,venue=None,limit=5):
-              rows=[]
+              history=[]
               for m in season_matches.get(sid,[]):
                   mt=match_epoch(m)
                   if mt is None or mt>=kickoff_unix: continue
@@ -372,41 +373,19 @@ jobs:
                   if not (is_home or is_away): continue
                   if venue=="home" and not is_home: continue
                   if venue=="away" and not is_away: continue
-                  sc=score(m,team_id)
-                  if sc is not None: rows.append((mt,sc))
-              rows.sort(key=lambda x:x[0],reverse=True); rows=rows[:limit]
-              if not rows:
-                  return {
-                    "form":"UNAVAILABLE","points":"UNAVAILABLE","ppg":"UNAVAILABLE",
-                    "gf_m":"UNAVAILABLE","ga_m":"UNAVAILABLE","btts":"UNAVAILABLE",
-                    "fts":"UNAVAILABLE","cs":"UNAVAILABLE","sample":0,"cutoff":""
-                  }
-              pts=sum(3 if x[1][2]=="W" else 1 if x[1][2]=="D" else 0 for x in rows)
-              gf=sum(x[1][0] for x in rows); ga=sum(x[1][1] for x in rows)
-              # A field labelled Last-3 or Last-5 must contain the full requested
-              # window. Partial samples keep their real N/cutoff but are not
-              # mislabelled or promoted as a complete Last-X metric.
-              complete=len(rows)==limit
-              btts=sum(x[1][0]>0 and x[1][1]>0 for x in rows)/len(rows)
-              fts=sum(x[1][0]==0 for x in rows)/len(rows)
-              cs=sum(x[1][1]==0 for x in rows)/len(rows)
-              # Point-in-time cutoff is the latest actual historical fixture used,
-              # not the target kickoff. This must remain strictly earlier than kickoff.
-              latest_used_utc=datetime.fromtimestamp(rows[0][0],tz=timezone.utc).isoformat()
-              if not rows[0][0] < kickoff_unix:
-                  raise SystemExit("FAIL-CLOSED: Last-X historical cutoff is not strictly pre-kickoff")
-              unavailable="UNAVAILABLE_INSUFFICIENT_SAMPLE"
-              return {
-                "form":" ".join(x[1][2] for x in rows) if complete else unavailable,
-                "points":pts if complete else unavailable,
-                "ppg":pts/len(rows) if complete else unavailable,
-                "gf_m":gf/len(rows) if complete else unavailable,
-                "ga_m":ga/len(rows) if complete else unavailable,
-                "btts":btts if complete else unavailable,
-                "fts":fts if complete else unavailable,
-                "cs":cs if complete else unavailable,
-                "sample":len(rows),"cutoff":latest_used_utc
-              }
+                  result=score(m,team_id)
+                  if result is None: continue
+                  match_id=str(m.get("id") or m.get("match_id") or m.get("fixture_id") or "").strip()
+                  if not match_id:
+                      raise SystemExit("FAIL-CLOSED: historical FootyStats match missing source Fixture ID")
+                  history.append({
+                      "timestamp":mt,
+                      "goals_for":result[0],
+                      "goals_against":result[1],
+                      "result":result[2],
+                      "fixture_id":match_id
+                  })
+              return summarize_team_history(history,limit=limit,kickoff_unix=kickoff_unix)
 
           def h2h_for(sid,home_id,away_id,kickoff_unix,home_name,away_name):
               rows=[]
@@ -493,7 +472,13 @@ jobs:
               hh=h2h_for(r["league_season_id"],r["provider_home_id"],r["provider_away_id"],kickoff_unix,r["home_team"],r["away_team"])
               row={
                 **r,
+                "home_last3_form":h_last3["form"],"away_last3_form":a_last3["form"],
+                "home_last3_points":h_last3["points"],"away_last3_points":a_last3["points"],
+                "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],"away_last3_source_fixture_ids":a_last3["source_fixture_ids"],
                 "home_last5_form":h_over["form"],"away_last5_form":a_over["form"],
+                "home_last5_points":h_over["points"],"away_last5_points":a_over["points"],
+                "home_last5_source_fixture_ids":h_over["source_fixture_ids"],"away_last5_source_fixture_ids":a_over["source_fixture_ids"],
+                "home_venue_source_fixture_ids":h_venue["source_fixture_ids"],"away_venue_source_fixture_ids":a_venue["source_fixture_ids"],
                 "home_last5_ppg":h_over["ppg"],"away_last5_ppg":a_over["ppg"],
                 "home_last5_gf_m":h_over["gf_m"],"away_last5_gf_m":a_over["gf_m"],
                 "home_last5_ga_m":h_over["ga_m"],"away_last5_ga_m":a_over["ga_m"],
@@ -505,9 +490,10 @@ jobs:
                 "home_venue_sample":h_venue["sample"],"away_venue_sample":a_venue["sample"],
                 "home_last5_cutoff_utc":h_over["cutoff"],"away_last5_cutoff_utc":a_over["cutoff"],
                 "home_venue_cutoff_utc":h_venue["cutoff"],"away_venue_cutoff_utc":a_venue["cutoff"],
-                "footystats_snapshot_utc":snap,
-                "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["sample"]==5 and a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["sample"]==5 and a_venue["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "footystats_snapshot_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["complete"] and a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "last3_status":"VERIFIED_PRE_KICKOFF" if h_last3["complete"] and a_last3["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
+                "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["complete"] and a_venue["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "last5_source":"FootyStats league-matches",
                 "h2h_sample_n":hh["sample"],"h2h_home_wins":hh["home_wins"],"h2h_draws":hh["draws"],"h2h_away_wins":hh["away_wins"],
                 "h2h_btts_pct":hh["btts_pct"],"h2h_over25_pct":hh["over25_pct"],"h2h_avg_goals":hh["avg_goals"],
@@ -546,7 +532,14 @@ jobs:
                 "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
                 "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "state_pit_cutoff_utc":snap,
+                "state_pit_cutoff_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "home_last3_form":h_last3["form"],
+                "home_last3_points":h_last3["points"],
+                "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],
+                "home_last5_form":h_over["form"],
+                "home_last5_points":h_over["points"],
+                "home_last5_source_fixture_ids":h_over["source_fixture_ids"],
+                "home_venue_source_fixture_ids":h_venue["source_fixture_ids"],
                 "home_last5_cutoff_utc":h_over["cutoff"],
                 "away_last5_cutoff_utc":a_over["cutoff"],
                 "home_last3_n":h_last3["sample"],
@@ -569,10 +562,17 @@ jobs:
                 "home_venue_ga_m":h_venue["ga_m"],
                 "home_venue_cutoff_utc":h_venue["cutoff"],
                 "away_last3_n":a_last3["sample"],
+                "away_last3_form":a_last3["form"],
+                "away_last3_points":a_last3["points"],
+                "away_last3_source_fixture_ids":a_last3["source_fixture_ids"],
                 "away_last3_ppg":a_last3["ppg"],
                 "away_last3_gf_m":a_last3["gf_m"],
                 "away_last3_ga_m":a_last3["ga_m"],
                 "away_last5_n":a_over["sample"],
+                "away_last5_form":a_over["form"],
+                "away_last5_points":a_over["points"],
+                "away_last5_source_fixture_ids":a_over["source_fixture_ids"],
+                "away_venue_source_fixture_ids":a_venue["source_fixture_ids"],
                 "away_last5_ppg":a_over["ppg"],
                 "away_last5_gf_m":a_over["gf_m"],
                 "away_last5_ga_m":a_over["ga_m"],
@@ -603,12 +603,12 @@ jobs:
               "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
               "home_team","away_team","venue_status","home_history_status","away_history_status",
               "state_pit_cutoff_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
-              "home_last3_n","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
-              "home_last5_n","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
+              "home_last3_n","home_last3_form","home_last3_points","home_last3_source_fixture_ids","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
+              "home_last5_n","home_last5_form","home_last5_points","home_last5_source_fixture_ids","home_venue_source_fixture_ids","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
               "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
               "home_venue_sample","home_venue_last5_form","home_venue_ppg","home_venue_gf_m","home_venue_ga_m","home_venue_cutoff_utc",
-              "away_last3_n","away_last3_ppg","away_last3_gf_m","away_last3_ga_m",
-              "away_last5_n","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
+              "away_last3_n","away_last3_form","away_last3_points","away_last3_source_fixture_ids","away_last3_ppg","away_last3_gf_m","away_last3_ga_m",
+              "away_last5_n","away_last5_form","away_last5_points","away_last5_source_fixture_ids","away_venue_source_fixture_ids","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
               "away_last5_btts","away_last5_fts","away_last5_cs","away_last5_shots","away_last5_sot",
               "away_venue_sample","away_venue_last5_form","away_venue_ppg","away_venue_gf_m","away_venue_ga_m","away_venue_cutoff_utc",
               "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc"
