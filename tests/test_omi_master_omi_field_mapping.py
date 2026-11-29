@@ -22,6 +22,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "provider_home_id": "101", "provider_away_id": "202", "league_season_id": "17115",
             "home_last5_form": "W W D L W", "away_last5_form": "L D W L D",
             "fs_home_table_position": "4", "fs_away_table_position": "9",
+            "fs_home_table_position_status": "DIRECT_PROVIDER",
+            "fs_away_table_position_status": "DIRECT_PROVIDER",
             "h2h_sample_n": "2", "h2h_status": "VERIFIED_PRE_KICKOFF",
             "h2h_last5_summary": "2026-02-01 Home FC 2-1 Away FC", "h2h_avg_goals": "2.5",
         }
@@ -41,6 +43,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["Recent Form (5)"], "W W D L W vs L D W L D")
         self.assertEqual(fields["Recent Form Points (Last 5)"], "10 vs 5")
         self.assertEqual(fields["League Position"], "4 vs 9")
+        self.assertEqual(fields["League Table Status"], "VERIFIED_PRE_KICKOFF_PROVIDER_SNAPSHOT")
         self.assertEqual(fields["Avg. Goals Scored (Last 5)"], "1.6 vs 1.2")
         self.assertEqual(fields["Avg. Goals Conceded (Last 5)"], "1.0 vs 1.4")
         self.assertEqual(fields["Avg. Points (Last 5)"], "2.0 vs 1.0")
