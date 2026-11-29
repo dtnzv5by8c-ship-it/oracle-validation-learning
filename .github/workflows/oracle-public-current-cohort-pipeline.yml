@@ -82,12 +82,12 @@ jobs:
               )
 
           stages=[
-              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer"),
-              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation"),
-              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence"),
-              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit"),
+              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60),
+              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25),
+              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65),
+              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25),
           ]
-          for workflow_file,label in stages:
-              dispatch_and_wait(workflow_file,label)
+          for workflow_file,label,timeout_minutes in stages:
+              dispatch_and_wait(workflow_file,label,timeout_minutes)
           print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_COMPLETED")
           PY
