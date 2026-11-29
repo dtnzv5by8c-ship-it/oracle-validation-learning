@@ -1,22 +1,7 @@
 name: Oracle Master OMI Excel Export
 
 on:
-  push:
-    paths:
-      - ".github/workflows/oracle-master-omi-excel.yml"
-      - "data/fixtures/governed_50league_current.csv"
-      - "data/fixtures/governed_50league_current_manifest.json"
-      - "research/four_model/outputs/omi_prediction_ledger_current.csv"
-      - "database/current_prematch_team_state.csv"
-      - "oracle_upcoming_50/footystats_market_intelligence.csv"
-      - "scripts/build_master_omi_current.py"
-      - "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
-      - "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
-      - "ci/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx.gpg"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Oracle Public Current Data Execution"]
-    types: [completed]
 
 permissions:
   contents: read
