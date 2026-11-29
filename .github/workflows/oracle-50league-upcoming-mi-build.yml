@@ -486,7 +486,8 @@ jobs:
                       "goals_for":result[0],
                       "goals_against":result[1],
                       "result":result[2],
-                      "fixture_id":match_id
+                      "fixture_id":match_id,
+                      "status":str(m.get("status") or "").strip().lower()
                   })
               return summarize_team_history(history,limit=limit,kickoff_unix=kickoff_unix)
 
