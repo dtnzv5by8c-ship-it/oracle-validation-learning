@@ -2,6 +2,8 @@ import unittest
 
 from scripts.master_omi_field_mapping import (
     current_summary_fields,
+    footystats_empirical_fields,
+    footystats_provider_xg_fields,
     prediction_release_gate,
     validate_exact_fixture_identity,
 )
@@ -66,6 +68,70 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
                          "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H")
         self.assertEqual(fields["H2H Avg Total Goals"],
                          "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
+
+    def _direct_provider_stat(self, side, metric, value, source_key):
+        prefix="home_" if side=="home" else "away_"
+        return {
+            f"fs_{prefix}{metric}":str(value),
+            f"fs_{prefix}{metric}_status":"DIRECT_PROVIDER",
+            f"fs_{prefix}{metric}_source_key":source_key,
+            f"fs_{prefix}{metric}_provider_team_id":self.fixture["provider_home_id" if side=="home" else "provider_away_id"],
+            f"fs_{prefix}{metric}_provider_team_name":self.fixture["home_team" if side=="home" else "away_team"],
+            f"fs_{prefix}{metric}_snapshot_cutoff_utc":"2026-11-29T10:00:00+00:00",
+        }
+
+    def test_empirical_goal_fields_are_means_of_two_exact_team_sides(self):
+        intel=dict(self.intel)
+        for side,values in {
+            "home":{"avg_goals":2.8,"btts_pct":55,"over15_pct":75,"over25_pct":50,"under45_pct":95},
+            "away":{"avg_goals":3.1,"btts_pct":65,"over15_pct":80,"over25_pct":60,"under45_pct":90},
+        }.items():
+            for metric,value in values.items():
+                intel.update(self._direct_provider_stat(side,metric,value,"season_"+metric))
+        fields=footystats_empirical_fields(self.fixture,intel)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match Avg Goals (Empirical)"],2.95)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match BTTS % (Empirical)"],60)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match O1.5 % (Empirical)"],77.5)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match O2.5 % (Empirical)"],55)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U1.5 % (Derived)"],22.5)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U2.5 % (Derived)"],45)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U4.5 % (Empirical)"],92.5)
+        self.assertTrue(str(fields["FootyStats Pre-Match O0.5 %"]).startswith("UNAVAILABLE:"))
+
+    def test_empirical_pair_fails_closed_if_one_side_missing_or_cross_team(self):
+        intel=dict(self.intel)
+        for metric,value in (("over15_pct",76),("over25_pct",58)):
+            intel.update(self._direct_provider_stat("home",metric,value,"provider_"+metric))
+        away=intel.update(self._direct_provider_stat("away","over15_pct",81,"provider_over15"))
+        intel["fs_away_over15_pct_provider_team_id"]="999"
+        fields=footystats_empirical_fields(self.fixture,intel)
+        self.assertTrue(str(fields["FootyStats Pre-Match O1.5 % (Empirical)"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Pre-Match O2.5 % (Empirical)"]).startswith("UNAVAILABLE:"))
+
+    def test_xg_fields_are_point_in_time_but_research_only(self):
+        intel=dict(self.intel)
+        values={"home":(1.8,1.1),"away":(1.3,1.5)}
+        for side,(xgf,xga) in values.items():
+            intel.update(self._direct_provider_stat(side,"xg_for_avg",xgf,"xg_for_avg_overall"))
+            intel.update(self._direct_provider_stat(side,"xg_against_avg",xga,"xg_against_avg_overall"))
+        fields=footystats_provider_xg_fields(self.fixture,intel)
+        self.assertAlmostEqual(fields["FootyStats Home xG For AVG (Provider)"],1.8)
+        self.assertAlmostEqual(fields["FootyStats Away xG For AVG (Provider)"],1.3)
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],"VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT")
+        self.assertEqual(fields["FootyStats xG Prediction Use Status"],"RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
+        self.assertEqual(fields["FootyStats xG Betting Eligibility"],"NO")
+
+    def test_xg_post_kickoff_or_wrong_team_id_is_not_promoted(self):
+        intel=dict(self.intel)
+        for side in ("home","away"):
+            intel.update(self._direct_provider_stat(side,"xg_for_avg",1.2,"xg_for_avg_overall"))
+            intel.update(self._direct_provider_stat(side,"xg_against_avg",0.8,"xg_against_avg_overall"))
+        intel["fs_away_xg_for_avg_provider_team_id"]="999"
+        intel["fs_home_xg_for_avg_snapshot_cutoff_utc"]="2026-11-29T12:00:00+00:00"
+        fields=footystats_provider_xg_fields(self.fixture,intel)
+        self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],"UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG")
 
     def test_predictions_require_same_generation_v16_certificate(self):
         manifest = {"report_period_id": "OMI-X", "generated_utc": "2026-11-29T00:00:00Z"}
