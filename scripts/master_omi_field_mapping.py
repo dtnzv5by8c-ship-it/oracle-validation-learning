@@ -76,11 +76,10 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
         return _number(value) if isinstance(value,(int,float)) or _text(value).replace(".","",1).replace("-","",1).isdigit() else value
 
     n=int(_number(intelligence.get("league_2y_sample_n")) or 0)
-    latest_n=int(_number(intelligence.get("latest_season_league_sample_n")) or 0)
     history_source=_text(intelligence.get("goal_context_history_source"))
     history_start=_text(intelligence.get("goal_context_window_start_utc"))
     history_end=_text(intelligence.get("goal_context_window_end_utc"))
-    history_ok=bool(n>0 and latest_n>0 and history_source and history_start and history_end)
+    history_ok=bool(n>0 and history_source and history_start and history_end)
 
     mapping={
         "FootyStats League Avg Home Goals (2Y)":"league_2y_home_avg",
