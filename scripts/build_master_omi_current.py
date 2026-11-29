@@ -410,6 +410,7 @@ STATUS.write_text(json.dumps({
     "governed_fixture_rows":len(spine_ids),
     "columns":264,
     "fixture_ids_sha256":fixture_id_set_sha256,
+    "fixture_id_set_sha256":fixture_id_set_sha256,
     "spine_sha256":spine_sha256,
     "workbook_sha256":sha,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED",
