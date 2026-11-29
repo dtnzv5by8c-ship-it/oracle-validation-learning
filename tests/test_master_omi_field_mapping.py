@@ -29,6 +29,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "away_last5_form": "L D W L D",
             "fs_home_table_position": "4",
             "fs_away_table_position": "9",
+            "fs_home_table_position_status": "DIRECT_PROVIDER",
+            "fs_away_table_position_status": "DIRECT_PROVIDER",
             "h2h_sample_n": "2",
             "h2h_status": "VERIFIED_PRE_KICKOFF",
             "h2h_last5_summary": "2026-02-01 Home FC 2-1 Away FC",
