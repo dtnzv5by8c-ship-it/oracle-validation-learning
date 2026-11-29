@@ -1,6 +1,13 @@
 name: Oracle Public Current Cohort Pipeline Coordinator
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/oracle-public-current-cohort-pipeline.yml"
+  schedule:
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +21,7 @@ concurrency:
 jobs:
   current-cohort:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Dispatch and await reconciliation, FootyStats intelligence, then V1.6 audit
         env:
@@ -75,6 +82,7 @@ jobs:
               )
 
           stages=[
+              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer"),
               ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation"),
               ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence"),
               ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit"),
