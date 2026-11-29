@@ -278,6 +278,12 @@ jobs:
           print({"status":"PASS","current_rows":current.max_row-1,"columns":current.max_column,"locked_canonical_rows":locked.max_row,"locked_canonical_columns":locked.max_column,"locked_surface":"UNCHANGED","a_et_sha256":base_hash})
           PY
 
+      - name: Run deterministic Master OMI column and A:ET direct-comparison gate
+        working-directory: oracle
+        run: |
+          set -euo pipefail
+          python scripts/validate_master_omi_column_contract.py             --candidate "Master_OMI_Report_CURRENT.xlsx"             --canonical "runtime/work/Master_OMI_Report_BASE.xlsx"             --current-spine "data/fixtures/governed_50league_current.csv"
+
       - name: Apply daily report filename
         run: |
           set -euo pipefail
