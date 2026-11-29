@@ -213,8 +213,21 @@ for r in spine:
         die("MASTER_OMI_BLOCKED_CROSS_FIXTURE_OR_TEAM_IDENTITY", fixture_id=fid, detail=str(exc))
     kickoff=parse_ts(r.get("kickoff_utc"))
     snap=parse_ts(irow.get("footystats_snapshot_utc"))
-    if snap is None or kickoff is None or snap > kickoff:
-        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT", fixture_id=fid, snapshot=irow.get("footystats_snapshot_utc"), kickoff=r.get("kickoff_utc"))
+    max_time=parse_ts(irow.get("footystats_max_time_utc"))
+    state_capture=parse_ts(ts.get("state_pit_cutoff_utc"))
+    state_max_time=parse_ts(ts.get("state_max_time_utc"))
+    if (
+        kickoff is None or snap is None or max_time is None
+        or state_capture is None or state_max_time is None
+        or snap >= kickoff or max_time >= kickoff
+        or state_capture >= kickoff or state_max_time >= kickoff
+    ):
+        die("MASTER_OMI_BLOCKED_INTELLIGENCE_PIT",
+            fixture_id=fid, provider_retrieved=irow.get("footystats_snapshot_utc"),
+            provider_max_time=irow.get("footystats_max_time_utc"),
+            team_state_retrieved=ts.get("state_pit_cutoff_utc"),
+            team_state_max_time=ts.get("state_max_time_utc"),
+            kickoff=r.get("kickoff_utc"))
     for side in ("home","away"):
         cutoff=parse_ts(ts.get(f"{side}_last5_cutoff_utc"))
         sample=int(float(ts.get(f"{side}_last5_n") or 0))
@@ -376,7 +389,7 @@ for i,srow in enumerate(spine, start=2):
         "FootyStats Away Failed To Score %":"fs_away_fts_pct",
         "FootyStats Home Last 5 Total Goals AVG":"home_last5_total_goals_avg",
         "FootyStats Away Last 5 Total Goals AVG":"away_last5_total_goals_avg",
-        "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
+        "FootyStats History Cutoff UTC":"footystats_max_time_utc",
         "FootyStats Source / Join Status":"VALIDATED_JOIN",
         "FootyStats Data Quality Status":"DIRECT_VALUES_AND_EXPLICIT_MISSINGNESS",
         "Goal Research Block Reason":"xg_status",
