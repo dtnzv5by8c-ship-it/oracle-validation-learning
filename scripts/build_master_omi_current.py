@@ -219,6 +219,7 @@ for r in spine:
     if (
         kickoff is None or snap is None or max_time is None
         or state_capture is None or state_max_time is None
+        or snap < max_time or state_capture < state_max_time
         or snap >= kickoff or max_time >= kickoff
         or state_capture >= kickoff or state_max_time >= kickoff
     ):
@@ -398,7 +399,7 @@ for i,srow in enumerate(spine, start=2):
         if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
             row_data[h]=irow[src]
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
-    row_data["History Cutoff UTC"]=irow.get("footystats_snapshot_utc","")
+    row_data["History Cutoff UTC"]=irow.get("footystats_max_time_utc","")
     row_data["Historical Accuracy Status"]=lrow.get("calibration_status","UNAVAILABLE")
     row_data["Evidence / Schedule Gate"]=(
         "EXACT FIXTURE-ID / TEAM-ID MATCH; V1.6 PRODUCTION CERTIFIED"
