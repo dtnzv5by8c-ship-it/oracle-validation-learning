@@ -25,6 +25,8 @@ on:
       - "tests/test_footystats_prematch_state.py"
       - "scripts/footystats_h2h.py"
       - "tests/test_footystats_h2h.py"
+      - "scripts/footystats_goal_context.py"
+      - "tests/test_footystats_goal_context.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
   push:
     branches:
@@ -59,6 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Run historical league goal context tests
+        run: python -m unittest discover -s tests -p 'test_footystats_goal_context.py' -v
       - name: Run exact-ID two-year H2H tests
         run: python -m unittest discover -s tests -p 'test_footystats_h2h.py' -v
       - name: Run strict pre-match Last-X ordering / cutoff tests
