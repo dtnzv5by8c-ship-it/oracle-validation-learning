@@ -379,7 +379,7 @@ jobs:
               current_season_start_year=season_year_by_id.get(sid)
               if current_season_start_year is None:
                   raise SystemExit(f"FAIL-CLOSED: current season {sid} has no catalogue start year")
-              min_start_year=current_season_start_year-1
+              min_start_year=current_season_start_year-2
               max_start_year=current_season_start_year
               eligible_seasons={
                   hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
