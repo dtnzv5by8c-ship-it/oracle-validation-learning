@@ -64,7 +64,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["Avg. Points (Last 5)"], "2.0 vs 1.0")
         self.assertEqual(fields["TOTAL Index"], "UNAVAILABLE: SOURCE INDEX NOT PRESENT")
         self.assertEqual(fields["H2H Last 5 Summary"], "2026-02-01 Home FC 2-1 Away FC")
-        self.assertEqual(fields["H2H Avg Total Goals"], "2.5")
+        self.assertEqual(fields["H2H Avg Total Goals"], 2.5)
 
     def test_identity_mismatch_fails_closed(self):
         bad_intel = dict(self.intel, away_team="Wrong Team")
