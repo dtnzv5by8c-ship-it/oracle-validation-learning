@@ -124,14 +124,17 @@ jobs:
               kickoff=utc(fixture.get("kickoff_utc"))
               snapshot_retrieved=utc(row.get("footystats_snapshot_utc"))
               max_time=utc(row.get("footystats_max_time_utc"))
+              history_retrieved=utc(row.get("footystats_matches_retrieved_utc"))
               if (
-                  kickoff is None or snapshot_retrieved is None or max_time is None
-                  or snapshot_retrieved>=kickoff or max_time>=kickoff
+                  kickoff is None or snapshot_retrieved is None or max_time is None or history_retrieved is None
+                  or snapshot_retrieved<max_time
+                  or snapshot_retrieved>=kickoff or max_time>=kickoff or history_retrieved>=kickoff
               ):
                   chronology_failures.append({
                       "fixture_id":fid,
                       "provider_retrieved_utc":row.get("footystats_snapshot_utc"),
                       "provider_max_time_utc":row.get("footystats_max_time_utc"),
+                      "history_retrieved_utc":row.get("footystats_matches_retrieved_utc"),
                       "kickoff":fixture.get("kickoff_utc")
                   })
               for side in ("HOME","AWAY"):
