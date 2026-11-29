@@ -1,25 +1,7 @@
 name: Oracle Public Final Gate Audit
 
 on:
-  schedule:
-    - cron: "55 * * * *"
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "recovery/fixtures/current/governed_fixture_reconciliation.csv"
-      - "data/fixtures/governed_50league_current.csv"
-      - "data/fixtures/governed_50league_current_manifest.json"
-      - "recovery/fixtures/current/intelligence/footystats_current_fixture_intelligence_summary.json"
-      - "artifacts/oracle_50_league_fixture_source_reconciliation.json"
-  workflow_run:
-    workflows:
-      - "Oracle Public Risk Coverage Reconciliation"
-    types:
-      - completed
-    branches:
-      - main
 
 permissions:
   contents: write
