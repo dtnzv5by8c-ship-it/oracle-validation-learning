@@ -1,6 +1,7 @@
 """Canonical Master OMI current-row field mapping and identity guards."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Mapping
 
 UNAVAILABLE = "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE"
