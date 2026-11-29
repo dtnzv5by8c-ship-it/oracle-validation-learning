@@ -244,7 +244,8 @@ jobs:
                   raise SystemExit(f"FAIL-CLOSED: no provider kickoff found for snapshot group {sid}/{date_key}")
               cut=min(int(float(m["date_unix"])) for m in group)-1
               p=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
-              team_cache[(sid,date_key)]=(p.get("data") or [],cut)
+              retrieved_utc=datetime.now(timezone.utc).isoformat()
+              team_cache[(sid,date_key)]=(p.get("data") or [],cut,retrieved_utc)
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
@@ -304,7 +305,7 @@ jobs:
           intel=[]
           for r in spine:
               sid=r["league_season_id"]
-              teams,cut=team_cache.get((sid,r["date"]),([],None))
+              teams,cut,retrieved_utc=team_cache.get((sid,r["date"]),([],None,""))
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
               fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
@@ -327,7 +328,7 @@ jobs:
                       else:
                           metric_status="DIRECT_PROVIDER"
                           missingness_reason=""
-                      snapshot_utc=datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut else ""
+                      snapshot_cutoff_utc=datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else ""
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
@@ -337,8 +338,9 @@ jobs:
                         ) if t else "",
                         "metric":code,"value":v if v is not None else "UNAVAILABLE",
                         "source":"FootyStats league-teams","source_key":source_key or "",
-                        "snapshot_cutoff_utc":snapshot_utc,
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut is not None and cut < fixture_kickoff_unix else "UNVERIFIED",
+                        "snapshot_cutoff_utc":snapshot_cutoff_utc,
+                        "snapshot_retrieved_utc":retrieved_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut is not None and cut < fixture_kickoff_unix and retrieved_utc and datetime.fromisoformat(retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
                         "extraction_status":extraction_status,"status":metric_status,
                         "missingness_reason":missingness_reason,
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
@@ -457,6 +459,7 @@ jobs:
                   "status":z["status"],
                   "source_key":z["source_key"],
                   "snapshot_cutoff_utc":z["snapshot_cutoff_utc"],
+                  "snapshot_retrieved_utc":z["snapshot_retrieved_utc"],
                   "missingness_reason":z["missingness_reason"],
                   "team_provider_id":z["team_provider_id"],
                   "team_provider_name":z["team_provider_name"]
@@ -507,7 +510,8 @@ jobs:
                 "home_venue_sample":h_venue["sample"],"away_venue_sample":a_venue["sample"],
                 "home_last5_cutoff_utc":h_over["cutoff"],"away_last5_cutoff_utc":a_over["cutoff"],
                 "home_venue_cutoff_utc":h_venue["cutoff"],"away_venue_cutoff_utc":a_venue["cutoff"],
-                "footystats_snapshot_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "footystats_snapshot_utc":retrieved_utc,
+                "footystats_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
                 "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["complete"] and a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "last3_status":"VERIFIED_PRE_KICKOFF" if h_last3["complete"] and a_last3["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "venue_last5_status":"VERIFIED_PRE_KICKOFF" if h_venue["complete"] and a_venue["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
@@ -533,6 +537,7 @@ jobs:
                       row[field+"_source"]="FootyStats league-teams"
                       row[field+"_source_key"]=meta.get("source_key") or ""
                       row[field+"_snapshot_cutoff_utc"]=meta.get("snapshot_cutoff_utc") or ""
+                      row[field+"_snapshot_retrieved_utc"]=meta.get("snapshot_retrieved_utc") or ""
                       row[field+"_status"]=meta.get("status") or "PROVIDER_FIELD_MISSING"
                       row[field+"_missingness_reason"]=meta.get("missingness_reason") or ""
                       row[field+"_provider_team_id"]=meta.get("team_provider_id") or ""
@@ -553,7 +558,8 @@ jobs:
                 "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
                 "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "state_pit_cutoff_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "state_pit_cutoff_utc":retrieved_utc,
+                "state_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
                 "home_last3_form":h_last3["form"],
                 "home_last3_points":h_last3["points"],
                 "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],
@@ -623,7 +629,7 @@ jobs:
           team_state_fields=[
               "fixture_id","kickoff_utc","league_code","league_season_id","provider_home_id","provider_away_id",
               "home_team","away_team","venue_status","home_history_status","away_history_status",
-              "state_pit_cutoff_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
+              "state_pit_cutoff_utc","state_max_time_utc","home_last5_cutoff_utc","away_last5_cutoff_utc",
               "home_last3_n","home_last3_form","home_last3_points","home_last3_source_fixture_ids","home_last3_ppg","home_last3_gf_m","home_last3_ga_m",
               "home_last5_n","home_last5_form","home_last5_points","home_last5_source_fixture_ids","home_venue_source_fixture_ids","home_last5_ppg","home_last5_gf_m","home_last5_ga_m",
               "home_last5_btts","home_last5_fts","home_last5_cs","home_last5_shots","home_last5_sot",
