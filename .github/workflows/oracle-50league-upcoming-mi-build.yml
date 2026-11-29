@@ -280,14 +280,38 @@ jobs:
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
-                      v=get(t,*keys) if t else None
+                      if t:
+                          raw_value,extraction_status,source_key=get_team_stat(t,*keys)
+                      else:
+                          raw_value,extraction_status,source_key=None,"TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT",None
+                      v=raw_value if extraction_status=="DIRECT" else None
+                      if extraction_status=="CONFLICT":
+                          metric_status="PROVIDER_STAT_FIELD_CONFLICT"
+                          missingness_reason="CONFLICTING_VALUES_ACROSS_PROVIDER_STATS_BLOCKS"
+                      elif extraction_status=="TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT":
+                          metric_status="PROVIDER_TEAM_ID_NOT_IN_SNAPSHOT"
+                          missingness_reason="EXACT_PROVIDER_TEAM_ID_NOT_RETURNED"
+                      elif v is None:
+                          metric_status="PROVIDER_FIELD_MISSING"
+                          missingness_reason="DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE"
+                      else:
+                          metric_status="DIRECT_PROVIDER"
+                          missingness_reason=""
+                      snapshot_utc=datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut else ""
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
-                        "side":side,"metric":code,"value":v if v is not None else "UNAVAILABLE",
-                        "source":"FootyStats league-teams","snapshot_cutoff_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut else "",
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut else "UNVERIFIED",
-                        "status":"DIRECT_PROVIDER" if v is not None else "UNAVAILABLE"
+                        "provider_home_id":r["provider_home_id"],"provider_away_id":r["provider_away_id"],
+                        "side":side,"team_provider_id":str(tid),"team_provider_name":(
+                            t.get("name") or t.get("full_name") or t.get("english_name") or ""
+                        ) if t else "",
+                        "metric":code,"value":v if v is not None else "UNAVAILABLE",
+                        "source":"FootyStats league-teams","source_key":source_key or "",
+                        "snapshot_cutoff_utc":snapshot_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut and cut < float(r["kickoff_utc"] and datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp()) else "UNVERIFIED",
+                        "extraction_status":extraction_status,"status":metric_status,
+                        "missingness_reason":missingness_reason,
+                        "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
                       })
 
           # Fixture-specific Last-5: use authoritative season match history with a strict kickoff cutoff.
@@ -404,10 +428,20 @@ jobs:
               }
 
           intel_by_fixture={}
+          intel_meta_by_fixture={}
           for z in intel:
               k=(z["fixture_id"],z["side"])
               intel_by_fixture.setdefault(k,{})
+              intel_meta_by_fixture.setdefault(k,{})
               intel_by_fixture[k][z["metric"]]=z["value"]
+              intel_meta_by_fixture[k][z["metric"]]={
+                  "status":z["status"],
+                  "source_key":z["source_key"],
+                  "snapshot_cutoff_utc":z["snapshot_cutoff_utc"],
+                  "missingness_reason":z["missingness_reason"],
+                  "team_provider_id":z["team_provider_id"],
+                  "team_provider_name":z["team_provider_name"]
+              }
 
           # Provider retrieval may cross an upcoming kickoff. The earlier
           # admission check avoids wasted work; this final cutoff is authoritative
@@ -460,12 +494,19 @@ jobs:
               }
               for side in ("HOME","AWAY"):
                   vals=intel_by_fixture.get((r["fixture_id"],side),{})
+                  metas=intel_meta_by_fixture.get((r["fixture_id"],side),{})
                   prefix="home_" if side=="HOME" else "away_"
                   for code,v in vals.items():
-                      row[f"fs_{prefix}{code.lower()}"]=v
-                      row[f"fs_{prefix}{code.lower()}_source"]="FootyStats league-teams"
-                      row[f"fs_{prefix}{code.lower()}_snapshot_cutoff_utc"]=next((z["snapshot_cutoff_utc"] for z in intel if z["fixture_id"]==r["fixture_id"] and z["side"]==side), "")
-                      row[f"fs_{prefix}{code.lower()}_status"]="VERIFIED_PRE_KICKOFF" if v not in (None,"UNAVAILABLE") else "UNAVAILABLE"
+                      field=f"fs_{prefix}{code.lower()}"
+                      meta=metas.get(code,{})
+                      row[field]=v
+                      row[field+"_source"]="FootyStats league-teams"
+                      row[field+"_source_key"]=meta.get("source_key") or ""
+                      row[field+"_snapshot_cutoff_utc"]=meta.get("snapshot_cutoff_utc") or ""
+                      row[field+"_status"]=meta.get("status") or "PROVIDER_FIELD_MISSING"
+                      row[field+"_missingness_reason"]=meta.get("missingness_reason") or ""
+                      row[field+"_provider_team_id"]=meta.get("team_provider_id") or ""
+                      row[field+"_provider_team_name"]=meta.get("team_provider_name") or ""
               mi.append(row)
 
               team_state_rows.append({
