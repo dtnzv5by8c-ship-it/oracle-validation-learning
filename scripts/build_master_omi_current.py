@@ -17,6 +17,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 from openpyxl import load_workbook
 from openpyxl.formula.translate import Translator
+from scripts.master_omi_field_mapping import (
+    current_summary_fields, prediction_release_gate, validate_exact_fixture_identity,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -25,6 +28,7 @@ MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 LEDGER = ROOT / "research/four_model/outputs/omi_prediction_ledger_current.csv"
 INTEL = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
+V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
 OUT = ROOT / "Master_OMI_Report_CURRENT.xlsx"
@@ -34,13 +38,6 @@ STATUS = ROOT / "data/master_omi_current_build_status.json"
 # Only fields with a direct authoritative source mapping are promoted; everything else
 # is explicitly classified unavailable rather than inferred.
 alias = {
-    "BTTS Yes":"BTTS_raw",
-    "Home 1X":"DC_HOME_raw",
-    "Away X2":"DC_AWAY_raw",
-    "Home 1X + Over 1.5":"COMBO_HOME_raw",
-    "Away X2 + Over 1.5":"COMBO_AWAY_raw",
-    "M-1UP Home":"M1UP_HOME_raw",
-    "M-1UP Away":"M1UP_AWAY_raw",
     "Historical Accuracy Status":"calibration_status",
     "Evidence / Schedule Gate":"status",
     "Home Last-5 Form":"home_last5_form",
@@ -96,12 +93,19 @@ alias = {
 # Mandatory current-release inputs. Provider-unavailable research fields are not
 # treated as mandatory; missing values here remain a hard release blocker.
 mandatory = {
-    "Fixture ID","Fixture Date","Provider Season ID","Home Team ID","Away Team ID",
+    "Fixture ID","Fixture Date","League","Fixture","Provider Season ID","Home Team ID","Away Team ID",
     "Schedule Reconciliation","History Cutoff UTC",
-    "BTTS Yes","Home 1X","Away X2","Home 1X + Over 1.5","Away X2 + Over 1.5",
     "Home Last-5 Form","Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
     "Away Last-5 Form","Away Last-5 N","Away Goals For Avg","Away Goals Against Avg","Away Points Per Game",
     "FootyStats Home Last 5 PPG","FootyStats Away Last 5 PPG",
+}
+forecast_headers = {
+    "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
+    "Home over 1.5 goals","Away over 1.5 goals",
+    "Home 1X + Over 1.5","Away X2 + Over 1.5",
+    "Home 1X + Under 4.5","Away X2 + Under 4.5",
+    "M-1UP Home","M-1UP Away","Draw Probability (derived)",
+    "Goal Line Call (O/U 2.5)","Most Likely Total-Goals Band (derived)",
 }
 blocked_fields = []
 
