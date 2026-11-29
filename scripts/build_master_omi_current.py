@@ -316,10 +316,16 @@ for i,srow in enumerate(spine, start=2):
     # Current-season FootyStats denominators are distinct from the last-five
     # Team State sample counts. Never populate season sample N with Last-5 N.
     fs_map={
-        "FootyStats Home Overall Sample N":"fs_home_matches_played",
-        "FootyStats Away Overall Sample N":"fs_away_matches_played",
-        "FootyStats Home Venue Sample N":"fs_home_matches_played_home",
-        "FootyStats Away Venue Sample N":"fs_away_matches_played_away",
+        # Recent-form counts mean the exact number of recent matches used,
+        # not a team's total current-season appearances.
+        "FootyStats Home Overall Sample N":"home_overall_sample",
+        "FootyStats Away Overall Sample N":"away_overall_sample",
+        "FootyStats Home Venue Sample N":"home_venue_sample",
+        "FootyStats Away Venue Sample N":"away_venue_sample",
+        "FootyStats Home Overall Source Fixture IDs":"home_last5_source_fixture_ids",
+        "FootyStats Away Overall Source Fixture IDs":"away_last5_source_fixture_ids",
+        "FootyStats Home Venue Source Fixture IDs":"home_venue_source_fixture_ids",
+        "FootyStats Away Venue Source Fixture IDs":"away_venue_source_fixture_ids",
         "FootyStats Home League Position":"fs_home_table_position",
         "FootyStats Away League Position":"fs_away_table_position",
         "FootyStats Home BTTS %":"fs_home_btts_pct",
@@ -332,11 +338,17 @@ for i,srow in enumerate(spine, start=2):
         "FootyStats Away O3.5 Match %":"fs_away_over35_pct",
         "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
         "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
+        "FootyStats Home Team O1.5 %":"fs_home_team_over15_pct",
+        "FootyStats Away Team O1.5 %":"fs_away_team_over15_pct",
+        "FootyStats Home Clean Sheet %":"fs_home_cs_pct",
+        "FootyStats Away Clean Sheet %":"fs_away_cs_pct",
+        "FootyStats Home Failed To Score %":"fs_home_fts_pct",
+        "FootyStats Away Failed To Score %":"fs_away_fts_pct",
         "FootyStats Home Last 5 Total Goals AVG":"home_last5_total_goals_avg",
         "FootyStats Away Last 5 Total Goals AVG":"away_last5_total_goals_avg",
         "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
-        "FootyStats Source / Join Status":"intelligence_status",
-        "FootyStats Data Quality Status":"intelligence_status",
+        "FootyStats Source / Join Status":"VALIDATED_JOIN",
+        "FootyStats Data Quality Status":"DIRECT_VALUES_AND_EXPLICIT_MISSINGNESS",
         "Goal Research Block Reason":"xg_status",
     }
     for h,src in fs_map.items():
