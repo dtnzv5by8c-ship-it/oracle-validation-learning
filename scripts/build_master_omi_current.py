@@ -279,16 +279,96 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=lrow[src]
         if h not in row_data and src in irow and str(irow[src]).strip() != "":
             row_data[h]=irow[src]
+    ts=team_state_by[fid]
+    row_data.update(current_summary_fields(srow, irow, ts))
     spine_map={"Fixture ID":"fixture_id","Fixture Date":"date","Provider Season ID":"league_season_id",
                "Home Team ID":"provider_home_id","Away Team ID":"provider_away_id"}
     for h,src in spine_map.items():
         row_data[h]=srow.get(src,"")
-    ts=team_state_by[fid]
-    ts_map={"Home Last-5 N":"home_last5_n","Home Points Per Game":"home_last5_ppg","Home Goals For Avg":"home_last5_gf_m","Home Goals Against Avg":"home_last5_ga_m","Away Last-5 N":"away_last5_n","Away Points Per Game":"away_last5_ppg","Away Goals For Avg":"away_last5_gf_m","Away Goals Against Avg":"away_last5_ga_m","FootyStats Home Overall Sample N":"home_last5_n","FootyStats Home Last 5 PPG":"home_last5_ppg","FootyStats Home Last 5 GF/M":"home_last5_gf_m","FootyStats Home Last 5 GA/M":"home_last5_ga_m","FootyStats Away Overall Sample N":"away_last5_n","FootyStats Away Last 5 PPG":"away_last5_ppg","FootyStats Away Last 5 GF/M":"away_last5_gf_m","FootyStats Away Last 5 GA/M":"away_last5_ga_m"}
+    ts_map={
+        "Home Last-5 Form":"home_last5_form","Home Last-5 N":"home_last5_n",
+        "Home Goals For Avg":"home_last5_gf_m","Home Goals Against Avg":"home_last5_ga_m",
+        "Home Points Per Game":"home_last5_ppg",
+        "Home-at-Home N":"home_venue_sample","Home-at-Home Form":"home_venue_last5_form",
+        "Away Last-5 Form":"away_last5_form","Away Last-5 N":"away_last5_n",
+        "Away Goals For Avg":"away_last5_gf_m","Away Goals Against Avg":"away_last5_ga_m",
+        "Away Points Per Game":"away_last5_ppg",
+        "Away-Away N":"away_venue_sample","Away-Away Form":"away_venue_last5_form",
+        "FootyStats Home Last 5 Form":"home_last5_form",
+        "FootyStats Away Last 5 Form":"away_last5_form",
+        "FootyStats Home Last 5 PPG":"home_last5_ppg",
+        "FootyStats Away Last 5 PPG":"away_last5_ppg",
+        "FootyStats Home Last 5 GF/M":"home_last5_gf_m",
+        "FootyStats Away Last 5 GF/M":"away_last5_gf_m",
+        "FootyStats Home Last 5 GA/M":"home_last5_ga_m",
+        "FootyStats Away Last 5 GA/M":"away_last5_ga_m",
+        "FootyStats Home Venue Last 5 Form":"home_venue_last5_form",
+        "FootyStats Away Venue Last 5 Form":"away_venue_last5_form",
+        "FootyStats Home Venue PPG":"home_venue_ppg",
+        "FootyStats Away Venue PPG":"away_venue_ppg",
+        "FootyStats Home Venue GF/M":"home_venue_gf_m",
+        "FootyStats Away Venue GF/M":"away_venue_gf_m",
+        "FootyStats Home Venue GA/M":"home_venue_ga_m",
+        "FootyStats Away Venue GA/M":"away_venue_ga_m",
+    }
     for h,src in ts_map.items():
-        if src in ts and str(ts[src]).strip() != "": row_data[h]=ts[src]
+        if src in ts and str(ts[src]).strip() != "":
+            row_data[h]=ts[src]
+    # Current-season FootyStats denominators are distinct from the last-five
+    # Team State sample counts. Never populate season sample N with Last-5 N.
+    fs_map={
+        "FootyStats Home Overall Sample N":"fs_home_matches_played",
+        "FootyStats Away Overall Sample N":"fs_away_matches_played",
+        "FootyStats Home Venue Sample N":"fs_home_matches_played_home",
+        "FootyStats Away Venue Sample N":"fs_away_matches_played_away",
+        "FootyStats Home League Position":"fs_home_table_position",
+        "FootyStats Away League Position":"fs_away_table_position",
+        "FootyStats Home BTTS %":"fs_home_btts_pct",
+        "FootyStats Away BTTS %":"fs_away_btts_pct",
+        "FootyStats Home O1.5 Match %":"fs_home_over15_pct",
+        "FootyStats Away O1.5 Match %":"fs_away_over15_pct",
+        "FootyStats Home O2.5 Match %":"fs_home_over25_pct",
+        "FootyStats Away O2.5 Match %":"fs_away_over25_pct",
+        "FootyStats Home O3.5 Match %":"fs_home_over35_pct",
+        "FootyStats Away O3.5 Match %":"fs_away_over35_pct",
+        "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
+        "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
+        "FootyStats Home Last 5 Total Goals AVG":"home_last5_total_goals_avg",
+        "FootyStats Away Last 5 Total Goals AVG":"away_last5_total_goals_avg",
+        "FootyStats History Cutoff UTC":"footystats_snapshot_utc",
+        "FootyStats Source / Join Status":"intelligence_status",
+        "FootyStats Data Quality Status":"intelligence_status",
+        "Goal Research Block Reason":"xg_status",
+    }
+    for h,src in fs_map.items():
+        if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
+            row_data[h]=irow[src]
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
     row_data["History Cutoff UTC"]=irow.get("footystats_snapshot_utc","")
+    row_data["Historical Accuracy Status"]=lrow.get("calibration_status","UNAVAILABLE")
+    row_data["Evidence / Schedule Gate"]=(
+        "EXACT FIXTURE-ID / TEAM-ID MATCH; V1.6 PRODUCTION CERTIFIED"
+        if predictions_admitted else prediction_block_reason
+    )
+    row_data["Production Eligible"]="YES" if predictions_admitted else "NO"
+    row_data["Betting Eligible"]="NO"
+    # Forecasts are not descriptive FootyStats statistics. Admit only when the
+    # independent same-generation V1.6 certificate and prediction provenance pass.
+    if predictions_admitted:
+        production_alias={
+            "BTTS Yes":"BTTS_raw","Home 1X":"DC_HOME_raw","Away X2":"DC_AWAY_raw",
+            "Home 1X + Over 1.5":"COMBO_HOME_raw","Away X2 + Over 1.5":"COMBO_AWAY_raw",
+        }
+        for h,src in production_alias.items():
+            value=lrow.get(src)
+            if value not in (None,"","UNAVAILABLE"):
+                row_data[h]=value
+    for h in forecast_headers:
+        if h not in row_data or str(row_data[h]).strip()=="":
+            if h in {"M-1UP Home","M-1UP Away"} and str(lrow.get("M1UP_status","")).upper()=="NO_BET_EVENT_TRUTH_STALE":
+                row_data[h]="NO BET: EVENT TRUTH NOT CURRENT"
+            else:
+                row_data[h]=prediction_block_reason if not predictions_admitted else "UNAVAILABLE: MODEL FIELD NOT SUPPLIED"
     for h in schema["headers"]:
         if h not in row_data or str(row_data[h]).strip()=="":
             # An intentional NO_BET row is a valid model outcome, not a missing prediction.
