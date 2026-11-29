@@ -88,3 +88,13 @@ The main-branch Excel exporter already labels a successfully certified workbook 
 ## User instruction reaffirmed — public repository only
 
 Nolan has explicitly directed that all configuration and ongoing Project Oracle work stay in public repository `dtnzv5by8c-ship-it/oracle-validation-learning`. The private `dtnzv5by8c-ship-it/oracle-football-data` repository is exhausted and prohibited. Do not access, search, fetch, clone, read, write, dispatch or depend on it. All workflows, code, manifests, evidence, templates/payloads, checkpoints and reports must be managed in the public repository. If any required item is missing from valid public evidence, record the public-side dependency and fail closed; never route execution through the private repository.
+
+
+## 2026-11-29 — Public final-gate export authorization fix
+
+- PR #77 merged to public `main`: `e790713aa62bbdbaf88493eb654b6e28eaa9f025`.
+- The sequential coordinator now requires the exact same-run final-gate artifact to explicitly grant `READY_FOR_EXPORT` for the requested OMI period, with no blockers, before dispatching Excel export.
+- Pre-export audit can no longer claim 100% overall completion or production readiness. It remains capped at 90% until workbook assembly and independent final QA.
+- PR-head public checks passed: `46273981443` (Snapshot Alignment) and `46273981411` (H2H Exact-ID).
+- Full checkpoint: `docs/master_omi/checkpoints/2026-11-29-public-final-gate-export-control.md`.
+- Remaining blockers are the missing public V1.6 production source/strict-provenance ledger and unrecovered original A:ET serializer. The existing current fixture generation is stale. No private repository use or provider/API call occurred.
