@@ -585,6 +585,12 @@ jobs:
                 "home_last5_ppg":h_over["ppg"],"away_last5_ppg":a_over["ppg"],
                 "home_last5_gf_m":h_over["gf_m"],"away_last5_gf_m":a_over["gf_m"],
                 "home_last5_ga_m":h_over["ga_m"],"away_last5_ga_m":a_over["ga_m"],
+                "home_last5_total_goals_avg":(
+                    h_over["gf_m"]+h_over["ga_m"] if h_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+                ),
+                "away_last5_total_goals_avg":(
+                    a_over["gf_m"]+a_over["ga_m"] if a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+                ),
                 "home_venue_last5_form":h_venue["form"],"away_venue_last5_form":a_venue["form"],
                 "home_venue_ppg":h_venue["ppg"],"away_venue_ppg":a_venue["ppg"],
                 "home_venue_gf_m":h_venue["gf_m"],"away_venue_gf_m":a_venue["gf_m"],
