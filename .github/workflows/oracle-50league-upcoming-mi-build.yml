@@ -50,6 +50,7 @@ jobs:
           from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
           from scripts.footystats_prematch_state import summarize_team_history
           from scripts.footystats_h2h import summarize_h2h
+          from scripts.footystats_goal_context import build_goal_context
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           now=datetime.now(timezone.utc)
@@ -564,8 +565,16 @@ jobs:
               h_venue=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,"home")
               a_venue=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,"away")
               hh=h2h_for(r["league_season_id"],r["provider_home_id"],r["provider_away_id"],kickoff_unix,r["home_team"],r["away_team"])
+              goal_context=build_goal_context(
+                  matches_by_provider_season.get(r["league_season_id"],[]),
+                  season_matches.get(r["league_season_id"],[]),
+                  target_home_id=r["provider_home_id"],
+                  target_away_id=r["provider_away_id"],
+                  kickoff_utc=r["kickoff_utc"]
+              )
               row={
                 **r,
+                **goal_context,
                 "home_last3_form":h_last3["form"],"away_last3_form":a_last3["form"],
                 "home_last3_points":h_last3["points"],"away_last3_points":a_last3["points"],
                 "home_last3_source_fixture_ids":h_last3["source_fixture_ids"],"away_last3_source_fixture_ids":a_last3["source_fixture_ids"],
