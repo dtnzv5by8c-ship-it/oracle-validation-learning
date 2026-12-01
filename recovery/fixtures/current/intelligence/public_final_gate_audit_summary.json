@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-01T18:02:46.258430+00:00",
+  "generated_utc": "2026-12-01T18:18:57.006162+00:00",
   "phase": "PRE_EXPORT",
   "status": "READY_FOR_EXPORT",
   "analysis_only": true,
@@ -8,8 +8,8 @@
   "report_period_id": "OMI-2026-12-04_2026-12-16",
   "rolling_spine_sha256": "e0ee32ece30bb8aac0b8a48826e9450c6b6ca80ca69e67cecf3988cec5b6aa4d",
   "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
-  "v1_6_run_id": "46709899131",
-  "risk_run_id": "46710005431",
+  "v1_6_run_id": "46712997771",
+  "risk_run_id": "46713103237",
   "risk_status": "BLOCKED",
   "risk_generation_verified": true,
   "governed_fixture_rows": 561,
