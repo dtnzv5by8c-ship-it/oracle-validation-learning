@@ -1,22 +1,6 @@
 name: Oracle Master OMI Excel Export
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/oracle-master-omi-excel.yml"
-      - "scripts/build_master_omi_current.py"
-      - "scripts/master_omi_field_mapping.py"
-      - "scripts/validate_master_omi_column_contract.py"
-      - "tests/test_master_omi_column_contract.py"
-      - "tests/test_master_omi_exact_matching_contract.py"
-      - "tests/test_master_omi_variable_row_contract.py"
-      - "tests/test_master_omi_overlay_field_contract.py"
-      - "data/fixtures/**"
-      - "data/current_team_state_manifest.json"
-      - "database/current_prematch_team_state.csv"
-      - "oracle_upcoming_50/**"
-      - "research/four_model/outputs/omi_prediction_ledger_current.csv"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
