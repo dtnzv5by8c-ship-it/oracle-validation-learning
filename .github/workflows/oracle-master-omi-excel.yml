@@ -146,7 +146,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import csv, json, hashlib
+          import csv, json, hashlib, os
           from datetime import datetime, timezone
           from pathlib import Path
           manifest_path=Path("data/fixtures/governed_50league_current_manifest.json")
