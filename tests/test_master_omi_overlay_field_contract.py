@@ -53,6 +53,15 @@ class MasterOMIOverlayFieldContractTest(unittest.TestCase):
         self.assertEqual(locked["A2"].number_format, "General")
         self.assertNotEqual(current["A2"].number_format, "General")
 
+    def test_report_metadata_and_market_coverage_refresh_from_current_generation(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('metadata = wb["Report Metadata"]', source)
+        self.assertIn('Market Intelligence CURRENT', source)
+        self.assertIn('coverage_ws = wb["Market Data Coverage"]', source)
+        self.assertIn('coverage_ws.cell(coverage_row, 2).value = len(spine_ids)', source)
+        self.assertIn('footystats_current_fixture_intelligence_summary.json', source)
+        self.assertIn('MASTER_OMI_BLOCKED_FOOTYSTATS_SUMMARY_LINEAGE_MISMATCH', source)
+
     def test_required_contracts_exist(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("alias = {", source)
