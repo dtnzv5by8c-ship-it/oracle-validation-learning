@@ -165,7 +165,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("'completion_percent':90", gate)
         self.assertIn("'pre_export_gate_pass':not blockers", gate)
         self.assertIn("'export_allowed':not blockers", gate)
-        self.assertIn("'production_ready':False", gate)
+        self.assertIn("'production_ready':bool(v16.get('production_certification',False)) if vf else False", gate)
         self.assertIn("'final_release_certified':False", gate)
 
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
