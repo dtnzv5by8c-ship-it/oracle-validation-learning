@@ -597,6 +597,116 @@ if ws.max_column != 264:
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
 
+# Refresh report-facing metadata and the compact A:ET coverage table for this exact
+# rolling generation. The 264-column canonical Market Intelligence sheet remains
+# untouched; all current fixture rows live on Market Intelligence CURRENT.
+fs_summary_path = ROOT / "recovery/fixtures/current/intelligence/footystats_current_fixture_intelligence_summary.json"
+fs_summary = json.loads(fs_summary_path.read_text(encoding="utf-8")) if fs_summary_path.is_file() else {}
+if fs_summary:
+    if (
+        fs_summary.get("report_period_id") != manifest.get("report_period_id")
+        or fs_summary.get("rolling_spine_sha256") != spine_sha256
+        or fs_summary.get("fixture_id_set_sha256") != fixture_id_set_sha256
+        or int(fs_summary.get("governed_fixture_rows") or 0) != len(spine_ids)
+    ):
+        die("MASTER_OMI_BLOCKED_FOOTYSTATS_SUMMARY_LINEAGE_MISMATCH",
+            summary_period=fs_summary.get("report_period_id"),
+            current_period=manifest.get("report_period_id"),
+            summary_spine_sha256=fs_summary.get("rolling_spine_sha256"),
+            current_spine_sha256=spine_sha256)
+
+# Count exact, non-unavailable Last-3 PPG side inputs for the current generation.
+last3_ppg_side_rows = sum(
+    1
+    for team_row in team_state
+    for field in ("home_last3_ppg", "away_last3_ppg")
+    if str(team_row.get(field) or "").strip()
+    and not str(team_row.get(field) or "").strip().upper().startswith(("UNAVAILABLE", "UNVERIFIED"))
+)
+actual_value_headers = ("Actual Home Goals", "Actual Away Goals", "Actual Total Goals")
+actual_value_columns = [schema["headers"].index(h) + 1 for h in actual_value_headers]
+actual_value_rows = sum(
+    1
+    for row_num in range(2, ws.max_row + 1)
+    if any(
+        ws.cell(row_num, col).value not in (None, "")
+        and not str(ws.cell(row_num, col).value).strip().upper().startswith(("UNAVAILABLE", "PENDING"))
+        for col in actual_value_columns
+    )
+)
+
+metadata = wb["Report Metadata"] if "Report Metadata" in wb.sheetnames else wb.create_sheet("Report Metadata", 0)
+legacy_ltss_note = metadata["B18"].value
+start_date = str(manifest.get("window_start") or manifest.get("fixture_date_min"))
+end_date = str(manifest.get("window_end") or manifest.get("fixture_date_max"))
+active_seasons = len({str(row.get("league_season_id") or "").strip() for row in spine if str(row.get("league_season_id") or "").strip()})
+report_metadata = [
+    ("Report", f"{start_date} to {end_date} UTC — {manifest.get('report_period_id')}"),
+    ("Date range", f"{start_date} to {end_date} inclusive (UTC)"),
+    ("Governed universe", "50-League Universe — 50 governed leagues"),
+    ("Target fixture rows", len(spine_ids)),
+    ("League seasons with fixtures", active_seasons),
+    ("Exact FootyStats identities", len(spine_ids)),
+    ("Verified Last-3 PPG side values", last3_ppg_side_rows),
+    ("Actual result rows populated", actual_value_rows),
+    ("Actual results verified", 0),
+    ("Strict pre-kickoff source fixtures", len(spine_ids)),
+    ("Last-3 PPG definition", "Points per game across each team's three most recent completed matches strictly before the fixture kickoff; no same-time or post-kickoff match is included."),
+    ("Source", "Public FootyStats current fixture snapshot, exact provider Fixture IDs, current FootyStats intelligence and current Team State generation."),
+    ("Oracle V1.6", "UNCHANGED. No same-generation authoritative production prediction ledger/certificate is admitted; this export is analysis-only."),
+    ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
+    ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x 264 columns). 'Market Intelligence' remains the locked canonical reference."),
+    ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
+    ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
+    ("Supporting tabs", "Only 'Market Intelligence CURRENT' and the refreshed 'Market Data Coverage' tab represent this current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
+]
+for row_num, (label, value) in enumerate(report_metadata, start=1):
+    metadata.cell(row_num, 1).value = label
+    metadata.cell(row_num, 2).value = value
+metadata["A19"].value = "LTSS V1.1 reference note"
+metadata["B19"].value = legacy_ltss_note or "Team Score fields are only populated from authoritative current Team State values; otherwise they remain explicitly unavailable."
+for col in (1, 2):
+    src_cell = metadata.cell(18, col)
+    dst_cell = metadata.cell(19, col)
+    if src_cell.has_style:
+        dst_cell._style = copy_style(src_cell._style)
+    dst_cell.number_format = src_cell.number_format
+    dst_cell.alignment = copy_style(src_cell.alignment)
+    dst_cell.protection = copy_style(src_cell.protection)
+
+# Refresh the small A:ET market coverage summary using the current surface.
+# UNAVAILABLE/NO BET are counted separately from unverified/pending/blank values.
+if "Market Data Coverage" in wb.sheetnames:
+    coverage_ws = wb["Market Data Coverage"]
+    current_headers = schema["headers"]
+    first_position = {}
+    for position, heading in enumerate(current_headers, start=1):
+        first_position.setdefault(heading, position)
+    for coverage_row in range(2, coverage_ws.max_row + 1):
+        heading = str(coverage_ws.cell(coverage_row, 1).value or "").strip()
+        if not heading:
+            continue
+        if heading not in first_position:
+            die("MASTER_OMI_BLOCKED_MARKET_DATA_COVERAGE_HEADING_UNMAPPED", heading=heading)
+        source_col = first_position[heading]
+        counts = {"populated": 0, "unavailable": 0, "not_validated": 0}
+        for current_row in range(2, ws.max_row + 1):
+            value = ws.cell(current_row, source_col).value
+            text_value = str(value or "").strip().upper()
+            if not text_value:
+                counts["not_validated"] += 1
+            elif text_value.startswith(("UNAVAILABLE", "NO BET", "NOT AVAILABLE")):
+                counts["unavailable"] += 1
+            elif text_value.startswith(("UNVERIFIED", "RESEARCH_ONLY", "PENDING", "NOT GRADED", "NOT VALIDATED")):
+                counts["not_validated"] += 1
+            else:
+                counts["populated"] += 1
+        coverage_ws.cell(coverage_row, 2).value = len(spine_ids)
+        coverage_ws.cell(coverage_row, 3).value = counts["populated"]
+        coverage_ws.cell(coverage_row, 4).value = counts["unavailable"]
+        coverage_ws.cell(coverage_row, 5).value = counts["not_validated"]
+        coverage_ws.cell(coverage_row, 6).value = round(counts["populated"] / len(spine_ids) * 100, 2) if spine_ids else 0
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
