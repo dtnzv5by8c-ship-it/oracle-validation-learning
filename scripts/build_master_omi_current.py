@@ -282,15 +282,12 @@ for label, source_ids in (("INTELLIGENCE",intel_ids),("TEAM_STATE",team_state_id
     if any(not x for x in source_ids) or len(source_ids)!=len(set(source_ids)):
         die(f"MASTER_OMI_BLOCKED_{label}_FIXTURE_ID_IDENTITY_INVALID",
             spine_rows=len(spine_ids), source_rows=len(source_ids))
-if set(ledger_ids)!=set(spine_ids):
-    die("MASTER_OMI_BLOCKED_LEDGER_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), ledger_rows=len(ledger_ids))
 if set(intel_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_INTELLIGENCE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), intelligence_rows=len(intel_ids))
 if set(team_state_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_TEAM_STATE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), team_state_rows=len(team_state_ids))
 
 # Preserve exact row identity order from the fresh spine.
-ledger_by={str(r["fixture_id"]).strip():r for r in ledger}
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
