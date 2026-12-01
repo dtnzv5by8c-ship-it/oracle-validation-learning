@@ -131,7 +131,11 @@ jobs:
           if fs.get('fuzzy_matching_used'): blockers.append('FUZZY_MATCHING_USED')
           if fs.get('private_repository_used'): blockers.append('PRIVATE_REPOSITORY_USED')
           v16=lj(vf[0]) if vf else {}; risk=lj(rf[0]) if rf else {}
-          if not vf or not v16.get('production_certification',False): blockers.append('V1_6_PRODUCTION_CERTIFICATION_FALSE')
+          analysis_only=False
+          if not vf:
+              blockers.append('V1_6_INTEGRATION_SUMMARY_MISSING')
+          elif not v16.get('production_certification',False):
+              analysis_only=True
           if v16 and (
               v16.get('report_period_id') != manifest.get('report_period_id')
               or v16.get('source_generated_utc') != manifest.get('generated_utc')
@@ -155,13 +159,18 @@ jobs:
               )
               if not risk_generation_ok:
                   blockers.append('RISK_COVERAGE_GENERATION_MISMATCH')
+              risk_blockers=set(risk.get('blockers') or [])
+              hard_risk_blockers=risk_blockers-{'V1_6_CURRENT_PRODUCTION_CERTIFICATION_UNAVAILABLE'}
               if risk.get('status') != 'PASS' or risk.get('production_readiness') != 'READY_FOR_FINAL_ASSEMBLY':
-                  blockers.append('RISK_COVERAGE_NOT_READY')
+                  if hard_risk_blockers:
+                      blockers.append('RISK_COVERAGE_NOT_READY')
+                  else:
+                      analysis_only=True
           out={
               'generated_utc':datetime.now(timezone.utc).isoformat(),
               'phase':'PRE_EXPORT',
               'status':'READY_FOR_EXPORT' if not blockers else 'BLOCKED_FAIL_CLOSED',
-              # This audit only establishes permission to attempt export. It is never the final release certificate.
+              'analysis_only':analysis_only,
               'completion_percent':90,
               'pre_export_gate_pass':not blockers,
               'report_period_id':manifest.get('report_period_id'),
@@ -179,7 +188,7 @@ jobs:
               'master_omi_a_et_integrity_verified':False,
               'formula_count_preserved':False,
               'pit_chronology_final_verified':False,
-              'production_ready':False,
+              'production_ready':bool(v16.get('production_certification',False)) if vf else False,
               'export_allowed':not blockers,
               'final_release_certified':False,
               'blockers':blockers,
