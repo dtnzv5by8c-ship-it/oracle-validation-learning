@@ -243,7 +243,7 @@ jobs:
 
       - name: Build current Master OMI
         working-directory: oracle
-        run: python scripts/build_master_omi_current.py
+        run: PYTHONPATH=. python scripts/build_master_omi_current.py
 
       - name: Certify current workbook and immutable A:ET surface
         working-directory: oracle
