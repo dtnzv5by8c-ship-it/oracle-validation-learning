@@ -412,7 +412,7 @@ for c,h in enumerate(schema["headers"], start=1):
     src=locked_ws.cell(1,c)
     cell=ws.cell(1,c,h)
     if src.has_style:
-        cell._style=src._style
+        cell._style=copy_style(src._style)
     cell.number_format=src.number_format
     cell.alignment=copy_style(src.alignment)
     cell.protection=copy_style(src.protection)
@@ -580,7 +580,7 @@ for i,srow in enumerate(spine, start=2):
         cell=ws.cell(i,c)
         src=base_row[c-1]
         if src.has_style:
-            cell._style=src._style
+            cell._style=copy_style(src._style)
         cell.number_format=src.number_format
         cell.alignment=copy_style(src.alignment)
         cell.protection=copy_style(src.protection)
