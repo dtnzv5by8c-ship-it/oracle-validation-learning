@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-01T17:32:09.221493+00:00",
-  "source_generated_utc": "2026-12-01T17:31:33.381310+00:00",
+  "generated_utc": "2026-12-01T17:39:25.794548+00:00",
+  "source_generated_utc": "2026-12-01T17:38:49.753992+00:00",
   "rolling_spine_sha256": "e0ee32ece30bb8aac0b8a48826e9450c6b6ca80ca69e67cecf3988cec5b6aa4d",
   "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
   "report_period_id": "OMI-2026-12-04_2026-12-16",
@@ -41,79 +41,79 @@
   "retrievals": [
     {
       "date": "2026-12-04",
-      "retrieved_utc": "2026-12-01T17:32:06.778262+00:00",
+      "retrieved_utc": "2026-12-01T17:39:21.936400+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-05",
-      "retrieved_utc": "2026-12-01T17:32:07.208174+00:00",
+      "retrieved_utc": "2026-12-01T17:39:22.479656+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-06",
-      "retrieved_utc": "2026-12-01T17:32:07.412069+00:00",
+      "retrieved_utc": "2026-12-01T17:39:22.869679+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-07",
-      "retrieved_utc": "2026-12-01T17:32:07.563882+00:00",
+      "retrieved_utc": "2026-12-01T17:39:23.265204+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-08",
-      "retrieved_utc": "2026-12-01T17:32:07.715682+00:00",
+      "retrieved_utc": "2026-12-01T17:39:23.528720+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-09",
-      "retrieved_utc": "2026-12-01T17:32:07.861840+00:00",
+      "retrieved_utc": "2026-12-01T17:39:23.795289+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-10",
-      "retrieved_utc": "2026-12-01T17:32:07.998055+00:00",
+      "retrieved_utc": "2026-12-01T17:39:24.193720+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-11",
-      "retrieved_utc": "2026-12-01T17:32:08.170020+00:00",
+      "retrieved_utc": "2026-12-01T17:39:24.492217+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-12",
-      "retrieved_utc": "2026-12-01T17:32:08.381294+00:00",
+      "retrieved_utc": "2026-12-01T17:39:24.767623+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-13",
-      "retrieved_utc": "2026-12-01T17:32:08.592363+00:00",
+      "retrieved_utc": "2026-12-01T17:39:25.129873+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-14",
-      "retrieved_utc": "2026-12-01T17:32:08.905095+00:00",
+      "retrieved_utc": "2026-12-01T17:39:25.321817+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-15",
-      "retrieved_utc": "2026-12-01T17:32:09.055727+00:00",
+      "retrieved_utc": "2026-12-01T17:39:25.616317+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     },
     {
       "date": "2026-12-16",
-      "retrieved_utc": "2026-12-01T17:32:09.205380+00:00",
+      "retrieved_utc": "2026-12-01T17:39:25.784332+00:00",
       "provider": "FootyStats",
       "endpoint": "todays-matches"
     }
