@@ -1,6 +1,22 @@
 name: Oracle Master OMI Excel Export
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/oracle-master-omi-excel.yml"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_field_mapping.py"
+      - "scripts/validate_master_omi_column_contract.py"
+      - "tests/test_master_omi_column_contract.py"
+      - "tests/test_master_omi_exact_matching_contract.py"
+      - "tests/test_master_omi_variable_row_contract.py"
+      - "tests/test_master_omi_overlay_field_contract.py"
+      - "data/fixtures/**"
+      - "data/current_team_state_manifest.json"
+      - "database/current_prematch_team_state.csv"
+      - "oracle_upcoming_50/**"
+      - "research/four_model/outputs/omi_prediction_ledger_current.csv"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
@@ -241,6 +257,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py
 
+      - name: Run positional 264-column contract regression gate
+        working-directory: oracle
+        run: python -m unittest tests/test_master_omi_column_contract.py
+
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
@@ -300,7 +320,7 @@ jobs:
           mv "oracle/Master_OMI_Report_CURRENT.xlsx" "oracle/${REPORT_FILE_NAME}"
           echo "Created ${REPORT_LABEL}"
 
-      - name: Upload certified OMI Report
+      - name: Publish QA-passed OMI Report artifact (production status remains separately governed)
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.REPORT_LABEL }}
