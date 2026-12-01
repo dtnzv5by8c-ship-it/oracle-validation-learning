@@ -84,7 +84,7 @@ alias = {
     "FootyStats History Cutoff UTC":"footystats_max_time_utc",
     "FootyStats Source / Join Status":"intelligence_status",
     "FootyStats Data Quality Status":"intelligence_status",
-    "Goal Research Block Reason":"xg_status",
+    "Goal Research Block Reason":"_no_locked_goal_research_block_reason",
 }
 # Mandatory current-release inputs. Provider-unavailable research fields are not
 # treated as mandatory; missing values here remain a hard release blocker.
@@ -539,6 +539,8 @@ for i,srow in enumerate(spine, start=2):
     for h,src in fs_map.items():
         if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
             row_data[h]=irow[src]
+    # No authoritative current field exists for this research-only reason. Keep it explicit.
+    row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
     row_data["History Cutoff UTC"]=irow.get("footystats_max_time_utc","")
     row_data["Historical Accuracy Status"]=lrow.get("calibration_status","UNAVAILABLE")
