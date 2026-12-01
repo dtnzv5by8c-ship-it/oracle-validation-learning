@@ -1,6 +1,9 @@
 import ast
+from copy import copy
+from datetime import datetime
 from pathlib import Path
 import unittest
+from openpyxl import Workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "build_master_omi_current.py"
@@ -32,6 +35,23 @@ class MasterOMIOverlayFieldContractTest(unittest.TestCase):
             if name in {"alias", "mandatory", "blocked_fields"} and name not in assigned
         )
         self.assertEqual(undefined, [], f"overlay runtime symbols undefined: {undefined}")
+
+    def test_builder_copies_style_arrays_to_protect_canonical_surface(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertNotIn("cell._style=src._style", source)
+        self.assertEqual(source.count("cell._style=copy_style(src._style)"), 2)
+
+        # Reproduce the failure mode: assigning a datetime to a current-sheet
+        # cell must not mutate the locked canonical cell's number format.
+        wb = Workbook()
+        locked = wb.active
+        locked["A2"] = "2026-11-06T00:30:00+00:00"
+        locked["A2"].number_format = "General"
+        current = wb.create_sheet("Market Intelligence CURRENT")
+        current["A2"]._style = copy(locked["A2"]._style)
+        current["A2"] = datetime(2026, 11, 6, 0, 30)
+        self.assertEqual(locked["A2"].number_format, "General")
+        self.assertNotEqual(current["A2"].number_format, "General")
 
     def test_required_contracts_exist(self):
         source = SCRIPT.read_text(encoding="utf-8")
