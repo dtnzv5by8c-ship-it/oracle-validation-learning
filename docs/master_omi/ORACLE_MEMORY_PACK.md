@@ -817,3 +817,42 @@ Their saved prompts have been refreshed to follow the 2026-12-01 direct-comparis
 - Complete and inspect Export Run #106. Confirm build status, direct A:ET comparison, 264-column comments/header/ID/error checks, and artifact availability.
 - Run independent read-only Column QA against the actual candidate workbook after it exists, then Signal Validation on the same generation.
 - Fix only evidence-backed failures; never alter A:ET or V1.6 production logic.
+
+## 2026-12-01 — Current analysis-only workbook export, metadata refresh and manual coordinator control
+
+### Latest successful Master OMI artifact
+- Export workflow Run #110: `46726718697`, conclusion SUCCESS, commit `ce57631159abff56d0dda07a4339d3d338ec0b8f`.
+- Artifact: `OMI Report 01 Dec 2026 N4`, Artifact ID `15527893833`, ZIP digest `sha256:b06a4bfe7277a484ff75167695bae21c76ed4bdcd8cfe8ec03a45370824380c7`.
+- Workbook SHA-256: `70455d2b66d243d6e8209da8b9a2dacfd12ffc304b17756d9f162b96683d4f83`.
+- Run #110 passed every export step: canonical workbook materialisation/SHA, current 50-league freshness and identity, source parity, variable 264-column contract, exact-match/overlay/positional heading tests, build, workbook certification, direct A:ET comparison, daily naming and artifact upload.
+- Current sheet dimensions: `Market Intelligence CURRENT` A1:JD562 = 561 data rows × 264 positions, exactly matching the current governed fixture count. The sheet has no blank cells, no formula cells and no Excel error cells. This is a value-based analysis workbook; the absence of formulas is not a claim that a historical formula-count contract has been certified.
+- The locked `Market Intelligence` sheet remains the 755-row canonical reference and is byte/cell protected by the approved SHA + direct A:ET gate. The variable current cohort is on the adjacent `Market Intelligence CURRENT` sheet.
+- `Report Metadata` and `Market Data Coverage` are now refreshed for the exact current period/generation. The Report Metadata tab explicitly states that other inherited supporting tabs (including historical 50-League Coverage and prior audit sheets) are canonical historical snapshots, not current-window analytics. Do not present those legacy sheets as current data.
+
+### Latest source cohort
+- Period: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive.
+- Governed universe: 50 leagues; 561 fixtures; 561 exact provider Fixture IDs; 39 season IDs.
+- Spine SHA-256: `e0ee32ece30bb8aac0b8a48826e9450c6b6ca80ca69e67cecf3988cec5b6aa4d`.
+- Fixture-ID set SHA-256: `9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9`.
+- FootyStats intelligence summary: 43,758 metric instances; 40,392 direct provider values; 3,366 explicitly unavailable; 0 unverified; 0 denominator-unavailable. Exact 561/561, no ambiguous/unmatched, no fuzzy matching or historical fallback.
+- Team State manifest: PASS, 561 rows, exact current spine hash and Fixture-ID set hash, strict pre-kickoff.
+- This does not establish V1.6 production prediction provenance: same-generation authoritative V1.6 production engine/certificate and prediction ledger are still absent. Risk remains blocked. N4 is an analysis-only artifact and must not be called production/betting certified.
+
+### Root-cause corrections now in live public main
+- Builder cell styles are copied independently using `copy_style(src._style)` to prevent writing date values in the current surface from mutating canonical A:ET number formats. Regression test added.
+- Canonical positional duplicate labels are explicitly allowed at positions (31,64), (32,78), and (37,79), not collapsed by heading text.
+- Builder verifies the canonical whole-workbook SHA and retains the historical Run 11 serializer hash only as reference.
+- Builder refreshes Report Metadata and Market Data Coverage from the exact current generation; validates the FootyStats summary generation and hash lineage before writing.
+- Latest builder commit: `61f742566dfd2be5c608520ae1738a93e776129c`; metadata/coverage regression test: `ce57631159abff56d0dda07a4339d3d338ec0b8f`.
+- Export workflow commit `074f046e7f4de33527d6c2d9128f49b39d784240` restores `workflow_dispatch` only. Export must remain manual/coordinator-dispatched, never push-triggered. The public current-cohort coordinator is the only path that can sequence exact-date producer refresh through reconciliation, intelligence, integration, risk/final gate and export. The exporter must only be invoked after the coordinator confirms same-run final-gate evidence.
+- A push-trigger experiment caused locked orchestration tests #57/#58 to fail because the repo explicitly requires manual/coordinator-only export. The push trigger has now been removed. The test failure was caused by that temporary trigger, not by the build/data/direct-comparison path. Confirm the next controlled test suite run passes against HEAD after the revert.
+
+### Future date-range operation
+- Nolan's exact future fixture start and end dates remain to be supplied. Do not silently use the current 4–16 Dec period for a different request.
+- Public producer workflow requires explicit `report_start_date` and `report_end_date`; use the public coordinator with those exact dates once Nolan specifies them and authorizes provider-backed refresh for that range.
+- Keep the three ChatGPT tasks enabled hourly in Africa/Johannesburg at :00 Build (single writer), :20 Signal Validation (read-only), and :40 Column QA (read-only). Their prompts must preserve manual coordinator export, direct A:ET comparison, exact dates, 50 leagues, and analysis-only vs V1.6 production separation.
+
+### Immediate next checks
+1. Confirm the first controlled orchestration test run after restoring workflow_dispatch-only behavior.
+2. Let :20 Signal Validation and :40 Column QA inspect the latest current HEAD and N4 artifact; their older result reports must not be reused as current.
+3. When Nolan provides fixture dates, validate date range and source coverage, then execute the public coordinator sequence with same-generation evidence.
