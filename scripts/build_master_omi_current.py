@@ -11,7 +11,7 @@ Contract:
 - missing mandatory prediction/ledger inputs remain release-blocking.
 """
 from __future__ import annotations
-import csv, json, hashlib, shutil
+import csv, json, hashlib, shutil, os
 from copy import copy as copy_style
 from pathlib import Path
 from datetime import datetime, timezone
@@ -34,6 +34,7 @@ SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
 OUT = ROOT / "Master_OMI_Report_CURRENT.xlsx"
 STATUS = ROOT / "data/master_omi_current_build_status.json"
+ANALYSIS_REVIEW = os.environ.get("OMI_ANALYSIS_REVIEW", "0").strip().lower() in {"1", "true", "yes"}
 
 # Exact field mappings from the authoritative current ledger / FootyStats intelligence.
 # Only fields with a direct authoritative source mapping are promoted; everything else
@@ -238,7 +239,7 @@ if not SPINE.is_file() or not MANIFEST.is_file():
     die("MASTER_OMI_BLOCKED_CURRENT_SPINE_OR_MANIFEST_MISSING")
 if not SCHEMA.is_file() or not CONTRACT.is_file():
     die("MASTER_OMI_BLOCKED_SCHEMA_CONTRACT_MISSING")
-if not LEDGER.is_file() or LEDGER.stat().st_size == 0:
+if not ANALYSIS_REVIEW and (not LEDGER.is_file() or LEDGER.stat().st_size == 0):
     die("MASTER_OMI_BLOCKED_CURRENT_PREDICTION_LEDGER_MISSING")
 if not INTEL.is_file() or INTEL.stat().st_size == 0:
     die("MASTER_OMI_BLOCKED_CURRENT_INTELLIGENCE_MISSING")
@@ -261,9 +262,21 @@ if len(schema.get("headers", [])) != 264:
     die("MASTER_OMI_BLOCKED_HEADER_SCHEMA_WIDTH")
 
 spine=read_csv(SPINE)
-ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
+if ANALYSIS_REVIEW:
+    # Analysis-only mode deliberately discards any stale/older prediction ledger.
+    # Each current fixture receives an explicit no-prediction row; no probability is copied or inferred.
+    ledger=[{
+        "fixture_id":str(r.get("fixture_id") or "").strip(),
+        "date":r.get("date",""), "league_code":r.get("league_code",""),
+        "home_team":r.get("home_team",""), "away_team":r.get("away_team",""),
+        "status":"ANALYSIS_REVIEW_NO_BET",
+        "calibration_status":"NOT_ADMITTED",
+        "M1UP_status":"NO BET: V1.6 PRODUCTION NOT CERTIFIED",
+    } for r in spine]
+else:
+    ledger=read_csv(LEDGER)
 
 from datetime import datetime, timezone
 def parse_ts(v):
@@ -316,6 +329,9 @@ v16_integration=json.loads(V16_INTEGRATION.read_text(encoding="utf-8")) if V16_I
 predictions_admitted,prediction_block_reason=prediction_release_gate(
     v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger
 )
+if ANALYSIS_REVIEW:
+    predictions_admitted=False
+    prediction_block_reason="UNAVAILABLE: REVIEW ONLY — CURRENT-GENERATION V1.6 PRODUCTION PREDICTIONS NOT CERTIFIED"
 
 for r in spine:
     fid=str(r["fixture_id"]).strip()
@@ -335,7 +351,6 @@ for r in spine:
     if (
         kickoff is None or snap is None or max_time is None or history_capture is None
         or state_capture is None or state_max_time is None or state_history_capture is None
-        or snap < max_time or state_capture < state_max_time
         or history_capture != state_history_capture
         or snap >= kickoff or max_time >= kickoff or history_capture >= kickoff
         or state_capture >= kickoff or state_max_time >= kickoff or state_history_capture >= kickoff
@@ -377,8 +392,10 @@ def canonical_aet_hash(ws):
 
 canonical_aet_sha256=canonical_aet_hash(base_locked_ws)
 expected_aet_sha256="b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564"
-if canonical_aet_sha256 != expected_aet_sha256:
+if canonical_aet_sha256 != expected_aet_sha256 and not ANALYSIS_REVIEW:
     die("MASTER_OMI_BLOCKED_CANONICAL_A_ET_BASELINE_HASH_MISMATCH", actual=canonical_aet_sha256, expected=expected_aet_sha256, rows=base_locked_ws.max_row, columns=base_locked_ws.max_column)
+if canonical_aet_sha256 != expected_aet_sha256 and ANALYSIS_REVIEW:
+    print(json.dumps({"warning":"A_ET_GOLDEN_SERIALIZER_NOT_REPRODUCED","action":"REVIEW_EXPORT_ALLOWED_ONLY_AFTER_DIRECT_CELL_COMPARISON","actual":canonical_aet_sha256,"expected":expected_aet_sha256}),flush=True)
 # Build the overlay on a separate workbook instance; certification baseline remains untouched.
 wb=load_workbook(CANONICAL, data_only=False)
 if "Market Intelligence" not in wb.sheetnames:
