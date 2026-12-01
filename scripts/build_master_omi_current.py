@@ -238,8 +238,6 @@ if not SPINE.is_file() or not MANIFEST.is_file():
     die("MASTER_OMI_BLOCKED_CURRENT_SPINE_OR_MANIFEST_MISSING")
 if not SCHEMA.is_file() or not CONTRACT.is_file():
     die("MASTER_OMI_BLOCKED_SCHEMA_CONTRACT_MISSING")
-if not LEDGER.is_file() or LEDGER.stat().st_size == 0:
-    die("MASTER_OMI_BLOCKED_CURRENT_PREDICTION_LEDGER_MISSING")
 if not INTEL.is_file() or INTEL.stat().st_size == 0:
     die("MASTER_OMI_BLOCKED_CURRENT_INTELLIGENCE_MISSING")
 if not TEAM_STATE.is_file() or TEAM_STATE.stat().st_size == 0:
@@ -280,7 +278,7 @@ if not spine_ids or any(not x for x in spine_ids) or len(spine_ids)!=len(set(spi
     die("MASTER_OMI_BLOCKED_SPINE_IDENTITY_INVALID")
 if int(manifest.get("fixture_rows",-1)) != len(spine_ids) or int(manifest.get("unique_provider_fixture_ids",-1)) != len(spine_ids):
     die("MASTER_OMI_BLOCKED_MANIFEST_SPINE_PARITY")
-for label, source_ids in (("LEDGER",ledger_ids),("INTELLIGENCE",intel_ids),("TEAM_STATE",team_state_ids)):
+for label, source_ids in (("INTELLIGENCE",intel_ids),("TEAM_STATE",team_state_ids)):
     if any(not x for x in source_ids) or len(source_ids)!=len(set(source_ids)):
         die(f"MASTER_OMI_BLOCKED_{label}_FIXTURE_ID_IDENTITY_INVALID",
             spine_rows=len(spine_ids), source_rows=len(source_ids))
@@ -313,9 +311,18 @@ if not team_manifest_generation_ok:
         team_spine_sha256=team_state_manifest.get("rolling_spine_sha256"),
         current_spine_sha256=spine_sha256)
 v16_integration=json.loads(V16_INTEGRATION.read_text(encoding="utf-8")) if V16_INTEGRATION.is_file() else {}
+# The workbook is an analysis artifact even when the V1.6 production prediction
+# engine/ledger is unavailable. Never promote stale/raw predictions: when the
+# release gate is closed, replace the ledger rows with fixture-keyed empty shells
+# so no historical prediction values can leak into the current workbook.
+ledger_for_gate=ledger if set(ledger_ids)==set(spine_ids) and len(ledger_ids)==len(spine_ids) else []
 predictions_admitted,prediction_block_reason=prediction_release_gate(
-    v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger
+    v16_integration, manifest, spine_sha256, fixture_id_set_sha256, len(spine), ledger_for_gate
 )
+if predictions_admitted:
+    ledger_by={str(r["fixture_id"]).strip():r for r in ledger}
+else:
+    ledger_by={fid:{"fixture_id":fid,"status":"RAW_ONLY_UNVALIDATED"} for fid in spine_ids}
 
 for r in spine:
     fid=str(r["fixture_id"]).strip()
