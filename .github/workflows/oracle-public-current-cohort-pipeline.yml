@@ -110,16 +110,16 @@ jobs:
               )
 
           stages=[
-              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",60,
+              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
                {"report_start_date":report_start_date,"report_end_date":report_end_date}),
-              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",25,None),
+              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
               ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
-              ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",25,None),
-              ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",25,None),
-              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",25,None),
-              ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",25,None),
-              ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",20,None),
-              ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",30,None),
+              ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
+              ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",40,None),
+              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",40,None),
+              ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",40,None),
+              ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",30,None),
+              ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",60, {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID","")}),
           ]
           print(json.dumps({
               "report_start_date":report_start_date,
