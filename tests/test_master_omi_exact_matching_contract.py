@@ -53,5 +53,9 @@ class TestMasterOMIExactMatchingContract(unittest.TestCase):
         self.assertIn('locked_ws["ET1"].value', text)
         self.assertIn('MASTER_OMI_BLOCKED_A_ET_HEADER_CONTRACT', text)
 
+    def test_export_invokes_builder_with_repository_root_on_python_path(self):
+        workflow = WF.read_text(encoding="utf-8")
+        self.assertIn("PYTHONPATH=. python scripts/build_master_omi_current.py", workflow)
+
 if __name__ == "__main__":
     unittest.main()
