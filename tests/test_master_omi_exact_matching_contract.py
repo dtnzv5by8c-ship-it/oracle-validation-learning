@@ -17,8 +17,13 @@ class TestMasterOMIExactMatchingContract(unittest.TestCase):
         self.assertIn('ledger_by={str(r["fixture_id"]).strip():r for r in ledger}', text)
         self.assertIn('intel_by={str(r["fixture_id"]).strip():r for r in intel}', text)
         self.assertIn('set(intel_ids)!=set(spine_ids)', text)
-        self.assertIn('set(ledger_ids)!=set(spine_ids)', text)
-        self.assertIn('MASTER_OMI_BLOCKED_LEDGER_FIXTURE_ID_SET_MISMATCH', text)
+        # A stale or incomplete prediction ledger must not block the descriptive
+        # analysis workbook, but it must never be joined into current fixtures.
+        # The builder admits ledger predictions only on an exact Fixture-ID set;
+        # otherwise it creates fixture-keyed RAW_ONLY_UNVALIDATED shells.
+        self.assertIn('ledger_for_gate=ledger if set(ledger_ids)==set(spine_ids) and len(ledger_ids)==len(spine_ids) else []', text)
+        self.assertIn('ledger_by={fid:{"fixture_id":fid,"status":"RAW_ONLY_UNVALIDATED"} for fid in spine_ids}', text)
+        self.assertIn('prediction_release_gate(', text)
         self.assertIn('MASTER_OMI_BLOCKED_INTELLIGENCE_FIXTURE_ID_SET_MISMATCH', text)
         self.assertIn('MASTER_OMI_BLOCKED_INTELLIGENCE_PIT', text)
 
