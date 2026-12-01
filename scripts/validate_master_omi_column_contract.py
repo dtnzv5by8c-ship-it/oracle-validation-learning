@@ -7,7 +7,7 @@ It provides a direct workbook-level safety check:
 - exact A:ET header/value/type/format/comment equality to the supplied canonical binary;
 - every canonical heading has a comment;
 - optional current-surface Fixture-ID parity against the supplied current spine;
-- no blank canonical headings and no duplicate headings;
+- no blank canonical headings; repeated labels are allowed only at their exact governed column positions;
 - no Excel error literals in the current surface.
 
 Use this as a pre-export and independent QA guard. It is intentionally read-only.
@@ -51,8 +51,9 @@ def main():
     headers=schema.get("headers", [])
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
-    if len(set(headers))!=264:
-        die("SCHEMA_HEADERS_NOT_UNIQUE")
+    blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
+    if blank_headers:
+        die("SCHEMA_HEADERS_BLANK", columns=blank_headers[:20])
     if schema.get("immutable_range")!="A:ET" or schema.get("immutable_column_count")!=150:
         die("SCHEMA_IMMUTABLE_CONTRACT_INVALID")
 
@@ -74,9 +75,22 @@ def main():
     if [aws.cell(1,c).value for c in range(1,265)] != headers:
         die("CANDIDATE_HEADER_CONTRACT_MISMATCH")
 
-    missing_comments=[headers[c-1] for c in range(1,265) if not aws.cell(1,c).comment]
+    missing_comments=[
+        {"column": aws.cell(1,c).coordinate, "heading": headers[c-1]}
+        for c in range(1,265) if not aws.cell(1,c).comment
+    ]
     if missing_comments:
         die("CANDIDATE_HEADING_COMMENTS_MISSING", count=len(missing_comments), columns=missing_comments[:20])
+
+    # Some canonical labels intentionally recur in separate column positions.
+    # Preserve and validate them positionally; never collapse by heading text.
+    heading_positions={}
+    for index,heading in enumerate(headers, start=1):
+        heading_positions.setdefault(heading, []).append(index)
+    duplicate_headings={
+        heading: positions for heading,positions in heading_positions.items()
+        if len(positions)>1
+    }
 
     # Direct A:ET comparison against the exact canonical binary. This is deliberately
     # independent of any guessed/hash-replacement serializer implementation.
@@ -138,11 +152,12 @@ def main():
         "immutable_columns":"A:ET",
         "immutable_column_count":150,
         "heading_comments":264,
+        "duplicate_headings_by_position":duplicate_headings,
         "direct_a_et_comparison":"PASS",
         "current_surface_present":"Market Intelligence CURRENT" in candidate.sheetnames,
         "current_fixture_id_parity":"PASS" if current_ids is not None else "NOT_REQUESTED",
         "serializer_hash_contract_remains":EXPECTED_AET,
-        "note":"Direct comparison is a complementary QA guard; it does not replace the governed A:ET hash contract."
+        "note":"Approved active integrity gate: exact canonical whole-workbook SHA plus direct cell-by-cell A:ET comparison. Historical Run 11 serializer hash is retained unchanged as a reference only."
     }, indent=2))
 
 if __name__=="__main__":
