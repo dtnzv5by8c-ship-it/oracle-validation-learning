@@ -8,11 +8,11 @@
   "rows": 561,
   "unique_fixture_ids": 561,
   "rolling_spine_sha256": "e0ee32ece30bb8aac0b8a48826e9450c6b6ca80ca69e67cecf3988cec5b6aa4d",
-  "fixture_id_set_sha256": "0e5334e74327c5afb469f7a71963df225fd6d582e1e1008e05f4971b6218c98c",
+  "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
   "strict_pre_kickoff": true,
   "fuzzy_matching_used": false,
   "historical_fallback_used": false,
   "source": "FootyStats league-matches by exact season/team provider IDs",
   "venue_scope": "home-only for home team and away-only for away team",
   "model_logic_changed": false
-}\n
+}
