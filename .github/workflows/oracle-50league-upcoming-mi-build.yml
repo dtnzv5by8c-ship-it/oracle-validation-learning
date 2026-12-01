@@ -837,7 +837,7 @@ jobs:
               "rows":len(team_state_rows),
               "unique_fixture_ids":len(set(team_state_ids)),
               "rolling_spine_sha256":rolling_spine_sha256,
-              "fixture_id_set_sha256":hashlib.sha256("\\n".join(sorted(spine_ids)).encode()).hexdigest(),
+              "fixture_id_set_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
               "strict_pre_kickoff":True,
               "fuzzy_matching_used":False,
               "historical_fallback_used":False,
@@ -847,7 +847,7 @@ jobs:
           }
           team_state_manifest_path=Path("data/current_team_state_manifest.json")
           team_state_manifest_path.parent.mkdir(parents=True,exist_ok=True)
-          team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\\n",encoding="utf-8")
+          team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\n",encoding="utf-8")
 
       - name: Validate rolling current fixture spine persistence
         run: |
