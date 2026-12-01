@@ -1,4 +1,4 @@
-name: Oracle Public Current Cohort Pipeline Coordinator
+name: Oracle Master OMI — One-Click Public Pipeline
 
 on:
   workflow_dispatch:
