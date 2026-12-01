@@ -11,7 +11,18 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertEqual(schema["immutable_range"],"A:ET")
         self.assertEqual(schema["immutable_column_count"],150)
         self.assertEqual(len(schema["headers"]),264)
-        self.assertEqual(len(set(schema["headers"])),264)
+        self.assertTrue(all(isinstance(h,str) and h.strip() for h in schema["headers"]))
+        # Canonical labels repeat at distinct governed positions. Preserve exact
+        # positions; never impose dictionary-key uniqueness on the column contract.
+        positions={}
+        for index,heading in enumerate(schema["headers"],start=1):
+            positions.setdefault(heading,[]).append(index)
+        duplicates={heading:cols for heading,cols in positions.items() if len(cols)>1}
+        self.assertEqual(duplicates,{
+            "H2H Avg Total Goals":[31,64],
+            "Historical Accuracy Status":[32,78],
+            "A+ Setup Status":[37,79],
+        })
 
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
