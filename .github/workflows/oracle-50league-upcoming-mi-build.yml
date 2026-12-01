@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     env:
       FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
     steps:
@@ -318,7 +318,7 @@ jobs:
           intel=[]
           for r in spine:
               sid=r["league_season_id"]
-              teams,cut,retrieved_utc=team_cache.get((sid,r["date"]),([],None,""))
+              teams,group_cut,group_retrieved_utc=team_cache.get((sid,r["date"]),([],None,""))
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
               fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
@@ -599,8 +599,12 @@ jobs:
                 "home_venue_sample":h_venue["sample"],"away_venue_sample":a_venue["sample"],
                 "home_last5_cutoff_utc":h_over["cutoff"],"away_last5_cutoff_utc":a_over["cutoff"],
                 "home_venue_cutoff_utc":h_venue["cutoff"],"away_venue_cutoff_utc":a_venue["cutoff"],
-                "footystats_snapshot_utc":retrieved_utc,
-                "footystats_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                # These fields have distinct semantics:
+                # - snapshot_utc: actual provider snapshot retrieval time
+                # - max_time_utc: historical API data cutoff used for that snapshot
+                # - matches_retrieved_utc: actual historical-match retrieval completion
+                "footystats_snapshot_utc":group_retrieved_utc,
+                "footystats_max_time_utc":datetime.fromtimestamp(group_cut,tz=timezone.utc).isoformat() if group_cut is not None else "",
                 "footystats_matches_retrieved_utc":history_retrieved_utc,
                 "last5_status":"VERIFIED_PRE_KICKOFF" if h_over["complete"] and a_over["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "last3_status":"VERIFIED_PRE_KICKOFF" if h_last3["complete"] and a_last3["complete"] else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
@@ -655,8 +659,8 @@ jobs:
                 "venue_status":"UNAVAILABLE_SOURCE_SCHEMA",
                 "home_history_status":"VERIFIED" if h_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
                 "away_history_status":"VERIFIED" if a_over["sample"]==5 else "UNAVAILABLE_INSUFFICIENT_SAMPLE",
-                "state_pit_cutoff_utc":retrieved_utc,
-                "state_max_time_utc":datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else "",
+                "state_pit_cutoff_utc":group_retrieved_utc,
+                "state_max_time_utc":datetime.fromtimestamp(group_cut,tz=timezone.utc).isoformat() if group_cut is not None else "",
                 "history_retrieved_utc":history_retrieved_utc,
                 "home_last3_form":h_last3["form"],
                 "home_last3_points":h_last3["points"],
