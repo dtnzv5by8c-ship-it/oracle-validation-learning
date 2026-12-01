@@ -2,6 +2,11 @@ name: Oracle Master OMI Excel Export
 
 on:
   workflow_dispatch:
+    inputs:
+      coordinated_pipeline_run_id:
+        description: "Optional parent pipeline run ID for the single public coordinated OMI pipeline."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,7 +20,9 @@ jobs:
   export:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      COORDINATED_PIPELINE_RUN_ID: ${{ inputs.coordinated_pipeline_run_id }}
 
     steps:
       - name: Checkout public repository as governed source
@@ -153,8 +160,10 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_SPINE_GOVERNANCE_FLAGS_INVALID")
           generated=datetime.fromisoformat(str(m["generated_utc"]).replace("Z","+00:00")).astimezone(timezone.utc)
           age=(datetime.now(timezone.utc)-generated).total_seconds()
-          if age < 0 or age > 90*60:
-              raise SystemExit(f"MASTER_OMI_BLOCKED_STALE_CURRENT_SPINE age_seconds={age:.0f}")
+          coordinated=os.environ.get("COORDINATED_PIPELINE_RUN_ID","").strip()
+          max_age_seconds = 12*60*60 if coordinated else 90*60
+          if age < 0 or age > max_age_seconds:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_STALE_CURRENT_SPINE age_seconds={age:.0f} max_age_seconds={max_age_seconds} coordinated={bool(coordinated)}")
           with spine_path.open(newline="",encoding="utf-8-sig") as f:
               rows=list(csv.DictReader(f))
           ids=[str(r.get("fixture_id") or "").strip() for r in rows]
