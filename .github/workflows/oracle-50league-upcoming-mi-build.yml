@@ -352,8 +352,8 @@ jobs:
                         "metric":code,"value":v if v is not None else "UNAVAILABLE",
                         "source":"FootyStats league-teams","source_key":source_key or "",
                         "snapshot_cutoff_utc":snapshot_cutoff_utc,
-                        "snapshot_retrieved_utc":retrieved_utc,
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if cut is not None and cut < fixture_kickoff_unix and retrieved_utc and datetime.fromisoformat(retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
+                        "snapshot_retrieved_utc":group_retrieved_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if group_cut is not None and group_cut < fixture_kickoff_unix and group_retrieved_utc and datetime.fromisoformat(group_retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
                         "extraction_status":extraction_status,"status":metric_status,
                         "missingness_reason":missingness_reason,
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
