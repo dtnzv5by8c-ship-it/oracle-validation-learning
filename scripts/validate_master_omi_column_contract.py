@@ -51,8 +51,20 @@ def main():
     headers=schema.get("headers", [])
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
-    if len(set(headers))!=264:
-        die("SCHEMA_HEADERS_NOT_UNIQUE")
+    positions={}
+    for index,heading in enumerate(headers, start=1):
+        positions.setdefault(heading,[]).append(index)
+    duplicate_positions={name:cols for name,cols in positions.items() if len(cols)>1}
+    # These three repeated labels are part of the locked historical contract.
+    # Validate their exact positional occurrences; never rename or collapse them.
+    expected_duplicate_positions={
+        "H2H Avg Total Goals":[31,64],
+        "Historical Accuracy Status":[32,78],
+        "A+ Setup Status":[37,79],
+    }
+    if duplicate_positions!=expected_duplicate_positions:
+        die("SCHEMA_DUPLICATE_HEADING_POSITIONS_UNEXPECTED",
+            observed=duplicate_positions,expected=expected_duplicate_positions)
     if schema.get("immutable_range")!="A:ET" or schema.get("immutable_column_count")!=150:
         die("SCHEMA_IMMUTABLE_CONTRACT_INVALID")
 
