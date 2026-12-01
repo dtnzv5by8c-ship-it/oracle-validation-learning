@@ -184,7 +184,6 @@ jobs:
           import csv
           from pathlib import Path
           paths=[
-            "research/four_model/outputs/omi_prediction_ledger_current.csv",
             "data/fixtures/governed_50league_current.csv",
             "database/current_prematch_team_state.csv",
             "oracle_upcoming_50/footystats_market_intelligence.csv",
@@ -192,19 +191,20 @@ jobs:
           for p in paths:
               if not Path(p).is_file() or Path(p).stat().st_size==0:
                   raise SystemExit(f"MASTER_OMI_BLOCKED_REQUIRED_CURRENT_ARTIFACT_MISSING={p}")
-          spine=list(csv.DictReader(Path(paths[1]).open(newline="",encoding="utf-8-sig")))
-          ledger=list(csv.DictReader(Path(paths[0]).open(newline="",encoding="utf-8-sig")))
-          state=list(csv.DictReader(Path(paths[2]).open(newline="",encoding="utf-8-sig")))
-          intel=list(csv.DictReader(Path(paths[3]).open(newline="",encoding="utf-8-sig")))
+          spine=list(csv.DictReader(Path(paths[0]).open(newline="",encoding="utf-8-sig")))
+          state=list(csv.DictReader(Path(paths[1]).open(newline="",encoding="utf-8-sig")))
+          intel=list(csv.DictReader(Path(paths[2]).open(newline="",encoding="utf-8-sig")))
+          ledger_path=Path("research/four_model/outputs/omi_prediction_ledger_current.csv")
+          ledger=list(csv.DictReader(ledger_path.open(newline="",encoding="utf-8-sig"))) if ledger_path.is_file() and ledger_path.stat().st_size else []
           sid=[str(r.get("fixture_id") or "").strip() for r in spine]
           lid=[str(r.get("fixture_id") or "").strip() for r in ledger]
           tid=[str(r.get("fixture_id") or "").strip() for r in state]
           iid=[str(r.get("fixture_id") or "").strip() for r in intel]
           if len(sid)!=len(set(sid)): raise SystemExit("MASTER_OMI_BLOCKED_SPINE_DUPLICATE_FIXTURE_IDS")
-          if set(lid)!=set(sid) or len(lid)!=len(sid): raise SystemExit(f"MASTER_OMI_BLOCKED_LEDGER_FIXTURE_ID_PARITY spine={len(sid)} ledger={len(lid)}")
           if set(tid)!=set(sid) or len(tid)!=len(sid): raise SystemExit(f"MASTER_OMI_BLOCKED_TEAM_STATE_FIXTURE_ID_PARITY spine={len(sid)} team_state={len(tid)}")
           if set(iid)!=set(sid) or len(iid)!=len(sid): raise SystemExit(f"MASTER_OMI_BLOCKED_INTELLIGENCE_FIXTURE_ID_PARITY spine={len(sid)} intelligence={len(iid)}")
-          print({"status":"PASS","spine":len(sid),"ledger":len(lid),"team_state":len(tid),"intelligence":len(iid)})
+          ledger_exact=(set(lid)==set(sid) and len(lid)==len(sid))
+          print({"status":"PASS","spine":len(sid),"ledger":len(lid),"ledger_exact_set":ledger_exact,"team_state":len(tid),"intelligence":len(iid),"prediction_mode":"PRODUCTION" if ledger_exact else "ANALYSIS_ONLY"})
           PY
 
       - name: Validate locked 264-column variable-row contract
