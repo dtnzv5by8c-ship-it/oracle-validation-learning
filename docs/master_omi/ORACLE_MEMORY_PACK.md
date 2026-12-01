@@ -773,3 +773,47 @@ Nolan explicitly reconfirmed that all Project Oracle configuration and ongoing w
 - The Excel exporter now runs this direct comparison as an additional deterministic gate before report publication.
 - Detailed audit: `docs/master_omi/MASTER_OMI_COLUMN_CONTRACT_AUDIT_2026-11-29.md`.
 
+
+
+## 2026-12-01 — Nolan approved direct A:ET comparison and export automation alignment
+
+This section is the newest authority where earlier notes in this file conflict.
+
+### Governance decision
+- Nolan approved the direct A:ET comparison route on 2026-12-01.
+- Active integrity gate: verify canonical whole-workbook SHA-256 `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e`, then compare the candidate locked `Market Intelligence` A:ET cell-by-cell against the exact canonical workbook by coordinate, including cell value, native Excel type, number format and comment.
+- Historical Run 11 serializer hash `b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564` is retained unchanged as a historical reference only. Do not recalculate it, invent a replacement serializer, or treat failure to reproduce it as an active export blocker.
+- The canonical 264-column contract is positional. Repeated labels are preserved at their exact positions: H2H Avg Total Goals (31,64), Historical Accuracy Status (32,78), A+ Setup Status (37,79). Never require heading-name uniqueness, collapse positions into a dictionary, rename or delete columns.
+- A:ET remains immutable. The variable current fixture surface remains separate as `Market Intelligence CURRENT`; EU:JD stays append-only.
+
+### Public implementation commits
+- Builder switched to canonical whole-workbook SHA verification and historical serializer metadata, with direct comparison as the active gate: `0aede756f22ae35454d0eba81df79ca7c364472d`.
+- Formal governance decision recorded: `a7ddb497c15d779008d845b8b609a7b4de35feec`.
+- Direct validator now allows duplicate labels positionally and reports their positions: `9153b371a72d183f55d535245ee2240177f0ffd8`.
+- Regression test now asserts the exact three duplicate-heading position pairs: `5cd5add9c63b6963af9d28f97c673fbc987a5429`.
+- Export workflow now runs on relevant governed main-branch changes, executes the positional 264-column regression test, and no longer labels an analysis-only artifact as a certified report: `84938c7650b5f097bd9ac0a63d40f2128bf16f1d`.
+
+### Current locked report period and source generation
+- Live authoritative period control: `config/master_omi_reporting_period.json`.
+- Current period: **2026-12-04 through 2026-12-16 inclusive UTC**, period ID `OMI-2026-12-04_2026-12-16`. This supersedes earlier stale notes for the next report window only.
+- Latest persisted source summary at 2026-12-01 18:15:15 UTC: 50 governed leagues, 561 fixtures, 561 unique provider Fixture IDs, 39 season IDs, 561 Last-5 fully verified, 0 final-cutoff-excluded fixtures, pre-match-only=true, private repo=false, fuzzy matching=false, historical fallback=false. Read live manifests on every run; fixture count and hashes are variable, not hardcoded.
+- Same-generation source state previously audited: FootyStats MI 561 rows × 834 columns and Team State 561 rows, exact 561/561 Fixture-ID parity. Recheck the live state before claiming it remains current.
+- V1.6 production remains separate and blocked until an authoritative same-generation production engine/ledger and strict provenance are supplied. Do not promote the 164-row RAW_ONLY_UNVALIDATED ledger or research outputs. If other workbook gates pass, the report must be labelled/positioned as analysis-only, not production/betting certified.
+
+### Three scheduled ChatGPT task automations
+All are enabled, use Africa/Johannesburg, run hourly and are staggered 20 minutes apart:
+- Oracle OMI Build V2 — :00, sole writer.
+- Oracle Signal Validation V2 — :20, read-only.
+- OMI Market Intelligence Column QA — :40, read-only.
+Their saved prompts have been refreshed to follow the 2026-12-01 direct-comparison decision, use live variable fixture counts, preserve the 50-league scope and separate production certification from analysis-only export.
+
+### Current export execution
+- Export workflow `.github/workflows/oracle-master-omi-excel.yml` was changed to trigger on relevant main-branch updates and now includes `tests/test_master_omi_column_contract.py`.
+- Its push-triggered Run #106 is `46724218677`, launched from commit `84938c7650b5f097bd9ac0a63d40f2128bf16f1d`. Initial canonical materialisation, report naming, 50-league freshness, source parity and variable-row contract steps passed; exact matching, overlay, and positional column-contract tests passed; builder execution was in progress at the latest inspection. Do not claim export success until the full job concludes and the report artifact is confirmed.
+- The exporter assigns `OMI Report DD Mon YYYY N#` using prior successful completed exporter runs on the same Africa/Johannesburg date. A separate `reports/omi_report_registry.csv` was not found; do not claim it exists or block the export on it. Record successful workflow run ID, artifact name and checksum as durable report evidence.
+- For a new date range later specified by Nolan, public coordinator `.github/workflows/oracle-public-current-cohort-pipeline.yml` accepts explicit `report_start_date` and `report_end_date` inputs and runs provider-backed production stages. Do not call provider APIs, spend credits or dispatch that coordinator without Nolan's explicit authorization for that run. Never silently reuse the current period for a different requested range.
+
+### Next action
+- Complete and inspect Export Run #106. Confirm build status, direct A:ET comparison, 264-column comments/header/ID/error checks, and artifact availability.
+- Run independent read-only Column QA against the actual candidate workbook after it exists, then Signal Validation on the same generation.
+- Fix only evidence-backed failures; never alter A:ET or V1.6 production logic.
