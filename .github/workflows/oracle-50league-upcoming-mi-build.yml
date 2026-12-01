@@ -1,4 +1,4 @@
-# 2026-11-27 18:34 SAST remediation cycle 11: freshness watchdog recovery; no dated spine admission.
+# 2026-12-01 remediation: bind FootyStats snapshot cutoff/retrieval metadata per fixture-date group.
 name: Oracle 50-League Upcoming Fixture + MI Build
 
 on:
@@ -318,9 +318,15 @@ jobs:
           intel=[]
           for r in spine:
               sid=r["league_season_id"]
-              teams,group_cut,group_retrieved_utc=team_cache.get((sid,r["date"]),([],None,""))
+              snapshot=team_cache.get((sid,r["date"]))
+              if snapshot is None:
+                  raise SystemExit(f"FAIL-CLOSED: no fixture-date FootyStats snapshot for {sid}/{r['date']}")
+              teams,group_cut,group_retrieved_utc=snapshot
               byid={str(t.get("id")):t for t in teams if isinstance(t,dict) and t.get("id") is not None}
               fixture_kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              group_retrieved_dt=datetime.fromisoformat(group_retrieved_utc.replace("Z","+00:00")) if group_retrieved_utc else None
+              if group_cut is None or group_cut>=fixture_kickoff_unix or group_retrieved_dt is None or group_retrieved_dt.timestamp()>=fixture_kickoff_unix:
+                  raise SystemExit(f"FAIL-CLOSED: fixture-date FootyStats snapshot is not strictly pre-kickoff: {r['fixture_id']}")
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
@@ -341,7 +347,7 @@ jobs:
                       else:
                           metric_status="DIRECT_PROVIDER"
                           missingness_reason=""
-                      snapshot_cutoff_utc=datetime.fromtimestamp(cut,tz=timezone.utc).isoformat() if cut is not None else ""
+                      snapshot_cutoff_utc=datetime.fromtimestamp(group_cut,tz=timezone.utc).isoformat() if group_cut is not None else ""
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
@@ -557,7 +563,16 @@ jobs:
           mi=[]
           team_state_rows=[]
           for r in spine:
+              # Rebind provider snapshot metadata for this exact fixture-date group.
+              # Values left in the outer scope belong to the final group processed above.
+              fixture_snapshot=team_cache.get((r["league_season_id"],r["date"]))
+              if fixture_snapshot is None:
+                  raise SystemExit(f"FAIL-CLOSED: no fixture-date FootyStats metadata for {r['league_season_id']}/{r['date']}")
+              _,group_cut,group_retrieved_utc=fixture_snapshot
               kickoff_unix=float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())
+              group_retrieved_dt=datetime.fromisoformat(group_retrieved_utc.replace("Z","+00:00")) if group_retrieved_utc else None
+              if group_cut is None or group_cut>=kickoff_unix or group_retrieved_dt is None or group_retrieved_dt.timestamp()>=kickoff_unix:
+                  raise SystemExit(f"FAIL-CLOSED: fixture-date FootyStats metadata is not strictly pre-kickoff: {r['fixture_id']}")
               h_last3=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix,limit=3)
               a_last3=last5_for(r["league_season_id"],r["provider_away_id"],kickoff_unix,limit=3)
               h_over=last5_for(r["league_season_id"],r["provider_home_id"],kickoff_unix)
