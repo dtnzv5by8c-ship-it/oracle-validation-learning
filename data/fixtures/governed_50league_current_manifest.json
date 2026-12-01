@@ -3,7 +3,7 @@
   "window_end": "2026-12-16",
   "report_period_id": "OMI-2026-12-04_2026-12-16",
   "report_period_status": "LOCKED",
-  "period_locked_at_utc": "2026-12-01T17:45:59.406576+00:00",
+  "period_locked_at_utc": "2026-12-01T17:56:40.724327+00:00",
   "fixture_date_min": "2026-12-04",
   "fixture_date_max": "2026-12-16",
   "governed_leagues": 50,
@@ -13,55 +13,55 @@
   "retrievals": [
     {
       "date": "2026-12-04",
-      "retrieved_utc": "2026-12-01T17:45:59.971475+00:00"
+      "retrieved_utc": "2026-12-01T17:56:41.442235+00:00"
     },
     {
       "date": "2026-12-05",
-      "retrieved_utc": "2026-12-01T17:46:00.191085+00:00"
+      "retrieved_utc": "2026-12-01T17:56:41.635485+00:00"
     },
     {
       "date": "2026-12-06",
-      "retrieved_utc": "2026-12-01T17:46:00.384455+00:00"
+      "retrieved_utc": "2026-12-01T17:56:42.238063+00:00"
     },
     {
       "date": "2026-12-07",
-      "retrieved_utc": "2026-12-01T17:46:00.499457+00:00"
+      "retrieved_utc": "2026-12-01T17:56:42.378300+00:00"
     },
     {
       "date": "2026-12-08",
-      "retrieved_utc": "2026-12-01T17:46:00.627561+00:00"
+      "retrieved_utc": "2026-12-01T17:56:42.498032+00:00"
     },
     {
       "date": "2026-12-09",
-      "retrieved_utc": "2026-12-01T17:46:00.752386+00:00"
+      "retrieved_utc": "2026-12-01T17:56:42.916516+00:00"
     },
     {
       "date": "2026-12-10",
-      "retrieved_utc": "2026-12-01T17:46:00.863849+00:00"
+      "retrieved_utc": "2026-12-01T17:56:43.056501+00:00"
     },
     {
       "date": "2026-12-11",
-      "retrieved_utc": "2026-12-01T17:46:01.004204+00:00"
+      "retrieved_utc": "2026-12-01T17:56:43.210899+00:00"
     },
     {
       "date": "2026-12-12",
-      "retrieved_utc": "2026-12-01T17:46:01.209138+00:00"
+      "retrieved_utc": "2026-12-01T17:56:43.406931+00:00"
     },
     {
       "date": "2026-12-13",
-      "retrieved_utc": "2026-12-01T17:46:01.364827+00:00"
+      "retrieved_utc": "2026-12-01T17:56:43.596919+00:00"
     },
     {
       "date": "2026-12-14",
-      "retrieved_utc": "2026-12-01T17:46:01.552602+00:00"
+      "retrieved_utc": "2026-12-01T17:56:43.727695+00:00"
     },
     {
       "date": "2026-12-15",
-      "retrieved_utc": "2026-12-01T17:46:01.677051+00:00"
+      "retrieved_utc": "2026-12-01T17:56:44.138011+00:00"
     },
     {
       "date": "2026-12-16",
-      "retrieved_utc": "2026-12-01T17:46:01.814796+00:00"
+      "retrieved_utc": "2026-12-01T17:56:44.473421+00:00"
     }
   ],
   "provider": "FootyStats",
@@ -73,7 +73,7 @@
   "pre_match_only": true,
   "season_match_rows": 36327,
   "last5_fully_verified_fixtures": 561,
-  "generated_utc": "2026-12-01T17:48:48.330182+00:00",
+  "generated_utc": "2026-12-01T17:59:26.289701+00:00",
   "final_cutoff_excluded_fixture_rows": 0,
   "current_fixture_spine_path": "data/fixtures/governed_50league_current.csv",
   "current_mi_path": "oracle_upcoming_50/footystats_market_intelligence.csv"
