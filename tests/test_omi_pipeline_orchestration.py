@@ -18,7 +18,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("report_end_date",watchdog)
         self.assertIn("NOT_AUTOMATIC; requires explicit authorization",watchdog)
         self.assertNotIn("gh workflow run oracle-50league-upcoming-mi-build.yml",watchdog)
-        self.assertIn("provider_dispatch\\\":\\\"NOT_AUTOMATIC",watchdog)
+        self.assertIn('provider_dispatch":"NOT_AUTOMATIC',watchdog)
 
     def test_weekly_coordinator_and_provider_children_are_manual_only(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
