@@ -530,8 +530,8 @@ def current_summary_fields(
     away_position_status = _text(intelligence.get("fs_away_table_position_status"))
     # League positions require their own provider identity, source key and
     # per-field retrieval/cutoff timestamps. Reject zero/sentinel ranks.
-    home_position_number = _field_direct_value(fixture, intelligence, "home", "table_position")
-    away_position_number = _field_direct_value(fixture, intelligence, "away", "table_position")
+    home_position_number = _field_direct_value(intelligence, fixture, "home", "table_position")
+    away_position_number = _field_direct_value(intelligence, fixture, "away", "table_position")
     home_position_valid = home_position_number is not None
     away_position_valid = away_position_number is not None
     home_pos = str(int(home_position_number)) if home_position_valid else (
