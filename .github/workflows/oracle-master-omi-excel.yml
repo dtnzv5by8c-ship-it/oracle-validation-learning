@@ -1,6 +1,17 @@
 name: Oracle Master OMI Excel Export
 
 on:
+  push:
+    paths:
+      - ".github/workflows/oracle-master-omi-excel.yml"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/build_omi_rebuild.py"
+      - "tests/test_omi_rebuild.py"
+      - "docs/master_omi/OMI_REBUILD_SPEC_2026-12-02.md"
+      - "data/fixtures/governed_50league_current.csv"
+      - "data/fixtures/governed_50league_current_manifest.json"
+      - "database/current_prematch_team_state.csv"
+      - "oracle_upcoming_50/footystats_market_intelligence.csv"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
