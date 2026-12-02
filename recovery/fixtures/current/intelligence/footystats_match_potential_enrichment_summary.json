@@ -1,0 +1,35 @@
+{
+  "status": "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
+  "generated_utc": "2026-12-02T10:32:44.885720+00:00",
+  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "window_start": "2026-12-04",
+  "window_end": "2026-12-16",
+  "governed_leagues": 50,
+  "fixtures": 561,
+  "rolling_spine_sha256": "25e882d1eef98770794029a3ef7dde3c635c6d15098a159420bd14268ccf560e",
+  "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
+  "provider": "FootyStats",
+  "endpoint": "GET https://api.football-data-api.com/match?match_id=<exact_fixture_id>",
+  "provider_calls_made": 561,
+  "same_generation_rows_reused": 0,
+  "request_errors": 44,
+  "direct_provider_values_by_field": {
+    "fs_btts_potential": 517,
+    "fs_o15_potential": 517,
+    "fs_o25_potential": 517,
+    "fs_u45_potential": 517
+  },
+  "explicit_unavailable_by_field": {
+    "fs_btts_potential": 44,
+    "fs_o15_potential": 44,
+    "fs_o25_potential": 44,
+    "fs_u45_potential": 44
+  },
+  "private_repository_used": false,
+  "fuzzy_matching_used": false,
+  "historical_fallback_used": false,
+  "post_kickoff_values_admitted": 0,
+  "production_model_logic_changed": false,
+  "canonical_market_intelligence_changed": false,
+  "governance": "Exact Fixture ID, team IDs, season ID, kickoff timestamp, incomplete match status, home/away distinction, same-generation hashes and strict pre-kickoff retrieval are required."
+}

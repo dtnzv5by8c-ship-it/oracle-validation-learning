@@ -1,0 +1,27 @@
+{
+  "status": "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
+  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "governed_leagues": 50,
+  "fixtures": 561,
+  "rolling_spine_sha256": "25e882d1eef98770794029a3ef7dde3c635c6d15098a159420bd14268ccf560e",
+  "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
+  "direct_provider_values_by_field": {
+    "fs_btts_potential": 517,
+    "fs_o15_potential": 517,
+    "fs_o25_potential": 517,
+    "fs_u45_potential": 517
+  },
+  "explicit_unavailable_by_field": {
+    "fs_btts_potential": 44,
+    "fs_o15_potential": 44,
+    "fs_o25_potential": 44,
+    "fs_u45_potential": 44
+  },
+  "exact_fixture_identity_failures": 0,
+  "post_kickoff_values_admitted": 0,
+  "request_errors": 44,
+  "private_repository_used": false,
+  "fuzzy_matching_used": false,
+  "historical_fallback_used": false,
+  "production_model_logic_changed": false
+}
