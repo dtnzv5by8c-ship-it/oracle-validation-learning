@@ -1011,3 +1011,28 @@ Nolan's requirement is interpreted as **zero unexplained blanks**, with the high
 
 ### Release status
 The mapping, QA and workflow code is committed, but no new export run has yet been verified against the latest code changes in this checkpoint. Do not claim all fields or the workbook are certified. The next controlled export must run on current public HEAD, pass unit tests, materialise the rebuild sheets, show field coverage/status counts, preserve the exact CURRENT headings/order and pass A:ET direct comparison. Repository scope remains public-only; private repository use remains prohibited; Oracle V1.6 is unchanged.
+
+
+## 2 December 2026 — Field-level FootyStats mapping remediation
+
+### Corrected point-in-time rule
+A provider field carries two separate timestamps: the API/source retrieval UTC and the maximum historical cutoff requested (max_time). Each must be timezone-aware and strictly earlier than the target fixture kickoff. The retrieval timestamp is allowed to be earlier than the max_time cutoff because the cutoff is a query boundary, not a claim that the provider snapshot was fetched at that time. The old requirement `retrieved_utc >= max_time_utc` was incorrect and rejected admissible data. This has been removed from `scripts/master_omi_field_mapping.py`.
+
+### Field-by-field provider mapping
+The current builder now uses `footystats_team_intelligence_fields` for team BTTS, O1.5/O2.5/O3.5/U4.5, clean sheet and failed-to-score metrics. Each field passes its own DIRECT_PROVIDER status, source key, exact expected home/away team ID, source retrieval and max-time timestamps and native numeric bounds. Missing provider fields retain the documented missingness reason. It no longer raw-copies these numeric fields just because a source cell contains a number.
+
+- Direct source audit (current CSV SHA `df8e6677207083b7751cd2d50da580478270361a`, 561 fixtures): team-side PPG, GF/M, GA/M, average goals, BTTS, O0.5–O4.5, U0.5–U4.5, clean-sheet, failed-to-score, and team-season xG-for/xG-against all had 561/561 valid direct values on each side where the source field is supplied.
+- Home/away league position: 540/561 valid positive integer ranks each side; 21 zero sentinel values each side are rejected.
+- Home/away Team O1.5: 0/561 numeric data; provider status is PROVIDER_FIELD_MISSING with reason DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE. Do not substitute match O1.5.
+- The empirical summary averages verified home/away team-season metrics; the U1.5/U2.5 summary fields are 100 minus verified O1.5/O2.5 means. These are descriptive rates, not V1.6 predictions.
+- Team-season xG-for may populate HA/HB when direct source checks pass; this is research-only. Combined/fixture-level xG columns and archived pre-match fixture xG audit columns remain unavailable. xG prediction-use status stays research-only and betting eligibility NO.
+- GV:GX comments specify fixture-level pre-match home/draw/away probabilities. Team-season win/draw/loss rates must not be substituted. GY:GZ remain unavailable without provider risk fields or an approved risk method.
+
+### Current code and tests
+- `scripts/master_omi_field_mapping.py`: corrected per-field PIT validation; expanded empirical O0.5/O3.5/O4.5/U3.5 mappings; added `footystats_team_intelligence_fields`; league-position rank is independently field-validated.
+- `scripts/build_master_omi_current.py`: uses the per-field provider mapper instead of unvalidated raw-copy for team percentages.
+- `tests/test_master_omi_field_mapping.py`: tests retrieval-before-future-max-time acceptance, post-kickoff rejection, side identity mismatch, percentage/rank range checks, documented missingness and xG research-only status.
+- Three existing hourly automations (Build :00, Signal :20, Column QA :40) have been updated with these rules; do not duplicate them.
+
+### Status caution
+The direct source audit and code commits do not establish that a new workbook has been exported. The current-head controlled export, its new mapping tests, OMI REBUILD/QA output, zero unexplained blank gate, per-column usable coverage and direct A:ET certification must all pass against the exact artifact before declaring the workbook complete. Oracle V1.6 remains unchanged and production/betting certification remains separate.
