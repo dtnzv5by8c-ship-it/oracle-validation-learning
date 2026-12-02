@@ -121,3 +121,20 @@ QA columns report fixture rows, usable values, unavailable/blocked, pending, bla
 
 ## 10. Execution priority after the QA correction
 First sign off the source-backed current blocks already indicated as having live identity parity (A:C, AM:AR, U:Z, AS:BF, IF:IQ, H2H, FootyStats EU:IE and JE:JH), after rebuilding against a fresh same-generation export. Then work through every `ALL_UNAVAILABLE` field by source/method group. For each one, prove its source, fetch or calculation, chronology, keys, row-level coverage and regression tests before writing the existing CURRENT data cells. Conditional fields (V1.6 forecasts, actuals before matches finish, historical accuracy without settlement, missing legacy indices, xG without capture timestamps) keep a legitimate status rather than invented metrics.
+
+
+## 11. FootyStats field-level PIT correction and team metrics
+For each team-side provider field, require `DIRECT_PROVIDER`, nonblank `source_key`, exact expected provider team ID for the relevant home/away side, timezone-aware source snapshot retrieval UTC and max-time cutoff UTC, with both timestamps strictly earlier than the fixture kickoff. The actual retrieval time may be earlier than the future max-time query boundary; do not require `retrieved_utc >= max_time_utc`. That ordering was incorrectly used in the old validator and suppressed valid pre-match data.
+
+Apply field-native bounds before admission: percentages 0–100; PPG 0–3; sample counts nonnegative integers; league positions positive integers only; goals and xG nonnegative. Reject zero as an ordinal league-table position.
+
+The current builder must use the field-level validated mapper for BTTS, O1.5/O2.5/O3.5/U4.5, clean-sheet and failed-to-score percentages. Preserve exact provider missingness. Team O1.5 is documented missing for the current supplied response; do not substitute match O1.5. Provider team-season win/draw/loss percentages are not fixture-level pre-match probabilities and must not be mapped to GV:GX. Provider risk percentages remain unavailable absent a direct field or approved risk method.
+
+The empirical summary averages home and away team-season rates only when both sides pass the direct checks. U1.5 and U2.5 may be represented as 100 minus the validated O1.5/O2.5 mean. These remain historical empirical rates/complements, not forecasts or Oracle probabilities.
+
+Team-season xG-for / xG-against may be exposed as descriptive research-only values if all four side/metric fields pass the same exact-ID and time checks. This does not admit fixture-level xG. Combined fixture xG and archived pre-match fixture xG audit columns remain unavailable; xG prediction-use remains research-only and betting eligibility NO.
+
+### Current source audit snapshot
+The persisted FootyStats current CSV (561 fixture rows; SHA-256 `df8e6677207083b7751cd2d50da580478270361a`) showed 561/561 valid direct records on each side for the team-season PPG, GF/M, GA/M, average goals, BTTS, O0.5–O4.5, U0.5–U4.5, clean-sheet, failed-to-score, win/draw/loss and team-season xG-for/xG-against metrics, where the field was actually supplied. Home/away positions were 540/561 valid positive integer ranks; 21 zero sentinels per side rejected. Team O1.5 was documented PROVIDER_FIELD_MISSING across all 561 rows. Fixture win/draw/win and prediction-risk fields were not present with the required meanings.
+
+The source audit does not certify the workbook export. Re-run the current-head workbook export and independently verify values, source statuses and per-field usable coverage in the artifact.
