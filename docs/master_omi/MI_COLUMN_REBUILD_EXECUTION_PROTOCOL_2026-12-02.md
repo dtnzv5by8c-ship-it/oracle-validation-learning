@@ -106,3 +106,18 @@ Do not report 100% because a workflow completed, a cell is nonblank or the mirro
 
 ## 8. Governance
 Repository scope is public `dtnzv5by8c-ship-it/oracle-validation-learning` only. Do not use the prohibited private repository. Preserve Oracle V1.6 production logic, thresholds, calibration and eligibility. Do not expose secrets, canonical workbook plaintext or private source payloads in public commits.
+
+## 9. User's “every column must provide something” rule — precise interpretation
+Every fixture row in every current field must be accounted for. The target is zero unexplained blanks, not artificial 100% numerical coverage. A value can be a validated provider observation, validated deterministic calculation, valid categorical decision/status, or a justified unavailable/block status with a precise reason. A cell may not be filled with a fabricated number merely to make it nonblank.
+
+The rebuilt `OMI REBUILD QA` now reports these distinct states:
+- `COMPLETE`: 100% usable/valid-status values.
+- `COMPLETE_WITH_EXCEPTIONS`: all rows accounted for, but some are unavailable.
+- `ALL_UNAVAILABLE`: all rows accounted for, zero usable values; this is an upstream remediation priority, not a passed source-coverage target.
+- `PENDING_RETRIEVAL`: an active pull remains; not sign-off ready.
+- `INCOMPLETE`: unexplained blanks exist; not sign-off ready.
+
+QA columns report fixture rows, usable values, unavailable/blocked, pending, blanks, usable coverage and row-accounting separately. Numeric zero is a valid value; `NO_BET` and similar categorical outcomes are valid only when they are the genuine governed result. The export blocks on pending retrieval or unexplained blanks, but does not conceal all-unavailable fields: these remain visibly marked for remediation. A field with 0% usable coverage is not described as complete merely because it is fully accounted for.
+
+## 10. Execution priority after the QA correction
+First sign off the source-backed current blocks already indicated as having live identity parity (A:C, AM:AR, U:Z, AS:BF, IF:IQ, H2H, FootyStats EU:IE and JE:JH), after rebuilding against a fresh same-generation export. Then work through every `ALL_UNAVAILABLE` field by source/method group. For each one, prove its source, fetch or calculation, chronology, keys, row-level coverage and regression tests before writing the existing CURRENT data cells. Conditional fields (V1.6 forecasts, actuals before matches finish, historical accuracy without settlement, missing legacy indices, xG without capture timestamps) keep a legitimate status rather than invented metrics.
