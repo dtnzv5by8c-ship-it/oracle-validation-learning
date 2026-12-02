@@ -21,6 +21,9 @@ on:
       - "scripts/footystats_team_stats.py"
       - "tests/test_omi_footystats_team_stats.py"
       - "scripts/master_omi_field_mapping.py"
+      - "tests/test_master_omi_field_mapping.py"
+      - "scripts/build_omi_rebuild.py"
+      - "tests/test_omi_rebuild.py"
       - "scripts/footystats_match_potential_enrichment.py"
       - "tests/test_master_omi_market_potential_and_team_strength.py"
       - "tests/test_master_omi_column_contract.py"
@@ -56,6 +59,9 @@ on:
       - "tests/test_omi_pipeline_orchestration.py"
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_field_mapping.py"
+      - "tests/test_master_omi_field_mapping.py"
+      - "scripts/build_omi_rebuild.py"
+      - "tests/test_omi_rebuild.py"
       - "scripts/footystats_match_potential_enrichment.py"
       - "tests/test_master_omi_market_potential_and_team_strength.py"
       - "tests/test_master_omi_column_contract.py"
@@ -89,6 +95,9 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_footystats_prematch_state.py' -v
       - name: Run locked cohort / orchestration regression tests
         run: python -m unittest discover -s tests -p 'test_omi_*.py' -v
+
+      - name: Run current field mapping and truthful OMI rebuild QA tests
+        run: python -m unittest tests/test_master_omi_field_mapping.py tests/test_omi_rebuild.py -v
       - name: Run Master OMI builder contract regressions
         run: python -m unittest tests/test_master_omi_exact_matching_contract.py tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py -v
 
