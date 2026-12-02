@@ -939,3 +939,37 @@ A permanent Fixture-ID keyed rebuild layer has now been implemented in the publi
 - The export workflow remains manual/coordinated-only under the single-writer governance; the rebuild itself is automatically included whenever the governed export is run.
 - Current N2 workbook was independently tested locally: 561 fixture rows, 268 current Market Intelligence source columns, 269 OMI REBUILD columns, 268 source-field formula columns per fixture, and all 268 QA fields READY on the captured current surface.
 - This is a calculation/reconciliation layer only. Oracle V1.6 production logic remains unchanged.
+
+
+## 2 December 2026 — continuation checkpoint 15:30 SAST
+
+### Current live public state
+- Authorised repository only: `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- Latest verified public main HEAD: `8fe4b251d3ca03c9c722492c02b587c4794765a8` — `Record permanent OMI rebuild validation and release status`.
+- Private repository `dtnzv5by8c-ship-it/oracle-football-data` remains prohibited.
+- The permanent OMI REBUILD code, specification, regression test and memory-pack record are now committed to public main.
+
+### What is now permanent
+- `scripts/build_omi_rebuild.py` creates `OMI REBUILD` from `Market Intelligence CURRENT`.
+- Exact `Fixture ID` is the only join key; no row-number joins.
+- `OMI REBUILD QA` provides field-level populated/unavailable/blank/coverage status.
+- The export workflow contains the rebuild build, regression gate and pull-through certification.
+- The weekly operating sequence is locked as: fresh 50-league spine → same-generation Team State/FootyStats → Market Intelligence CURRENT → OMI REBUILD → QA → final OMI artifact.
+- A:ET and Oracle V1.6 remain protected.
+
+### Captured 2 Dec validation
+- CURRENT: 561 fixture rows × 268 source fields.
+- OMI REBUILD: 561 fixture rows × 269 columns including Fixture ID.
+- Expected formula count: 561 × 268 = 150,408.
+- All 268 QA fields were READY in the captured N2 validation.
+- JE:JH each had 517 direct numeric FootyStats potentials and 44 explicit unavailable rows.
+- The captured A:ET comparison showed no value/type/number-format/comment mismatch.
+
+### Important execution status
+- Export Run `46866149420` / artifact `OMI Report 02 Dec 2026 N2` succeeded before the final rebuild commits were on HEAD; therefore that artifact must NOT be treated as proof that the newly committed OMI REBUILD sheets were materialised in the published workbook.
+- The rebuild implementation was committed after that export. A new controlled public export must run against the current HEAD `8fe4b251...` and must show the explicit `Build permanent OMI REBUILD layer`, `Run OMI REBUILD regression gate` and `Certify OMI REBUILD pull-through` steps passing before the rebuild is considered operationally released.
+- Do not rerun an older export as a substitute for the current-HEAD certification.
+- Do not bypass freshness gates, A:ET protection, exact-ID matching or production-status gates.
+
+### Weekly user-facing outcome
+Once the current-HEAD controlled export passes, future weekly extraction should require only the exact UTC reporting dates and the governed source refresh. The workbook builder will rebuild the current surface and OMI REBUILD automatically; QA will expose unavailable fields instead of silently filling them. Production/betting status remains separately governed by Oracle V1.6 certification.
