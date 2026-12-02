@@ -11,7 +11,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
     def setUp(self):
         self.fixture = {
             "fixture_id": "9001",
-            "date": "2026-11-29",
+            "date": "2026-12-04",
+            "kickoff_utc": "2026-12-04T09:30:00+00:00",
             "home_team": "Home FC",
             "away_team": "Away FC",
             "provider_home_id": "101",
@@ -50,6 +51,17 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "away_last5_ga_m": "1.4",
             "home_last5_ppg": "2.0",
             "away_last5_ppg": "1.0",
+            "home_last5_form": "W W D L W",
+            "away_last5_form": "L D W L D",
+            "home_last5_n": "5",
+            "away_last5_n": "5",
+            "home_last5_source_fixture_ids": "h1|h2|h3|h4|h5",
+            "away_last5_source_fixture_ids": "a1|a2|a3|a4|a5",
+            "home_last5_cutoff_utc": "2026-12-03T12:00:00+00:00",
+            "away_last5_cutoff_utc": "2026-12-03T12:00:00+00:00",
+            "state_pit_cutoff_utc": "2026-12-03T13:00:00+00:00",
+            "state_max_time_utc": "2026-12-04T09:29:59+00:00",
+            "history_retrieved_utc": "2026-12-03T13:05:00+00:00",
         }
 
     def test_exact_identity_maps_current_group_home_vs_away(self):
@@ -62,9 +74,27 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["Avg. Goals Scored (Last 5)"], "1.6 vs 1.2")
         self.assertEqual(fields["Avg. Goals Conceded (Last 5)"], "1.0 vs 1.4")
         self.assertEqual(fields["Avg. Points (Last 5)"], "2.0 vs 1.0")
+        self.assertEqual(fields["Home Form PPG"], 2.0)
+        self.assertEqual(fields["Away Form PPG"], 1.0)
+        self.assertEqual(fields["Form PPG Differential"], 1.0)
+        self.assertEqual(fields["Form Edge Signal"], "HOME_FORM_PPG_ADVANTAGE")
+        self.assertEqual(fields["Home Form Rank (League)"], "UNAVAILABLE: COMPLETE_LEAGUE_TEAM_COHORT_AND_TIEBREAK_REQUIRED")
         self.assertEqual(fields["TOTAL Index"], "UNAVAILABLE: SOURCE INDEX NOT PRESENT")
         self.assertEqual(fields["H2H Last 5 Summary"], "2026-02-01 Home FC 2-1 Away FC")
         self.assertEqual(fields["H2H Avg Total Goals"], 2.5)
+
+
+    def test_form_ppg_is_withheld_when_last5_source_is_post_kickoff(self):
+        team = dict(self.team, home_last5_cutoff_utc="2026-12-04T09:30:00+00:00")
+        fields = current_summary_fields(self.fixture, self.intel, team)
+        self.assertEqual(fields["Home Form PPG"], "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED")
+        self.assertEqual(fields["Form PPG Differential"], "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
+        self.assertEqual(fields["Form Edge Signal"], "UNAVAILABLE: LAST5_SOURCE_OR_CHRONOLOGY_NOT_VERIFIED")
+
+    def test_form_ppg_recomputed_from_wdl_and_not_blindly_copied(self):
+        team = dict(self.team, home_last5_ppg="2.4")
+        fields = current_summary_fields(self.fixture, self.intel, team)
+        self.assertEqual(fields["Home Form PPG"], "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED")
 
     def test_identity_mismatch_fails_closed(self):
         bad_intel = dict(self.intel, away_team="Wrong Team")
