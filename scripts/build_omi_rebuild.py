@@ -104,11 +104,10 @@ def build(input_path: Path, output_path: Path | None = None):
     source_id_letter = get_column_letter(id_col)
     for row, _fixture_id in enumerate(ids, 2):
         id_range = "'" + SOURCE_SHEET + "'!$" + source_id_letter + ":$" + source_id_letter
-        rebuild.cell(
-            row,
-            1,
-            '=IFERROR(INDEX(' + id_range + ',MATCH($A' + str(row) + ',' + id_range + ',0)),"N/A")',
-        )
+        # Fixture ID is the primary key itself, not a calculated output.
+        # Writing the validated exact source ID as a value avoids the circular
+        # A-row formula that would otherwise MATCH the cell against itself.
+        rebuild.cell(row, 1, _fixture_id)
         for out_col, _heading in enumerate(headers, 2):
             source_col = get_column_letter(out_col - 1)
             source_range = "'" + SOURCE_SHEET + "'!$" + source_col + ":$" + source_col
