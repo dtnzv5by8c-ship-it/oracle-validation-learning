@@ -335,3 +335,23 @@ The "Initial status" is based on live source data, the builder and the original 
 
 ## Release definition for a column
 A field is VALIDATED only when its heading comment, source field, source IDs, season/competition, exact Fixture ID, cutoff timestamp, sample N, type/unit, formula (if applicable), missingness reason and full row-level coverage have been reconciled. A field must be RE-validated at every new fixture extraction.
+
+
+## 2 Dec permanent rebuild implementation status
+
+The requested reusable rebuild mechanism is now implemented and persisted:
+- `scripts/build_omi_rebuild.py` creates `OMI REBUILD` with exact Fixture-ID keyed formulas for every current Market Intelligence source field.
+- `OMI REBUILD QA` records field-level populated/unavailable/blank/coverage status using the actual current source surface.
+- `tests/test_omi_rebuild.py` provides the regression gate.
+- `docs/master_omi/OMI_REBUILD_SPEC_2026-12-02.md` is the permanent weekly operating contract.
+- `docs/master_omi/MI_COLUMN_REBUILD_VALIDATION_2026-12-02.md` is the captured 2 Dec 561-fixture field-level validation snapshot.
+
+Captured N2 validation:
+- Market Intelligence CURRENT: 561 rows x 268 source columns.
+- OMI REBUILD: 561 rows x 269 columns including the explicit Fixture ID key.
+- 150,348 source-field formulas (561 x 268) were generated.
+- All 268 QA fields were READY: no blank source cells were hidden; explicit unavailable values were preserved.
+- JE:JH each contained 517 direct numeric provider potentials and 44 explicit unavailable rows.
+- Protected Market Intelligence A:ET comparison against the captured N2 input showed no value/type/number-format/comment mismatches in the tested surface.
+
+Release note: the code path is implemented, but the next governed public export must still materialise and certify the two rebuild sheets in GitHub Actions. A stale-source export attempt was correctly fail-closed rather than bypassing freshness controls.
