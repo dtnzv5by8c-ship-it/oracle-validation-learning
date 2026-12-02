@@ -24,6 +24,25 @@ class MasterOMIColumnContractTests(unittest.TestCase):
             "A+ Setup Status":[37,79],
         })
 
+    def test_four_match_potentials_are_append_only_after_jd_and_team_scores_are_existing(self):
+        schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
+        extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+        self.assertEqual(len(schema["headers"]),264)
+        self.assertEqual(extension["base_columns"],264)
+        self.assertEqual(extension["append_start_column"],"JE")
+        self.assertEqual(extension["append_end_column"],"JH")
+        self.assertEqual(extension["headers"],[
+            "FootyStats BTTS Potential %",
+            "FootyStats Over 1.5 Potential %",
+            "FootyStats Over 2.5 Potential %",
+            "FootyStats Under 4.5 Potential %",
+        ])
+        self.assertEqual(schema["headers"][253],"HOME_TEAM_SCORE")
+        self.assertEqual(schema["headers"][254],"AWAY_TEAM_SCORE")
+        builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
+        self.assertIn("footystats_match_potential_fields",builder)
+        self.assertIn("team_strength_fields",builder)
+
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
         expected=[
