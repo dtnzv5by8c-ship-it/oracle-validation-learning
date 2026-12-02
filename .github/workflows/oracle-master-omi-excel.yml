@@ -237,6 +237,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_exact_matching_contract.py
 
+      - name: Run field-level mapping and pre-kickoff calculation tests
+        working-directory: oracle
+        run: PYTHONPATH=. python -m unittest tests/test_master_omi_field_mapping.py -v
+
       - name: Run variable-row overlay regression gate
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py
