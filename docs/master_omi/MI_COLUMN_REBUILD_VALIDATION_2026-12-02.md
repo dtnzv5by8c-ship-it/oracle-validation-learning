@@ -287,3 +287,18 @@
 - Missing provider data is not zero-filled; unavailable values remain explicit.
 - A:ET remains immutable.
 - The OMI REBUILD layer uses exact Fixture ID lookups and does not use row-number alignment.
+
+## 2 December 2026 — QA and source-mapping correction (post-N2 snapshot)
+
+The table above is the captured N2 source snapshot, not a new export after the latest code changes. Its historical `READY` labels are superseded: the prior QA implementation counted explicit unavailable values as `READY`, including columns with 0% usable source coverage. Do not use those old labels as field sign-off.
+
+The live rebuild code now reports separate usable-value coverage and row-accounting metrics with these statuses: `COMPLETE`, `COMPLETE_WITH_EXCEPTIONS`, `ALL_UNAVAILABLE`, `PENDING_RETRIEVAL`, and `INCOMPLETE`. Export QA blocks pending pulls and unexplained blanks, but keeps every all-unavailable field visible as an upstream remediation item. Explicit N/A is accounted for and is not counted as a usable numeric observation; true numeric zero is usable.
+
+Additional source-backed mapping added after this N2 snapshot:
+- CV Home Form PPG and CW Away Form PPG are now recomputed from exact Last-5 W/D/L samples, unique source Fixture IDs and strictly pre-kickoff timestamps. The recomputed points/5 must agree with the provider/team-state PPG.
+- CX is the verified home-minus-away PPG differential.
+- CY is the descriptive sign label for that differential; it is not a match prediction.
+- CP:CQ and CR:CU remain explicitly unavailable pending a complete eligible league/season team cohort and approved rank/tier rules. Upcoming fixtures alone are not an admissible proxy for the whole league table.
+- AF:AL and CF:CO now receive explicit review/actuals statuses; actual goal/result values remain unavailable until verified final results exist. The independent analysis field is descriptive form context only.
+
+The mapping code and regression tests are committed, but the latest controlled public export has not yet run against these changes. Fixture-level coverage and A:ET certification must be confirmed from that next artifact before any affected field is marked fully validated.
