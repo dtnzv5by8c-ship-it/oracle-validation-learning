@@ -40,3 +40,21 @@ The build must confirm:
 
 ## Result
 The weekly workflow only needs to refresh the governed source files and rerun the export. The rebuild layer automatically rebinds every field by Fixture ID and the QA sheet exposes exceptions instead of hiding them.
+
+
+## 2 December 2026 — truthful field coverage QA amendment
+
+The OMI REBUILD QA status now separates usable field coverage from row accounting. An explicit unavailable value is accounted for, but is not counted as a populated/usable metric.
+
+Field-level statuses:
+- `COMPLETE`: all fixture rows have supplied usable values or legitimate categorical outcomes, with no unavailable, pending or blank rows.
+- `COMPLETE_WITH_EXCEPTIONS`: all rows are accounted for; some source rows are explicitly unavailable.
+- `ALL_UNAVAILABLE`: every row is accounted for but no usable values exist. This is not a success for source coverage; it is a remediation signal and requires source/endpoint review.
+- `PENDING_RETRIEVAL`: at least one source retrieval remains active; no release sign-off.
+- `INCOMPLETE`: one or more unexplained blanks remain; no release sign-off.
+
+The QA table now reports usable count, unavailable/blocked count, pending count, blank count, usable coverage percentage and row-accounting percentage. The workbook may pass the accounting gate with justified unavailable values, but the field-level coverage report must expose those low-coverage/all-unavailable fields. The rebuild must never hide them behind a generic READY status.
+
+A numeric zero is a valid usable value. Categorical values such as `NO_BET` or `PRODUCTION_NOT_CERTIFIED` are valid decisions when they are the actual governed outcome. Empty cells and active retrieval are never treated as valid values.
+
+This makes the target “no unexplained blanks” while keeping the separate target “maximise verified usable data”. It does not authorise fabricated or proxy predictions.
