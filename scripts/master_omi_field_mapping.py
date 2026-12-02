@@ -718,10 +718,26 @@ def _field_direct_value(
         or not source_key
         or not expected_team_id
         or source_team_id!=expected_team_id
-        or retrieved_dt<cutoff_dt
+        # The cutoff is the provider query's maximum historical time (kickoff - 1s),
+        # not the time at which the API call must have occurred. A pre-match snapshot
+        # is often retrieved before that future max-time boundary. Require both
+        # timestamps to be timezone-aware and strictly before kickoff; do not require
+        # retrieval_time >= max_time.
         or cutoff_dt>=kickoff_dt
         or retrieved_dt>=kickoff_dt
     ):
+        return None
+
+    # Enforce metric-native bounds before allowing a provider value into Excel.
+    if metric.endswith("_pct") and not 0 <= value <= 100:
+        return None
+    if metric == "ppg" and not 0 <= value <= 3:
+        return None
+    if metric.startswith("matches_played") and (value < 0 or not value.is_integer()):
+        return None
+    if metric == "table_position" and (value <= 0 or not value.is_integer()):
+        return None
+    if any(token in metric for token in ("avg_goals", "gf_m", "ga_m", "xg_")) and value < 0:
         return None
     return value
 
