@@ -484,6 +484,35 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
     return output
 
 
+
+def _verified_last5_ppg(side: str, team_state: Mapping[str, Any], kickoff: datetime) -> float | None:
+    """Recompute Last-5 PPG from five exact-ID, strictly pre-kickoff results."""
+    prefix = f"{side}_"
+    form = team_state.get(prefix + "last5_form")
+    points = _points_from_form(form)
+    n_value = _number(team_state.get(prefix + "last5_n"))
+    stored_ppg = _number(team_state.get(prefix + "last5_ppg"))
+    ids = _sample_ids(team_state.get(prefix + "last5_source_fixture_ids"))
+    cutoff = _parse_utc(team_state.get(prefix + "last5_cutoff_utc"))
+    shared_cutoffs = [
+        _parse_utc(team_state.get("state_pit_cutoff_utc")),
+        _parse_utc(team_state.get("state_max_time_utc")),
+        _parse_utc(team_state.get("history_retrieved_utc")),
+    ]
+    if (
+        points is None or n_value is None or not n_value.is_integer()
+        or int(n_value) != 5 or len(ids) != 5 or len(set(ids)) != 5
+        or cutoff is None or cutoff >= kickoff
+        or any(value is None or value >= kickoff for value in shared_cutoffs)
+        or stored_ppg is None or not 0 <= stored_ppg <= 3
+    ):
+        return None
+    recomputed = points / 5.0
+    if abs(recomputed - stored_ppg) > 1e-6:
+        return None
+    return round(recomputed, 4)
+
+
 def current_summary_fields(
     fixture: Mapping[str, Any],
     intelligence: Mapping[str, Any],
@@ -537,6 +566,23 @@ def current_summary_fields(
     away_ga = team_state.get("away_last5_ga_m")
     home_ppg = team_state.get("home_last5_ppg")
     away_ppg = team_state.get("away_last5_ppg")
+
+    # Recompute descriptive form PPG only from five exact-ID results and
+    # independently enforced pre-kickoff cutoffs.
+    kickoff = _parse_utc(fixture.get("kickoff_utc"))
+    home_form_ppg = _verified_last5_ppg("home", team_state, kickoff) if kickoff else None
+    away_form_ppg = _verified_last5_ppg("away", team_state, kickoff) if kickoff else None
+    if home_form_ppg is not None and away_form_ppg is not None:
+        form_ppg_difference = round(home_form_ppg - away_form_ppg, 4)
+        if form_ppg_difference > 0:
+            form_edge_signal = "HOME_FORM_PPG_ADVANTAGE"
+        elif form_ppg_difference < 0:
+            form_edge_signal = "AWAY_FORM_PPG_ADVANTAGE"
+        else:
+            form_edge_signal = "EQUAL_FORM_PPG"
+    else:
+        form_ppg_difference = UNAVAILABLE
+        form_edge_signal = "UNAVAILABLE: LAST5_SOURCE_OR_CHRONOLOGY_NOT_VERIFIED"
 
     h2h_n = int(_number(intelligence.get("h2h_sample_n")) or 0)
     h2h_status = _text(intelligence.get("h2h_status"))
@@ -601,6 +647,16 @@ def current_summary_fields(
         "Avg. Goals Scored (Last 5)": _pair(home_gf, away_gf),
         "Avg. Goals Conceded (Last 5)": _pair(home_ga, away_ga),
         "Avg. Points (Last 5)": _pair(home_ppg, away_ppg),
+        "Home Form PPG": home_form_ppg if home_form_ppg is not None else "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED",
+        "Away Form PPG": away_form_ppg if away_form_ppg is not None else "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED",
+        "Form PPG Differential": form_ppg_difference,
+        "Form Edge Signal": form_edge_signal,
+        "League Recent Avg Goals (Team-Form)": "UNAVAILABLE: COMPLETE_CURRENT_LEAGUE_TEAM_COHORT_NOT_AVAILABLE",
+        "League Form Sample (Teams)": "UNAVAILABLE: COMPLETE_CURRENT_LEAGUE_TEAM_COHORT_NOT_AVAILABLE",
+        "Home Form Rank (League)": "UNAVAILABLE: COMPLETE_LEAGUE_TEAM_COHORT_AND_TIEBREAK_REQUIRED",
+        "Home Form Tier": "UNAVAILABLE: APPROVED_LEAGUE_FORM_TIER_THRESHOLDS_REQUIRED",
+        "Away Form Rank (League)": "UNAVAILABLE: COMPLETE_LEAGUE_TEAM_COHORT_AND_TIEBREAK_REQUIRED",
+        "Away Form Tier": "UNAVAILABLE: APPROVED_LEAGUE_FORM_TIER_THRESHOLDS_REQUIRED",
         # These three indices have a separate source-defined scale. Never invent or
         # substitute LTSS values where the original index source is not available.
         "Attacking Index": "UNAVAILABLE: SOURCE INDEX NOT PRESENT",
