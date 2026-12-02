@@ -1,9 +1,12 @@
-"""Build the formula-driven OMI REBUILD layer from Market Intelligence CURRENT."""
+"""Build the Fixture-ID keyed OMI REBUILD mirror and truthful field-level QA."""
 from __future__ import annotations
-import argparse, json
+
+import argparse
+import json
 from pathlib import Path
+
 from openpyxl import load_workbook
-from openpyxl.styles import Font, Alignment
+from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
 SOURCE_SHEET = "Market Intelligence CURRENT"
@@ -11,8 +14,63 @@ REBUILD_SHEET = "OMI REBUILD"
 QA_SHEET = "OMI REBUILD QA"
 FIXTURE_ID_HEADER = "Fixture ID"
 
+UNAVAILABLE_PREFIXES = (
+    "N/A",
+    "UNAVAILABLE",
+    "NOT_AVAILABLE",
+    "UNVERIFIED",
+    "NOT_CERTIFIED",
+    "NOT VALIDATED",
+    "NOT_VALIDATED",
+    "BLOCKED",
+)
+PENDING_PREFIXES = ("PENDING",)
+
+
 def norm(value):
     return "" if value is None else str(value).strip()
+
+
+def classify_value(value: object) -> str:
+    """Classify a source cell without confusing zero, statuses or missingness."""
+    text = norm(value)
+    if not text:
+        return "blank"
+    upper = text.upper()
+    if upper.startswith(PENDING_PREFIXES):
+        return "pending"
+    if upper.startswith(UNAVAILABLE_PREFIXES):
+        return "unavailable"
+    # Numeric 0, legitimate text labels and NO_BET are all valid supplied values.
+    return "usable"
+
+
+def classify_column(usable: int, unavailable: int, pending: int, blank: int) -> tuple[str, str]:
+    if blank:
+        return (
+            "INCOMPLETE",
+            "Fix unexplained blank cells in the upstream source before sign-off.",
+        )
+    if pending:
+        return (
+            "PENDING_RETRIEVAL",
+            "Complete the pending provider retrieval, then rebuild and rerun QA.",
+        )
+    if usable == 0 and unavailable:
+        return (
+            "ALL_UNAVAILABLE",
+            "No usable values in this generation. Check source endpoint, identity, provider coverage and certification; retain explicit reasons and do not fabricate.",
+        )
+    if unavailable:
+        return (
+            "COMPLETE_WITH_EXCEPTIONS",
+            "Usable values are present. Review unavailable rows and their row-level reasons; retain valid N/A exceptions.",
+        )
+    return (
+        "COMPLETE",
+        "All fixture rows have a supplied value or valid categorical status; revalidate on the next generation.",
+    )
+
 
 def build(input_path: Path, output_path: Path | None = None):
     wb = load_workbook(input_path, data_only=False, read_only=False)
@@ -23,7 +81,7 @@ def build(input_path: Path, output_path: Path | None = None):
     if FIXTURE_ID_HEADER not in headers:
         raise SystemExit("OMI_REBUILD_BLOCKED_FIXTURE_ID_HEADER_MISSING")
     id_col = headers.index(FIXTURE_ID_HEADER) + 1
-    ids = [norm(src.cell(r, id_col).value) for r in range(2, src.max_row + 1)]
+    ids = [norm(src.cell(row, id_col).value) for row in range(2, src.max_row + 1)]
     if not ids or any(not value for value in ids) or len(ids) != len(set(ids)):
         raise SystemExit("OMI_REBUILD_BLOCKED_FIXTURE_ID_INVALID")
 
@@ -46,70 +104,114 @@ def build(input_path: Path, output_path: Path | None = None):
     source_id_letter = get_column_letter(id_col)
     for row, _fixture_id in enumerate(ids, 2):
         id_range = "'" + SOURCE_SHEET + "'!$" + source_id_letter + ":$" + source_id_letter
-        rebuild.cell(row, 1, '=IFERROR(INDEX(' + id_range + ',MATCH($A' + str(row) + ',' + id_range + ',0)),"N/A")')
+        rebuild.cell(
+            row,
+            1,
+            '=IFERROR(INDEX(' + id_range + ',MATCH($A' + str(row) + ',' + id_range + ',0)),"N/A")',
+        )
         for out_col, _heading in enumerate(headers, 2):
             source_col = get_column_letter(out_col - 1)
             source_range = "'" + SOURCE_SHEET + "'!$" + source_col + ":$" + source_col
-            rebuild.cell(row, out_col, '=IFERROR(INDEX(' + source_range + ',MATCH($A' + str(row) + ',' + id_range + ',0)),"N/A")')
+            rebuild.cell(
+                row,
+                out_col,
+                '=IFERROR(INDEX(' + source_range + ',MATCH($A' + str(row) + ',' + id_range + ',0)),"N/A")',
+            )
 
-    qa_headers = ["Source Column","Heading","Definition / Comment","Fixture Rows","Populated","N/A / Unavailable","Blank","Coverage %","Status"]
+    qa_headers = [
+        "Source Column",
+        "Heading",
+        "Definition / Comment",
+        "Fixture Rows",
+        "Usable / Valid-Status Values",
+        "Unavailable / Blocked",
+        "Pending",
+        "Blank",
+        "Usable Coverage %",
+        "Row Accounting %",
+        "Status",
+        "Recommended Action",
+    ]
     for col, heading in enumerate(qa_headers, 1):
         cell = qa.cell(1, col, heading)
         cell.font = Font(bold=True)
         cell.alignment = Alignment(wrap_text=True, vertical="top")
 
     total = len(ids)
+    status_counts: dict[str, int] = {}
     for source_col, heading in enumerate(headers, 1):
-        values = [src.cell(r, source_col).value for r in range(2, src.max_row + 1)]
-        populated = sum(value not in (None, "") and not norm(value).upper().startswith(("N/A","UNAVAILABLE","PENDING")) for value in values)
-        unavailable = sum(value is not None and norm(value).upper().startswith(("N/A","UNAVAILABLE")) for value in values)
-        blank = sum(value in (None, "") for value in values)
-        coverage = round(populated / total * 100, 2) if total else 0
-        status = "READY" if blank == 0 and populated + unavailable == total else "REVIEW"
-        qa.cell(source_col + 1, 1, get_column_letter(source_col))
-        qa.cell(source_col + 1, 2, heading)
-        comment = src.cell(1, source_col).comment
-        qa.cell(source_col + 1, 3, comment.text if comment else "")
-        qa.cell(source_col + 1, 4, total)
-        qa.cell(source_col + 1, 5, populated)
-        qa.cell(source_col + 1, 6, unavailable)
-        qa.cell(source_col + 1, 7, blank)
-        qa.cell(source_col + 1, 8, coverage)
-        qa.cell(source_col + 1, 9, status)
+        values = [src.cell(row, source_col).value for row in range(2, src.max_row + 1)]
+        counts = {"usable": 0, "unavailable": 0, "pending": 0, "blank": 0}
+        for value in values:
+            counts[classify_value(value)] += 1
 
-    qa["K1"] = "Rebuild Control"
-    qa["K1"].font = Font(bold=True)
+        usable = counts["usable"]
+        unavailable = counts["unavailable"]
+        pending = counts["pending"]
+        blank = counts["blank"]
+        usable_coverage = round(usable / total * 100, 2) if total else 0
+        row_accounting = round((usable + unavailable + pending) / total * 100, 2) if total else 0
+        status, action = classify_column(usable, unavailable, pending, blank)
+        status_counts[status] = status_counts.get(status, 0) + 1
+
+        qa_row = source_col + 1
+        qa.cell(qa_row, 1, get_column_letter(source_col))
+        qa.cell(qa_row, 2, heading)
+        comment = src.cell(1, source_col).comment
+        qa.cell(qa_row, 3, comment.text if comment else "MISSING HEADER COMMENT — add approved field definition.")
+        qa.cell(qa_row, 4, total)
+        qa.cell(qa_row, 5, usable)
+        qa.cell(qa_row, 6, unavailable)
+        qa.cell(qa_row, 7, pending)
+        qa.cell(qa_row, 8, blank)
+        qa.cell(qa_row, 9, usable_coverage)
+        qa.cell(qa_row, 10, row_accounting)
+        qa.cell(qa_row, 11, status)
+        qa.cell(qa_row, 12, action)
+
+    qa["N1"] = "Rebuild Control"
+    qa["N1"].font = Font(bold=True)
     controls = [
         ("Source sheet", SOURCE_SHEET),
         ("Fixture ID key", FIXTURE_ID_HEADER),
         ("Fixture rows", total),
         ("Source columns", len(headers)),
         ("Join method", "Exact Fixture ID; no row-number joins"),
-        ("Missing-value rule", "N/A is explicit; never converted to zero"),
-        ("Production logic", "Oracle V1.6 unchanged; OMI REBUILD is calculation/reconciliation only"),
+        ("Missing-value rule", "N/A/unavailable is explicit; true zero remains numeric zero"),
+        ("Status rule", "COMPLETE, COMPLETE_WITH_EXCEPTIONS, ALL_UNAVAILABLE, PENDING_RETRIEVAL or INCOMPLETE"),
+        ("Production logic", "Oracle V1.6 unchanged; OMI REBUILD is a mirror/calculation and QA layer"),
         ("Weekly operation", "Run after Market Intelligence CURRENT refresh; formulas rebind by Fixture ID"),
     ]
     for row, (key, value) in enumerate(controls, 2):
-        qa.cell(row, 11, key)
-        qa.cell(row, 12, value)
+        qa.cell(row, 14, key)
+        qa.cell(row, 15, value)
 
     rebuild.freeze_panes = "B2"
     qa.freeze_panes = "A2"
     rebuild.auto_filter.ref = "A1:" + get_column_letter(rebuild.max_column) + str(rebuild.max_row)
-    qa.auto_filter.ref = "A1:I" + str(qa.max_row)
+    qa.auto_filter.ref = "A1:L" + str(qa.max_row)
     rebuild.sheet_view.showGridLines = False
     qa.sheet_view.showGridLines = False
     rebuild.column_dimensions["A"].width = 16
     for col in range(2, rebuild.max_column + 1):
         rebuild.column_dimensions[get_column_letter(col)].width = 18
-    for col, width in enumerate([16,34,72,12,12,16,10,12,14], 1):
+    qa_widths = [16, 34, 72, 12, 18, 17, 11, 10, 15, 16, 25, 82]
+    for col, width in enumerate(qa_widths, 1):
         qa.column_dimensions[get_column_letter(col)].width = width
-    qa.column_dimensions["K"].width = 24
-    qa.column_dimensions["L"].width = 60
+    qa.column_dimensions["N"].width = 24
+    qa.column_dimensions["O"].width = 68
 
     output_path = output_path or input_path
     wb.save(output_path)
-    return {"status":"PASS","rows":total,"source_columns":len(headers),"rebuild_columns":len(rebuild_headers),"output":str(output_path)}
+    return {
+        "status": "PASS",
+        "rows": total,
+        "source_columns": len(headers),
+        "rebuild_columns": len(rebuild_headers),
+        "qa_status_counts": status_counts,
+        "output": str(output_path),
+    }
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
