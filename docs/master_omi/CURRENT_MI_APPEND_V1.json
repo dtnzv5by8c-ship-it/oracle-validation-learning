@@ -1,0 +1,56 @@
+{
+  "extension_version": "CURRENT_MI_APPEND_V1.0",
+  "base_schema_version": "V2.1.1",
+  "base_columns": 264,
+  "append_start_column": "JE",
+  "append_end_column": "JH",
+  "append_only": true,
+  "immutable_canonical_sheet_unchanged": true,
+  "headers": [
+    "FootyStats BTTS Potential %",
+    "FootyStats Over 1.5 Potential %",
+    "FootyStats Over 2.5 Potential %",
+    "FootyStats Under 4.5 Potential %"
+  ],
+  "fields": [
+    {
+      "heading": "FootyStats BTTS Potential %",
+      "source_key": "fs_btts_potential",
+      "provider_field": "btts_potential",
+      "format": "0.0",
+      "description": "FootyStats match-details pre-match BTTS potential. Provider describes this as the average pre-match BTTS statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "FootyStats Over 1.5 Potential %",
+      "source_key": "fs_o15_potential",
+      "provider_field": "o15_potential",
+      "format": "0.0",
+      "description": "FootyStats match-details pre-match Over 1.5 potential. Provider describes this as the average pre-match Over 1.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "FootyStats Over 2.5 Potential %",
+      "source_key": "fs_o25_potential",
+      "provider_field": "o25_potential",
+      "format": "0.0",
+      "description": "FootyStats match-details pre-match Over 2.5 potential. Provider describes this as the average pre-match Over 2.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "FootyStats Under 4.5 Potential %",
+      "source_key": "fs_u45_potential",
+      "provider_field": "u45_potential",
+      "format": "0.0",
+      "description": "FootyStats match-details pre-match Under 4.5 potential. Provider describes this as the average pre-match Under 4.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    }
+  ],
+  "provenance_fields": [
+    "fs_match_potential_match_id",
+    "fs_match_potential_home_id",
+    "fs_match_potential_away_id",
+    "fs_match_potential_season_id",
+    "fs_match_potential_kickoff_utc",
+    "fs_match_potential_retrieved_utc",
+    "fs_match_potential_status",
+    "fs_match_potential_spine_sha256",
+    "fs_match_potential_report_period_id"
+  ]
+}
