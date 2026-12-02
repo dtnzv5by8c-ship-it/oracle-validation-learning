@@ -137,12 +137,26 @@ def footystats_match_potential_fields(
             elif not captured_pre_kickoff or not fixture_kickoff_matches:
                 reason="UNAVAILABLE: MATCH_POTENTIAL_NOT_CAPTURED_PRE_KICKOFF"
             else:
-                reason="UNAVAILABLE: PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING_HOME_AWAY_FIXTURE"
+                # Preserve the provider's recorded failure reason. Do not relabel a
+                # request failure as a fixture identity/home-away validation failure.
+                source_failure = _text(raw)
+                if source_failure.upper().startswith("UNAVAILABLE:"):
+                    reason=source_failure
+                elif no_home_away == 1:
+                    reason="UNAVAILABLE: PROVIDER_FIXTURE_HAS_NO_HOME_AWAY_PARTICIPANTS"
+                elif _text(intelligence.get("fs_match_potential_status")).upper()=="UNAVAILABLE":
+                    reason="UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED_OR_PROVIDER_STATUS_UNAVAILABLE"
+                else:
+                    reason="UNAVAILABLE: PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING_HOME_AWAY_FIXTURE"
             output[heading]=reason
         elif status=="DIRECT_PROVIDER" and source_key_value==provider_key and number is not None and 0<=number<=100:
             output[heading]=round(number,4)
         else:
-            output[heading]="UNAVAILABLE: FOOTYSTATS_FIELD_NOT_SUPPLIED_OR_INVALID"
+            source_failure = _text(raw)
+            output[heading]=(
+                source_failure if source_failure.upper().startswith("UNAVAILABLE:")
+                else "UNAVAILABLE: FOOTYSTATS_FIELD_NOT_SUPPLIED_OR_INVALID"
+            )
     return output
 
 
@@ -487,17 +501,35 @@ def current_summary_fields(
     away_position = intelligence.get("fs_away_table_position")
     home_position_status = _text(intelligence.get("fs_home_table_position_status"))
     away_position_status = _text(intelligence.get("fs_away_table_position_status"))
-    if (
-        home_position in (None, "", "UNAVAILABLE")
-        or away_position in (None, "", "UNAVAILABLE")
-        or home_position_status != "DIRECT_PROVIDER"
-        or away_position_status != "DIRECT_PROVIDER"
-    ):
-        league_position = UNAVAILABLE
-        league_table_status = "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_TABLE_POSITION"
-    else:
-        league_position = _pair(home_position, away_position)
+    home_position_number = _number(home_position)
+    away_position_number = _number(away_position)
+    home_position_valid = (
+        home_position_status == "DIRECT_PROVIDER"
+        and home_position_number is not None
+        and home_position_number > 0
+        and home_position_number.is_integer()
+    )
+    away_position_valid = (
+        away_position_status == "DIRECT_PROVIDER"
+        and away_position_number is not None
+        and away_position_number > 0
+        and away_position_number.is_integer()
+    )
+    home_pos = str(int(home_position_number)) if home_position_valid else (
+        "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING"
+    )
+    away_pos = str(int(away_position_number)) if away_position_valid else (
+        "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING"
+    )
+    if home_position_valid and away_position_valid:
+        league_position = _pair(home_pos, away_pos)
         league_table_status = "VERIFIED_PRE_KICKOFF_PROVIDER_SNAPSHOT"
+    elif home_position_status == "DIRECT_PROVIDER" and away_position_status == "DIRECT_PROVIDER":
+        league_position = "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING"
+        league_table_status = "PARTIAL_OR_INVALID_PROVIDER_TABLE_POSITION"
+    else:
+        league_position = "UNAVAILABLE: PROVIDER_TABLE_POSITION_NOT_VERIFIED"
+        league_table_status = "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_TABLE_POSITION"
 
     home_gf = team_state.get("home_last5_gf_m")
     away_gf = team_state.get("away_last5_gf_m")
@@ -510,6 +542,27 @@ def current_summary_fields(
     h2h_status = _text(intelligence.get("h2h_status"))
     h2h_summary = _text(intelligence.get("h2h_last5_summary"))
     h2h_has_data = h2h_n>0 and h2h_status=="VERIFIED_PRE_KICKOFF"
+    h2h_compact = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
+    if h2h_has_data and h2h_summary:
+        compact_rows = []
+        for line in h2h_summary.splitlines():
+            parts = line.strip().split()
+            if len(parts) < 3 or len(parts[0]) != 10:
+                continue
+            score = next((
+                token for token in parts[1:]
+                if token.count("-") == 1
+                and all(piece.isdigit() for piece in token.split("-"))
+            ), None)
+            if score:
+                compact_rows.append((parts[0], score))
+        compact_rows.sort(key=lambda item: item[0], reverse=True)
+        if compact_rows:
+            h2h_compact = "; ".join(
+                f"{date}: {score}" for date, score in compact_rows[:5]
+            )
+        else:
+            h2h_compact = "UNAVAILABLE: H2H SUMMARY FORMAT NOT RECOGNISED"
     if not h2h_has_data or not h2h_summary:
         h2h_summary = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
     h2h_avg = _number(intelligence.get("h2h_avg_goals"))
@@ -528,10 +581,6 @@ def current_summary_fields(
     if not h2h_has_data or not h2h_trend:
         h2h_trend = "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H"
 
-    home_pos = _text(home_position)
-    away_pos = _text(away_position)
-    if home_pos in {"", "UNAVAILABLE"}: home_pos = UNAVAILABLE
-    if away_pos in {"", "UNAVAILABLE"}: away_pos = UNAVAILABLE
 
     if home_points is None or away_points is None:
         recent_points = "UNAVAILABLE: BOTH TEAMS NEED FIVE VERIFIED MATCHES"
@@ -558,6 +607,7 @@ def current_summary_fields(
         "Defensive Index": "UNAVAILABLE: SOURCE INDEX NOT PRESENT",
         "TOTAL Index": "UNAVAILABLE: SOURCE INDEX NOT PRESENT",
         "H2H Last 5 Summary": h2h_summary,
+        "H2H Last-5": h2h_compact,
         "H2H Avg Total Goals": h2h_avg,
         "H2H Available History Window": h2h_window,
         "H2H Current Home Avg Goals": h2h_home_avg,

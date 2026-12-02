@@ -122,6 +122,44 @@ class FootyStatsMatchPotentialTests(unittest.TestCase):
             .startswith("UNAVAILABLE:")
         )
 
+    def test_match_details_request_failure_reason_is_preserved(self):
+        f=fixture()
+        row={
+            "fs_match_potential_match_id":"9001",
+            "fs_match_potential_home_id":"11",
+            "fs_match_potential_away_id":"22",
+            "fs_match_potential_season_id":"333",
+            "fs_match_potential_report_period_id":PERIOD,
+            "fs_match_potential_spine_sha256":"spine-hash",
+            "fs_match_potential_fixture_id_set_sha256":"fixture-set-hash",
+            "fs_match_potential_provider_no_home_away":"UNAVAILABLE",
+            "fs_match_potential_kickoff_utc":KICKOFF,
+            "fs_match_potential_retrieved_utc":CAPTURE,
+            "fs_match_potential_status":"UNAVAILABLE",
+            "fs_match_potential_provider_match_status":"UNAVAILABLE",
+            "fs_btts_potential":"UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+            "fs_o15_potential":"UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+            "fs_o25_potential":"UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+            "fs_u45_potential":"UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+            "fs_btts_potential_status":"UNAVAILABLE",
+            "fs_o15_potential_status":"UNAVAILABLE",
+            "fs_o25_potential_status":"UNAVAILABLE",
+            "fs_u45_potential_status":"UNAVAILABLE",
+            "fs_btts_potential_source_key":"btts_potential",
+            "fs_o15_potential_source_key":"o15_potential",
+            "fs_o25_potential_source_key":"o25_potential",
+            "fs_u45_potential_source_key":"u45_potential",
+        }
+        result=footystats_match_potential_fields(f,row)
+        self.assertEqual(
+            result["FootyStats BTTS Potential %"],
+            "UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+        )
+        self.assertEqual(
+            result["FootyStats Under 4.5 Potential %"],
+            "UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED",
+        )
+
 
 class TeamStrengthIndexTests(unittest.TestCase):
     def test_stronger_recent_home_side_scores_higher(self):
