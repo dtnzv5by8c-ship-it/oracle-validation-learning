@@ -57,6 +57,20 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         for h in expected:
             self.assertIn(f'"{h}"',builder)
 
+    def test_experimental_tfsi_is_separate_from_legacy_ltss_fields(self):
+        builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
+        # TFSI 0-100 values must never overwrite the locked LTSS 50-150 slots.
+        self.assertIn('"TFSI Research"',builder)
+        self.assertIn('"Home TFSI (0-100)"',builder)
+        self.assertIn('"Evidence Weight Coverage (0-100)"',builder)
+        self.assertIn('"Backtest Status"',builder)
+        self.assertIn('"Oracle V1.6 Use"',builder)
+        self.assertIn('"Betting Eligibility"',builder)
+        self.assertIn("TFSI_V1_0_0_100_NOT_ADMISSIBLE_IN_LTSS_50_150_FIELD",builder)
+        self.assertIn("BLOCKED_SEMANTIC_CONFLICT_TFSI_V1_0_VS_LTSS_V1_1",builder)
+        self.assertNotIn("row_data.update(team_strength_fields(srow,irow,ts))",builder)
+        self.assertIn("tfsi_research_rows.append",builder)
+
     def test_legacy_239_column_template_is_not_the_current_contract(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
         self.assertEqual(schema["headers"][238],"FootyStats Data Quality Status")
