@@ -257,6 +257,44 @@ jobs:
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
 
+      - name: Build permanent OMI REBUILD layer
+        working-directory: oracle
+        run: PYTHONPATH=. python scripts/build_omi_rebuild.py Master_OMI_Report_CURRENT.xlsx
+
+      - name: Run OMI REBUILD regression gate
+        working-directory: oracle
+        run: PYTHONPATH=. python -m unittest tests/test_omi_rebuild.py
+
+      - name: Certify OMI REBUILD pull-through and immutable A:ET surface
+        working-directory: oracle
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from openpyxl import load_workbook
+          p=Path("Master_OMI_Report_CURRENT.xlsx")
+          wb=load_workbook(p,data_only=False,read_only=True)
+          if "Market Intelligence CURRENT" not in wb.sheetnames or "OMI REBUILD" not in wb.sheetnames or "OMI REBUILD QA" not in wb.sheetnames:
+              raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_SHEETS_MISSING")
+          src=wb["Market Intelligence CURRENT"]
+          rb=wb["OMI REBUILD"]
+          qa=wb["OMI REBUILD QA"]
+          if rb.max_row != src.max_row or rb.max_column != src.max_column + 1:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_DIMENSIONS src={src.max_row}x{src.max_column} rebuild={rb.max_row}x{rb.max_column}")
+          if qa.max_row != src.max_column + 1:
+              raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_QA_WIDTH")
+          formulas=0
+          for row in rb.iter_rows(min_row=2,max_row=rb.max_row,min_col=2,max_col=rb.max_column):
+              formulas += sum(1 for cell in row if isinstance(cell.value,str) and cell.value.startswith("="))
+          expected=(rb.max_row-1)*(rb.max_column-1)
+          if formulas != expected:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_FORMULA_COUNT expected={expected} actual={formulas}")
+          statuses={row[8] for row in qa.iter_rows(min_row=2,values_only=True)}
+          if statuses != {"READY"}:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_QA_STATUS statuses={sorted(statuses)}")
+          print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status":"READY"})
+          PY
+
       - name: Certify current workbook and immutable A:ET surface
         working-directory: oracle
         run: |
