@@ -42,6 +42,11 @@ class TestOMIRebuild(unittest.TestCase):
 
             self.assertEqual(rebuild.max_row, src.max_row)
             self.assertEqual(rebuild.max_column, src.max_column + 1)
+            # Column A is the validated Fixture ID primary key, stored as a
+            # value; data columns B onward are exact-ID lookup formulas.
+            self.assertEqual(rebuild["A2"].value, "FIX-1")
+            self.assertEqual(rebuild["A3"].value, "FIX-2")
+            self.assertFalse(str(rebuild["A2"].value).startswith("="))
             self.assertTrue(str(rebuild["B2"].value).startswith("=IFERROR(INDEX("))
 
             # QA status is column K; a zero is a usable numeric value, not missing.
@@ -79,6 +84,8 @@ class TestOMIRebuild(unittest.TestCase):
             self.assertEqual(rebuild.max_row, src.max_row)
             self.assertEqual(rebuild.max_column, src.max_column + 1)
             self.assertEqual(qa.max_row, src.max_column + 1)
+            self.assertEqual(rebuild.cell(2,1).value, src.cell(2,1).value)
+            self.assertFalse(str(rebuild.cell(2,1).value).startswith("="))
             self.assertTrue(str(rebuild["B2"].value).startswith("=IFERROR(INDEX("))
             statuses = {row[10] for row in qa.iter_rows(min_row=2, values_only=True)}
             self.assertNotIn("READY", statuses)
