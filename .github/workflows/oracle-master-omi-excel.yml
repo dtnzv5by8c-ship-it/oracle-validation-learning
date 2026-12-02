@@ -245,6 +245,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_column_contract.py
 
+      - name: Run OOXML worksheet resolver regression gate
+        working-directory: oracle
+        run: python -m unittest tests/test_master_omi_ooxml.py
+
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
