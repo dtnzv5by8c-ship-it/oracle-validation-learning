@@ -47,3 +47,15 @@ Before continuing current-period column repairs, read:
 - `docs/master_omi/ORACLE_MEMORY_PACK.md`
 
 The 2 Dec N2 input has a locked historical `Market Intelligence` sheet (754 fixture rows x 264 columns) and a current `Market Intelligence CURRENT` sheet (561 fixture rows x 268 columns). Its first 264 headings match the historical contract; JE:JH contain four FootyStats match-potential fields. `OMI REBUILD` and `OMI REBUILD QA` are now implemented as a separate formula-driven mirror and field coverage view; they do not themselves acquire or repair missing values in CURRENT. Use `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md` for the source-field rebuild sequence. The TFSI_V1.0 0–100 versus legacy LTSS 50–150 semantic conflict remains unresolved and must not be conflated. Production/betting certification remains separate from an analysis-only export.
+
+
+## Latest column-rebuild remediation — 2 December 2026
+
+Before any continuation, review:
+- `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`
+- `docs/master_omi/MI_COLUMN_REBUILD_REGISTER_2026-12-02.md`
+- `docs/master_omi/ORACLE_MEMORY_PACK.md`
+
+Field-level provider mapping now separately validates each FootyStats metric's DIRECT_PROVIDER status, source key, exact team ID, provider value bounds, actual retrieval UTC and query max-time cutoff. Both timestamps must be strictly before kickoff, but retrieval may precede the max-time cutoff. The prior opposite-order requirement was a defect. The current source audit had 561 fixture rows and found 561/561 admissible values for the supplied team-season percentage, goal and xG fields; league position was 540/561 valid with zero sentinel rejection; home/away Team O1.5 was genuinely absent in the current provider response. Empirical goal summaries are descriptive, not prediction probabilities. Team-season xG is research-only. See the register for each field's status and reason.
+
+The latest source code, test and workflow changes are saved, but they are not yet verified in a newly exported workbook. Do not claim full workbook completion until the controlled current-HEAD export and independent artifact QA pass, including zero unexplained blanks, zero pending retrievals, accurate usable coverage, current OMI REBUILD pull-through, exact heading order and protected A:ET comparison.
