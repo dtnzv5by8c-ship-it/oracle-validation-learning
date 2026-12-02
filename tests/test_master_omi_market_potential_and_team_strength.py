@@ -53,12 +53,12 @@ def fixture():
 
 def intelligence():
     return {
-        "h2h_sample_n":4,
-        "h2h_home_wins":3,
+        "h2h_sample_n":5,
+        "h2h_home_wins":4,
         "h2h_draws":1,
         "h2h_away_wins":0,
         "h2h_status":"VERIFIED_PRE_KICKOFF",
-        "h2h_source_fixture_ids":"h1|h2|h3|h4",
+        "h2h_source_fixture_ids":"h1|h2|h3|h4|h5",
         "h2h_last_meeting_utc":"2026-09-01T10:00:00+00:00",
         "footystats_matches_retrieved_utc":CAPTURE,
     }
@@ -88,6 +88,10 @@ class FootyStatsMatchPotentialTests(unittest.TestCase):
             "fs_o15_potential_status":"DIRECT_PROVIDER",
             "fs_o25_potential_status":"DIRECT_PROVIDER",
             "fs_u45_potential_status":"DIRECT_PROVIDER",
+            "fs_btts_potential_source_key":"btts_potential",
+            "fs_o15_potential_source_key":"o15_potential",
+            "fs_o25_potential_source_key":"o25_potential",
+            "fs_u45_potential_source_key":"u45_potential",
         }
         result=footystats_match_potential_fields(f,row)
         self.assertEqual(result["FootyStats BTTS Potential %"],0.0)
