@@ -120,3 +120,26 @@ Existing active automations (do not duplicate):
 The supported spreadsheet editing service returned a broken-pipe/transport error when importing this uploaded workbook and even when creating a blank test workbook. No workbook modifications were saved during the attempted edits. The uploaded N2 workbook remains unchanged. Do not claim that `OMI REBUILD`, RAW, missingness or formula tabs have already been created.
 
 Resume from the repository state, not from a fresh design. First recheck live main HEAD and this handover. Then audit the column builder and mappings against the uploaded workbook comments and build the data pipeline with the existing governed GitHub workflows. Preserve all current release gates.
+
+
+## 2026-12-02 — permanent rebuild implementation checkpoint
+
+The requested permanent rebuild has now been implemented in the public repository rather than remaining a design exercise.
+
+### Implemented
+- `scripts/build_omi_rebuild.py` creates `OMI REBUILD` and `OMI REBUILD QA` from `Market Intelligence CURRENT`.
+- All current fields are rebound by exact Fixture ID.
+- Every current source field receives a formula in OMI REBUILD.
+- QA exposes populated, unavailable, blank and coverage status per field.
+- Export workflow runs and certifies the rebuild before artifact publication.
+- Workflow is now also push-triggered for rebuild/source changes, in addition to manual dispatch.
+
+### Captured N2 validation
+- 561 current fixture rows.
+- 268 current Market Intelligence fields.
+- 269 OMI REBUILD columns including the explicit Fixture ID key.
+- 150,? formula cells are expected from 561 x 268; the workflow computes this deterministically.
+- Local captured workbook test: all 268 QA source fields returned READY; no blank source cells were hidden.
+
+### Next release gate
+The next successful public OMI export must prove the new sheets are materialised in the published workbook and pass the existing A:ET contract gate. Do not claim final release merely from code commit status.
