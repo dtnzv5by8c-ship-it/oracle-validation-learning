@@ -411,3 +411,14 @@ A critical field-definition conflict is now corrected in the current builder:
 - The legacy IR:JD values now carry explicit unavailable / semantic-conflict reasons instead of misleadingly holding 0–100 TFSI figures under 50–150 LTSS comments.
 - This is an additional supporting worksheet only; Market Intelligence CURRENT remains exactly 268 columns and all headings/comments/order remain unchanged. The canonical Market Intelligence sheet/A:ET remains untouched.
 - Automated regression run 46903637293 on commit 624bcd4... is the test for this separation; check its live conclusion before claiming the latest test passed.
+
+
+## 2 Dec 2026 — N3 workbook export verified
+
+The controlled export path is now proven end-to-end on main. Resume Run `46907024826` and child Excel Export Run `46907071679` both completed SUCCESS on HEAD `3405be5362c6b792ddc9a188a7d3f1bca2581275`. Published artifact `OMI Report 02 Dec 2026 N3`, ID `15618593843`, zip SHA-256 `1d942f444fb360b9e48b27fba9bd2bee110c7f8f78175f9070099484df6485c6`.
+
+Downloaded workbook audit: 561 fixture rows, 268 CURRENT columns, 34 sheets; OMI REBUILD has 561 rows x 269 columns and 150,348 exact Fixture-ID INDEX/MATCH formulas; OMI REBUILD QA has 268 field rows and no missing header comments. QA status counts: 141 COMPLETE, 28 COMPLETE_WITH_EXCEPTIONS, 99 ALL_UNAVAILABLE; zero unexplained blanks, zero pending values, 100% row accounting for every CURRENT field. Do not conflate full row accounting with 100% usable data coverage.
+
+Coverage exceptions measured in the artifact: JE:JH each 517/561 direct FootyStats potentials (92.16%) plus 44 explicit match-details failures; H2H 438/561 (78.07%); league-position 540/561 (21 zero sentinels rejected); selected away-venue measures 560/561. TFSI Research has 561 home/away numeric scores and differences; 74 full evidence / 487 partial evidence; evidence coverage range 70–100, median 96. It is experimental and unbacktested. LTSS legacy IR:JD remains explicitly unavailable. Current V1.6 ledger only 164/561; ANALYSIS_ONLY; no production certification or betting eligibility.
+
+A:ET canonical integrity and direct cell-by-cell comparison passed. The four FootyStats potential append fields remain JE:JH; no existing CURRENT headings/comments/order changed. Artifact-local final workbook SHA-256: `b50590dd90cd43c0ad8cd93e67885781361f09aa8df286c42cfdbb1d4fba49c3`. Preserve this as the first post-rebuild, current-head verified workbook release (N3).
