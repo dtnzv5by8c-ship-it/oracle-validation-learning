@@ -397,6 +397,9 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
     history_end=_text(intelligence.get("goal_context_window_end_utc"))
     history_ok=bool(n>0 and history_source and history_start and history_end)
 
+    # Keep GK:GU team-season empirical values out of this league-history mapper.
+    # Those headings are owned by footystats_empirical_fields; mapping 2Y league
+    # rates to the same labels silently overwrote the intended home/away means.
     mapping={
         "FootyStats League Avg Home Goals (2Y)":"league_2y_home_avg",
         "FootyStats League Avg Away Goals (2Y)":"league_2y_away_avg",
@@ -445,17 +448,6 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
         "Goal Context Direction":"goal_context_direction",
         "Goal Context Confidence":"goal_context_confidence",
         "FootyStats History Cutoff UTC":"goal_context_window_end_utc",
-        "FootyStats Pre-Match Avg Goals (Empirical)":"league_2y_total_avg",
-        "FootyStats Pre-Match BTTS % (Empirical)":"league_2y_btts_pct",
-        "FootyStats Pre-Match O0.5 %":"league_2y_over05_pct",
-        "FootyStats Pre-Match O1.5 % (Empirical)":"league_2y_over15_pct",
-        "FootyStats Pre-Match O2.5 % (Empirical)":"league_2y_over25_pct",
-        "FootyStats Pre-Match O3.5 %":"league_2y_over35_pct",
-        "FootyStats Pre-Match O4.5 %":"league_2y_over45_pct",
-        "FootyStats Pre-Match U1.5 % (Derived)":"league_2y_under15_pct",
-        "FootyStats Pre-Match U2.5 % (Derived)":"league_2y_under25_pct",
-        "FootyStats Pre-Match U3.5 %":"league_2y_under35_pct",
-        "FootyStats Pre-Match U4.5 % (Empirical)":"league_2y_under45_pct",
     }
     output={}
     for heading,source_key in mapping.items():
