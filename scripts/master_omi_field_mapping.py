@@ -742,6 +742,54 @@ def _field_direct_value(
     return value
 
 
+def footystats_team_intelligence_fields(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Populate direct FootyStats team descriptive fields with field-level PIT checks.
+
+    This intentionally excludes provider match probabilities and risk percentages:
+    team-season win/draw/loss rates are not fixture win probabilities, and no
+    approved fixture-risk measure is supplied by the current provider response.
+    """
+    mapping = {
+        "FootyStats Home BTTS %": ("home", "btts_pct"),
+        "FootyStats Away BTTS %": ("away", "btts_pct"),
+        "FootyStats Home O1.5 Match %": ("home", "over15_pct"),
+        "FootyStats Away O1.5 Match %": ("away", "over15_pct"),
+        "FootyStats Home O2.5 Match %": ("home", "over25_pct"),
+        "FootyStats Away O2.5 Match %": ("away", "over25_pct"),
+        "FootyStats Home O3.5 Match %": ("home", "over35_pct"),
+        "FootyStats Away O3.5 Match %": ("away", "over35_pct"),
+        "FootyStats Home U4.5 Match %": ("home", "under45_pct"),
+        "FootyStats Away U4.5 Match %": ("away", "under45_pct"),
+        "FootyStats Home Team O1.5 %": ("home", "team_over15_pct"),
+        "FootyStats Away Team O1.5 %": ("away", "team_over15_pct"),
+        "FootyStats Home Clean Sheet %": ("home", "cs_pct"),
+        "FootyStats Away Clean Sheet %": ("away", "cs_pct"),
+        "FootyStats Home Failed To Score %": ("home", "fts_pct"),
+        "FootyStats Away Failed To Score %": ("away", "fts_pct"),
+    }
+    output: dict[str, Any] = {}
+    for heading, (side, metric) in mapping.items():
+        field = f"fs_{side}_{metric}"
+        value = _field_direct_value(intelligence, fixture, side, metric)
+        if value is not None:
+            output[heading] = value
+            continue
+        status = _text(intelligence.get(field + "_status")).upper()
+        reason = _text(intelligence.get(field + "_missingness_reason"))
+        if reason:
+            output[heading] = "UNAVAILABLE: " + reason
+        elif status == "DIRECT_PROVIDER":
+            output[heading] = "UNAVAILABLE: DIRECT_PROVIDER_VALUE_FAILED_IDENTITY_TIME_OR_RANGE_VALIDATION"
+        elif status:
+            output[heading] = f"UNAVAILABLE: PROVIDER_STATUS_{status}"
+        else:
+            output[heading] = "UNAVAILABLE: PROVIDER_FIELD_NOT_SUPPLIED"
+    return output
+
+
 def footystats_empirical_fields(
     fixture: Mapping[str, Any],
     intelligence: Mapping[str, Any],
