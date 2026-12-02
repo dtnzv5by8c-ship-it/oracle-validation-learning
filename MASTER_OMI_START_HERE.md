@@ -37,3 +37,13 @@ If anything conflicts with memory from a conversation, use the GitHub checkpoint
 ## Current binary alignment
 
 The GitHub template file was uploaded by Nolan on 2026-11-15, but that uploaded binary is an older 150-column version. The corrected 239-column, description-complete template is stored in Nolan's Library and must replace the GitHub binary once. After that one replacement, daily manual workbook uploads should not be required for the normal workflow.
+
+
+## Latest checkpoint — 2026-12-02
+
+Before continuing current-period column repairs, read:
+- `docs/master_omi/checkpoints/2026-12-02-current-workbook-audit-and-rebuild-handover.md`
+- `docs/master_omi/MI_COLUMN_REBUILD_PLAN_2026-12-02.md`
+- `docs/master_omi/ORACLE_MEMORY_PACK.md`
+
+The 2 Dec N2 export has a locked historical `Market Intelligence` sheet (754 rows x 264 columns) and a current `Market Intelligence CURRENT` sheet (561 rows x 268 columns). The current sheet's first 264 headings match the historical contract and JE:JH contain four provider match-potential fields. An `OMI REBUILD` sheet has not yet been created. The current TFSI_V1.0 0–100 scores conflict with copied LTSS 50–150 comments; resolve this semantic mismatch before using those values. Current workbook export is analysis-only, not V1.6 certified.
