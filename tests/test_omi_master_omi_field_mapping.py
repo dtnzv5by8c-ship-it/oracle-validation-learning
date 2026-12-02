@@ -78,7 +78,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             self.intel,
             h2h_sample_n="2",
             h2h_last5_summary=(
-                "2025-12-15 Home FC 1-0 Away FC\\n"
+                "2025-12-15 Home FC 1-0 Away FC\n"
                 "2026-02-01 Home FC 2-1 Away FC"
             ),
         )
