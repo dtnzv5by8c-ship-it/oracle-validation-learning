@@ -1097,3 +1097,39 @@ The direct source audit and code commits do not establish that a new workbook ha
 - Export child must pass: OMI REBUILD regression, exact Fixture ID pull-through (561 rows; 268 CURRENT source columns plus key = 269 REBUILD columns), QA row accounting at 100%, zero pending / unexplained blanks, current workbook sheet/heading/comment checks, direct A:ET comparison, and then publish its daily report artifact. On the prior attempt the build produced 141 COMPLETE, 99 ALL_UNAVAILABLE, 28 COMPLETE_WITH_EXCEPTIONS field statuses; the new artifact must be freshly audited because the failed attempt's workbook was not published.
 - The current GitHub connection exposes repository contents writes and Actions read, but no workflow_dispatch capability. Nolan needs to launch the manual resume workflow from the GitHub Actions UI. Use only public repository `dtnzv5by8c-ship-it/oracle-validation-learning`. No provider API, credits, or private repository use.
 - Production V1.6, risk and betting certification remain BLOCKED. The report remains ANALYSIS_ONLY. TFSI 0–100 remains separate research-only; legacy LTSS IR:JD remains blocked pending validated LTSS source/method. No formula, threshold, probability or production logic changes.
+
+
+## 2 December 2026 — successful N3 Master OMI export and artifact certification
+
+### Workflow execution
+- Nolan launched the safe export-only resume workflow: `46907024826` — SUCCESS. Its child Excel export run: `46907071679` — SUCCESS. Both used current public `main` HEAD `3405be5362c6b792ddc9a188a7d3f1bca2581275` in `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- The recovery verifier reconfirmed the locked report window `OMI-2026-12-04_2026-12-16`, 50 governed leagues, 561 fixtures, 39 seasons with fixtures, source generation `2026-12-02T06:24:30.000298Z`, spine SHA `25e882d1eef98770794029a3ef7dde3c635c6d15098a159420bd14268ccf560e`, ID-set SHA `9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9`. `ledger_exact_set=false`, so export is ANALYSIS_ONLY. No provider refresh was repeated.
+- All export stages passed: canonical workbook materialisation; rolling 50-league spine checks; current-source parity; locked 264-column variable-row contract; exact-match, field mapping, Last-X/PIT, overlay, schema, OOXML, Market Potential and TFSI regression suites; CURRENT build; REBUILD build and regression; rebuild pull-through; current workbook/canonical A:ET integrity; deterministic Master OMI column/direct A:ET comparison; artifact publication.
+
+### Released workbook
+- Artifact name: `OMI Report 02 Dec 2026 N3`
+- Artifact ID: `15618593843`
+- Artifact ZIP SHA-256: `1d942f444fb360b9e48b27fba9bd2bee110c7f8f78175f9070099484df6485c6`
+- Artifact URL: `https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/46907071679/artifacts/15618593843`
+- Run URL: `https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/46907071679`
+- Downloaded workbook: `OMI Report 02 Dec 2026 N3.xlsx`; extracted workbook SHA-256 `b50590dd90cd43c0ad8cd93e67885781361f09aa8df286c42cfdbb1d4fba49c3`; workbook size 6,954,144 bytes. (The CI pre-REBUILD CURRENT builder-stage SHA was `514443ab65169ec286eb1b98073396362b73729cad3040b58c3d06f93d99ef12`; it is not the final XLSX SHA.)
+- 34 sheets; `Market Intelligence CURRENT` 561 fixture rows x 268 columns; locked `Market Intelligence` canonical reference 264 columns; `TFSI Research` 561 rows; `OMI REBUILD` 561 rows x 269 columns; `OMI REBUILD QA` 268 field rows.
+- REBUILD contains 150,348 INDEX/MATCH formulas (268 source columns x 561 rows), exact Fixture ID values as the primary key (no circular A-column formula). Workbook calc mode is automatic with full recalculation on open.
+- The final logs confirm A:ET locked surface unchanged, canonical hash comparison and exact cell-by-cell A:ET comparison passed. Output workbook QA showed zero stored formula error cells in XML. Header-comment/definition audit: 0 missing comments across all 268 CURRENT fields.
+
+### Field-level QA from the downloaded artifact
+- 268 CURRENT fields accounted across the full 561 fixtures.
+- QA status counts: 141 `COMPLETE`, 28 `COMPLETE_WITH_EXCEPTIONS`, 99 `ALL_UNAVAILABLE`.
+- Total unexplained blank cells: 0; pending cells: 0; every field had 100% row accounting. `ALL_UNAVAILABLE` is an explicit status (not numeric coverage) and must not be described as fully populated with usable measurements.
+- Four newly appended FootyStats match potentials JE:JH each had 517/561 numeric values (92.16%) and 44 explicit `UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED` exceptions. Provider values are potential indicators, not Oracle probabilities.
+- Other verified exceptions: league-position fields 540/561 valid positive ranks (21 zero sentinels rejected); H2H fields 438/561 (78.07%) with 123 documented unavailable; selected away-venue form/PPG/GF/M/GA/M fields 560/561 with one explicit unavailable. All row-accounting remained 100%.
+- `TFSI Research`: 561/561 home scores, away scores, differences and evidence coverage values; statuses 74 `CALCULATED_FULL_EVIDENCE`, 487 `CALCULATED_PARTIAL_EVIDENCE`; evidence-weight coverage min/median/max 70/96/100. TFSI is experimental, 0–100 and not backtested; it remains separate from legacy LTSS fields and cannot be used by V1.6/betting.
+- Legacy LTSS IR:JD fields remain explicitly unavailable because authoritative LTSS_V1.1 method/source/calibration has not been recovered. Do not scale TFSI to fill these fields.
+- Current-generation prediction ledger parity: 164/561 only; no exact ledger ID set. All current report predictions/risks/market probabilities must remain unavailable/not certified; metadata explicitly says ANALYSIS ONLY. Oracle V1.6 production and betting certification remain BLOCKED.
+- `Actual Results` metadata: 0 current report result rows populated and 0 verified at export time, as all 561 fixtures are future dates (2026-12-04 through 2026-12-16 UTC). Do not present inherited historical support tabs or the canonical `Oracle V1.6 Output` snapshot as current-period predictions/results; Report Metadata warns inherited supporting tabs remain historical snapshots except current-generated tabs.
+
+### Residual work for next cycle
+- Preserve N3 as the first verified post-rebuild current-head export; do not overwrite or silently call prior N1/N2 artifacts current.
+- Keep the append-only CURRENT schema at 268 columns (A:JD plus JE:JH); keep locked Market Intelligence A:ET untouched.
+- Remaining data completeness work is field/source-specific: recover/approve authoritative LTSS_V1.1 method/calibration and inputs; resolve 44 match-details failures for JE:JH; rebuild/validate the prediction ledger so exact Fixture ID parity reaches 561/561 before any V1.6 production claim; continue H2H and league-position exceptions; populate Actual Results only after fixtures have been played and results verified.
+- Do not call provider APIs or consume paid credits without Nolan's explicit approval for the exact period. Never fake-fill any ALL_UNAVAILABLE or provider-failure exception. V1.6 logic/thresholds/probabilities remain unchanged.
