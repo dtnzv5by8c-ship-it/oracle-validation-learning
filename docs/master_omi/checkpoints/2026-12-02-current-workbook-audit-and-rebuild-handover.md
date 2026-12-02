@@ -138,7 +138,7 @@ The requested permanent rebuild has now been implemented in the public repositor
 - 561 current fixture rows.
 - 268 current Market Intelligence fields.
 - 269 OMI REBUILD columns including the explicit Fixture ID key.
-- 150,? formula cells are expected from 561 x 268; the workflow computes this deterministically.
+- 150,408 formula cells are expected from 561 x 268; the workflow computes this deterministically.
 - Local captured workbook test: all 268 QA source fields returned READY; no blank source cells were hidden.
 
 ### Next release gate
