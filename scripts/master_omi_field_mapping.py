@@ -101,30 +101,45 @@ def footystats_match_potential_fields(
         and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(fixture.get("report_period_id"))
     )
     captured_pre_kickoff=bool(kickoff and retrieved and retrieved<kickoff)
+    captured_kickoff=_parse_utc(intelligence.get("fs_match_potential_kickoff_utc"))
+    fixture_kickoff_matches=bool(kickoff and captured_kickoff and captured_kickoff==kickoff)
+    provider_match_status=_text(intelligence.get("fs_match_potential_provider_match_status")).lower()
+    try:
+        no_home_away=int(float(intelligence.get("fs_match_potential_provider_no_home_away")))
+    except (TypeError,ValueError):
+        no_home_away=1
+    generation_matches=(
+        _text(intelligence.get("fs_match_potential_spine_sha256"))==_text(fixture.get("rolling_spine_sha256"))
+        and _text(intelligence.get("fs_match_potential_fixture_id_set_sha256"))==_text(fixture.get("fixture_id_set_sha256"))
+        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(fixture.get("report_period_id"))
+    )
     provider_prematch=(
         _text(intelligence.get("fs_match_potential_status"))=="VERIFIED_PRE_KICKOFF"
-        and _text(intelligence.get("fs_match_potential_provider_match_status")).lower()=="incomplete"
+        and provider_match_status=="incomplete"
+        and no_home_away==0
+        and fixture_kickoff_matches
     )
-    valid_lineage=bool(exact_identity and captured_pre_kickoff and provider_prematch)
+    valid_lineage=bool(exact_identity and captured_pre_kickoff and provider_prematch and generation_matches)
     mapping={
-        "FootyStats BTTS Potential %":"fs_btts_potential",
-        "FootyStats Over 1.5 Potential %":"fs_o15_potential",
-        "FootyStats Over 2.5 Potential %":"fs_o25_potential",
-        "FootyStats Under 4.5 Potential %":"fs_u45_potential",
+        "FootyStats BTTS Potential %":("fs_btts_potential","btts_potential"),
+        "FootyStats Over 1.5 Potential %":("fs_o15_potential","o15_potential"),
+        "FootyStats Over 2.5 Potential %":("fs_o25_potential","o25_potential"),
+        "FootyStats Under 4.5 Potential %":("fs_u45_potential","u45_potential"),
     }
-    for heading,source_key in mapping.items():
+    for heading,(source_key,provider_key) in mapping.items():
         raw=intelligence.get(source_key)
         status=_text(intelligence.get(source_key+"_status"))
+        source_key_value=_text(intelligence.get(source_key+"_source_key"))
         number=_number(raw)
         if not valid_lineage:
-            if not exact_identity:
-                reason="UNAVAILABLE: EXACT_MATCH_IDENTITY_NOT_VERIFIED"
-            elif not captured_pre_kickoff:
+            if not exact_identity or not generation_matches:
+                reason="UNAVAILABLE: EXACT_MATCH_OR_GENERATION_IDENTITY_NOT_VERIFIED"
+            elif not captured_pre_kickoff or not fixture_kickoff_matches:
                 reason="UNAVAILABLE: MATCH_POTENTIAL_NOT_CAPTURED_PRE_KICKOFF"
             else:
-                reason="UNAVAILABLE: PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING"
+                reason="UNAVAILABLE: PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING_HOME_AWAY_FIXTURE"
             output[heading]=reason
-        elif status=="DIRECT_PROVIDER" and number is not None and 0<=number<=100:
+        elif status=="DIRECT_PROVIDER" and source_key_value==provider_key and number is not None and 0<=number<=100:
             output[heading]=round(number,4)
         else:
             output[heading]="UNAVAILABLE: FOOTYSTATS_FIELD_NOT_SUPPLIED_OR_INVALID"
