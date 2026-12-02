@@ -140,10 +140,10 @@ The "Initial status" is based on live source data, the builder and the original 
 | CS | Home Form Tier | CF:CO Actual results and settlement | 0 actual results verified in the current future-dated window at export snapshot. Keep N/A until fixture complete and result source reconciled. |
 | CT | Away Form Rank (League) | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
 | CU | Away Form Tier | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
-| CV | Home Form PPG | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
-| CW | Away Form PPG | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
-| CX | Form PPG Differential | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
-| CY | Form Edge Signal | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
+| CV | Home Form PPG | CP:CY League form rank, tiers and form edge | SOURCE-BACKED DERIVATION IMPLEMENTED: recomputed from exact five-match W/D/L, sample Fixture IDs, PPG arithmetic and strict pre-kickoff cutoffs. Next current export must validate 561/561. |
+| CW | Away Form PPG | CP:CY League form rank, tiers and form edge | SOURCE-BACKED DERIVATION IMPLEMENTED: recomputed from exact five-match W/D/L, sample Fixture IDs, PPG arithmetic and strict pre-kickoff cutoffs. Next current export must validate 561/561. |
+| CX | Form PPG Differential | CP:CY League form rank, tiers and form edge | DERIVED: verified Home Form PPG minus verified Away Form PPG; same fixture/sample/cutoff validation applies. Difference is descriptive, not a match probability. Next export must validate 561/561. |
+| CY | Form Edge Signal | CP:CY League form rank, tiers and form edge | DERIVED categorical label from CX sign: HOME_FORM_PPG_ADVANTAGE, AWAY_FORM_PPG_ADVANTAGE or EQUAL_FORM_PPG. Descriptive only; next export must validate 561/561. |
 | CZ | League Goal Environment | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
 | DA | Goal Research Over 1.5 % | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
 | DB | Goal Research Over 2.5 % | CP:CY League form rank, tiers and form edge | NOT YET FIELD-LEVEL MAPPED. Requires documented formula, eligible team set, league scope, sample and tie-break rule before population. |
@@ -359,3 +359,12 @@ Release note: the code path is implemented, but the next governed public export 
 
 ## 2 Dec update — execution order clarification
 The permanent column-by-column execution protocol is now saved at `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`. Work in logical batches of approximately 10 fields, preserve all existing CURRENT headings/comments/positions, and classify each field as source-verified, derived-verified, validly unavailable, blocked, research-only or not-yet-audited. The existing OMI REBUILD mirrors the current surface; it does not fix source omissions. The merged PR #78/#79 mappings still require confirmation in a newly exported workbook before those fields are signed off.
+
+
+## 2 Dec 2026 — latest source-accurate mapping update
+
+The source mapping now derives CV:CW from the verified five-match W/D/L sample rather than copying a value blindly. It requires exactly five unique sample Fixture IDs per team, stored PPG agreement with recomputed 3/1/0 points arithmetic, and all team-state retrieval/cutoff timestamps strictly before kickoff. CX is Home PPG minus Away PPG; CY is a descriptive categorical label derived from the sign of CX. No probability or match selection is produced. The new unit tests cover correct arithmetic, mismatched stored PPG and post-kickoff cutoff rejection. The next controlled workbook export must confirm the 561 fixture-level values.
+
+CP:CQ remain explicitly unavailable until the complete current team cohort for each league/season is admitted. CR:CU remain explicitly unavailable until the full eligible cohort and stable tie-break/tier definitions are available. Do not rank only the teams that happen to appear in upcoming fixtures and label that an official league rank.
+
+The upstream builder also now populates AF:AL and CF:CO with explicit research/governance/actuals statuses and a descriptive form-only match note where its verified inputs permit. Those statuses are not numeric forecasts. The next export must confirm the fields and QA coverage; no result has yet been claimed for a new run.
