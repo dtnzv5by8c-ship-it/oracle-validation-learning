@@ -8,7 +8,7 @@
 ## Purpose and control
 This is the working register for rebuilding each Market Intelligence column against its original Excel heading comment, authoritative source, fixture identity, point-in-time cutoff, sample rule, data type and independent test. A column must not be considered complete merely because a cell is nonblank.
 
-The 264 original headings/comments are preserved in the workbook's locked `Market Intelligence` sheet. The active fixture data is on `Market Intelligence CURRENT`. A separate `OMI REBUILD` calculation sheet is approved but has not yet been created. The historic tab must not be repopulated with the December fixture set.
+The 264 original headings/comments are preserved in the workbook's locked `Market Intelligence` sheet. The active fixture data is on `Market Intelligence CURRENT`. A separate `OMI REBUILD` formula-driven mirror and `OMI REBUILD QA` sheet are now implemented in the public build. Important: this mirror pulls values already present in CURRENT by exact Fixture ID; it does not itself acquire missing provider data or repair blanks in CURRENT. Field-by-field source repair is governed by `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`. The historic tab must not be repopulated with the December fixture set.
 
 ## Current data generation verified from live public source files
 - 561 fixture rows; 561 unique fixture IDs; 50 governed leagues; 39 league seasons with fixtures.
@@ -312,7 +312,7 @@ The "Initial status" is based on live source data, the builder and the original 
 
 
 ## Approved OMI REBUILD design
-- Create a new `OMI REBUILD` sheet as a separate formula/calculation workspace. The upload did not contain this sheet.
+- Use the implemented `OMI REBUILD` sheet as a separate formula/calculation workspace. It is not a substitute for field-level source acquisition or validation in `Market Intelligence CURRENT`.
 - Build rows from the current fixture ID set. Use Fixture ID as the unique key for every lookup, never row number or home/away display strings.
 - Keep `Market Intelligence CURRENT` as source input; preserve original source/raw values and source provenance.
 - Make formulas separately editable, versioned, and traceable to source columns. Formula changes must not rewrite the source values.
@@ -330,7 +330,7 @@ The "Initial status" is based on live source data, the builder and the original 
 6. Review the provider team/league blocks EU:IE one source field at a time; keep xG quarantined.
 7. Audit CZ:ET historical goal environment and its date windows.
 8. Resolve IR:JD LTSS/TFSI semantic conflict before accepting any score in the legacy LTSS fields.
-9. Only after source columns pass, create OMI REBUILD formulas from exact Fixture ID lookups.
+9. After source columns pass, run the existing OMI REBUILD exact Fixture ID mirror and certify its pull-through; do not treat mirror QA as proof that upstream CURRENT fields are accurate.
 10. Keep D:T as N/A / NOT_CERTIFIED until an authoritative same-generation V1.6 ledger and release certificate match the exact current Fixture-ID set.
 
 ## Release definition for a column
@@ -355,3 +355,7 @@ Captured N2 validation:
 - Protected Market Intelligence A:ET comparison against the captured N2 input showed no value/type/number-format/comment mismatches in the tested surface.
 
 Release note: the code path is implemented, but the next governed public export must still materialise and certify the two rebuild sheets in GitHub Actions. A stale-source export attempt was correctly fail-closed rather than bypassing freshness controls.
+
+
+## 2 Dec update — execution order clarification
+The permanent column-by-column execution protocol is now saved at `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`. Work in logical batches of approximately 10 fields, preserve all existing CURRENT headings/comments/positions, and classify each field as source-verified, derived-verified, validly unavailable, blocked, research-only or not-yet-audited. The existing OMI REBUILD mirrors the current surface; it does not fix source omissions. The merged PR #78/#79 mappings still require confirmation in a newly exported workbook before those fields are signed off.
