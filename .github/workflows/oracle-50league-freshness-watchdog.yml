@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 concurrency:
@@ -69,6 +69,8 @@ jobs:
 
           stale=age > 60*60
           temporally_invalid=bool(past)
+          report_start=str(manifest.get("window_start") or manifest.get("fixture_date_min") or "")
+          report_end=str(manifest.get("window_end") or manifest.get("fixture_date_max") or "")
 
           print({
               "now_utc":now.isoformat(),
@@ -94,24 +96,43 @@ jobs:
           if active:
               print({"action":"WAIT_FOR_ACTIVE_PRODUCER","active_runs":active})
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-                  f.write("dispatch=false\n")
+                  f.write("refresh_required=false\n")
               raise SystemExit(0)
 
           if stale or temporally_invalid:
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-                  f.write("dispatch=true\n")
-              print({"action":"DISPATCH_PRODUCER","reason":"stale_or_past_kickoff"})
+                  f.write("refresh_required=true\n")
+                  f.write(f"report_start_date={report_start}\n")
+                  f.write(f"report_end_date={report_end}\n")
+              print({
+                  "action":"EXPLICIT_REFRESH_REQUIRED",
+                  "reason":"stale_or_past_kickoff",
+                  "report_start_date":report_start,
+                  "report_end_date":report_end,
+                  "provider_dispatch":"NOT_AUTOMATIC; requires explicit authorization",
+              })
           else:
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-                  f.write("dispatch=false\n")
+                  f.write("refresh_required=false\n")
               print({"action":"NO_ACTION"})
 
-      - name: Dispatch fresh rolling-spine producer
-        if: steps.check.outputs.dispatch == 'true'
+      - name: Report stale source and required manual authorization
+        if: steps.check.outputs.refresh_required == 'true'
+        env:
+          REPORT_START_DATE: ${{ steps.check.outputs.report_start_date }}
+          REPORT_END_DATE: ${{ steps.check.outputs.report_end_date }}
         run: |
-          gh workflow run oracle-50league-upcoming-mi-build.yml --repo "${GITHUB_REPOSITORY}" --ref main
-          echo "Dispatched fresh rolling-spine producer because the persisted spine was stale or temporally inadmissible."
+          {
+            echo "## Freshness refresh required"
+            echo
+            echo "The 50-league source is stale or contains a past kickoff."
+            echo "Locked report period: **${REPORT_START_DATE} through ${REPORT_END_DATE} UTC inclusive**."
+            echo
+            echo "No provider-backed workflow was dispatched. Explicit authorization is required before any FootyStats/provider call or credit use."
+            echo "After authorization, dispatch the governed producer with both required date inputs; do not use rolling dates."
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "::warning::Source refresh requires explicit authorization for ${REPORT_START_DATE} to ${REPORT_END_DATE}; no provider call was made."
 
-      - name: Fail closed when producer was not dispatchable
-        if: steps.check.outputs.dispatch == 'false'
-        run: echo "Freshness watchdog completed without dispatch; active producer or admissible spine state already exists."
+      - name: Confirm source remains within freshness window
+        if: steps.check.outputs.refresh_required != 'true'
+        run: echo "No refresh action required, or an approved producer is already active."
