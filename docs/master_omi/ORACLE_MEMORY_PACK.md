@@ -985,3 +985,29 @@ Once the current-HEAD controlled export passes, future weekly extraction should 
 - Each batch must validate exact Fixture ID and applicable provider team/season/competition IDs, source endpoint/key, source retrieval and cutoff timestamps strictly before kickoff, sample/denominator, native types, calculations and explicit missingness reasons. Compare upstream source → CURRENT → OMI REBUILD for the same generation.
 - Existing merged PRs #78/#79 (H2H and league-position fixes) still require a new controlled export and row-level confirmation before sign-off.
 - Do not claim the pipeline is 100% configured until same-generation source manifests, hashes and fixture sets are proven equal across upstream spine, FootyStats, Team State, CURRENT and downstream rebuild; all field audits pass; formula/OOXML and A:ET gates pass; and the export artifact is published with run ID and checksum.
+
+
+## 2 December 2026 — user-requested “value in every field” implementation checkpoint
+
+Nolan's requirement is interpreted as **zero unexplained blanks**, with the highest possible verified usable coverage. It does not authorise fabricated numbers or proxy predictions. Every current fixture/field must resolve to a verified provider value, a documented deterministic calculation, a legitimate categorical state, or an explicit unavailable/block reason. Unavailable values are not counted as usable metrics.
+
+### Code changes now committed
+- `scripts/build_omi_rebuild.py` now reports usable values, unavailable/blocked, pending, blank, usable coverage and row-accounting separately. Statuses are `COMPLETE`, `COMPLETE_WITH_EXCEPTIONS`, `ALL_UNAVAILABLE`, `PENDING_RETRIEVAL`, and `INCOMPLETE`. The generic `READY` label is removed.
+- The OMI export workflow requires zero unexplained blanks, 100% row accounting and zero pending retrieval; it prints each field status count and still distinguishes all-unavailable fields for remediation.
+- `tests/test_omi_rebuild.py` tests the five QA outcomes, including valid numeric zero and genuine `NO_BET` status handling.
+- `scripts/master_omi_field_mapping.py` now computes CV Home Form PPG and CW Away Form PPG from five exact sample Fixture IDs, recomputed W/D/L points, matching stored PPG and strict pre-kickoff source cutoffs. CX is home-minus-away PPG. CY is a descriptive sign label only.
+- This PPG derivation fails closed when sample count/IDs/chronology or arithmetic do not reconcile. The unit tests cover successful calculation, post-kickoff rejection and stored-PPG mismatch.
+- `scripts/build_master_omi_current.py` now writes explicit non-predictive review states to AF:AL and actual-results statuses to CF:CO; its match-analysis text is descriptive form comparison only. Forecasts and actual scores remain withheld until their respective authoritative gates pass.
+- The current export workflow now runs `tests/test_master_omi_field_mapping.py` before rebuilding the workbook.
+
+### Remaining field-level boundaries
+- A:C, AM:AR, U:Z, AS:BF, IF:IQ, H2H and FootyStats fields must still be rechecked at the next current-generation export; prior 561-row coverage alone is not proof of the new run.
+- CP:CQ and CR:CU stay explicitly unavailable until the full eligible league/season team cohort and a tie-break/tier methodology are available. Do not call ranks over only upcoming-fixture participants official league ranks.
+- D:T remain blocked until same-generation V1.6 output and release certification match the exact fixture set. Provider potentials/research outputs are not substitutes.
+- AA:AC remain unavailable until the authoritative index source/formula is recovered.
+- IR:JD has a documented TFSI 0–100 versus legacy LTSS 50–150 semantic conflict. Do not present TFSI as LTSS or use it in V1.6. This needs a controlled schema/method resolution before sign-off.
+- xG stays research-only/unverified without point-in-time capture provenance.
+- CF:CO numeric actuals are naturally unavailable before the fixtures finish; the new status fields state that actuals are not yet due or await verified final results.
+
+### Release status
+The mapping, QA and workflow code is committed, but no new export run has yet been verified against the latest code changes in this checkpoint. Do not claim all fields or the workbook are certified. The next controlled export must run on current public HEAD, pass unit tests, materialise the rebuild sheets, show field coverage/status counts, preserve the exact CURRENT headings/order and pass A:ET direct comparison. Repository scope remains public-only; private repository use remains prohibited; Oracle V1.6 is unchanged.
