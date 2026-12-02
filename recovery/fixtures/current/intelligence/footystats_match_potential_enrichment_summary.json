@@ -1,6 +1,6 @@
 {
   "status": "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
-  "generated_utc": "2026-12-02T10:32:44.885720+00:00",
+  "generated_utc": "2026-12-02T13:13:26.999287+00:00",
   "report_period_id": "OMI-2026-12-04_2026-12-16",
   "window_start": "2026-12-04",
   "window_end": "2026-12-16",
@@ -10,8 +10,8 @@
   "fixture_id_set_sha256": "9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9",
   "provider": "FootyStats",
   "endpoint": "GET https://api.football-data-api.com/match?match_id=<exact_fixture_id>",
-  "provider_calls_made": 561,
-  "same_generation_rows_reused": 0,
+  "provider_calls_made": 44,
+  "same_generation_rows_reused": 517,
   "request_errors": 44,
   "direct_provider_values_by_field": {
     "fs_btts_potential": 517,
