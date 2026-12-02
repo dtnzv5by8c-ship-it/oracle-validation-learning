@@ -2,6 +2,11 @@ name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/footystats_match_potential_enrichment.py"
 
 permissions:
   contents: write
@@ -13,9 +18,142 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
+    env:
+      FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate FootyStats API access
+        run: test -n "${FOOTYSTATS_API_KEY:-}"
+
+      - name: Test match-potential and Team Strength contracts
+        run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py -v
+
+      - name: Pull four exact-fixture FootyStats match potentials
+        run: python scripts/footystats_match_potential_enrichment.py
+
+      - name: Audit match-potential source, exact identity, and pre-kickoff chronology
+        shell: python
+        run: |
+          import csv,hashlib,json,math
+          from datetime import datetime,timezone
+          from pathlib import Path
+
+          spine_path=Path("data/fixtures/governed_50league_current.csv")
+          manifest_path=Path("data/fixtures/governed_50league_current_manifest.json")
+          mi_path=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
+          summary_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_enrichment_summary.json")
+          audit_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_enrichment_audit.json")
+          for path in (spine_path,manifest_path,mi_path,summary_path):
+              if not path.is_file() or path.stat().st_size==0:
+                  raise SystemExit(f"FAIL-CLOSED: potential audit input missing: {path}")
+          def read(path):
+              with path.open(newline="",encoding="utf-8-sig") as f:
+                  return list(csv.DictReader(f))
+          def norm(v): return str(v if v is not None else "").strip()
+          def utc(v):
+              try:
+                  x=datetime.fromisoformat(norm(v).replace("Z","+00:00"))
+                  if x.tzinfo is None or x.utcoffset() is None: return None
+                  return x.astimezone(timezone.utc)
+              except (TypeError,ValueError): return None
+
+          spine=read(spine_path)
+          mi=read(mi_path)
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          summary=json.loads(summary_path.read_text(encoding="utf-8"))
+          spine_sha=hashlib.sha256(spine_path.read_bytes()).hexdigest()
+          ids=[norm(r.get("fixture_id")) for r in spine]
+          id_sha=hashlib.sha256("\\n".join(sorted(ids)).encode()).hexdigest()
+          if (
+              manifest.get("governed_leagues")!=50
+              or manifest.get("report_period_id")!=summary.get("report_period_id")
+              or summary.get("rolling_spine_sha256")!=spine_sha
+              or summary.get("fixture_id_set_sha256")!=id_sha
+              or len(mi)!=len(spine)
+          ):
+              raise SystemExit("FAIL-CLOSED: Match Potential summary generation/row lineage mismatch")
+          mi_by={norm(r.get("fixture_id")):r for r in mi}
+          if set(mi_by)!=set(ids) or len(mi_by)!=len(ids):
+              raise SystemExit("FAIL-CLOSED: Match Potential exact Fixture-ID parity mismatch")
+
+          fields={
+              "fs_btts_potential":"btts_potential",
+              "fs_o15_potential":"o15_potential",
+              "fs_o25_potential":"o25_potential",
+              "fs_u45_potential":"u45_potential",
+          }
+          direct={k:0 for k in fields}
+          unavailable={k:0 for k in fields}
+          chronology_failures=[]
+          identity_failures=[]
+          for fixture in spine:
+              fid=norm(fixture.get("fixture_id"))
+              row=mi_by[fid]
+              kickoff=utc(fixture.get("kickoff_utc"))
+              retrieved=utc(row.get("fs_match_potential_retrieved_utc"))
+              verified=norm(row.get("fs_match_potential_status"))=="VERIFIED_PRE_KICKOFF"
+              if verified:
+                  try: no_home_away=int(float(row.get("fs_match_potential_provider_no_home_away")))
+                  except (TypeError,ValueError): no_home_away=1
+                  identity_ok=(
+                      norm(row.get("fs_match_potential_match_id"))==fid
+                      and norm(row.get("fs_match_potential_home_id"))==norm(fixture.get("provider_home_id"))
+                      and norm(row.get("fs_match_potential_away_id"))==norm(fixture.get("provider_away_id"))
+                      and norm(row.get("fs_match_potential_season_id"))==norm(fixture.get("league_season_id"))
+                      and norm(row.get("fs_match_potential_kickoff_utc"))==norm(fixture.get("kickoff_utc"))
+                      and norm(row.get("fs_match_potential_provider_match_status")).lower()=="incomplete"
+                      and no_home_away==0
+                      and norm(row.get("fs_match_potential_spine_sha256"))==spine_sha
+                      and norm(row.get("fs_match_potential_fixture_id_set_sha256"))==id_sha
+                      and norm(row.get("fs_match_potential_report_period_id"))==norm(manifest.get("report_period_id"))
+                  )
+                  if not identity_ok: identity_failures.append(fid)
+                  if kickoff is None or retrieved is None or retrieved>=kickoff:
+                      chronology_failures.append(fid)
+              for field,provider_key in fields.items():
+                  value=norm(row.get(field))
+                  status=norm(row.get(field+"_status"))
+                  source_key=norm(row.get(field+"_source_key"))
+                  if status=="DIRECT_PROVIDER":
+                      try: number=float(value)
+                      except (TypeError,ValueError): number=float("nan")
+                      if (
+                          not verified or not identity_ok or kickoff is None or retrieved is None
+                          or retrieved>=kickoff or source_key!=provider_key
+                          or not math.isfinite(number) or number<0 or number>100
+                      ):
+                          identity_failures.append(fid+":"+field)
+                      direct[field]+=1
+                  elif status in {"PROVIDER_FIELD_MISSING","UNAVAILABLE"} and value.upper().startswith("UNAVAILABLE"):
+                      unavailable[field]+=1
+                  else:
+                      identity_failures.append(fid+":"+field+":UNCLASSIFIED")
+          if identity_failures or chronology_failures:
+              raise SystemExit("FAIL-CLOSED: match-potential identity/chronology/field classification failed "+json.dumps({
+                  "identity_failures":identity_failures[:15],
+                  "chronology_failures":chronology_failures[:15]
+              }))
+          audit={
+              "status":"PASS" if summary.get("request_errors",0)==0 else "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
+              "report_period_id":manifest.get("report_period_id"),
+              "governed_leagues":50,
+              "fixtures":len(spine),
+              "rolling_spine_sha256":spine_sha,
+              "fixture_id_set_sha256":id_sha,
+              "direct_provider_values_by_field":direct,
+              "explicit_unavailable_by_field":unavailable,
+              "exact_fixture_identity_failures":0,
+              "post_kickoff_values_admitted":0,
+              "request_errors":summary.get("request_errors",0),
+              "private_repository_used":False,
+              "fuzzy_matching_used":False,
+              "historical_fallback_used":False,
+              "production_model_logic_changed":False
+          }
+          audit_path.write_text(json.dumps(audit,indent=2)+"\\n",encoding="utf-8")
+          print(json.dumps(audit,indent=2))
 
       - name: Audit persisted producer FootyStats intelligence by exact Fixture and Team IDs
         shell: python
@@ -290,7 +428,7 @@ jobs:
           set -euo pipefail
           git config user.name "oracle-public-footystats-bot"
           git config user.email "oracle-public-footystats-bot@users.noreply.github.com"
-          git add recovery/fixtures/current/intelligence/
+          git add oracle_upcoming_50/footystats_market_intelligence.csv recovery/fixtures/current/intelligence/
           if git diff --cached --quiet; then
             echo "No intelligence changes."
           else
