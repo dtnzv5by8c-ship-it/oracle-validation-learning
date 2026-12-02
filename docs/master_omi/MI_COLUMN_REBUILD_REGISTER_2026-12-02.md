@@ -400,3 +400,14 @@ The source contains team-season win/draw/loss history rates, but the locked comm
 - League position mapping also uses the field-level validator and rejects zero sentinel values.
 - Regression tests cover valid retrieval-before-max-time ordering, post-kickoff rejection, side-ID mismatch, invalid percentage/rank handling and explicit provider-missing reasons.
 - These source-code changes have not yet been verified in a newly exported workbook. Do not mark the workbook columns certified until the current-HEAD export and independent field QA pass.
+
+
+## 2 Dec 2026 — team-strength semantic correction
+
+A critical field-definition conflict is now corrected in the current builder:
+- The locked legacy IR:JD positions retain their LTSS_V1.1 meaning: 50–150 league-relative ratings. The exact historic method/calibration window must be sourced and validated before populating them.
+- The TFSI_V1.0 research method is a different 0–100 descriptive index and is not yet backtested. It is no longer written into IR:JD.
+- TFSI_V1.0 outputs are preserved in a separate current-generation `TFSI Research` worksheet with Fixture ID, home/away score, difference, version, evidence-weight coverage, as-of timestamp, method note, backtest state, Oracle V1.6 use and betting eligibility.
+- The legacy IR:JD values now carry explicit unavailable / semantic-conflict reasons instead of misleadingly holding 0–100 TFSI figures under 50–150 LTSS comments.
+- This is an additional supporting worksheet only; Market Intelligence CURRENT remains exactly 268 columns and all headings/comments/order remain unchanged. The canonical Market Intelligence sheet/A:ET remains untouched.
+- Automated regression run 46903637293 on commit 624bcd4... is the test for this separation; check its live conclusion before claiming the latest test passed.
