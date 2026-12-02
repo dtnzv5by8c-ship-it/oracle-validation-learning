@@ -526,24 +526,14 @@ def current_summary_fields(
     home_points = _points_from_form(home_form)
     away_points = _points_from_form(away_form)
 
-    home_position = intelligence.get("fs_home_table_position")
-    away_position = intelligence.get("fs_away_table_position")
     home_position_status = _text(intelligence.get("fs_home_table_position_status"))
     away_position_status = _text(intelligence.get("fs_away_table_position_status"))
-    home_position_number = _number(home_position)
-    away_position_number = _number(away_position)
-    home_position_valid = (
-        home_position_status == "DIRECT_PROVIDER"
-        and home_position_number is not None
-        and home_position_number > 0
-        and home_position_number.is_integer()
-    )
-    away_position_valid = (
-        away_position_status == "DIRECT_PROVIDER"
-        and away_position_number is not None
-        and away_position_number > 0
-        and away_position_number.is_integer()
-    )
+    # League positions require their own provider identity, source key and
+    # per-field retrieval/cutoff timestamps. Reject zero/sentinel ranks.
+    home_position_number = _field_direct_value(fixture, intelligence, "home", "table_position")
+    away_position_number = _field_direct_value(fixture, intelligence, "away", "table_position")
+    home_position_valid = home_position_number is not None
+    away_position_valid = away_position_number is not None
     home_pos = str(int(home_position_number)) if home_position_valid else (
         "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING"
     )
