@@ -895,3 +895,31 @@ Three active hourly automations remain in place; do not duplicate:
 - Oracle OMI Build V2 — `Automation_6aa2d1acda8c819189ebefc3238db39f` at :00.
 
 Editing note: the spreadsheet editing service returned a broken-pipe/transport error in this chat. No edits were saved to the uploaded workbook. Resume from the public GitHub state, recheck live `main` HEAD, and follow the new column rebuild plan. Only public repository `dtnzv5by8c-ship-it/oracle-validation-learning` is authorised; `oracle-football-data` is prohibited.
+
+
+## 2 December 2026 — live source reconciliation and first pull-through repairs
+
+New field register: `docs/master_omi/MI_COLUMN_REBUILD_REGISTER_2026-12-02.md`.
+
+Live current-source verification:
+- The governed fixture spine, FootyStats Intelligence and current Team State each contain 561 unique Fixture IDs with exact 561/561 parity.
+- Fixture date, kickoff, home/away names, league season and provider home/away IDs reconcile exactly between spine and both current sources.
+- Team State cutoff/retrieval fields (state PIT cutoff, state max_time, history retrieval, home/away Last-5 cutoff and home/away venue cutoff) are all present and strictly pre-kickoff for 561/561 fixtures.
+- Both home/away Last-3 and Last-5 samples are complete for all 561 fixtures. Total side values = 1,122 for each window; PPG = points/N and W/D/L points arithmetic reconcile for every side.
+- Home/away Last-5 and venue form, PPG, GF/M, GA/M match exactly between FootyStats current intelligence and Team State for 561/561 rows.
+- H2H is verified for 438/561 fixtures; 123 have zero qualifying H2H sample.
+- Four match-potential fields each have 517/561 numeric values and 44 source failures marked `UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED`.
+- There are 21 zero home league positions and 21 zero away league positions in source. Zero must be N/A with an invalid-position reason, never a rank.
+
+Merged repair PRs:
+- PR #78 `b9b517971468cd50704b85c45fc42bdcec1ccf88`: added compact `H2H Last-5` output, positive-integer league position validation, and source match-details failure reason preservation. Exact-ID and snapshot-alignment CI passed.
+- PR #79 `60a452afa1df93abca2b5bebd59047d1e6285f04`: made duplicate FootyStats Home/Away League Position fields use the validated core rank fields. Both CI suites passed.
+- The broad exact-ID workflow now installs the missing openpyxl test dependency; the A:ET hash-contract test was aligned to the current implementation, which retains the historical serializer hash and independently compares the canonical A:ET cell signatures.
+
+Outstanding:
+- These code fixes are merged but not yet reflected in a new Excel export; the workbook must be rebuilt and all 561 rows checked before declaring them delivered.
+- The user-approved `OMI REBUILD` sheet still needs to be created as a separate formula layer. It was not present in the uploaded workbook.
+- The local artifact_tool spreadsheet editing service has returned RPC BrokenPipe/TransportError even for a blank workbook; no local workbook changes were saved.
+- D:T forecast outputs remain blocked because the 164-row current ledger has zero Fixture ID overlap with the current 561 fixtures and there is no same-generation production certificate.
+- AA:AC locked LTSS source indices are absent; do not invent coefficients.
+- IR:JD contains a semantic clash: current TFSI_V1.0 (0–100) values are under legacy LTSS 50–150 headings/comments. Do not promote as LTSS; keep TFSI research-only and separate.
