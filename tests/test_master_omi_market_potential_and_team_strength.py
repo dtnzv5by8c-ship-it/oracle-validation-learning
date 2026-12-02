@@ -46,6 +46,8 @@ def fixture():
         "league_season_id":"333",
         "kickoff_utc":KICKOFF,
         "report_period_id":PERIOD,
+        "rolling_spine_sha256":"spine-hash",
+        "fixture_id_set_sha256":"fixture-set-hash",
     }
 
 
@@ -71,6 +73,9 @@ class FootyStatsMatchPotentialTests(unittest.TestCase):
             "fs_match_potential_away_id":"22",
             "fs_match_potential_season_id":"333",
             "fs_match_potential_report_period_id":PERIOD,
+            "fs_match_potential_spine_sha256":"spine-hash",
+            "fs_match_potential_fixture_id_set_sha256":"fixture-set-hash",
+            "fs_match_potential_provider_no_home_away":0,
             "fs_match_potential_kickoff_utc":KICKOFF,
             "fs_match_potential_retrieved_utc":CAPTURE,
             "fs_match_potential_status":"VERIFIED_PRE_KICKOFF",
