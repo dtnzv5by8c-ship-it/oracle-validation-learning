@@ -757,10 +757,18 @@ def footystats_empirical_fields(
         "away_avg_goals":_field_direct_value(intelligence,fixture,"away","avg_goals"),
         "home_btts":_field_direct_value(intelligence,fixture,"home","btts_pct"),
         "away_btts":_field_direct_value(intelligence,fixture,"away","btts_pct"),
+        "home_o05":_field_direct_value(intelligence,fixture,"home","over05_pct"),
+        "away_o05":_field_direct_value(intelligence,fixture,"away","over05_pct"),
         "home_o15":_field_direct_value(intelligence,fixture,"home","over15_pct"),
         "away_o15":_field_direct_value(intelligence,fixture,"away","over15_pct"),
         "home_o25":_field_direct_value(intelligence,fixture,"home","over25_pct"),
         "away_o25":_field_direct_value(intelligence,fixture,"away","over25_pct"),
+        "home_o35":_field_direct_value(intelligence,fixture,"home","over35_pct"),
+        "away_o35":_field_direct_value(intelligence,fixture,"away","over35_pct"),
+        "home_o45":_field_direct_value(intelligence,fixture,"home","over45_pct"),
+        "away_o45":_field_direct_value(intelligence,fixture,"away","over45_pct"),
+        "home_u35":_field_direct_value(intelligence,fixture,"home","under35_pct"),
+        "away_u35":_field_direct_value(intelligence,fixture,"away","under35_pct"),
         "home_u45":_field_direct_value(intelligence,fixture,"home","under45_pct"),
         "away_u45":_field_direct_value(intelligence,fixture,"away","under45_pct"),
     }
@@ -769,8 +777,12 @@ def footystats_empirical_fields(
         a,b=metrics[left],metrics[right]
         return (a+b)/2 if a is not None and b is not None else "UNAVAILABLE: BOTH TEAM-SIDE VALUES REQUIRED"
 
+    o05=mean_pair("home_o05","away_o05")
     o15=mean_pair("home_o15","away_o15")
     o25=mean_pair("home_o25","away_o25")
+    o35=mean_pair("home_o35","away_o35")
+    o45=mean_pair("home_o45","away_o45")
+    u35=mean_pair("home_u35","away_u35")
 
     def complement(value: float | str) -> float | str:
         return 100.0-float(value) if isinstance(value,(int,float)) else "UNAVAILABLE: EMPIRICAL OVER VALUE REQUIRED"
@@ -783,10 +795,10 @@ def footystats_empirical_fields(
         "FootyStats Pre-Match U1.5 % (Derived)":complement(o15),
         "FootyStats Pre-Match U2.5 % (Derived)":complement(o25),
         "FootyStats Pre-Match U4.5 % (Empirical)":mean_pair("home_u45","away_u45"),
-        "FootyStats Pre-Match O0.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
-        "FootyStats Pre-Match O3.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
-        "FootyStats Pre-Match O4.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
-        "FootyStats Pre-Match U3.5 %":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_VALUE",
+        "FootyStats Pre-Match O0.5 %":o05,
+        "FootyStats Pre-Match O3.5 %":o35,
+        "FootyStats Pre-Match O4.5 %":o45,
+        "FootyStats Pre-Match U3.5 %":u35,
         "FootyStats Home Win % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
         "FootyStats Draw % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
         "FootyStats Away Win % (Provider)":"UNAVAILABLE: NO_FIXTURE_LEVEL_PROVIDER_MARKET_PROBABILITY",
