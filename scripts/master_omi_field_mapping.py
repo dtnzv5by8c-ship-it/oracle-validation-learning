@@ -148,10 +148,13 @@ def footystats_match_potential_fields(
 
 TEAM_STRENGTH_VERSION="TFSI_V1.0"
 TEAM_STRENGTH_NOTE=(
-    "TFSI_V1.0: Last-5 PPG 30%; Last-3 PPG 20%; Last-5 goal-difference 20%; "
-    "venue-specific PPG 20%; same-league H2H points share 10% when N>=3. "
-    "Weights are renormalised over verified available components. Descriptive "
-    "form index only; it is not a match-win probability or Oracle V1.6 output."
+    "TFSI_V1.0 EXPERIMENTAL / NOT BACKTESTED: Last-5 PPG 30%; Last-3 PPG "
+    "20% (momentum overlay on Last-5); Last-5 goal-balance 20%; side-specific "
+    "venue PPG 20%; same-league H2H points share 10% when N>=3 (two-year H2H "
+    "source window). Overlapping inputs are intentional and are not independent. "
+    "Weights are renormalised over verified pre-kickoff evidence. TEAM_SCORE_CONFIDENCE "
+    "is nominal evidence-weight coverage, not probability confidence. Descriptive "
+    "0-100 form index only; not a match-win probability or Oracle V1.6 output."
 )
 
 
