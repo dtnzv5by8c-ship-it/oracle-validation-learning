@@ -936,6 +936,6 @@ A permanent Fixture-ID keyed rebuild layer has now been implemented in the publi
 - `OMI REBUILD` contains one row per current Fixture ID and formula-pulls every field from `Market Intelligence CURRENT` by exact Fixture ID; no row-number joins are used.
 - `OMI REBUILD QA` records each source column, heading comment, populated count, explicit unavailable count, blank count, coverage and READY/REVIEW status.
 - The workflow blocks if the rebuild dimensions, formula count or QA status fail.
-- The workflow now also triggers on changes to the rebuild builder, source inputs and related contract files, making the weekly process repeatable without manual workbook repair.
+- The export workflow remains manual/coordinated-only under the single-writer governance; the rebuild itself is automatically included whenever the governed export is run.
 - Current N2 workbook was independently tested locally: 561 fixture rows, 268 current Market Intelligence source columns, 269 OMI REBUILD columns, 268 source-field formula columns per fixture, and all 268 QA fields READY on the captured current surface.
 - This is a calculation/reconciliation layer only. Oracle V1.6 production logic remains unchanged.
