@@ -10,6 +10,8 @@ on:
       - ".github/workflows/oracle-public-h2h-intelligence.yml"
       - ".github/workflows/oracle-public-recent-form-intelligence.yml"
       - ".github/workflows/oracle-public-current-cohort-pipeline.yml"
+      - ".github/workflows/oracle-public-omi-export-resume.yml"
+      - "tests/test_omi_export_resume_contract.py"
       - "scripts/validate_omi_snapshot_contract.py"
       - "tests/test_omi_snapshot_alignment.py"
       - "tests/test_omi_pipeline_orchestration.py"
@@ -84,3 +86,6 @@ jobs:
 
       - name: Run OOXML worksheet resolver regressions
         run: python -m unittest tests/test_master_omi_ooxml.py -v
+
+      - name: Run export-only resume contract tests
+        run: python -m unittest tests/test_omi_export_resume_contract.py -v
