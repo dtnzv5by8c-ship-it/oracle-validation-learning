@@ -856,3 +856,42 @@ Their saved prompts have been refreshed to follow the 2026-12-01 direct-comparis
 1. Confirm the first controlled orchestration test run after restoring workflow_dispatch-only behavior.
 2. Let :20 Signal Validation and :40 Column QA inspect the latest current HEAD and N4 artifact; their older result reports must not be reused as current.
 3. When Nolan provides fixture dates, validate date range and source coverage, then execute the public coordinator sequence with same-generation evidence.
+
+
+## Master OMI current workbook audit and column-by-column rebuild — 2026-12-02
+
+The uploaded `Oracle_Master_OMI_Report_02Dec2026_N2_6NewFields(1).xlsx` was inspected directly. SHA-256: `adee39156b87ee92b5bc1cc4ccb89815cc68db112027ef508ec9537f9b2c1de7`.
+
+Verified structure:
+- `Market Intelligence`: 755 rows x 264 columns (A:JD), 754 fixture rows, 264 header comments. Keep as locked historical/canonical reference.
+- `Market Intelligence CURRENT`: 562 rows x 268 columns (A:JH), 561 current fixtures, 268 header comments. First 264 headings exactly match the historical sheet; JE:JH are the four FootyStats Match Potential fields.
+- `Market Data Coverage` is the refreshed current-window summary. Other supporting tabs in this workbook are inherited historical snapshots and are not automatically current-window evidence.
+- No `OMI REBUILD` sheet exists yet. No Excel formulas exist anywhere in this uploaded workbook.
+- Current reporting window is `OMI-2026-12-04_2026-12-16`, exact inclusive UTC dates 4–16 Dec 2026; 50 governed leagues, 561 fixtures, 39 league seasons with fixtures, 561 exact FootyStats identities, 1,122 verified Last-3 PPG side values, 561 strict pre-kickoff source fixtures, zero verified actual results.
+
+Current field status:
+- Each of JE:JH has 517 numeric values and 44 unavailable values. The 44 are `PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING_HOME_AWAY_FIXTURE`; never estimate or zero-fill.
+- Current IT/IU/IV contain TFSI_V1.0 0–100 descriptive scores, with 74 full-evidence and 487 partial-evidence rows. However copied comments in CURRENT and the historical sheet describe legacy LTSS 50–150. This is a real semantic conflict: do not treat TFSI and LTSS as the same field or scale. Keep TFSI research-only and append explicit TFSI versioned columns after JH if retained; preserve legacy LTSS semantics and values.
+- Oracle V1.6 has no admitted same-generation production prediction ledger/certificate in this export. Status remains ANALYSIS ONLY; no production/betting certification.
+- The first current fixture row has TEAM_SCORE_AS_OF `2026-12-02T06:24:29.535889+00:00`; this is not proof every source field shares that retrieval time.
+
+User-approved rebuild architecture:
+1. Preserve historical `Market Intelligence` unchanged.
+2. Use `Market Intelligence CURRENT` as the current-generation source input.
+3. Create a new independent `OMI REBUILD` formula/calculation layer (not yet in the uploaded file).
+4. Rebuild every field one at a time using its row-1 comment, exact upstream source field, Fixture ID/team/season/report-period joins, point-in-time cutoff, sample rule, data type, missingness reason and independent validation.
+5. Standardise visible missing numeric values as `N/A`, preserve real zero, use `PENDING` only while retrieval is active, and retain reason/status in a separate field.
+6. No row-number joins, fuzzy matching, cross-league substitution, historical fallback, estimation, zero-fill or post-kickoff data. All source fields must be current for the respective fixture.
+
+The detailed audit and complete column-by-column work sequence are recorded in:
+- `docs/master_omi/checkpoints/2026-12-02-current-workbook-audit-and-rebuild-handover.md`
+- `docs/master_omi/MI_COLUMN_REBUILD_PLAN_2026-12-02.md`
+
+Latest known public export checkpoint: workflow run `46866149420`, artifact `15596955288`, name `OMI Report 02 Dec 2026 N2`, export head `1bfaf5dd265ca9e670932043491a6ce8d31efbf7`.
+
+Three active hourly automations remain in place; do not duplicate:
+- OMI Market Intelligence Column QA — `Automation_c7f6bb8beef88191a3b6fb2f7ad3efc4` at :40.
+- Oracle Signal Validation V2 — `Automation_a28a323f81f0819184d0c1facf5474c5` at :20.
+- Oracle OMI Build V2 — `Automation_6aa2d1acda8c819189ebefc3238db39f` at :00.
+
+Editing note: the spreadsheet editing service returned a broken-pipe/transport error in this chat. No edits were saved to the uploaded workbook. Resume from the public GitHub state, recheck live `main` HEAD, and follow the new column rebuild plan. Only public repository `dtnzv5by8c-ship-it/oracle-validation-learning` is authorised; `oracle-football-data` is prohibited.
