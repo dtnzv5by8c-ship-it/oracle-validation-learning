@@ -48,9 +48,20 @@ def main():
     args=ap.parse_args()
 
     schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+    extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text(encoding="utf-8"))
     headers=schema.get("headers", [])
+    append_headers=extension.get("headers", [])
+    current_headers=headers+append_headers
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
+    if (
+        extension.get("base_columns")!=264
+        or extension.get("append_only") is not True
+        or len(append_headers)!=4
+        or extension.get("append_start_column")!="JE"
+        or extension.get("append_end_column")!="JH"
+    ):
+        die("CURRENT_MI_APPEND_CONTRACT_INVALID")
     blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
     if blank_headers:
         die("SCHEMA_HEADERS_BLANK", columns=blank_headers[:20])
@@ -118,10 +129,16 @@ def main():
     current_ids=None
     if "Market Intelligence CURRENT" in candidate.sheetnames:
         cur=candidate["Market Intelligence CURRENT"]
-        if cur.max_column!=264:
-            die("CURRENT_SURFACE_WIDTH_INVALID", columns=cur.max_column)
-        if [cur.cell(1,c).value for c in range(1,265)] != headers:
+        if cur.max_column!=len(current_headers):
+            die("CURRENT_SURFACE_WIDTH_INVALID", expected=len(current_headers), columns=cur.max_column)
+        if [cur.cell(1,c).value for c in range(1,len(current_headers)+1)] != current_headers:
             die("CURRENT_SURFACE_HEADER_CONTRACT_MISMATCH")
+        extension_missing_comments=[
+            cur.cell(1,c).coordinate for c in range(265,len(current_headers)+1)
+            if not cur.cell(1,c).comment
+        ]
+        if extension_missing_comments:
+            die("CURRENT_SURFACE_APPEND_HEADING_COMMENTS_MISSING", columns=extension_missing_comments)
         if args.current_spine:
             current_ids=read_ids(Path(args.current_spine))
             # Fixture ID is canonical column AM = 39.
