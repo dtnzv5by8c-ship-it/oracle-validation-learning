@@ -120,6 +120,69 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             field + "_snapshot_retrieved_utc": "2026-12-02T06:22:10+00:00",
         }
 
+    def test_current_summary_preserves_team_empirical_means_over_2y_league_context(self):
+        intel = dict(self.intel)
+        metrics = {
+            "home": {
+                "avg_goals": 2.8, "btts_pct": 55, "over05_pct": 95,
+                "over15_pct": 75, "over25_pct": 50, "over35_pct": 30,
+                "over45_pct": 10, "under35_pct": 70, "under45_pct": 95,
+            },
+            "away": {
+                "avg_goals": 3.1, "btts_pct": 65, "over05_pct": 90,
+                "over15_pct": 80, "over25_pct": 60, "over35_pct": 20,
+                "over45_pct": 8, "under35_pct": 80, "under45_pct": 90,
+            },
+        }
+        for side, values in metrics.items():
+            team_id = self.fixture["provider_home_id" if side == "home" else "provider_away_id"]
+            for metric, value in values.items():
+                intel.update(self._direct_metric(
+                    f"fs_{side}_{metric}", value, team_id, f"season_{metric}"
+                ))
+
+        # Deliberately conflicting league-history figures detect a mapping collision:
+        # GK:GU are governed as the mean of the two direct team-season values.
+        intel.update({
+            "league_2y_total_avg": "4.25",
+            "league_2y_btts_pct": "99",
+            "league_2y_over05_pct": "98",
+            "league_2y_over15_pct": "97",
+            "league_2y_over25_pct": "96",
+            "league_2y_over35_pct": "95",
+            "league_2y_over45_pct": "94",
+            "league_2y_under15_pct": "3",
+            "league_2y_under25_pct": "4",
+            "league_2y_under35_pct": "5",
+            "league_2y_under45_pct": "6",
+            "league_2y_sample_n": "674",
+            "goal_context_history_source": "DIRECT_PROVIDER_2Y_MATCH_HISTORY",
+            "goal_context_window_start_utc": "2024-12-04T00:00:00+00:00",
+            "goal_context_window_end_utc": "2026-12-03T23:59:59+00:00",
+        })
+
+        fields = current_summary_fields(self.fixture, intel, self.team)
+        expected = {
+            "FootyStats Pre-Match Avg Goals (Empirical)": 2.95,
+            "FootyStats Pre-Match BTTS % (Empirical)": 60.0,
+            "FootyStats Pre-Match O0.5 %": 92.5,
+            "FootyStats Pre-Match O1.5 % (Empirical)": 77.5,
+            "FootyStats Pre-Match O2.5 % (Empirical)": 55.0,
+            "FootyStats Pre-Match O3.5 %": 25.0,
+            "FootyStats Pre-Match O4.5 %": 9.0,
+            "FootyStats Pre-Match U1.5 % (Derived)": 22.5,
+            "FootyStats Pre-Match U2.5 % (Derived)": 45.0,
+            "FootyStats Pre-Match U3.5 %": 75.0,
+            "FootyStats Pre-Match U4.5 % (Empirical)": 92.5,
+        }
+        for heading, value in expected.items():
+            with self.subTest(heading=heading):
+                self.assertAlmostEqual(fields[heading], value)
+
+        # The distinct 2Y league benchmark still belongs in its own named field.
+        self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"], 4.25)
+        self.assertEqual(fields["FootyStats Evidence Label"], "DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
+
     def test_empirical_provider_metrics_accept_retrieval_before_future_max_time(self):
         intel = dict(self.intel)
         intel.update(self._direct_metric("fs_home_avg_goals", 2.95, 101, "seasonAVG_overall"))
