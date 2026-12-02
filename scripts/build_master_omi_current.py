@@ -20,7 +20,8 @@ from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
 from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_field_mapping import (
-    current_summary_fields, footystats_match_potential_fields, team_strength_fields,
+    current_summary_fields, footystats_match_potential_fields,
+    footystats_team_intelligence_fields, team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
 
@@ -537,22 +538,6 @@ for i,srow in enumerate(spine, start=2):
         "FootyStats Away Venue Source Fixture IDs":"away_venue_source_fixture_ids",
         "FootyStats Home League Position":"fs_home_table_position",
         "FootyStats Away League Position":"fs_away_table_position",
-        "FootyStats Home BTTS %":"fs_home_btts_pct",
-        "FootyStats Away BTTS %":"fs_away_btts_pct",
-        "FootyStats Home O1.5 Match %":"fs_home_over15_pct",
-        "FootyStats Away O1.5 Match %":"fs_away_over15_pct",
-        "FootyStats Home O2.5 Match %":"fs_home_over25_pct",
-        "FootyStats Away O2.5 Match %":"fs_away_over25_pct",
-        "FootyStats Home O3.5 Match %":"fs_home_over35_pct",
-        "FootyStats Away O3.5 Match %":"fs_away_over35_pct",
-        "FootyStats Home U4.5 Match %":"fs_home_under45_pct",
-        "FootyStats Away U4.5 Match %":"fs_away_under45_pct",
-        "FootyStats Home Team O1.5 %":"fs_home_team_over15_pct",
-        "FootyStats Away Team O1.5 %":"fs_away_team_over15_pct",
-        "FootyStats Home Clean Sheet %":"fs_home_cs_pct",
-        "FootyStats Away Clean Sheet %":"fs_away_cs_pct",
-        "FootyStats Home Failed To Score %":"fs_home_fts_pct",
-        "FootyStats Away Failed To Score %":"fs_away_fts_pct",
         "FootyStats Home Last 5 Total Goals AVG":"home_last5_total_goals_avg",
         "FootyStats Away Last 5 Total Goals AVG":"away_last5_total_goals_avg",
         "FootyStats History Cutoff UTC":"footystats_max_time_utc",
@@ -568,6 +553,10 @@ for i,srow in enumerate(spine, start=2):
     # Do not copy raw provider zero/sentinel values into these parallel columns.
     row_data["FootyStats Home League Position"] = row_data["Home League Position"]
     row_data["FootyStats Away League Position"] = row_data["Away League Position"]
+    # Team/season percentages are admitted individually through their own
+    # provider status, exact side team ID, source key, cutoff and retrieval times.
+    # A global fixture PIT check alone is not sufficient to validate each field.
+    row_data.update(footystats_team_intelligence_fields(srow, irow))
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
     # kickoff, and hashes bound to this exact current generation.
