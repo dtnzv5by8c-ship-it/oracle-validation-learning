@@ -21,6 +21,14 @@ on:
       - "scripts/footystats_team_stats.py"
       - "tests/test_omi_footystats_team_stats.py"
       - "scripts/master_omi_field_mapping.py"
+      - "scripts/footystats_match_potential_enrichment.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - "tests/test_master_omi_column_contract.py"
+      - "docs/master_omi/CURRENT_MI_APPEND_V1.json"
+      - "scripts/footystats_match_potential_enrichment.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - "tests/test_master_omi_column_contract.py"
+      - "docs/master_omi/CURRENT_MI_APPEND_V1.json"
       - ".github/workflows/oracle-master-omi-excel.yml"
       - "tests/test_master_omi_exact_matching_contract.py"
       - "tests/test_master_omi_variable_row_contract.py"
@@ -89,3 +97,6 @@ jobs:
 
       - name: Run export-only resume contract tests
         run: python -m unittest tests/test_omi_export_resume_contract.py -v
+
+      - name: Run FootyStats Match Potential and Team Strength tests
+        run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_column_contract.py -v
