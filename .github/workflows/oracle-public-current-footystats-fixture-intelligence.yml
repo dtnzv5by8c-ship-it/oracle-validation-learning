@@ -2,12 +2,6 @@ name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "scripts/footystats_match_potential_enrichment.py"
-
 permissions:
   contents: write
 
