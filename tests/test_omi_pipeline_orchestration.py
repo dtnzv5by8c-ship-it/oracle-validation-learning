@@ -9,6 +9,17 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def read(self, name):
         return (WF / name).read_text(encoding="utf-8")
 
+    def test_freshness_watchdog_is_read_only_and_never_auto_dispatches_provider(self):
+        watchdog=self.read("oracle-50league-freshness-watchdog.yml")
+        self.assertIn("actions: read",watchdog)
+        self.assertNotIn("actions: write",watchdog)
+        self.assertIn("EXPLICIT_REFRESH_REQUIRED",watchdog)
+        self.assertIn("report_start_date",watchdog)
+        self.assertIn("report_end_date",watchdog)
+        self.assertIn("NOT_AUTOMATIC; requires explicit authorization",watchdog)
+        self.assertNotIn("gh workflow run oracle-50league-upcoming-mi-build.yml",watchdog)
+        self.assertIn("provider_dispatch\\\":\\\"NOT_AUTOMATIC",watchdog)
+
     def test_weekly_coordinator_and_provider_children_are_manual_only(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertIn("workflow_dispatch:", coordinator)
