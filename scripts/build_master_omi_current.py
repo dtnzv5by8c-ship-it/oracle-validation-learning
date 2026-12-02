@@ -563,6 +563,11 @@ for i,srow in enumerate(spine, start=2):
     for h,src in fs_map.items():
         if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
             row_data[h]=irow[src]
+    # The duplicate FootyStats position fields must use the same validated
+    # positive-integer values as the core Market Intelligence position fields.
+    # Do not copy raw provider zero/sentinel values into these parallel columns.
+    row_data["FootyStats Home League Position"] = row_data["Home League Position"]
+    row_data["FootyStats Away League Position"] = row_data["Away League Position"]
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
     # kickoff, and hashes bound to this exact current generation.

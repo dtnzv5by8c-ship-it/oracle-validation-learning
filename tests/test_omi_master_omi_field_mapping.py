@@ -1,3 +1,4 @@
+from pathlib import Path
 import unittest
 
 from scripts.master_omi_field_mapping import (
@@ -100,6 +101,17 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(
             fields["League Table Status"],
             "PARTIAL_OR_INVALID_PROVIDER_TABLE_POSITION",
+        )
+
+    def test_builder_uses_validated_league_positions_for_duplicate_footystats_fields(self):
+        builder = Path("scripts/build_master_omi_current.py").read_text(encoding="utf-8")
+        self.assertIn(
+            'row_data["FootyStats Home League Position"] = row_data["Home League Position"]',
+            builder,
+        )
+        self.assertIn(
+            'row_data["FootyStats Away League Position"] = row_data["Away League Position"]',
+            builder,
         )
 
     def test_cross_team_identity_mismatch_fails_closed(self):
