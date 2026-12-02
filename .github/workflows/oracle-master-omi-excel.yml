@@ -273,8 +273,21 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_REQUIRED_SHEETS_MISSING")
           locked=wb["Market Intelligence"]
           current=wb["Market Intelligence CURRENT"]
-          if locked.max_column!=264 or current.max_column!=264:
-              raise SystemExit("MASTER_OMI_BLOCKED_WIDTH")
+          if locked.max_column!=264:
+              raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_WIDTH")
+          schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
+          extension=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+          expected_current_headers=schema["headers"]+extension["headers"]
+          if current.max_column!=len(expected_current_headers):
+              raise SystemExit(f"MASTER_OMI_BLOCKED_CURRENT_WIDTH expected={len(expected_current_headers)} actual={current.max_column}")
+          if [current.cell(1,c).value for c in range(1,len(expected_current_headers)+1)]!=expected_current_headers:
+              raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_HEADER_CONTRACT")
+          missing_extension_comments=[
+              current.cell(1,c).coordinate for c in range(265,len(expected_current_headers)+1)
+              if not current.cell(1,c).comment
+          ]
+          if missing_extension_comments:
+              raise SystemExit("MASTER_OMI_BLOCKED_EXTENSION_COMMENTS "+str(missing_extension_comments))
           if current.max_row-1!=len(spine):
               raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_ROW_PARITY")
           current_ids=[str(current.cell(r,39).value or "").strip() for r in range(2,current.max_row+1)]
@@ -282,7 +295,6 @@ jobs:
           if set(current_ids)!=set(spine_ids) or len(current_ids)!=len(spine_ids):
               raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_FIXTURE_ID_SET_MISMATCH")
           locked_header=[locked.cell(1,c).value for c in range(1,265)]
-          schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
           if locked_header!=schema["headers"]:
               raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_HEADER_CONTRACT")
           base_wb=load_workbook(Path("runtime/work/Master_OMI_Report_BASE.xlsx"),data_only=False,read_only=False)
