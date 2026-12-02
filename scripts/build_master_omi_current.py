@@ -711,6 +711,46 @@ if "Market Data Coverage" in wb.sheetnames:
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
+
+# openpyxl rewrites the entire XLSX package on save and can alter the locked
+# Market Intelligence XML representation (for example, a canonical ISO timestamp
+# string with General format can be re-serialised as a date-formatted cell). The
+# locked A:ET surface is immutable by contract, so restore its exact worksheet XML
+# from the verified canonical binary after saving the append-only current surface.
+# This preserves the candidate's new current sheet while making the canonical
+# Market Intelligence sheet byte-identical at the worksheet-part level.
+from zipfile import ZipFile, ZIP_DEFLATED
+from xml.etree import ElementTree as ET
+
+def _xlsx_sheet_part(zf, sheet_name):
+    wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
+    rel_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+    rels = {r.attrib["Id"]: r.attrib["Target"] for r in rel_root}
+    rid_key = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+    for sheet in wb_root.findall("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet"):
+        if sheet.attrib.get("name") == sheet_name:
+            target = rels[sheet.attrib[rid_key]]
+            if target.startswith("/"):
+                return target.lstrip("/")
+            if target.startswith("xl/"):
+                return target
+            return "xl/" + target.lstrip("/")
+    raise RuntimeError(f"MASTER_OMI_BLOCKED_SHEET_PART_NOT_FOUND={sheet_name}")
+
+locked_tmp = OUT.with_suffix(".locked-preserve.xlsx")
+with ZipFile(CANONICAL, "r") as canonical_zip, ZipFile(OUT, "r") as candidate_zip:
+    canonical_part = _xlsx_sheet_part(canonical_zip, "Market Intelligence")
+    candidate_part = _xlsx_sheet_part(candidate_zip, "Market Intelligence")
+    if canonical_part != candidate_part:
+        raise RuntimeError(
+            f"MASTER_OMI_BLOCKED_CANONICAL_SHEET_PART_MISMATCH canonical={canonical_part} candidate={candidate_part}"
+        )
+    with ZipFile(locked_tmp, "w", ZIP_DEFLATED) as out_zip:
+        for info in candidate_zip.infolist():
+            data = canonical_zip.read(canonical_part) if info.filename == candidate_part else candidate_zip.read(info.filename)
+            out_zip.writestr(info, data)
+locked_tmp.replace(OUT)
+
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
     "status":"PASS","rows":len(spine_ids),"columns":264,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
