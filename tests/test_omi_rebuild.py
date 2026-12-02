@@ -1,13 +1,70 @@
 import tempfile
 import unittest
 from pathlib import Path
-from openpyxl import load_workbook
 import sys
+
+from openpyxl import Workbook, load_workbook
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.build_omi_rebuild import build
 
+
 class TestOMIRebuild(unittest.TestCase):
-    def test_rebuild_is_fixture_id_keyed_and_complete(self):
+    def test_field_qa_distinguishes_usable_values_from_unavailability(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.xlsx"
+            output = Path(tmp) / "rebuilt.xlsx"
+
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "Market Intelligence CURRENT"
+            ws.append([
+                "Fixture ID",
+                "Complete Numeric",
+                "Partial Numeric",
+                "All Unavailable",
+                "Pending Retrieval",
+                "Unexplained Blank",
+                "Valid Decision Status",
+            ])
+            ws.append(["FIX-1", 1, 1, "UNAVAILABLE: no sample", "PENDING: provider pull", "present", "NO_BET: model not eligible"])
+            ws.append(["FIX-2", 0, "UNAVAILABLE: no source", "UNAVAILABLE: no sample", "valid", None, "NO_BET: model not eligible"])
+            wb.save(source)
+
+            result = build(source, output)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["rows"], 2)
+
+            built = load_workbook(output, data_only=False, read_only=True)
+            src = built["Market Intelligence CURRENT"]
+            rebuild = built["OMI REBUILD"]
+            qa = built["OMI REBUILD QA"]
+
+            self.assertEqual(rebuild.max_row, src.max_row)
+            self.assertEqual(rebuild.max_column, src.max_column + 1)
+            self.assertTrue(str(rebuild["B2"].value).startswith("=IFERROR(INDEX("))
+
+            # QA status is column K; a zero is a usable numeric value, not missing.
+            statuses = {
+                qa.cell(row, 2).value: qa.cell(row, 11).value
+                for row in range(2, qa.max_row + 1)
+            }
+            self.assertEqual(statuses["Complete Numeric"], "COMPLETE")
+            self.assertEqual(statuses["Partial Numeric"], "COMPLETE_WITH_EXCEPTIONS")
+            self.assertEqual(statuses["All Unavailable"], "ALL_UNAVAILABLE")
+            self.assertEqual(statuses["Pending Retrieval"], "PENDING_RETRIEVAL")
+            self.assertEqual(statuses["Unexplained Blank"], "INCOMPLETE")
+            self.assertEqual(statuses["Valid Decision Status"], "COMPLETE")
+
+            complete_numeric_row = next(
+                row for row in range(2, qa.max_row + 1)
+                if qa.cell(row, 2).value == "Complete Numeric"
+            )
+            self.assertEqual(qa.cell(complete_numeric_row, 5).value, 2)
+            self.assertEqual(qa.cell(complete_numeric_row, 6).value, 0)
+            self.assertEqual(qa.cell(complete_numeric_row, 8).value, 0)
+
+    def test_rebuild_is_fixture_id_keyed_for_workflow_workbook(self):
         candidate = Path("Master_OMI_Report_CURRENT.xlsx")
         if not candidate.exists():
             self.skipTest("workflow workbook not present in source checkout")
@@ -23,8 +80,16 @@ class TestOMIRebuild(unittest.TestCase):
             self.assertEqual(rebuild.max_column, src.max_column + 1)
             self.assertEqual(qa.max_row, src.max_column + 1)
             self.assertTrue(str(rebuild["B2"].value).startswith("=IFERROR(INDEX("))
-            statuses = {row[8] for row in qa.iter_rows(min_row=2, values_only=True)}
-            self.assertEqual(statuses, {"READY"})
+            statuses = {row[10] for row in qa.iter_rows(min_row=2, values_only=True)}
+            self.assertNotIn("READY", statuses)
+            self.assertTrue(statuses.issubset({
+                "COMPLETE",
+                "COMPLETE_WITH_EXCEPTIONS",
+                "ALL_UNAVAILABLE",
+                "PENDING_RETRIEVAL",
+                "INCOMPLETE",
+            }))
+
 
 if __name__ == "__main__":
     unittest.main()
