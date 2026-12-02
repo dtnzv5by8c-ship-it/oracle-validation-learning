@@ -24,6 +24,8 @@ on:
       - "tests/test_master_omi_variable_row_contract.py"
       - "tests/test_master_omi_overlay_field_contract.py"
       - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_ooxml.py"
+      - "tests/test_master_omi_ooxml.py"
       - "tests/test_omi_master_omi_field_mapping.py"
       - "scripts/footystats_prematch_state.py"
       - "tests/test_footystats_prematch_state.py"
@@ -79,3 +81,6 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_omi_*.py' -v
       - name: Run Master OMI builder contract regressions
         run: python -m unittest tests/test_master_omi_exact_matching_contract.py tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py -v
+
+      - name: Run OOXML worksheet resolver regressions
+        run: python -m unittest tests/test_master_omi_ooxml.py -v
