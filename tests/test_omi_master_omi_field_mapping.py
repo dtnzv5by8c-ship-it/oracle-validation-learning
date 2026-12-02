@@ -58,6 +58,7 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["Avg. Points (Last 5)"], "2.0 vs 1.0")
         self.assertEqual(fields["TOTAL Index"], "UNAVAILABLE: SOURCE INDEX NOT PRESENT")
         self.assertEqual(fields["H2H Last 5 Summary"], "2026-02-01 Home FC 2-1 Away FC")
+        self.assertEqual(fields["H2H Last-5"], "2026-02-01: 2-1")
         self.assertEqual(fields["H2H Avg Total Goals"], 2.5)
         self.assertEqual(fields["H2H Available History Window"], "2025-10-01 to 2026-02-01")
         self.assertEqual(fields["H2H Current Home Avg Goals"], 1.5)
@@ -71,6 +72,35 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["H2H Avg Total Goals (2Y Available)"], 2.5)
         self.assertEqual(fields["H2H Sample N (2Y Available)"], 2)
         self.assertEqual(fields["H2H Goal Trend"], "INSUFFICIENT_SAMPLE")
+
+    def test_h2h_compact_field_is_populated_latest_first(self):
+        intel = dict(
+            self.intel,
+            h2h_sample_n="2",
+            h2h_last5_summary=(
+                "2025-12-15 Home FC 1-0 Away FC\\n"
+                "2026-02-01 Home FC 2-1 Away FC"
+            ),
+        )
+        fields = current_summary_fields(self.fixture, intel, self.team)
+        self.assertEqual(fields["H2H Last-5"], "2026-02-01: 2-1; 2025-12-15: 1-0")
+
+    def test_zero_provider_table_position_is_not_presented_as_rank(self):
+        bad = dict(self.intel, fs_home_table_position="0")
+        fields = current_summary_fields(self.fixture, bad, self.team)
+        self.assertEqual(
+            fields["League Position"],
+            "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING",
+        )
+        self.assertEqual(
+            fields["Home League Position"],
+            "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING",
+        )
+        self.assertEqual(fields["Away League Position"], "9")
+        self.assertEqual(
+            fields["League Table Status"],
+            "PARTIAL_OR_INVALID_PROVIDER_TABLE_POSITION",
+        )
 
     def test_cross_team_identity_mismatch_fails_closed(self):
         bad = dict(self.intel, away_team="Wrong Team")
@@ -89,6 +119,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
                    h2h_last5_summary="UNAVAILABLE", h2h_avg_goals="UNAVAILABLE")
         fields = current_summary_fields(self.fixture, bad, self.team)
         self.assertEqual(fields["H2H Last 5 Summary"],
+                         "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H")
+        self.assertEqual(fields["H2H Last-5"],
                          "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H")
         self.assertEqual(fields["H2H Avg Total Goals"],
                          "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
