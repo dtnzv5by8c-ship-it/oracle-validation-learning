@@ -289,10 +289,19 @@ jobs:
           expected=(rb.max_row-1)*(rb.max_column-1)
           if formulas != expected:
               raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_FORMULA_COUNT expected={expected} actual={formulas}")
-          statuses={row[8] for row in qa.iter_rows(min_row=2,values_only=True)}
-          if statuses != {"READY"}:
-              raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_QA_STATUS statuses={sorted(statuses)}")
-          print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status":"READY"})
+          qa_rows=list(qa.iter_rows(min_row=2,values_only=True))
+          statuses={row[10] for row in qa_rows}
+          status_counts={status:sum(1 for row in qa_rows if row[10]==status) for status in sorted(statuses)}
+          # Explicit unavailability is a complete accounting outcome, not a usable value.
+          # It may pass the workbook completeness gate, but is separately reported to users.
+          blocking={"INCOMPLETE","PENDING_RETRIEVAL"}
+          if statuses & blocking:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_REBUILD_QA_STATUS status_counts={status_counts}")
+          if any(row[7] != 0 for row in qa_rows):
+              raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_UNEXPLAINED_BLANKS")
+          if any(row[9] != 100 for row in qa_rows):
+              raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_ROW_ACCOUNTING")
+          print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status_counts":status_counts,"usable_coverage_column":"I","row_accounting_column":"J"})
           PY
 
       - name: Certify current workbook and immutable A:ET surface
