@@ -35,6 +35,14 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "fs_away_table_position": "9",
             "fs_home_table_position_status": "DIRECT_PROVIDER",
             "fs_away_table_position_status": "DIRECT_PROVIDER",
+            "fs_home_table_position_source_key": "table_position",
+            "fs_away_table_position_source_key": "table_position",
+            "fs_home_table_position_provider_team_id": "101",
+            "fs_away_table_position_provider_team_id": "202",
+            "fs_home_table_position_snapshot_cutoff_utc": "2026-12-04T09:29:59+00:00",
+            "fs_away_table_position_snapshot_cutoff_utc": "2026-12-04T09:29:59+00:00",
+            "fs_home_table_position_snapshot_retrieved_utc": "2026-12-02T06:22:10+00:00",
+            "fs_away_table_position_snapshot_retrieved_utc": "2026-12-02T06:22:10+00:00",
             "h2h_sample_n": "2",
             "h2h_status": "VERIFIED_PRE_KICKOFF",
             "h2h_last5_summary": "2026-02-01 Home FC 2-1 Away FC",
@@ -207,6 +215,23 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["FootyStats xG Temporal Provenance Status"], "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT")
         self.assertEqual(fields["FootyStats xG Prediction Use Status"], "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
         self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
+
+    def test_league_position_rejects_zero_and_post_kickoff_metric_timestamps(self):
+        invalid_zero = dict(self.intel, fs_home_table_position="0")
+        fields = current_summary_fields(self.fixture, invalid_zero, self.team)
+        self.assertEqual(
+            fields["Home League Position"],
+            "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING",
+        )
+        post_kickoff = dict(
+            self.intel,
+            fs_away_table_position_snapshot_retrieved_utc="2026-12-04T09:30:00+00:00",
+        )
+        fields = current_summary_fields(self.fixture, post_kickoff, self.team)
+        self.assertEqual(
+            fields["Away League Position"],
+            "UNAVAILABLE: PROVIDER_TABLE_POSITION_INVALID_OR_MISSING",
+        )
 
     def test_identity_mismatch_fails_closed(self):
         bad_intel = dict(self.intel, away_team="Wrong Team")
