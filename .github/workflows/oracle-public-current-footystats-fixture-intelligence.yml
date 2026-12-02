@@ -1,13 +1,6 @@
 name: Oracle Public Current FootyStats Fixture Intelligence
 
 on:
-  push:
-    paths:
-      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
-      - "scripts/footystats_match_potential_enrichment.py"
-      - "scripts/master_omi_field_mapping.py"
-      - "data/fixtures/governed_50league_current.csv"
-      - "data/fixtures/governed_50league_current_manifest.json"
   workflow_dispatch:
 permissions:
   contents: write
