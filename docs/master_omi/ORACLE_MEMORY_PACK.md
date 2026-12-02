@@ -923,3 +923,19 @@ Outstanding:
 - D:T forecast outputs remain blocked because the 164-row current ledger has zero Fixture ID overlap with the current 561 fixtures and there is no same-generation production certificate.
 - AA:AC locked LTSS source indices are absent; do not invent coefficients.
 - IR:JD contains a semantic clash: current TFSI_V1.0 (0–100) values are under legacy LTSS 50–150 headings/comments. Do not promote as LTSS; keep TFSI research-only and separate.
+
+
+## OMI REBUILD implementation — 2026-12-02
+
+A permanent Fixture-ID keyed rebuild layer has now been implemented in the public repository.
+
+- Builder: `scripts/build_omi_rebuild.py`
+- Regression test: `tests/test_omi_rebuild.py`
+- Operating specification: `docs/master_omi/OMI_REBUILD_SPEC_2026-12-02.md`
+- The export workflow now runs the rebuild immediately after `build_master_omi_current.py` and certifies the rebuild before publishing the workbook.
+- `OMI REBUILD` contains one row per current Fixture ID and formula-pulls every field from `Market Intelligence CURRENT` by exact Fixture ID; no row-number joins are used.
+- `OMI REBUILD QA` records each source column, heading comment, populated count, explicit unavailable count, blank count, coverage and READY/REVIEW status.
+- The workflow blocks if the rebuild dimensions, formula count or QA status fail.
+- The workflow now also triggers on changes to the rebuild builder, source inputs and related contract files, making the weekly process repeatable without manual workbook repair.
+- Current N2 workbook was independently tested locally: 561 fixture rows, 268 current Market Intelligence source columns, 269 OMI REBUILD columns, 268 source-field formula columns per fixture, and all 268 QA fields READY on the captured current surface.
+- This is a calculation/reconciliation layer only. Oracle V1.6 production logic remains unchanged.
