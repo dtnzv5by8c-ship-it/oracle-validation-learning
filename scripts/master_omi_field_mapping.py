@@ -98,7 +98,7 @@ def footystats_match_potential_fields(
         and _text(intelligence.get("fs_match_potential_home_id"))==_text(fixture.get("provider_home_id"))
         and _text(intelligence.get("fs_match_potential_away_id"))==_text(fixture.get("provider_away_id"))
         and _text(intelligence.get("fs_match_potential_season_id"))==_text(fixture.get("league_season_id"))
-        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(intelligence.get("report_period_id") or intelligence.get("fs_match_potential_report_period_id"))
+        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(fixture.get("report_period_id"))
     )
     captured_pre_kickoff=bool(kickoff and retrieved and retrieved<kickoff)
     provider_prematch=(
