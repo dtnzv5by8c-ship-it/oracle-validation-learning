@@ -1036,3 +1036,16 @@ The current builder now uses `footystats_team_intelligence_fields` for team BTTS
 
 ### Status caution
 The direct source audit and code commits do not establish that a new workbook has been exported. The current-head controlled export, its new mapping tests, OMI REBUILD/QA output, zero unexplained blank gate, per-column usable coverage and direct A:ET certification must all pass against the exact artifact before declaring the workbook complete. Oracle V1.6 remains unchanged and production/betting certification remains separate.
+
+
+## 2 December 2026 — OMI TFSI / LTSS semantic correction and regression checkpoint
+
+- Latest builder correction separates the experimental TFSI_V1.0 0–100 index from the existing LTSS_V1.1 50–150 contract. Do not write TFSI to the legacy IR:JD positions.
+- The current builder stores TFSI scores in a separate current-generation TFSI Research worksheet, including Fixture ID, home/away scores, differential, score status, evidence-weight coverage, as-of timestamp, method/version note, backtest status and explicit Oracle V1.6 / betting NO states.
+- Legacy IR:JD columns now contain explicit unavailable/semantic-conflict statuses until the authoritative LTSS_V1.1 formula, point-in-time inputs and applicable league calibration window are verified. No rescaling/conversion of TFSI to imitate LTSS is permitted.
+- No Market Intelligence CURRENT heading/comment/order changed: that surface remains 268 columns (A:JD plus JE:JH). The canonical Market Intelligence A:ET remains protected and unchanged.
+- Snapshot Alignment tests are explicitly wired to execute tests/test_master_omi_field_mapping.py and tests/test_omi_rebuild.py. Run 46902905080 on commit 6dad5ff... passed all steps after correcting the league-position _field_direct_value argument order. Run 46903581204 on commit 88437b7... passed; Run 46903637293 on commit 624bcd4... added direct tests asserting TFSI remains separate from legacy LTSS. Its live status must be rechecked after later code/docs commits.
+- The source date range remains OMI-2026-12-04_2026-12-16, 50 leagues, 561 fixtures; latest verified public manifest generation 2026-12-02T06:24:30Z, hashes unchanged (spine 25e882d1eef98770794029a3ef7dde3c635c6d15098a159420bd14268ccf560e; ID set 9e10975078a8944dc505d9933875401f276d308bae9053fad52959ae77ae0ba9).
+- Successful final gate run 46824773020 and artifact 15576323017 remain same-generation PRE_EXPORT / ANALYSIS_ONLY, export_allowed=true, blockers empty, but no workbook assembly/A:ET/final QA had yet been performed at gate time. Resume export workflow .github/workflows/oracle-public-omi-export-resume.yml with final_gate_run_id=46824773020 is the safe route if exact current hashes remain unchanged and no other writer is active.
+- GitHub integration available in the assistant runtime is GET-only for Actions; cannot dispatch the manual resume workflow directly. User must start the resume workflow manually at Actions if no dispatch connector is available. Never bypass the gate or run the provider-backed pipeline absent explicit authorization.
+- Production V1.6/risk/betting remain BLOCKED; resulting workbook must be ANALYSIS_ONLY. Do not call it fully production-certified. Do not claim fresh workbook output until export artifact from the latest HEAD is independently inspected.
