@@ -104,8 +104,8 @@ def fetch_match_details(api_key: str, fixture_id: str):
     for attempt in range(4):
         try:
             with urlopen(request, timeout=60) as response:
-                received = datetime.now(timezone.utc)
                 payload = json.loads(response.read().decode("utf-8"))
+                received = datetime.now(timezone.utc)
                 return response_object(payload), received, int(getattr(response, "status", 200))
         except HTTPError as exc:
             if exc.code in (401, 403):
