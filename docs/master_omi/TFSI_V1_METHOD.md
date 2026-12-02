@@ -32,20 +32,19 @@ Available component weights are renormalised to produce the 0–100 score. The e
 
 Difference = Home Team Score − Away Team Score. Positive means the home team has the stronger TFSI score; negative means the away team has the stronger TFSI score.
 
-## Workbook placement
+## Workbook placement — corrected 2 December 2026
 
-The score populates the already-existing positions:
-- IT: HOME_TEAM_SCORE
-- IU: AWAY_TEAM_SCORE
-- IV: TEAM_SCORE_DIFFERENCE
-- IR: TEAM_STRENGTH_VERSION
-- IS: TEAM_SCORE_WINDOW_DAYS (730-day H2H reference window)
-- JA: TEAM_SCORE_STATUS
-- JB: TEAM_SCORE_BACKTEST_NOTE
-- JC: TEAM_SCORE_AS_OF
-- JD: TEAM_SCORE_CONFIDENCE (nominal evidence coverage)
+TFSI_V1.0 is written to a separate `TFSI Research` worksheet in the current report export. Its fields are:
+- Fixture ID, date, league and fixture identity
+- Home TFSI (0–100), Away TFSI (0–100), and Home minus Away
+- Score status, evidence-weight coverage and as-of timestamp
+- Method/version note, backtest status, Oracle V1.6 use and betting eligibility
 
-The four FootyStats Match Details potential fields are a separate append-only block at JE:JH. They remain provider potential indicators, not Oracle probabilities.
+The worksheet is generated for the current fixture set and is explicitly research-only. It does not alter any Market Intelligence CURRENT headings, comments, order or positions.
+
+**Important legacy-field boundary:** IR:JD retain the existing locked LTSS_V1.1 semantics on a 50–150 league-relative scale. TFSI_V1.0 is 0–100 and has a different formula, calibration status and interpretation. It is therefore not written into IR:JD. Those legacy LTSS cells remain explicitly unavailable/blocked until the authoritative LTSS_V1.1 source, league calibration-window mapping and approved calculation are recovered and verified. Do not convert or rescale TFSI values to make them appear as LTSS.
+
+The four FootyStats Match Details potential fields remain a separate append-only block at JE:JH. They remain provider potential indicators, not Oracle probabilities.
 
 ## Governance and validation
 
