@@ -17,6 +17,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from openpyxl import load_workbook
 from openpyxl.formula.translate import Translator
+from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_field_mapping import (
     current_summary_fields, prediction_release_gate, validate_exact_fixture_identity,
 )
@@ -720,27 +721,11 @@ wb.save(OUT)
 # This preserves the candidate's new current sheet while making the canonical
 # Market Intelligence sheet byte-identical at the worksheet-part level.
 from zipfile import ZipFile, ZIP_DEFLATED
-from xml.etree import ElementTree as ET
-
-def _xlsx_sheet_part(zf, sheet_name):
-    wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
-    rel_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
-    rels = {r.attrib["Id"]: r.attrib["Target"] for r in rel_root}
-    rid_key = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
-    for sheet in wb_root.findall("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet"):
-        if sheet.attrib.get("name") == sheet_name:
-            target = rels[sheet.attrib[rid_key]]
-            if target.startswith("/"):
-                return target.lstrip("/")
-            if target.startswith("xl/"):
-                return target
-            return "xl/" + target.lstrip("/")
-    raise RuntimeError(f"MASTER_OMI_BLOCKED_SHEET_PART_NOT_FOUND={sheet_name}")
 
 locked_tmp = OUT.with_suffix(".locked-preserve.xlsx")
 with ZipFile(CANONICAL, "r") as canonical_zip, ZipFile(OUT, "r") as candidate_zip:
-    canonical_part = _xlsx_sheet_part(canonical_zip, "Market Intelligence")
-    candidate_part = _xlsx_sheet_part(candidate_zip, "Market Intelligence")
+    canonical_part = xlsx_sheet_part(canonical_zip, "Market Intelligence")
+    candidate_part = xlsx_sheet_part(candidate_zip, "Market Intelligence")
     if canonical_part != candidate_part:
         raise RuntimeError(
             f"MASTER_OMI_BLOCKED_CANONICAL_SHEET_PART_MISMATCH canonical={canonical_part} candidate={candidate_part}"
