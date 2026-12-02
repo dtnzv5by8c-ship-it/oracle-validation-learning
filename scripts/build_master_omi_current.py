@@ -16,10 +16,12 @@ from copy import copy as copy_style
 from pathlib import Path
 from datetime import datetime, timezone
 from openpyxl import load_workbook
+from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
 from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_field_mapping import (
-    current_summary_fields, prediction_release_gate, validate_exact_fixture_identity,
+    current_summary_fields, footystats_match_potential_fields, team_strength_fields,
+    prediction_release_gate, validate_exact_fixture_identity,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +35,7 @@ TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
+EXTENSION = ROOT / "docs/master_omi/CURRENT_MI_APPEND_V1.json"
 OUT = ROOT / "Master_OMI_Report_CURRENT.xlsx"
 STATUS = ROOT / "data/master_omi_current_build_status.json"
 
@@ -111,6 +114,8 @@ numeric_headers = {
     "Home 1X + Over 1.5","Away X2 + Over 1.5",
     "Home 1X + Under 4.5","Away X2 + Under 4.5",
     "M-1UP Home","M-1UP Away","Draw Probability (derived)",
+    "FootyStats BTTS Potential %","FootyStats Over 1.5 Potential %",
+    "FootyStats Over 2.5 Potential %","FootyStats Under 4.5 Potential %",
     # H2H summaries and samples.
     "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
     "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
@@ -247,6 +252,19 @@ if not TEAM_STATE.is_file() or TEAM_STATE.stat().st_size == 0:
 manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
 contract=json.loads(CONTRACT.read_text(encoding="utf-8"))
 schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+extension=json.loads(EXTENSION.read_text(encoding="utf-8"))
+if (
+    extension.get("base_columns") != 264
+    or extension.get("append_only") is not True
+    or len(extension.get("headers", [])) != 4
+    or extension.get("append_start_column") != "JE"
+    or extension.get("append_end_column") != "JH"
+):
+    die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
+current_headers=schema["headers"]+extension["headers"]
+extension_fields={row["heading"]:row for row in extension.get("fields", [])}
+if set(extension_fields) != set(extension["headers"]):
+    die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_FIELD_DICTIONARY_INVALID")
 if not TEAM_STATE_MANIFEST.is_file() or TEAM_STATE_MANIFEST.stat().st_size==0:
     die("MASTER_OMI_BLOCKED_CURRENT_TEAM_STATE_MANIFEST_MISSING")
 team_state_manifest=json.loads(TEAM_STATE_MANIFEST.read_text(encoding="utf-8"))
@@ -409,16 +427,21 @@ CURRENT_SHEET="Market Intelligence CURRENT"
 if CURRENT_SHEET in wb.sheetnames:
     del wb[CURRENT_SHEET]
 ws=wb.create_sheet(CURRENT_SHEET)
-for c,h in enumerate(schema["headers"], start=1):
-    src=locked_ws.cell(1,c)
+potential_style_col=schema["headers"].index("FootyStats Home BTTS %")+1
+for c,h in enumerate(current_headers, start=1):
+    source_col=c if c<=len(schema["headers"]) else potential_style_col
+    src=locked_ws.cell(1,source_col)
     cell=ws.cell(1,c,h)
     if src.has_style:
         cell._style=copy_style(src._style)
-    cell.number_format=src.number_format
+    cell.number_format=src.number_format if c<=len(schema["headers"]) else extension_fields[h].get("format","0.0")
     cell.alignment=copy_style(src.alignment)
     cell.protection=copy_style(src.protection)
-    if src.comment:
+    if c<=len(schema["headers"]) and src.comment:
         cell.comment=src.comment
+    elif c>len(schema["headers"]):
+        cell.comment=Comment(extension_fields[h]["description"],"Project Oracle")
+        ws.column_dimensions[cell.column_letter].width=17
 
 base_row=locked_ws[2]
 for i,srow in enumerate(spine, start=2):
@@ -540,6 +563,19 @@ for i,srow in enumerate(spine, start=2):
     for h,src in fs_map.items():
         if src in irow and str(irow[src]).strip() not in ("","UNAVAILABLE"):
             row_data[h]=irow[src]
+    # Match-level potential is separate from team/league empirical rates. Admit it
+    # only with exact fixture/team/season IDs, source and fixture timestamps before
+    # kickoff, and hashes bound to this exact current generation.
+    fixture_mapping={
+        **srow,
+        "report_period_id":manifest.get("report_period_id"),
+        "rolling_spine_sha256":spine_sha256,
+        "fixture_id_set_sha256":fixture_id_set_sha256,
+    }
+    row_data.update(footystats_match_potential_fields(fixture_mapping,irow))
+    # TFSI is a descriptive recent-performance index; it does not feed V1.6 and
+    # does not create a betting probability or eligibility.
+    row_data.update(team_strength_fields(srow,irow,ts))
     # No authoritative current field exists for this research-only reason. Keep it explicit.
     row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
@@ -568,7 +604,7 @@ for i,srow in enumerate(spine, start=2):
                 row_data[h]="NO BET: EVENT TRUTH NOT CURRENT"
             else:
                 row_data[h]=prediction_block_reason if not predictions_admitted else "UNAVAILABLE: MODEL FIELD NOT SUPPLIED"
-    for h in schema["headers"]:
+    for h in current_headers:
         if h not in row_data or str(row_data[h]).strip()=="":
             # An intentional NO_BET row is a valid model outcome, not a missing prediction.
             # Prediction-market fields are explicitly classified as NO_BET rather than
@@ -579,15 +615,16 @@ for i,srow in enumerate(spine, start=2):
                 row_data[h]="UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE"
                 if h in mandatory:
                     blocked_fields.append((fid,h))
-    for c,h in enumerate(schema["headers"], start=1):
+    for c,h in enumerate(current_headers, start=1):
         cell=ws.cell(i,c)
-        src=base_row[c-1]
+        source_col=c if c<=len(schema["headers"]) else potential_style_col
+        src=base_row[source_col-1]
         if src.has_style:
             cell._style=copy_style(src._style)
-        cell.number_format=src.number_format
+        cell.number_format=src.number_format if c<=len(schema["headers"]) else extension_fields[h].get("format","0.0")
         cell.alignment=copy_style(src.alignment)
         cell.protection=copy_style(src.protection)
-        if src.comment:
+        if c<=len(schema["headers"]) and src.comment:
             cell.comment=src.comment
         cell.value=excel_typed_value(h,row_data[h])
 
@@ -595,8 +632,8 @@ for i,srow in enumerate(spine, start=2):
 out_ids=[str(ws.cell(r,39).value).strip() for r in range(2,ws.max_row+1)]
 if len(out_ids)!=len(spine_ids) or set(out_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_OUTPUT_FIXTURE_ID_PARITY")
-if ws.max_column != 264:
-    die("MASTER_OMI_BLOCKED_OUTPUT_WIDTH")
+if ws.max_column != len(current_headers):
+    die("MASTER_OMI_BLOCKED_OUTPUT_WIDTH", expected=len(current_headers), actual=ws.max_column)
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
 
@@ -658,7 +695,9 @@ report_metadata = [
     ("Source", "Public FootyStats current fixture snapshot, exact provider Fixture IDs, current FootyStats intelligence and current Team State generation."),
     ("Oracle V1.6", "UNCHANGED. No same-generation authoritative production prediction ledger/certificate is admitted; this export is analysis-only."),
     ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
-    ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x 264 columns). 'Market Intelligence' remains the locked canonical reference."),
+    ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
+    ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
+    ("Team Strength Index", "TFSI_V1.0, 0-100 descriptive index using Last-5 PPG 30%, Last-3 PPG 20%, Last-5 goal-difference 20%, home/away venue PPG 20%, and same-league H2H points share 10% when at least three verified meetings exist. Missing components are excluded and weights renormalised; TEAM_SCORE_CONFIDENCE records nominal evidence weight available. Does not alter Oracle V1.6."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
     ("Supporting tabs", "Only 'Market Intelligence CURRENT' and the refreshed 'Market Data Coverage' tab represent this current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
@@ -681,7 +720,6 @@ for col in (1, 2):
 # UNAVAILABLE/NO BET are counted separately from unverified/pending/blank values.
 if "Market Data Coverage" in wb.sheetnames:
     coverage_ws = wb["Market Data Coverage"]
-    current_headers = schema["headers"]
     first_position = {}
     for position, heading in enumerate(current_headers, start=1):
         first_position.setdefault(heading, position)
@@ -738,11 +776,11 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":264,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":264,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
