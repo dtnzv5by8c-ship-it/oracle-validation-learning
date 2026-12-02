@@ -140,3 +140,7 @@ A report is not "complete" because it exported or the workflow passed. For each 
 3. Generate the field register from the actual workbook comments and schema; resolve the TFSI/LTSS semantic conflict before using the score columns.
 4. Implement and test Workstream 0 (A:C and AM:AR) first.
 5. Only then move to the next source-backed field; record each result in the register and memory pack.
+
+
+## 2 Dec live source audit update
+See `docs/master_omi/MI_COLUMN_REBUILD_REGISTER_2026-12-02.md` for the complete current column register and source status. Exact fixture spine / Team State / FootyStats identity parity is 561/561. Last-3 and Last-5 evidence, sample sizes and PPG arithmetic pass for 1,122 sides per window. All seven Team State cutoff/retrieval fields are pre-kickoff for 561/561. PR #78 and PR #79 are merged and CI passed; next workbook export must confirm the new H2H and league-position mappings. The OMI REBUILD sheet has not yet been created. No workbook file was modified by this session.
