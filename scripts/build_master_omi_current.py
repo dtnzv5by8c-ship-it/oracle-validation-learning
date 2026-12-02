@@ -585,13 +585,68 @@ for i,srow in enumerate(spine, start=2):
     row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
     row_data["History Cutoff UTC"]=irow.get("footystats_max_time_utc","")
-    row_data["Historical Accuracy Status"]=lrow.get("calibration_status","UNAVAILABLE")
+    row_data["Historical Accuracy Status"]=(
+        lrow.get("calibration_status","UNAVAILABLE")
+        if predictions_admitted
+        else "NOT_GRADED: NO_VERIFIED_PREDICTION_AND_SETTLEMENT_JOIN"
+    )
     row_data["Evidence / Schedule Gate"]=(
         "EXACT FIXTURE-ID / TEAM-ID MATCH; V1.6 PRODUCTION CERTIFIED"
         if predictions_admitted else prediction_block_reason
     )
     row_data["Production Eligible"]="YES" if predictions_admitted else "NO"
     row_data["Betting Eligible"]="NO"
+
+    # Give governance and actuals fields a meaningful state rather than a
+    # generic blank. These are statuses, not fabricated statistical outputs.
+    row_data["Home Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"
+    row_data["Away Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"
+    row_data["Home Risk Rationale"]="NOT_GRADED: EVIDENCE_RISK_METHOD_NOT_APPROVED; NOT AN OUTCOME PROBABILITY"
+    row_data["Away Risk Rationale"]="NOT_GRADED: EVIDENCE_RISK_METHOD_NOT_APPROVED; NOT AN OUTCOME PROBABILITY"
+    row_data["A+ Setup Status"]=(
+        "NOT_GRADED: V1.6_PRODUCTION_AND_SETTLEMENT_GATES_NOT_PASSED"
+        if not predictions_admitted else lrow.get("A+ Setup Status","NOT_GRADED")
+    )
+    row_data["Goal Research Status"]="RESEARCH_ONLY_NOT_PROMOTED"
+    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
+    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
+    row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
+
+    kickoff_dt=parse_ts(r.get("kickoff_utc"))
+    now_utc=datetime.now(timezone.utc)
+    if kickoff_dt is not None and kickoff_dt > now_utc:
+        row_data["Actual Settlement Status"]="AWAITING_FIXTURE_COMPLETION"
+        row_data["Actual Results Source"]="NOT_YET_DUE: PREMATCH_REPORT"
+        row_data["Actuals / Research Review Status"]="PREMATCH: SETTLEMENT NOT YET DUE"
+    else:
+        row_data["Actual Settlement Status"]="AWAITING_VERIFIED_FINAL_RESULT"
+        row_data["Actual Results Source"]="UNAVAILABLE: NO_VERIFIED_FINAL_RESULT_SOURCE"
+        row_data["Actuals / Research Review Status"]="REVIEW_REQUIRED: VERIFIED_FINAL_RESULT_AND_SETTLEMENT_JOIN_MISSING"
+
+    # Descriptive evidence summary only: no win call, probability or betting advice.
+    def display_metric(value):
+        try:
+            return f"{float(value):.2f}"
+        except (TypeError,ValueError):
+            return "N/A"
+    h_ppg=row_data.get("Home Form PPG")
+    a_ppg=row_data.get("Away Form PPG")
+    h_gf=row_data.get("Home Goals For Avg")
+    a_gf=row_data.get("Away Goals For Avg")
+    h_ga=row_data.get("Home Goals Against Avg")
+    a_ga=row_data.get("Away Goals Against Avg")
+    if all(value is not None and not str(value).startswith("UNAVAILABLE") for value in (h_ppg,a_ppg,h_gf,a_gf,h_ga,a_ga)):
+        row_data["Gem's Independent Match Analysis"]=(
+            f"DESCRIPTIVE FORM ONLY — Home Last-5 PPG {display_metric(h_ppg)} vs Away {display_metric(a_ppg)}; "
+            f"GF/M {display_metric(h_gf)} vs {display_metric(a_gf)}; "
+            f"GA/M {display_metric(h_ga)} vs {display_metric(a_ga)}. "
+            "No calibrated outcome probability or selection; Oracle V1.6 is not certified."
+        )
+    else:
+        row_data["Gem's Independent Match Analysis"]=(
+            "DESCRIPTIVE REVIEW ONLY — required Last-5 evidence is not fully verified; "
+            "no calibrated outcome probability or selection is supplied."
+        )
     # Forecasts are not descriptive FootyStats statistics. Admit only when the
     # independent same-generation V1.6 certificate and prediction provenance pass.
     if predictions_admitted:
