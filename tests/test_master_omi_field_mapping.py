@@ -4,6 +4,7 @@ from scripts.master_omi_field_mapping import (
     current_summary_fields,
     footystats_empirical_fields,
     footystats_provider_xg_fields,
+    footystats_team_intelligence_fields,
     prediction_release_gate,
     validate_exact_fixture_identity,
 )
@@ -165,6 +166,35 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             fields["FootyStats Pre-Match BTTS % (Empirical)"],
             "UNAVAILABLE: BOTH TEAM-SIDE VALUES REQUIRED",
         )
+
+    def test_team_intelligence_fields_require_exact_team_and_pre_kickoff_provenance(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric("fs_home_btts_pct", 47, 101, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_away_btts_pct", 53, 202, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_home_over15_pct", 74, 101, "seasonOver15Percentage_overall"))
+        intel.update(self._direct_metric("fs_away_over15_pct", 70, 202, "seasonOver15Percentage_overall"))
+        intel.update(self._direct_metric("fs_home_team_over15_pct", 65, 101, "teamOver15Percentage_overall"))
+        intel["fs_home_team_over15_pct_status"] = "PROVIDER_FIELD_MISSING"
+        intel["fs_home_team_over15_pct_missingness_reason"] = "DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE"
+
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertEqual(fields["FootyStats Home BTTS %"], 47.0)
+        self.assertEqual(fields["FootyStats Away BTTS %"], 53.0)
+        self.assertEqual(fields["FootyStats Home O1.5 Match %"], 74.0)
+        self.assertEqual(fields["FootyStats Away O1.5 Match %"], 70.0)
+        self.assertEqual(
+            fields["FootyStats Home Team O1.5 %"],
+            "UNAVAILABLE: DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE",
+        )
+
+    def test_team_intelligence_fields_reject_post_kickoff_and_wrong_side_id(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric("fs_home_btts_pct", 47, 101, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_away_btts_pct", 53, 999, "seasonBTTSPercentage_overall"))
+        intel["fs_home_btts_pct_snapshot_retrieved_utc"] = "2026-12-04T09:30:00+00:00"
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home BTTS %"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away BTTS %"]).startswith("UNAVAILABLE:"))
 
     def test_team_season_xg_is_descriptive_and_research_only_when_pit_passes(self):
         intel = dict(self.intel)
