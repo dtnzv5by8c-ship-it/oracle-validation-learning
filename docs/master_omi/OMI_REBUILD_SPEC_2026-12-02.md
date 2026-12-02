@@ -58,3 +58,11 @@ The QA table now reports usable count, unavailable/blocked count, pending count,
 A numeric zero is a valid usable value. Categorical values such as `NO_BET` or `PRODUCTION_NOT_CERTIFIED` are valid decisions when they are the actual governed outcome. Empty cells and active retrieval are never treated as valid values.
 
 This makes the target “no unexplained blanks” while keeping the separate target “maximise verified usable data”. It does not authorise fabricated or proxy predictions.
+
+
+## 2 December 2026 — direct FootyStats mapping update
+The current builder validates each provider percentage by its individual status, source key, exact team ID and per-field cutoff/retrieval timestamps. Both the query max-time cutoff and actual retrieval timestamp must be before kickoff; actual retrieval may occur before the max-time boundary. Apply numeric bounds and reject table rank zero. This rule prevents valid pre-match snapshots retrieved before a future cutoff boundary from being rejected.
+
+The builder maps team BTTS/O1.5/O2.5/O3.5/U4.5/Clean Sheet/Failed To Score fields only through `footystats_team_intelligence_fields`. The new empirical summary fields are side-rate means and over-to-under complements; they are descriptive team-season rates, not fixture probabilities. Team O1.5 remains unavailable because the provider did not supply it. Team-season xG-for values can populate the named home/away provider average fields when provenance passes, but remain research-only; fixture-level combined xG/audit fields remain unavailable.
+
+Current source audit snapshot SHA-256: `df8e6677207083b7751cd2d50da580478270361a`, 561 fixtures. Direct provider source coverage: 561/561 per side for the listed supplied team-season metrics; table position 540/561 valid per side with 21 zero sentinel rows rejected; Team O1.5 0/561 supplied. This is upstream source evidence, not proof of successful workbook export. The latest controlled export must show the new mappings and exact source-to-CURRENT-to-REBUILD values.
