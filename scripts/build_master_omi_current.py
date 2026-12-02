@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
+from openpyxl.styles import Font, Alignment
 from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
@@ -225,6 +226,7 @@ def excel_typed_value(header, value):
 
 
 blocked_fields = []
+tfsi_research_rows = []
 
 def die(code, **detail):
     STATUS.parent.mkdir(parents=True, exist_ok=True)
@@ -567,9 +569,43 @@ for i,srow in enumerate(spine, start=2):
         "fixture_id_set_sha256":fixture_id_set_sha256,
     }
     row_data.update(footystats_match_potential_fields(fixture_mapping,irow))
-    # TFSI is a descriptive recent-performance index; it does not feed V1.6 and
-    # does not create a betting probability or eligibility.
-    row_data.update(team_strength_fields(srow,irow,ts))
+    # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
+    # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
+    # those legacy columns. Preserve TFSI separately in its own research worksheet.
+    tfsi_fields = team_strength_fields(srow,irow,ts)
+    tfsi_research_rows.append({
+        "Fixture ID": fid,
+        "Fixture Date": srow.get("date",""),
+        "League": srow.get("league_code",""),
+        "Fixture": f"{srow.get('home_team','')} vs {srow.get('away_team','')}",
+        "Home TFSI (0-100)": tfsi_fields.get("HOME_TEAM_SCORE"),
+        "Away TFSI (0-100)": tfsi_fields.get("AWAY_TEAM_SCORE"),
+        "Home minus Away TFSI": tfsi_fields.get("TEAM_SCORE_DIFFERENCE"),
+        "TFSI Status": tfsi_fields.get("TEAM_SCORE_STATUS"),
+        "Evidence Weight Coverage (0-100)": tfsi_fields.get("TEAM_SCORE_CONFIDENCE"),
+        "As Of UTC": tfsi_fields.get("TEAM_SCORE_AS_OF"),
+        "Version": tfsi_fields.get("TEAM_STRENGTH_VERSION"),
+        "H2H Reference Window Days": tfsi_fields.get("TEAM_SCORE_WINDOW_DAYS"),
+        "Method / Governance Note": tfsi_fields.get("TEAM_SCORE_BACKTEST_NOTE"),
+        "Backtest Status": "NOT_BACKTESTED_RESEARCH_ONLY",
+        "Oracle V1.6 Use": "NO",
+        "Betting Eligibility": "NO",
+    })
+    row_data.update({
+        "TEAM_STRENGTH_VERSION":"UNAVAILABLE: LOCKED_LTSS_V1_1_SOURCE_NOT_RECOVERED",
+        "TEAM_SCORE_WINDOW_DAYS":"UNAVAILABLE: LOCKED_LTSS_V1_1_WINDOW_NOT_VERIFIED",
+        "HOME_TEAM_SCORE":"UNAVAILABLE: TFSI_V1_0_0_100_NOT_ADMISSIBLE_IN_LTSS_50_150_FIELD",
+        "AWAY_TEAM_SCORE":"UNAVAILABLE: TFSI_V1_0_0_100_NOT_ADMISSIBLE_IN_LTSS_50_150_FIELD",
+        "TEAM_SCORE_DIFFERENCE":"UNAVAILABLE: LEGACY_LTSS_SCORE_PAIR_NOT_ADMITTED",
+        "HOME_ATTACK_SCORE":"UNAVAILABLE: LOCKED_LTSS_V1_1_ATTACK_SCORE_SOURCE_NOT_RECOVERED",
+        "AWAY_ATTACK_SCORE":"UNAVAILABLE: LOCKED_LTSS_V1_1_ATTACK_SCORE_SOURCE_NOT_RECOVERED",
+        "HOME_DEFENCE_SCORE":"UNAVAILABLE: LOCKED_LTSS_V1_1_DEFENCE_SCORE_SOURCE_NOT_RECOVERED",
+        "AWAY_DEFENCE_SCORE":"UNAVAILABLE: LOCKED_LTSS_V1_1_DEFENCE_SCORE_SOURCE_NOT_RECOVERED",
+        "TEAM_SCORE_STATUS":"BLOCKED_SEMANTIC_CONFLICT_TFSI_V1_0_VS_LTSS_V1_1",
+        "TEAM_SCORE_BACKTEST_NOTE":"TFSI_V1.0 is stored separately on the TFSI Research tab; legacy IR:JD fields retain locked LTSS_V1.1 50-150 semantics.",
+        "TEAM_SCORE_AS_OF":"UNAVAILABLE: LEGACY_LTSS_AS_OF_NOT_VERIFIED",
+        "TEAM_SCORE_CONFIDENCE":"UNAVAILABLE: LEGACY_LTSS_CONFIDENCE_NOT_VERIFIED",
+    })
     # No authoritative current field exists for this research-only reason. Keep it explicit.
     row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
     row_data["Schedule Reconciliation"]="EXACT_PROVIDER_FIXTURE_ID"
@@ -686,6 +722,34 @@ if ws.max_column != len(current_headers):
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
 
+# Keep experimental 0-100 TFSI in a separate, explicitly research-only tab.
+# This prevents semantic contamination of the legacy IR:JD LTSS_V1.1 (50-150) fields.
+if "TFSI Research" in wb.sheetnames:
+    del wb["TFSI Research"]
+tfsi_ws = wb.create_sheet("TFSI Research")
+tfsi_headers = [
+    "Fixture ID","Fixture Date","League","Fixture",
+    "Home TFSI (0-100)","Away TFSI (0-100)","Home minus Away TFSI",
+    "TFSI Status","Evidence Weight Coverage (0-100)","As Of UTC",
+    "Version","H2H Reference Window Days","Method / Governance Note",
+    "Backtest Status","Oracle V1.6 Use","Betting Eligibility",
+]
+tfsi_ws.append(tfsi_headers)
+for item in tfsi_research_rows:
+    tfsi_ws.append([item.get(h) for h in tfsi_headers])
+tfsi_ws.freeze_panes = "A2"
+tfsi_ws.auto_filter.ref = f"A1:P{tfsi_ws.max_row}"
+tfsi_ws.sheet_view.showGridLines = False
+tfsi_ws.row_dimensions[1].height = 34
+for cell in tfsi_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+for col, width in {
+    "A":16,"B":18,"C":28,"D":38,"E":19,"F":19,"G":21,"H":34,
+    "I":28,"J":26,"K":18,"L":22,"M":68,"N":30,"O":18,"P":18,
+}.items():
+    tfsi_ws.column_dimensions[col].width = width
+
 # Refresh report-facing metadata and the compact A:ET coverage table for this exact
 # rolling generation. The 264-column canonical Market Intelligence sheet remains
 # untouched; all current fixture rows live on Market Intelligence CURRENT.
@@ -746,10 +810,10 @@ report_metadata = [
     ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
-    ("Team Strength Index", "TFSI_V1.0, 0-100 descriptive index using Last-5 PPG 30%, Last-3 PPG 20%, Last-5 goal-difference 20%, home/away venue PPG 20%, and same-league H2H points share 10% when at least three verified meetings exist. Missing components are excluded and weights renormalised; TEAM_SCORE_CONFIDENCE records nominal evidence weight available. Does not alter Oracle V1.6."),
+    ("Team Strength Index", "TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; it is NOT backtested and is NOT written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
-    ("Supporting tabs", "Only 'Market Intelligence CURRENT' and the refreshed 'Market Data Coverage' tab represent this current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
+    ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage' and 'TFSI Research' are generated from the current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
