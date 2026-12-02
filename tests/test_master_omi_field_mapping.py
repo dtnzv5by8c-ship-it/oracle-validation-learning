@@ -2,6 +2,8 @@ import unittest
 
 from scripts.master_omi_field_mapping import (
     current_summary_fields,
+    footystats_empirical_fields,
+    footystats_provider_xg_fields,
     prediction_release_gate,
     validate_exact_fixture_identity,
 )
@@ -95,6 +97,74 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         team = dict(self.team, home_last5_ppg="2.4")
         fields = current_summary_fields(self.fixture, self.intel, team)
         self.assertEqual(fields["Home Form PPG"], "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED")
+
+
+    def _direct_metric(self, field, value, team_id, source_key):
+        return {
+            field: str(value),
+            field + "_status": "DIRECT_PROVIDER",
+            field + "_source_key": source_key,
+            field + "_provider_team_id": str(team_id),
+            field + "_snapshot_cutoff_utc": "2026-12-04T09:29:59+00:00",
+            # Retrieval is on 2 Dec; max-time is the future kickoff-minus-one-second.
+            "retrieval_note": "snapshot retrieval and query cutoff are different clocks",
+            field + "_snapshot_retrieved_utc": "2026-12-02T06:22:10+00:00",
+        }
+
+    def test_empirical_provider_metrics_accept_retrieval_before_future_max_time(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric("fs_home_avg_goals", 2.95, 101, "seasonAVG_overall"))
+        intel.update(self._direct_metric("fs_away_avg_goals", 2.63, 202, "seasonAVG_overall"))
+        intel.update(self._direct_metric("fs_home_btts_pct", 47, 101, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_away_btts_pct", 53, 202, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_home_over15_pct", 74, 101, "seasonOver15Percentage_overall"))
+        intel.update(self._direct_metric("fs_away_over15_pct", 70, 202, "seasonOver15Percentage_overall"))
+        intel.update(self._direct_metric("fs_home_over25_pct", 47, 101, "seasonOver25Percentage_overall"))
+        intel.update(self._direct_metric("fs_away_over25_pct", 37, 202, "seasonOver25Percentage_overall"))
+        intel.update(self._direct_metric("fs_home_under45_pct", 74, 101, "seasonUnder45Percentage_overall"))
+        intel.update(self._direct_metric("fs_away_under45_pct", 84, 202, "seasonUnder45Percentage_overall"))
+
+        fields = footystats_empirical_fields(self.fixture, intel)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match Avg Goals (Empirical)"], 2.79)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match BTTS % (Empirical)"], 50.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match O1.5 % (Empirical)"], 72.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match O2.5 % (Empirical)"], 42.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U1.5 % (Derived)"], 28.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U2.5 % (Derived)"], 58.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match U4.5 % (Empirical)"], 79.0)
+
+    def test_empirical_provider_metrics_reject_post_kickoff_retrieval(self):
+        intel = dict(self.intel)
+        for side, team_id, value in (("home", 101, 2.95), ("away", 202, 2.63)):
+            intel.update(self._direct_metric(f"fs_{side}_avg_goals", value, team_id, "seasonAVG_overall"))
+        intel["fs_home_avg_goals_snapshot_retrieved_utc"] = "2026-12-04T09:30:00+00:00"
+        fields = footystats_empirical_fields(self.fixture, intel)
+        self.assertEqual(
+            fields["FootyStats Pre-Match Avg Goals (Empirical)"],
+            "UNAVAILABLE: BOTH TEAM-SIDE VALUES REQUIRED",
+        )
+
+    def test_empirical_provider_metrics_reject_wrong_team_and_invalid_percentage(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric("fs_home_btts_pct", 105, 101, "seasonBTTSPercentage_overall"))
+        intel.update(self._direct_metric("fs_away_btts_pct", 53, 999, "seasonBTTSPercentage_overall"))
+        fields = footystats_empirical_fields(self.fixture, intel)
+        self.assertEqual(
+            fields["FootyStats Pre-Match BTTS % (Empirical)"],
+            "UNAVAILABLE: BOTH TEAM-SIDE VALUES REQUIRED",
+        )
+
+    def test_team_season_xg_is_descriptive_and_research_only_when_pit_passes(self):
+        intel = dict(self.intel)
+        for side, team_id, value in (("home", 101, 1.67), ("away", 202, 1.70)):
+            intel.update(self._direct_metric(f"fs_{side}_xg_for_avg", value, team_id, "xg_for_avg_overall"))
+            intel.update(self._direct_metric(f"fs_{side}_xg_against_avg", value - 0.2, team_id, "xg_against_avg_overall"))
+        fields = footystats_provider_xg_fields(self.fixture, intel)
+        self.assertEqual(fields["FootyStats Home xG For AVG (Provider)"], 1.67)
+        self.assertEqual(fields["FootyStats Away xG For AVG (Provider)"], 1.70)
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"], "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT")
+        self.assertEqual(fields["FootyStats xG Prediction Use Status"], "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
+        self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
 
     def test_identity_mismatch_fails_closed(self):
         bad_intel = dict(self.intel, away_team="Wrong Team")
