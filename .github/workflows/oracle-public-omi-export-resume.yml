@@ -1,0 +1,290 @@
+name: Oracle Master OMI — Resume Export From Passed Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      final_gate_run_id:
+        description: "Successful Oracle Public Final Gate Audit run ID to reuse. This resumes only the Excel export; it does not repeat provider stages."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: oracle-public-current-cohort-coordinator
+  cancel-in-progress: false
+
+jobs:
+  resume-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Checkout current public repository state
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Verify passed gate and unchanged fresh generation, then resume Excel export only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          FINAL_GATE_RUN_ID: ${{ inputs.final_gate_run_id }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv, hashlib, io, json, os, subprocess, time, urllib.error, urllib.request
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          from zipfile import ZipFile
+          from zoneinfo import ZoneInfo
+
+          repo=os.environ["REPOSITORY"]
+          token=os.environ["GH_TOKEN"]
+          gate_id=str(int(os.environ["FINAL_GATE_RUN_ID"]))
+
+          def gh_api(*args, input_text=None):
+              p=subprocess.run(
+                  ["gh","api",*args],
+                  input=input_text,
+                  capture_output=True,
+                  text=True
+              )
+              if p.returncode:
+                  raise RuntimeError("GitHub API command failed: "+p.stderr[-2000:])
+              return json.loads(p.stdout) if p.stdout.strip() else None
+
+          # The supplied run must be the successful public Final Gate workflow,
+          # not merely any successful run or a guessed coordinator identifier.
+          gate_run=gh_api(f"repos/{repo}/actions/runs/{gate_id}")
+          if (
+              gate_run.get("name")!="Oracle Public Final Gate Audit"
+              or gate_run.get("path")!=".github/workflows/oracle-public-final-gate-audit.yml"
+              or gate_run.get("head_branch")!="main"
+              or gate_run.get("status")!="completed"
+              or gate_run.get("conclusion")!="success"
+          ):
+              raise SystemExit("RESUME_EXPORT_BLOCKED_INVALID_FINAL_GATE_RUN")
+
+          artifact_name=f"oracle-public-final-gate-audit-{gate_id}"
+          artifact_listing=gh_api(f"repos/{repo}/actions/runs/{gate_id}/artifacts?per_page=100")
+          artifacts=[
+              a for a in artifact_listing.get("artifacts",[])
+              if a.get("name")==artifact_name and not a.get("expired")
+          ]
+          if len(artifacts)!=1:
+              raise SystemExit(
+                  f"RESUME_EXPORT_BLOCKED_FINAL_GATE_ARTIFACT_MISSING_OR_AMBIGUOUS run={gate_id}"
+              )
+
+          # Download the exact final-gate artifact without forwarding GitHub
+          # credentials to the temporary signed-storage host.
+          download_url=f"https://api.github.com/repos/{repo}/actions/artifacts/{artifacts[0]['id']}/zip"
+          request=urllib.request.Request(download_url,headers={
+              "Authorization":f"Bearer {token}",
+              "Accept":"application/vnd.github+json",
+              "X-GitHub-Api-Version":"2022-11-28"
+          })
+
+          class NoCrossHostAuthRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener=urllib.request.build_opener(NoCrossHostAuthRedirect)
+          try:
+              with opener.open(request,timeout=60) as response:
+                  archive_bytes=response.read()
+          except urllib.error.HTTPError as exc:
+              if exc.code not in (301,302,303,307,308):
+                  raise
+              signed_url=exc.headers.get("Location")
+              if not signed_url or not signed_url.startswith("https://"):
+                  raise RuntimeError("RESUME_EXPORT_BLOCKED_INVALID_SIGNED_ARTIFACT_REDIRECT")
+              with urllib.request.urlopen(signed_url,timeout=60) as response:
+                  archive_bytes=response.read()
+
+          with ZipFile(io.BytesIO(archive_bytes)) as archive:
+              members=[
+                  n for n in archive.namelist()
+                  if n.endswith("public_final_gate_audit_summary.json")
+              ]
+              if len(members)!=1:
+                  raise SystemExit("RESUME_EXPORT_BLOCKED_FINAL_GATE_SUMMARY_MISSING")
+              summary=json.loads(archive.read(members[0]).decode("utf-8"))
+
+          if not (
+              summary.get("status")=="READY_FOR_EXPORT"
+              and summary.get("phase")=="PRE_EXPORT"
+              and summary.get("pre_export_gate_pass") is True
+              and summary.get("export_allowed") is True
+              and summary.get("blockers")==[]
+              and summary.get("final_release_certified") is False
+              and summary.get("analysis_only") is True
+          ):
+              raise SystemExit("RESUME_EXPORT_BLOCKED_FINAL_GATE_NOT_EXPORTABLE: "+json.dumps({
+                  "status":summary.get("status"),
+                  "export_allowed":summary.get("export_allowed"),
+                  "blockers":summary.get("blockers"),
+                  "final_release_certified":summary.get("final_release_certified")
+              },sort_keys=True))
+
+          # Verify the persisted public generation is still exactly the one
+          # approved by the supplied final gate. Never reuse a changed cohort.
+          manifest_path=Path("data/fixtures/governed_50league_current_manifest.json")
+          spine_path=Path("data/fixtures/governed_50league_current.csv")
+          team_state_path=Path("database/current_prematch_team_state.csv")
+          intelligence_path=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
+          for path in (manifest_path,spine_path,team_state_path,intelligence_path):
+              if not path.is_file() or path.stat().st_size==0:
+                  raise SystemExit(f"RESUME_EXPORT_BLOCKED_REQUIRED_CURRENT_SOURCE_MISSING={path}")
+
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          expected_period=summary.get("report_period_id")
+          if (
+              manifest.get("report_period_id")!=expected_period
+              or manifest.get("governed_leagues")!=50
+              or manifest.get("private_repository_used") is not False
+              or manifest.get("fuzzy_matching_used") is not False
+              or manifest.get("historical_fallback_used") is not False
+              or manifest.get("pre_match_only") is not True
+          ):
+              raise SystemExit("RESUME_EXPORT_BLOCKED_CURRENT_MANIFEST_NOT_GOVERNED")
+
+          generated=datetime.fromisoformat(str(manifest["generated_utc"]).replace("Z","+00:00")).astimezone(timezone.utc)
+          age_seconds=(datetime.now(timezone.utc)-generated).total_seconds()
+          if age_seconds < 0 or age_seconds > 12*60*60:
+              raise SystemExit(f"RESUME_EXPORT_BLOCKED_STALE_SOURCE_GENERATION age_seconds={age_seconds:.0f}")
+
+          def read_rows(path):
+              with path.open(newline="",encoding="utf-8-sig") as handle:
+                  return list(csv.DictReader(handle))
+
+          spine=read_rows(spine_path)
+          team_state=read_rows(team_state_path)
+          intelligence=read_rows(intelligence_path)
+
+          def fixture_ids(rows):
+              return [str(row.get("fixture_id") or "").strip() for row in rows]
+
+          spine_ids=fixture_ids(spine)
+          team_ids=fixture_ids(team_state)
+          intelligence_ids=fixture_ids(intelligence)
+          if (
+              not spine_ids
+              or any(not fid for fid in spine_ids)
+              or len(spine_ids)!=len(set(spine_ids))
+              or len(spine_ids)!=int(manifest.get("fixture_rows",-1))
+              or len(spine_ids)!=int(summary.get("governed_fixture_rows",-2))
+              or len(spine_ids)!=int(summary.get("exact_identity_rows",-3))
+              or set(team_ids)!=set(spine_ids)
+              or len(team_ids)!=len(spine_ids)
+              or set(intelligence_ids)!=set(spine_ids)
+              or len(intelligence_ids)!=len(spine_ids)
+          ):
+              raise SystemExit("RESUME_EXPORT_BLOCKED_CURRENT_FIXTURE_ID_PARITY")
+
+          spine_sha=hashlib.sha256(spine_path.read_bytes()).hexdigest()
+          id_sha=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+          if (
+              spine_sha!=summary.get("rolling_spine_sha256")
+              or id_sha!=summary.get("fixture_id_set_sha256")
+          ):
+              raise SystemExit("RESUME_EXPORT_BLOCKED_FINAL_GATE_GENERATION_HASH_MISMATCH")
+
+          # Do not race an active cohort coordinator or Excel export.
+          runs=gh_api(f"repos/{repo}/actions/runs?branch=main&per_page=100")
+          blockers=[
+              r for r in runs.get("workflow_runs",[])
+              if r.get("status") in ("queued","in_progress")
+              and r.get("id")!=int(os.environ.get("GITHUB_RUN_ID","0"))
+              and r.get("path") in (
+                  ".github/workflows/oracle-public-current-cohort-pipeline.yml",
+                  ".github/workflows/oracle-public-omi-export-resume.yml",
+                  ".github/workflows/oracle-master-omi-excel.yml"
+              )
+          ]
+          if blockers:
+              raise SystemExit("RESUME_EXPORT_BLOCKED_ACTIVE_WRITER="+json.dumps([
+                  {"run_id":r.get("id"),"name":r.get("name"),"status":r.get("status")}
+                  for r in blockers
+              ]))
+
+          print(json.dumps({
+              "status":"PASS",
+              "stage":"Prior final gate and same-generation source verified",
+              "final_gate_run_id":gate_id,
+              "report_period_id":expected_period,
+              "governed_leagues":50,
+              "fixtures":len(spine_ids),
+              "source_age_seconds":round(age_seconds),
+              "spine_sha256":spine_sha,
+              "fixture_id_set_sha256":id_sha,
+              "provider_refresh":"NOT REPEATED",
+              "mode":"ANALYSIS_ONLY"
+          }))
+
+          # Resume only the export stage. Passing a non-empty coordination ID
+          # allows the exporter to apply its coordinated 12-hour source-age gate.
+          before=datetime.now(timezone.utc)-timedelta(seconds=5)
+          endpoint=f"repos/{repo}/actions/workflows/oracle-master-omi-excel.yml/dispatches"
+          payload={
+              "ref":"main",
+              "inputs":{"coordinated_pipeline_run_id":gate_id}
+          }
+          gh_api("--method","POST",endpoint,"--input","-",input_text=json.dumps(payload))
+
+          deadline=time.time()+60*60
+          selected=None
+          while time.time()<deadline:
+              data=gh_api(
+                  f"repos/{repo}/actions/workflows/oracle-master-omi-excel.yml/runs"
+                  "?event=workflow_dispatch&branch=main&per_page=30"
+              )
+              candidates=[
+                  r for r in data.get("workflow_runs",[])
+                  if r.get("event")=="workflow_dispatch"
+                  and r.get("head_branch")=="main"
+                  and datetime.fromisoformat(r.get("created_at","1970-01-01T00:00:00Z").replace("Z","+00:00")).astimezone(timezone.utc)>=before
+              ]
+              if candidates:
+                  selected=max(candidates,key=lambda r:r.get("created_at",""))
+                  if selected.get("status")=="completed":
+                      if selected.get("conclusion")!="success":
+                          raise RuntimeError(
+                              f"RESUMED_OMI_EXPORT_FAILED run={selected.get('id')} "
+                              f"url={selected.get('html_url')}"
+                          )
+                      break
+              time.sleep(15)
+
+          if not selected or selected.get("status")!="completed" or selected.get("conclusion")!="success":
+              raise TimeoutError(
+                  f"RESUMED_OMI_EXPORT_DID_NOT_COMPLETE run={selected.get('id') if selected else 'not_observed'}"
+              )
+
+          artifact_listing=gh_api(f"repos/{repo}/actions/runs/{selected['id']}/artifacts?per_page=100")
+          published=[
+              a for a in artifact_listing.get("artifacts",[])
+              if not a.get("expired") and a.get("name","").startswith("OMI Report ")
+          ]
+          if len(published)!=1:
+              raise SystemExit(
+                  f"RESUMED_OMI_EXPORT_ARTIFACT_MISSING_OR_AMBIGUOUS run={selected['id']}"
+              )
+
+          print(json.dumps({
+              "status":"SUCCESS",
+              "stage":"Named Master OMI workbook export",
+              "export_run_id":selected["id"],
+              "export_run_url":selected.get("html_url"),
+              "artifact_name":published[0]["name"],
+              "artifact_id":published[0]["id"],
+              "artifact_sha256":published[0].get("digest"),
+              "artifact_expiry":published[0].get("expires_at"),
+              "report_period_id":expected_period,
+              "analysis_only":True,
+              "final_release_certified":False
+          }))
+          PY
