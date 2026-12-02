@@ -84,7 +84,10 @@ class TestOMIRebuild(unittest.TestCase):
             self.assertEqual(rebuild.max_row, src.max_row)
             self.assertEqual(rebuild.max_column, src.max_column + 1)
             self.assertEqual(qa.max_row, src.max_column + 1)
-            self.assertEqual(rebuild.cell(2,1).value, src.cell(2,1).value)
+            fixture_id_col = [
+                src.cell(1, col).value for col in range(1, src.max_column + 1)
+            ].index("Fixture ID") + 1
+            self.assertEqual(rebuild.cell(2,1).value, src.cell(2,fixture_id_col).value)
             self.assertFalse(str(rebuild.cell(2,1).value).startswith("="))
             self.assertTrue(str(rebuild["B2"].value).startswith("=IFERROR(INDEX("))
             statuses = {row[10] for row in qa.iter_rows(min_row=2, values_only=True)}
