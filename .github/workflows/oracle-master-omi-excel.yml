@@ -249,6 +249,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_ooxml.py
 
+      - name: Run Market Potential and Team Strength regression gates
+        working-directory: oracle
+        run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_column_contract.py -v
+
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
