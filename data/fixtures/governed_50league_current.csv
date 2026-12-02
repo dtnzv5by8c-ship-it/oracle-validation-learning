@@ -137,12 +137,12 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8584481,2026-12-05,2026-12-05T20:00:00+00:00,CD Tenerife,CD Eldense,17269,Spain Segunda División,311,4516,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8581510,2026-12-05,2026-12-05T21:00:00+00:00,2 de Mayo,Nacional Asunción,16533,Paraguay Division Profesional,6696,6676,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8581518,2026-12-05,2026-12-05T21:00:00+00:00,Sportivo Ameliano,Libertad,16533,Paraguay Division Profesional,674434,6674,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
+8432346,2026-12-05,2026-12-05T21:00:00+00:00,Deportes Limache,Concepción,16615,Chile Primera División,2235,2213,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
+8432344,2026-12-05,2026-12-05T21:00:00+00:00,Huachipato,Ñublense,16615,Chile Primera División,2195,2201,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
+8432223,2026-12-05,2026-12-05T21:00:00+00:00,La Serena,Audax Italiano,16615,Chile Primera División,2209,2186,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
+8432347,2026-12-05,2026-12-05T21:00:00+00:00,Palestino,Everton,16615,Chile Primera División,2193,2187,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8714452,2026-12-05,2026-12-05T21:30:00+00:00,LDU Quito,CSD Independiente del Valle,16714,Ecuador Primera Categoría Serie A,4319,4321,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8714441,2026-12-05,2026-12-05T21:30:00+00:00,SD Aucas,CD Universidad Católica,16714,Ecuador Primera Categoría Serie A,4331,4328,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8432346,2026-12-05,2026-12-05T23:30:00+00:00,Deportes Limache,Concepción,16615,Chile Primera División,2235,2213,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8432344,2026-12-05,2026-12-05T23:30:00+00:00,Huachipato,Ñublense,16615,Chile Primera División,2195,2201,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8432347,2026-12-05,2026-12-05T23:30:00+00:00,Palestino,Everton,16615,Chile Primera División,2193,2187,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8763981,2026-12-06,2026-12-06T00:00:00+00:00,River Plate,Independiente,16571,Argentina Primera División,718,702,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8765251,2026-12-06,2026-12-06T00:00:00+00:00,Rosario Central,Boca Juniors,16571,Argentina Primera División,710,705,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8597542,2026-12-06,2026-12-06T02:00:00+00:00,Wellington Phoenix,Adelaide United,17326,Australia A-League,609,601,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8764014,2026-12-06,2026-12-06T03:00:00+00:00,Cruz Azul,Toluca,17099,Mexico Liga MX,1432,1424,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
@@ -194,6 +194,7 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8614416,2026-12-06,2026-12-06T14:00:00+00:00,Avellino,Südtirol,17404,Italy Serie B,499,2312,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8614443,2026-12-06,2026-12-06T14:00:00+00:00,Cremonese,Catanzaro,17404,Italy Serie B,1046,2350,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8572550,2026-12-06,2026-12-06T14:30:00+00:00,Schalke 04,Borussia Dortmund,17210,Germany Bundesliga,35,33,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
+8432345,2026-12-06,2026-12-06T15:00:00+00:00,Univ. Concepción,Universidad Católica,16615,Chile Primera División,2196,2194,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8546645,2026-12-06,2026-12-06T15:00:00+00:00,Brøndby,OB,17091,Denmark Superliga,2517,2523,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8579565,2026-12-06,2026-12-06T15:00:00+00:00,Botoşani,Universitatea Cluj,17247,Romania Liga I,6621,10306,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8570332,2026-12-06,2026-12-06T15:15:00+00:00,Athletic Club Bilbao,Real Madrid,17199,Spain La Liga,285,84,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
@@ -235,11 +236,10 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8570477,2026-12-06,2026-12-06T20:00:00+00:00,Atlético Madrid,Real Betis,17199,Spain La Liga,117,284,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8584586,2026-12-06,2026-12-06T20:00:00+00:00,Girona FC,Real Valladolid,17269,Spain Segunda División,312,297,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8432224,2026-12-06,2026-12-06T21:00:00+00:00,Cobresal,Colo-Colo,16615,Chile Primera División,2197,2188,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8432223,2026-12-06,2026-12-06T21:00:00+00:00,La Serena,Audax Italiano,16615,Chile Primera División,2209,2186,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8432222,2026-12-06,2026-12-06T21:00:00+00:00,O'Higgins,Coquimbo Unido,16615,Chile Primera División,2191,2210,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8432345,2026-12-06,2026-12-06T21:00:00+00:00,Univ. Concepción,Universidad Católica,16615,Chile Primera División,2196,2194,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8432349,2026-12-06,2026-12-06T21:00:00+00:00,Universidad Chile,Unión La Calera,16615,Chile Primera División,2189,2199,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8714453,2026-12-06,2026-12-06T21:30:00+00:00,Barcelona,Macará,16714,Ecuador Primera Categoría Serie A,4322,4323,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
+8763981,2026-12-06,2026-12-06T22:00:00+00:00,River Plate,Independiente,16571,Argentina Primera División,718,702,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8763207,2026-12-06,2026-12-06T22:00:00+00:00,Peñarol,Liverpool FC Montevideo,16708,Uruguay Primera División,4358,4357,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8764012,2026-12-07,2026-12-07T02:07:00+00:00,Guadalajara,Monterrey,17099,Mexico Liga MX,1431,1430,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8568418,2026-12-07,2026-12-07T11:00:00+00:00,Veres,Livyi Bereh,17191,Ukraine Ukrainian Premier League,1675,703687,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID

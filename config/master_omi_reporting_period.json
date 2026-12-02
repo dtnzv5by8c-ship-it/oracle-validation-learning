@@ -4,7 +4,7 @@
   "report_end_date": "2026-12-16",
   "timezone": "UTC",
   "period_id": "OMI-2026-12-04_2026-12-16",
-  "locked_at_utc": "2026-12-01T18:11:38.192288+00:00",
+  "locked_at_utc": "2026-12-02T06:21:55.316639+00:00",
   "locked_by": "github-actions[bot]",
   "control_rule": "Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
   "refresh_rule": "All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
