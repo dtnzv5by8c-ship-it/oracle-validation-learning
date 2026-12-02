@@ -1,7 +1,7 @@
 """Canonical Master OMI current-row field mapping and identity guards."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Mapping
 
 UNAVAILABLE = "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE"
@@ -61,6 +61,290 @@ def validate_exact_fixture_identity(
                     f"expected={expected!r} actual={actual!r}"
                 )
 
+
+
+def _parse_utc(value: Any) -> datetime | None:
+    try:
+        parsed=datetime.fromisoformat(_text(value).replace("Z","+00:00"))
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            return None
+        return parsed.astimezone(timezone.utc)
+    except (TypeError,ValueError):
+        return None
+
+
+def _sample_ids(value: Any) -> list[str]:
+    return [part.strip() for part in _text(value).split("|") if part.strip()]
+
+
+def footystats_match_potential_fields(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Expose only exact-match FootyStats pre-kickoff potential fields.
+
+    The provider's Match Details endpoint describes these as pre-match stats
+    averaged between the two teams. They remain provider indicators, not Oracle
+    probabilities. Every value is admitted only with exact match/team/season
+    identity and a captured timestamp strictly before kickoff.
+    """
+    output={}
+    fixture_id=_text(fixture.get("fixture_id"))
+    kickoff=_parse_utc(fixture.get("kickoff_utc"))
+    retrieved=_parse_utc(intelligence.get("fs_match_potential_retrieved_utc"))
+    exact_identity=(
+        fixture_id
+        and _text(intelligence.get("fs_match_potential_match_id"))==fixture_id
+        and _text(intelligence.get("fs_match_potential_home_id"))==_text(fixture.get("provider_home_id"))
+        and _text(intelligence.get("fs_match_potential_away_id"))==_text(fixture.get("provider_away_id"))
+        and _text(intelligence.get("fs_match_potential_season_id"))==_text(fixture.get("league_season_id"))
+        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(intelligence.get("report_period_id") or intelligence.get("fs_match_potential_report_period_id"))
+    )
+    captured_pre_kickoff=bool(kickoff and retrieved and retrieved<kickoff)
+    provider_prematch=(
+        _text(intelligence.get("fs_match_potential_status"))=="VERIFIED_PRE_KICKOFF"
+        and _text(intelligence.get("fs_match_potential_provider_match_status")).lower()=="incomplete"
+    )
+    valid_lineage=bool(exact_identity and captured_pre_kickoff and provider_prematch)
+    mapping={
+        "FootyStats BTTS Potential %":"fs_btts_potential",
+        "FootyStats Over 1.5 Potential %":"fs_o15_potential",
+        "FootyStats Over 2.5 Potential %":"fs_o25_potential",
+        "FootyStats Under 4.5 Potential %":"fs_u45_potential",
+    }
+    for heading,source_key in mapping.items():
+        raw=intelligence.get(source_key)
+        status=_text(intelligence.get(source_key+"_status"))
+        number=_number(raw)
+        if not valid_lineage:
+            if not exact_identity:
+                reason="UNAVAILABLE: EXACT_MATCH_IDENTITY_NOT_VERIFIED"
+            elif not captured_pre_kickoff:
+                reason="UNAVAILABLE: MATCH_POTENTIAL_NOT_CAPTURED_PRE_KICKOFF"
+            else:
+                reason="UNAVAILABLE: PROVIDER_MATCH_NOT_VERIFIED_AS_UPCOMING"
+            output[heading]=reason
+        elif status=="DIRECT_PROVIDER" and number is not None and 0<=number<=100:
+            output[heading]=round(number,4)
+        else:
+            output[heading]="UNAVAILABLE: FOOTYSTATS_FIELD_NOT_SUPPLIED_OR_INVALID"
+    return output
+
+
+TEAM_STRENGTH_VERSION="TFSI_V1.0"
+TEAM_STRENGTH_NOTE=(
+    "TFSI_V1.0: Last-5 PPG 30%; Last-3 PPG 20%; Last-5 goal-difference 20%; "
+    "venue-specific PPG 20%; same-league H2H points share 10% when N>=3. "
+    "Weights are renormalised over verified available components. Descriptive "
+    "form index only; it is not a match-win probability or Oracle V1.6 output."
+)
+
+
+def _valid_recent_component(
+    *,
+    side: str,
+    window: str,
+    team_state: Mapping[str, Any],
+    kickoff: datetime,
+    required_sample: int,
+) -> tuple[float | None, float]:
+    """Return PPG score (0-100) and sample reliability for exact pre-match history."""
+    prefix=f"{side}_"
+    n_value=_number(team_state.get(prefix+f"{window}_n"))
+    ppg=_number(team_state.get(prefix+f"{window}_ppg"))
+    n=int(n_value) if n_value is not None and n_value.is_integer() else 0
+    ids=_sample_ids(team_state.get(prefix+f"{window}_source_fixture_ids"))
+    cutoff_value=(
+        team_state.get(prefix+"last5_cutoff_utc")
+        if window in {"last3","last5"}
+        else team_state.get(prefix+"venue_cutoff_utc")
+    )
+    cutoff=_parse_utc(cutoff_value)
+    state_cutoffs=[
+        _parse_utc(team_state.get("state_pit_cutoff_utc")),
+        _parse_utc(team_state.get("state_max_time_utc")),
+        _parse_utc(team_state.get("history_retrieved_utc")),
+    ]
+    if (
+        n<required_sample
+        or len(ids)!=n
+        or len(set(ids))!=n
+        or ppg is None
+        or not 0<=ppg<=3
+        or cutoff is None
+        or cutoff>=kickoff
+        or any(value is None or value>=kickoff for value in state_cutoffs)
+    ):
+        return None,0.0
+    return (ppg/3.0)*100.0,min(n/required_sample,1.0)
+
+
+def _valid_goal_balance_component(
+    side: str,
+    team_state: Mapping[str, Any],
+    kickoff: datetime,
+) -> tuple[float | None,float]:
+    prefix=f"{side}_"
+    n_value=_number(team_state.get(prefix+"last5_n"))
+    n=int(n_value) if n_value is not None and n_value.is_integer() else 0
+    gf=_number(team_state.get(prefix+"last5_gf_m"))
+    ga=_number(team_state.get(prefix+"last5_ga_m"))
+    ids=_sample_ids(team_state.get(prefix+"last5_source_fixture_ids"))
+    cutoff=_parse_utc(team_state.get(prefix+"last5_cutoff_utc"))
+    if (
+        n<5 or len(ids)!=n or len(set(ids))!=n
+        or gf is None or ga is None or gf<0 or ga<0
+        or cutoff is None or cutoff>=kickoff
+    ):
+        return None,0.0
+    differential=max(-2.0,min(2.0,gf-ga))
+    return max(0.0,min(100.0,50.0+25.0*differential)),min(n/5.0,1.0)
+
+
+def _valid_venue_component(
+    side: str,
+    team_state: Mapping[str, Any],
+    kickoff: datetime,
+) -> tuple[float | None,float]:
+    prefix=f"{side}_"
+    n_value=_number(team_state.get(prefix+"venue_sample"))
+    ppg=_number(team_state.get(prefix+"venue_ppg"))
+    n=int(n_value) if n_value is not None and n_value.is_integer() else 0
+    ids=_sample_ids(team_state.get(prefix+"venue_source_fixture_ids"))
+    cutoff=_parse_utc(team_state.get(prefix+"venue_cutoff_utc"))
+    if (
+        n<3 or len(ids)!=n or len(set(ids))!=n
+        or ppg is None or not 0<=ppg<=3
+        or cutoff is None or cutoff>=kickoff
+    ):
+        return None,0.0
+    return (ppg/3.0)*100.0,min(n/5.0,1.0)
+
+
+def _valid_h2h_component(
+    side: str,
+    intelligence: Mapping[str, Any],
+    kickoff: datetime,
+) -> tuple[float | None,float]:
+    try:
+        n=int(float(intelligence.get("h2h_sample_n") or 0))
+        home_wins=int(float(intelligence.get("h2h_home_wins") or 0))
+        draws=int(float(intelligence.get("h2h_draws") or 0))
+        away_wins=int(float(intelligence.get("h2h_away_wins") or 0))
+    except (TypeError,ValueError):
+        return None,0.0
+    ids=_sample_ids(intelligence.get("h2h_source_fixture_ids"))
+    last_meeting=_parse_utc(intelligence.get("h2h_last_meeting_utc"))
+    retrieved=_parse_utc(intelligence.get("footystats_matches_retrieved_utc"))
+    if (
+        n<3 or len(ids)!=n or len(set(ids))!=n
+        or min(home_wins,draws,away_wins)<0
+        or home_wins+draws+away_wins!=n
+        or _text(intelligence.get("h2h_status"))!="VERIFIED_PRE_KICKOFF"
+        or last_meeting is None or last_meeting>=kickoff
+        or retrieved is None or retrieved>=kickoff
+    ):
+        return None,0.0
+    wins=home_wins if side=="home" else away_wins
+    return ((wins+0.5*draws)/n)*100.0,min(n/5.0,1.0)
+
+
+def team_strength_fields(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+    team_state: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Calculate a transparent 0-100 recent-performance index for both teams.
+
+    Inputs are the exact fixture's verified Last-3, Last-5, venue and same-league
+    H2H evidence, all strictly pre-kickoff. Missing components are excluded and
+    their weights renormalised; evidence coverage is reported separately.
+    """
+    kickoff=_parse_utc(fixture.get("kickoff_utc"))
+    base={
+        "TEAM_STRENGTH_VERSION":TEAM_STRENGTH_VERSION,
+        "TEAM_SCORE_WINDOW_DAYS":730,
+        "TEAM_SCORE_BACKTEST_NOTE":TEAM_STRENGTH_NOTE,
+        "HOME_ATTACK_SCORE":"UNAVAILABLE: NOT_SEPARATELY_SCORED_IN_COMPOSITE_V1",
+        "AWAY_ATTACK_SCORE":"UNAVAILABLE: NOT_SEPARATELY_SCORED_IN_COMPOSITE_V1",
+        "HOME_DEFENCE_SCORE":"UNAVAILABLE: NOT_SEPARATELY_SCORED_IN_COMPOSITE_V1",
+        "AWAY_DEFENCE_SCORE":"UNAVAILABLE: NOT_SEPARATELY_SCORED_IN_COMPOSITE_V1",
+    }
+    if kickoff is None:
+        return {
+            **base,
+            "HOME_TEAM_SCORE":"UNAVAILABLE: FIXTURE_KICKOFF_NOT_VERIFIED",
+            "AWAY_TEAM_SCORE":"UNAVAILABLE: FIXTURE_KICKOFF_NOT_VERIFIED",
+            "TEAM_SCORE_DIFFERENCE":"UNAVAILABLE: FIXTURE_KICKOFF_NOT_VERIFIED",
+            "TEAM_SCORE_STATUS":"UNAVAILABLE: FIXTURE_KICKOFF_NOT_VERIFIED",
+            "TEAM_SCORE_AS_OF":"UNAVAILABLE",
+            "TEAM_SCORE_CONFIDENCE":"UNAVAILABLE",
+        }
+
+    weights={
+        "last5_ppg":30.0,
+        "last3_ppg":20.0,
+        "goal_balance":20.0,
+        "venue_ppg":20.0,
+        "h2h_points_share":10.0,
+    }
+    scores={}
+    coverage={}
+    for side in ("home","away"):
+        l5,l5_cov=_valid_recent_component(
+            side=side,window="last5",team_state=team_state,kickoff=kickoff,required_sample=5
+        )
+        l3,l3_cov=_valid_recent_component(
+            side=side,window="last3",team_state=team_state,kickoff=kickoff,required_sample=3
+        )
+        goal,goal_cov=_valid_goal_balance_component(side,team_state,kickoff)
+        venue,venue_cov=_valid_venue_component(side,team_state,kickoff)
+        h2h,h2h_cov=_valid_h2h_component(side,intelligence,kickoff)
+        components={
+            "last5_ppg":(l5,l5_cov),
+            "last3_ppg":(l3,l3_cov),
+            "goal_balance":(goal,goal_cov),
+            "venue_ppg":(venue,venue_cov),
+            "h2h_points_share":(h2h,h2h_cov),
+        }
+        numerator=0.0
+        denominator=0.0
+        for name,(component,coverage_factor) in components.items():
+            if component is None or coverage_factor<=0:
+                continue
+            effective=weights[name]*coverage_factor
+            numerator+=component*effective
+            denominator+=effective
+        scores[side]=round(numerator/denominator,1) if denominator>0 and l5 is not None and l3 is not None else None
+        coverage[side]=round(denominator,1)
+
+    source_times=[
+        _parse_utc(team_state.get("history_retrieved_utc")),
+        _parse_utc(intelligence.get("footystats_matches_retrieved_utc")),
+    ]
+    valid_times=[value for value in source_times if value is not None and value<kickoff]
+    as_of=max(valid_times).isoformat() if len(valid_times)==2 else "UNAVAILABLE: SOURCE_RETRIEVAL_CUTOFF_NOT_VERIFIED"
+
+    if scores["home"] is None or scores["away"] is None:
+        status="INSUFFICIENT_VERIFIED_RECENT_FORM"
+        difference="UNAVAILABLE: BOTH_TEAM_SCORES_REQUIRED"
+    else:
+        status=(
+            "CALCULATED_FULL_EVIDENCE"
+            if coverage["home"]>=99.9 and coverage["away"]>=99.9
+            else "CALCULATED_PARTIAL_EVIDENCE"
+        )
+        difference=round(scores["home"]-scores["away"],1)
+    conf=min(coverage["home"],coverage["away"])
+    return {
+        **base,
+        "HOME_TEAM_SCORE":scores["home"] if scores["home"] is not None else "UNAVAILABLE: INSUFFICIENT_VERIFIED_RECENT_FORM",
+        "AWAY_TEAM_SCORE":scores["away"] if scores["away"] is not None else "UNAVAILABLE: INSUFFICIENT_VERIFIED_RECENT_FORM",
+        "TEAM_SCORE_DIFFERENCE":difference,
+        "TEAM_SCORE_STATUS":status,
+        "TEAM_SCORE_AS_OF":as_of,
+        "TEAM_SCORE_CONFIDENCE":conf if scores["home"] is not None and scores["away"] is not None else "UNAVAILABLE",
+    }
 
 def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
     """Map empirical same-league history and point-in-time baselines to OMI headings.
