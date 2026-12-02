@@ -132,7 +132,7 @@ The requested permanent rebuild has now been implemented in the public repositor
 - Every current source field receives a formula in OMI REBUILD.
 - QA exposes populated, unavailable, blank and coverage status per field.
 - Export workflow runs and certifies the rebuild before artifact publication.
-- Workflow is now also push-triggered for rebuild/source changes, in addition to manual dispatch.
+- Workflow remains manual/coordinated-only; the rebuild is invoked inside the governed export sequence.
 
 ### Captured N2 validation
 - 561 current fixture rows.
