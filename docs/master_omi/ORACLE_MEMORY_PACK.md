@@ -973,3 +973,15 @@ A permanent Fixture-ID keyed rebuild layer has now been implemented in the publi
 
 ### Weekly user-facing outcome
 Once the current-HEAD controlled export passes, future weekly extraction should require only the exact UTC reporting dates and the governed source refresh. The workbook builder will rebuild the current surface and OMI REBUILD automatically; QA will expose unavailable fields instead of silently filling them. Production/betting status remains separately governed by Oracle V1.6 certification.
+
+## 2 December 2026 — column-by-column CURRENT rebuild protocol
+
+- Nolan's approved working approach is to repair `Market Intelligence CURRENT` field by field in logical batches of about 10 columns, with source-related fields reviewed together.
+- Existing row-1 headings, comments, order and positions are immutable. Do not insert/delete/rename/reorder columns or modify the historical `Market Intelligence` A:ET surface. Update only data cells under the existing CURRENT headings; put audit/provenance detail in QA/register sheets or a separately approved append-only extension.
+- New execution protocol: `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`.
+- The `OMI REBUILD` sheet is a formula-driven mirror of values already in `Market Intelligence CURRENT`; it does not fetch provider values or fix missing CURRENT cells. A `READY` mirror status is not by itself proof that the underlying provider field is accurate.
+- Per-field acceptance statuses: VALIDATED_SOURCE, VALIDATED_DERIVED, UNAVAILABLE_VALID, BLOCKED, RESEARCH_ONLY, NOT_YET_AUDITED. Completion means every fixture row is reconciled to a valid value or a justified unavailable/block reason; it does not mean all rows must contain numeric values.
+- Recommended order: (0) identity A:C + AM:AR; (1) summary form U:Z; (2–3) home/away form and venue AS:BF; (4) positions BG:BI; (5) H2H AD:AE + BJ:BL; (6) Last-3 PPG IF:IQ; (7) FootyStats team/league intelligence EU:IE in endpoint-based batches; (8) documented goal-context calculations CZ:ET; (9) separate LTSS/TFSI semantic resolution IR:JD. Treat D:T, AA:AC, AF:AL, BM:BY, BZ:CE and CF:CO as restricted/conditional fields per the protocol, not blanks to force-fill.
+- Each batch must validate exact Fixture ID and applicable provider team/season/competition IDs, source endpoint/key, source retrieval and cutoff timestamps strictly before kickoff, sample/denominator, native types, calculations and explicit missingness reasons. Compare upstream source → CURRENT → OMI REBUILD for the same generation.
+- Existing merged PRs #78/#79 (H2H and league-position fixes) still require a new controlled export and row-level confirmation before sign-off.
+- Do not claim the pipeline is 100% configured until same-generation source manifests, hashes and fixture sets are proven equal across upstream spine, FootyStats, Team State, CURRENT and downstream rebuild; all field audits pass; formula/OOXML and A:ET gates pass; and the export artifact is published with run ID and checksum.
