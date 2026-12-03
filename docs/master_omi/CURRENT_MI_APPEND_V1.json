@@ -1,16 +1,22 @@
 {
-  "extension_version": "CURRENT_MI_APPEND_V1.0",
+  "extension_version": "CURRENT_MI_APPEND_V1.1",
   "base_schema_version": "V2.1.1",
   "base_columns": 264,
   "append_start_column": "JE",
-  "append_end_column": "JH",
+  "append_end_column": "JN",
   "append_only": true,
   "immutable_canonical_sheet_unchanged": true,
   "headers": [
     "FootyStats BTTS Potential %",
     "FootyStats Over 1.5 Potential %",
     "FootyStats Over 2.5 Potential %",
-    "FootyStats Under 4.5 Potential %"
+    "FootyStats Under 4.5 Potential %",
+    "Research Predicted Total Goals",
+    "Research Total Goals Probability %",
+    "Research Predicted Match Outcome",
+    "Research Match Outcome Probability %",
+    "Research Scoring Profile",
+    "Research Scoring Profile Probability %"
   ],
   "fields": [
     {
@@ -40,6 +46,42 @@
       "provider_field": "u45_potential",
       "format": "0.0",
       "description": "FootyStats match-details pre-match Under 4.5 potential. Provider describes this as the average pre-match Under 4.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "Research Predicted Total Goals",
+      "source_key": "research_predicted_total_goals",
+      "format": "0",
+      "description": "Research-only modal exact total-goals count from one normalized scoreline probability distribution. Not Oracle V1.6, not betting advice, not historical accuracy. Explicitly unavailable when research admission gates are not passed."
+    },
+    {
+      "heading": "Research Total Goals Probability %",
+      "source_key": "research_total_goals_probability_pct",
+      "format": "0.0",
+      "description": "Research-only probability mass assigned to the modal exact total-goals count, numeric 0–100. Derived from the same scoreline distribution; probability is not accuracy."
+    },
+    {
+      "heading": "Research Predicted Match Outcome",
+      "source_key": "research_predicted_match_outcome",
+      "format": "General",
+      "description": "Research-only HOME_WIN, DRAW or AWAY_WIN argmax from the same scoreline distribution. DRAW is a genuine class. Not Oracle V1.6."
+    },
+    {
+      "heading": "Research Match Outcome Probability %",
+      "source_key": "research_match_outcome_probability_pct",
+      "format": "0.0",
+      "description": "Research-only probability assigned to the selected HOME/DRAW/AWAY class, numeric 0–100. Not a production probability or accuracy."
+    },
+    {
+      "heading": "Research Scoring Profile",
+      "source_key": "research_scoring_profile",
+      "format": "General",
+      "description": "Research-only LOW (0–2 total goals) or HIGH (3+ total goals) class from the same scoreline distribution. O/U 2.5 research split; not Oracle V1.6."
+    },
+    {
+      "heading": "Research Scoring Profile Probability %",
+      "source_key": "research_scoring_profile_probability_pct",
+      "format": "0.0",
+      "description": "Research-only probability assigned to the selected LOW/HIGH class, numeric 0–100, reconciled to total-goal mass at 2.5."
     }
   ],
   "provenance_fields": [
