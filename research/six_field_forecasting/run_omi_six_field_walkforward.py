@@ -336,11 +336,14 @@ def main():
         raise SystemExit("HOLDOUT_START must follow TEST_START")
 
     all_predictions=[]
-    dates=sorted({monday(x) for x in df["date"] if x>=target_start})
-    for week in dates:
+    # Validation is genuinely weekly expanding-origin: the training cutoff is
+    # the start of each validation week and only strictly earlier dates train it.
+    validation_weeks=sorted({monday(x) for x in df["date"] if target_start<=x<holdout_start})
+    for week in validation_weeks:
         week_end=(date.fromisoformat(week)+timedelta(days=6)).isoformat()
         train_idx=df.index[df["date"]<week].to_numpy()
-        test_idx=df.index[(df["date"]>=week)&(df["date"]<=week_end)&(df["date"]>=target_start)].to_numpy()
+        test_idx=df.index[(df["date"]>=week)&(df["date"]<=week_end)&
+                          (df["date"]>=target_start)&(df["date"]<holdout_start)].to_numpy()
         if len(train_idx)<MIN_TRAIN or len(test_idx)==0: continue
         for variant, cols0 in groups.items():
             cols=[c for c in cols0 if c in X.columns and not X.loc[train_idx,c].isna().all()]
@@ -349,7 +352,7 @@ def main():
                 lh=fit_predict(X.loc[train_idx,cols],X.loc[test_idx,cols],df.loc[train_idx,"home_goals"].astype(float))
                 la=fit_predict(X.loc[train_idx,cols],X.loc[test_idx,cols],df.loc[train_idx,"away_goals"].astype(float))
             except Exception as exc:
-                raise SystemExit(f"MODEL_FIT_FAILED week={week} variant={variant}: {exc}")
+                raise SystemExit(f"MODEL_FIT_FAILED validation_week={week} variant={variant}: {exc}")
             for ix,lambda_h,lambda_a in zip(test_idx,lh,la):
                 dfr=df.loc[ix]
                 dist=scoreline_distribution(lambda_h,lambda_a)
@@ -368,6 +371,40 @@ def main():
                 row["selected_model_version"]="RESEARCH_SCORELINE_POISSON_V0.2"
                 row["source_sha256"]=source_sha
                 all_predictions.append(row)
+
+    # Final holdout is frozen: every fixture from HOLDOUT_START onward is
+    # predicted by a model trained strictly before that date. Holdout results
+    # never enter another holdout-week model fit.
+    holdout_train_idx=df.index[df["date"]<holdout_start].to_numpy()
+    holdout_idx=df.index[df["date"]>=holdout_start].to_numpy()
+    if len(holdout_train_idx)<MIN_TRAIN or len(holdout_idx)<200:
+        raise SystemExit(f"DATA_GATED: insufficient frozen holdout train/test {len(holdout_train_idx)}/{len(holdout_idx)}")
+    for variant, cols0 in groups.items():
+        cols=[c for c in cols0 if c in X.columns and not X.loc[holdout_train_idx,c].isna().all()]
+        if not cols: continue
+        try:
+            lh=fit_predict(X.loc[holdout_train_idx,cols],X.loc[holdout_idx,cols],df.loc[holdout_train_idx,"home_goals"].astype(float))
+            la=fit_predict(X.loc[holdout_train_idx,cols],X.loc[holdout_idx,cols],df.loc[holdout_train_idx,"away_goals"].astype(float))
+        except Exception as exc:
+            raise SystemExit(f"MODEL_FIT_FAILED frozen_holdout variant={variant}: {exc}")
+        for ix,lambda_h,lambda_a in zip(holdout_idx,lh,la):
+            dfr=df.loc[ix]
+            dist=scoreline_distribution(lambda_h,lambda_a)
+            actual_total=int(dfr["total_goals"])
+            actual_outcome={"H":0,"D":1,"A":2}[dfr["result"]]
+            row={
+                "variant":variant,"week_start":monday(dfr["date"]),"date":dfr["date"],
+                "league":dfr["league"],"home_team":dfr["home"],"away_team":dfr["away"],
+                "actual_home_goals":int(dfr["home_goals"]),"actual_away_goals":int(dfr["away_goals"]),
+                "actual_total":actual_total,"actual_outcome":actual_outcome,
+                "actual_profile":0 if actual_total<=2 else 1,
+                "training_cutoff_exclusive":holdout_start,
+                "training_n":len(holdout_train_idx),
+                **dist,
+            }
+            row["selected_model_version"]="RESEARCH_SCORELINE_POISSON_V0.2"
+            row["source_sha256"]=source_sha
+            all_predictions.append(row)
 
     if not all_predictions:
         raise SystemExit("DATA_GATED: no walk-forward predictions generated")
@@ -433,7 +470,7 @@ def main():
         "league_codes":sorted(df.league.unique().tolist()),
         "league_count":int(df.league.nunique()),
         "test_start":target_start,"validation_end":(date.fromisoformat(holdout_start)-timedelta(days=1)).isoformat(),
-        "untouched_holdout_start":holdout_start,"weekly_folds":len(dates),
+        "untouched_holdout_start":holdout_start,"weekly_validation_folds":len(validation_weeks),\n        "frozen_holdout_training_cutoff_exclusive":holdout_start,"frozen_holdout_training_n":len(holdout_train_idx),
         "strict_prior_date_features":True,"same_date_batching":True,
         "random_split":False,"fuzzy_matching":False,"post_kickoff_features":False,
         "bookmaker_odds_used":False,"historical_xg_used":False,
