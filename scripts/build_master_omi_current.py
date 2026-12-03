@@ -897,7 +897,7 @@ STATUS.write_text(json.dumps({
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False,"research_extension":"JI:JN","research_extension_status":"RESEARCH_ONLY_ADMISSION_GATED"
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
