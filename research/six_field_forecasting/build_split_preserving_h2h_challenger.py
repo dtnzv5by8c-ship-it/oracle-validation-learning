@@ -156,7 +156,7 @@ def to_records(frame, gamma_split):
             "modal_total":s["modal_total"],"modal_total_probability":s["modal_total_probability"],
             "predicted_outcome":s["predicted_outcome"],"outcome_probability":s["outcome_probability"],
             "p_home":s["p_home"],"p_draw":s["p_draw"],"p_away":s["p_away"],
-            "scoring_profile":s["scoring_profile"],"scoring_profile_probability":s["scoring_profile_probability"],
+            "scoring_profile":s["scoring_profile"],"scoring_profile_index":s["scoring_profile_index"],"scoring_profile_probability":s["scoring_profile_probability"],
             "p_low":s["p_low"],"p_high":s["p_high"],
             "research_predicted_total_goals":s["modal_total"],
             "research_total_goals_probability_pct":100*s["modal_total_probability"],
