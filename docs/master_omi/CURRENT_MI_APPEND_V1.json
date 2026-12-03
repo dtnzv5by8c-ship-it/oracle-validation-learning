@@ -1,16 +1,22 @@
 {
-  "extension_version": "CURRENT_MI_APPEND_V1.0",
+  "extension_version": "CURRENT_MI_APPEND_V1.1",
   "base_schema_version": "V2.1.1",
   "base_columns": 264,
   "append_start_column": "JE",
-  "append_end_column": "JH",
+  "append_end_column": "JN",
   "append_only": true,
   "immutable_canonical_sheet_unchanged": true,
   "headers": [
     "FootyStats BTTS Potential %",
     "FootyStats Over 1.5 Potential %",
     "FootyStats Over 2.5 Potential %",
-    "FootyStats Under 4.5 Potential %"
+    "FootyStats Under 4.5 Potential %",
+    "Research Predicted Total Goals",
+    "Research Total Goals Probability %",
+    "Research Predicted Match Outcome",
+    "Research Match Outcome Probability %",
+    "Research Scoring Profile",
+    "Research Scoring Profile Probability %"
   ],
   "fields": [
     {
@@ -40,6 +46,48 @@
       "provider_field": "u45_potential",
       "format": "0.0",
       "description": "FootyStats match-details pre-match Under 4.5 potential. Provider describes this as the average pre-match Under 4.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "Research Predicted Total Goals",
+      "source_key": "Research Predicted Total Goals",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "0",
+      "description": "Most probable integer total-goal count (the mode of the research Poisson total-goals distribution), not rounded expected goals. Model OMI_SHRUNK_POISSON_SCORELINE_V0.1; features use exact same-generation league baselines, home/away venue GF/M and GA/M, Last-5/Last-3 form with sample shrinkage, and a limited exact-ID H2H adjustment only when at least four verified same-league meetings exist. Strict pre-kickoff timestamps required. EXPERIMENTAL / UNCALIBRATED; not Oracle V1.6, not betting advice. The prior formula lab had only 30 verified target actuals, insufficient to certify accuracy."
+    },
+    {
+      "heading": "Research Total Goals Probability %",
+      "source_key": "Research Total Goals Probability %",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "0.00",
+      "description": "Raw Poisson probability (%) that the exact modal integer total-goal count in JI occurs. This is a model probability, NOT historical accuracy. Independent Poisson scoreline matrix, normalized over the model support. OMI_SHRUNK_POISSON_SCORELINE_V0.1; EXPERIMENTAL / UNCALIBRATED; no production or betting eligibility."
+    },
+    {
+      "heading": "Research Predicted Match Outcome",
+      "source_key": "Research Predicted Match Outcome",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "General",
+      "description": "Highest-probability class from the same independent Poisson scoreline matrix: HOME_WIN, DRAW or AWAY_WIN. Not a V1.6 selection. Uses exact fixture/team identity and strict pre-kickoff data. OMI_SHRUNK_POISSON_SCORELINE_V0.1; EXPERIMENTAL / UNCALIBRATED."
+    },
+    {
+      "heading": "Research Match Outcome Probability %",
+      "source_key": "Research Match Outcome Probability %",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "0.00",
+      "description": "Raw probability (%) of the selected HOME_WIN / DRAW / AWAY_WIN class in JK. This is not observed accuracy or calibrated certainty. Derived by summing the corresponding cells of the same normalized scoreline matrix. OMI_SHRUNK_POISSON_SCORELINE_V0.1; EXPERIMENTAL / UNCALIBRATED."
+    },
+    {
+      "heading": "Research Scoring Profile",
+      "source_key": "Research Scoring Profile",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "General",
+      "description": "Most probable total-goal profile: LOW = 0–2 goals or HIGH = 3+ goals, using the standard O/U 2.5 boundary. Derived from the same total-goals distribution as JI/JJ. OMI_SHRUNK_POISSON_SCORELINE_V0.1; EXPERIMENTAL / UNCALIBRATED."
+    },
+    {
+      "heading": "Research Scoring Profile Probability %",
+      "source_key": "Research Scoring Profile Probability %",
+      "provider_field": "CALCULATED_RESEARCH_MODEL",
+      "format": "0.00",
+      "description": "Raw probability (%) of the selected LOW (0–2) or HIGH (3+) scoring profile in JM. LOW/HIGH partition the same total-goals distribution and sum to 100% before display rounding. This is not historical accuracy. OMI_SHRUNK_POISSON_SCORELINE_V0.1; EXPERIMENTAL / UNCALIBRATED."
     }
   ],
   "provenance_fields": [
