@@ -754,6 +754,50 @@ for col, width in {
 }.items():
     tfsi_ws.column_dimensions[col].width = width
 
+# Persist research-model evidence inside the workbook without promoting it.
+research_meta_path = ROOT / "research/six_field_forecasting/model_release_v0_3.json"
+if research_meta_path.is_file():
+    research_meta = json.loads(research_meta_path.read_text(encoding="utf-8"))
+    if "Six-Field Research" in wb.sheetnames:
+        del wb["Six-Field Research"]
+    rws = wb.create_sheet("Six-Field Research")
+    rws.append(["Control","Value"])
+    controls = [
+        ("Status", research_meta.get("status","RESEARCH_ONLY_NOT_PROMOTED")),
+        ("Model Version", research_meta.get("model_version")),
+        ("Selected Variant", research_meta.get("selected_variant")),
+        ("Calibration Method", research_meta.get("calibration_method")),
+        ("Calibration Gamma", research_meta.get("selected_calibration_gamma")),
+        ("Historical Source", research_meta.get("source_path")),
+        ("Historical Source SHA256", research_meta.get("source_sha256")),
+        ("Historical Rows", research_meta.get("source_rows")),
+        ("Clean Unique Matches", research_meta.get("clean_unique_matches")),
+        ("Historical League Count", research_meta.get("historical_league_count")),
+        ("Validation Window", json.dumps(research_meta.get("validation"), separators=(",",":"))),
+        ("Frozen Holdout", json.dumps(research_meta.get("untouched_holdout"), separators=(",",":"))),
+        ("Validation Metrics", json.dumps(research_meta.get("validation_metrics_after_calibration"), separators=(",",":"))),
+        ("Holdout Metrics", json.dumps(research_meta.get("holdout_metrics"), separators=(",",":"))),
+        ("Probability Mass Range", json.dumps(research_meta.get("probability_mass"), separators=(",",":"))),
+        ("Source Trust", research_meta.get("source_trust")),
+        ("Current Workbook Admission", research_meta.get("current_workbook_admission")),
+        ("Production Certified", "NO"),
+        ("Betting Eligible", "NO"),
+        ("Oracle V1.6 Changed", "NO"),
+        ("Supported Historical Leagues", ", ".join(research_meta.get("supported_historical_leagues",[]))),
+        ("Research Governance", "JI:JN are research/challenger only; probability is not accuracy; no production or betting use."),
+    ]
+    for key,value in controls:
+        rws.append([key,value])
+    rws.freeze_panes="A2"
+    rws.sheet_view.showGridLines=False
+    rws.column_dimensions["A"].width=32
+    rws.column_dimensions["B"].width=120
+    for cell in rws[1]:
+        cell.font=Font(bold=True)
+        cell.alignment=Alignment(wrap_text=True,vertical="center")
+    for row in rws.iter_rows(min_row=2):
+        row[1].alignment=Alignment(wrap_text=True,vertical="top")
+
 # Refresh report-facing metadata and the compact A:ET coverage table for this exact
 # rolling generation. The 264-column canonical Market Intelligence sheet remains
 # untouched; all current fixture rows live on Market Intelligence CURRENT.
