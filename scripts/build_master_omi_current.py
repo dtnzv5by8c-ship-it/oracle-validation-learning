@@ -887,13 +887,13 @@ if "Market Data Coverage" in wb.sheetnames:
 research_evidence_path = ROOT / "recovery/fixtures/current/intelligence/omi_research_forecast_summary.json"
 research_evidence_path.parent.mkdir(parents=True, exist_ok=True)
 research_evidence_path.write_text(
-    json.dumps(research_forecast_summary, indent=2, default=str) + "\\n",
+    json.dumps(research_forecast_summary, indent=2, default=str) + "\n",
     encoding="utf-8",
 )
 research_status_path = ROOT / "data/omi_research_match_forecast_status.json"
 research_status_path.parent.mkdir(parents=True, exist_ok=True)
 research_status_path.write_text(
-    json.dumps({k: v for k, v in research_forecast_summary.items() if k != "fixture_evidence"}, indent=2, default=str) + "\\n",
+    json.dumps({k: v for k, v in research_forecast_summary.items() if k != "fixture_evidence"}, indent=2, default=str) + "\n",
     encoding="utf-8",
 )
 
