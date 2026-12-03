@@ -376,5 +376,6 @@ def build_forecast_set(
         "betting_eligible": False,
         "oracle_v1_6_changed": False,
         "canonical_a_et_changed": False,
+        "fixture_evidence": evidence_rows,
     }
     return forecasts, summary
