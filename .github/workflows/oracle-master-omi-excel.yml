@@ -257,6 +257,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_column_contract.py -v
 
+      - name: Validate experimental research scoreline model
+        working-directory: oracle
+        run: PYTHONPATH=. python -m unittest tests/test_omi_research_match_forecast.py -v
+
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
@@ -380,4 +384,13 @@ jobs:
         with:
           name: ${{ env.REPORT_LABEL }}
           path: oracle/${{ env.REPORT_FILE_NAME }}
+          retention-days: 30
+
+      - name: Publish research forecast evidence (uncalibrated; non-production)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.REPORT_LABEL }} Research Forecast Evidence
+          path: |
+            oracle/recovery/fixtures/current/intelligence/omi_research_forecast_summary.json
+            oracle/data/omi_research_match_forecast_status.json
           retention-days: 30
