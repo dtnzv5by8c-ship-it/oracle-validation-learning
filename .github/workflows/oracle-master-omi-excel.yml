@@ -265,6 +265,75 @@ jobs:
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
 
+      - name: Certify research forecast outputs and same-generation evidence
+        working-directory: oracle
+        shell: python
+        run: |
+          import json, math, csv
+          from pathlib import Path
+          from openpyxl import load_workbook
+
+          summary_path=Path("recovery/fixtures/current/intelligence/omi_research_forecast_summary.json")
+          status_path=Path("data/omi_research_match_forecast_status.json")
+          workbook=Path("Master_OMI_Report_CURRENT.xlsx")
+          spine=list(csv.DictReader(Path("data/fixtures/governed_50league_current.csv").open(encoding="utf-8-sig",newline="")))
+          for path in (summary_path,status_path,workbook):
+              if not path.is_file() or not path.stat().st_size:
+                  raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_MISSING={path}")
+          summary=json.loads(summary_path.read_text(encoding="utf-8"))
+          expected_version="OMI_SHRUNK_POISSON_SCORELINE_V0.1"
+          if summary.get("model_version")!=expected_version:
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_MODEL_VERSION")
+          if summary.get("model_status")!="EXPERIMENTAL_UNCALIBRATED":
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_RESEARCH_STATUS")
+          if summary.get("report_period_id")!=json.loads(Path("data/fixtures/governed_50league_current_manifest.json").read_text()).get("report_period_id"):
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_PERIOD_MISMATCH")
+          if summary.get("fixture_rows")!=len(spine) or summary.get("forecast_rows",0)+summary.get("unavailable_rows",0)!=len(spine):
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_ROW_ACCOUNTING")
+          evidence=summary.get("fixture_evidence",[])
+          evidence_ids=[str(x.get("fixture_id") or "").strip() for x in evidence]
+          spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          if len(evidence_ids)!=len(set(evidence_ids)) or set(evidence_ids)!=set(spine_ids):
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_FIXTURE_ID_SET")
+          if summary.get("production_certified") is not False or summary.get("betting_eligible") is not False:
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_PRODUCTION_FLAGS")
+          wb=load_workbook(workbook,data_only=False,read_only=True)
+          ws=wb["Market Intelligence CURRENT"]
+          headings=["Research Predicted Total Goals","Research Total Goals Probability %","Research Predicted Match Outcome","Research Match Outcome Probability %","Research Scoring Profile","Research Scoring Profile Probability %"]
+          positions={str(ws.cell(1,col).value):col for col in range(1,ws.max_column+1)}
+          if any(h not in positions for h in headings):
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_HEADERS_MISSING")
+          if [positions[h] for h in headings] != list(range(ws.max_column-5,ws.max_column+1)):
+              raise SystemExit("RESEARCH_FORECAST_QA_BLOCKED_COLUMNS_NOT_AT_END")
+          by_id={str(r.get("fixture_id") or "").strip():r for r in evidence}
+          forecasted=unavailable=0
+          for row_num in range(2,ws.max_row+1):
+              fid=str(ws.cell(row_num,39).value or "").strip()
+              ev=by_id[fid]
+              vals=[ws.cell(row_num,positions[h]).value for h in headings]
+              if any(v in (None,"") for v in vals):
+                  raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_BLANK fixture={fid}")
+              if ev.get("status")=="FORECASTED_RESEARCH_ONLY":
+                  forecasted+=1
+                  if not isinstance(vals[0],int) or vals[0]<0:
+                      raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_GOAL_COUNT fixture={fid}")
+                  for idx in (1,3,5):
+                      try: p=float(vals[idx])
+                      except (TypeError,ValueError): raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_PROBABILITY_TYPE fixture={fid}")
+                      if not math.isfinite(p) or p<0 or p>100:
+                          raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_PROBABILITY_RANGE fixture={fid}")
+                  if vals[2] not in {"HOME_WIN","DRAW","AWAY_WIN"} or vals[4] not in {"LOW","HIGH"}:
+                      raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_CLASS fixture={fid}")
+                  if abs(float(ev.get("probability_mass",0))-1.0)>1e-9:
+                      raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_MASS fixture={fid}")
+              elif ev.get("status")=="UNAVAILABLE":
+                  unavailable+=1
+                  if not all(str(v).startswith("UNAVAILABLE:") for v in vals):
+                      raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_UNAVAILABLE_CLASSIFICATION fixture={fid}")
+              else:
+                  raise SystemExit(f"RESEARCH_FORECAST_QA_BLOCKED_UNKNOWN_STATUS fixture={fid}")
+          print(json.dumps({"status":"PASS","fixture_rows":len(spine),"forecasted_research_rows":forecasted,"explicit_unavailable_rows":unavailable,"columns":"JI:JN","model_version":expected_version,"calibration":"UNCALIBRATED","production_certified":False,"betting_eligible":False},indent=2))
+
       - name: Build permanent OMI REBUILD layer
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_omi_rebuild.py Master_OMI_Report_CURRENT.xlsx
