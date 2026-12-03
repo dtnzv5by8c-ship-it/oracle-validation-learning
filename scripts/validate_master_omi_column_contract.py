@@ -3,7 +3,7 @@
 
 This validator does NOT invent or replace the governed A:ET serializer hash.
 It provides a direct workbook-level safety check:
-- exactly 264 canonical Market Intelligence headings;
+- exactly 264 canonical Market Intelligence headings plus the governed append-only CURRENT surface;
 - exact A:ET header/value/type/format/comment equality to the supplied canonical binary;
 - every canonical heading has a comment;
 - optional current-surface Fixture-ID parity against the supplied current spine;
@@ -57,9 +57,9 @@ def main():
     if (
         extension.get("base_columns")!=264
         or extension.get("append_only") is not True
-        or len(append_headers)!=4
+        or len(append_headers)!=10
         or extension.get("append_start_column")!="JE"
-        or extension.get("append_end_column")!="JH"
+        or extension.get("append_end_column")!="JN"
     ):
         die("CURRENT_MI_APPEND_CONTRACT_INVALID")
     blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
