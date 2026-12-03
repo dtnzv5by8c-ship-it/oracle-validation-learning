@@ -130,7 +130,7 @@ def build_point_in_time_rows(clean):
             lhome = shrink(avg([x["hg"] for x in lh], None), len(lh), global_prior_h, 20)
             laway = shrink(avg([x["ag"] for x in lh], None), len(lh), global_prior_a, 20)
             feat = {
-                "league": lg, "date": current_date,
+                "league": lg, "date": current_date, "home": h, "away": a,
                 "league_home_avg": lhome, "league_away_avg": laway,
                 "league_total_avg": lhome+laway, "league_matches_prior": len(lh),
             }
