@@ -20,6 +20,7 @@ from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
 from openpyxl.styles import Font, Alignment
 from scripts.master_omi_ooxml import xlsx_sheet_part
+from research.six_field_forecasting.current_fields import research_six_field_fields
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
     footystats_team_intelligence_fields, team_strength_fields,
@@ -259,9 +260,9 @@ extension=json.loads(EXTENSION.read_text(encoding="utf-8"))
 if (
     extension.get("base_columns") != 264
     or extension.get("append_only") is not True
-    or len(extension.get("headers", [])) != 4
+    or len(extension.get("headers", [])) != 10
     or extension.get("append_start_column") != "JE"
-    or extension.get("append_end_column") != "JH"
+    or extension.get("append_end_column") != "JN"
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
 current_headers=schema["headers"]+extension["headers"]
@@ -569,6 +570,9 @@ for i,srow in enumerate(spine, start=2):
         "fixture_id_set_sha256":fixture_id_set_sha256,
     }
     row_data.update(footystats_match_potential_fields(fixture_mapping,irow))
+    # Six-field research extension is append-only and admission-gated. It can never
+    # alter Oracle V1.6 or the locked A:ET/A:JD surfaces.
+    row_data.update(research_six_field_fields(srow, manifest, spine_sha256, fixture_id_set_sha256))
     # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
     # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
     # those legacy columns. Preserve TFSI separately in its own research worksheet.
@@ -889,9 +893,9 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
-    "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
+    "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False,"research_extension":"JI:JN","research_extension_status":"RESEARCH_ONLY_ADMISSION_GATED"
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"workbook":str(OUT),"sha256":sha}))
 
