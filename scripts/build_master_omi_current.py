@@ -25,6 +25,7 @@ from scripts.master_omi_field_mapping import (
     footystats_team_intelligence_fields, team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
+from scripts.omi_research_match_forecast import build_forecast_set, HEADINGS as RESEARCH_FORECAST_HEADINGS, MODEL_VERSION as RESEARCH_FORECAST_MODEL_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -118,6 +119,8 @@ numeric_headers = {
     "M-1UP Home","M-1UP Away","Draw Probability (derived)",
     "FootyStats BTTS Potential %","FootyStats Over 1.5 Potential %",
     "FootyStats Over 2.5 Potential %","FootyStats Under 4.5 Potential %",
+    "Research Total Goals Probability %","Research Match Outcome Probability %",
+    "Research Scoring Profile Probability %",
     # H2H summaries and samples.
     "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
     "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
@@ -186,6 +189,7 @@ integer_headers = {
     "HOME_LAST_3_POINTS","HOME_LAST_3_SAMPLE","AWAY_LAST_3_POINTS","AWAY_LAST_3_SAMPLE",
     "Actual Home Goals","Actual Away Goals","Actual Total Goals","League Form Sample (Teams)",
     "Home Form Rank (League)","Away Form Rank (League)",
+    "Research Predicted Total Goals",
 }
 
 def excel_typed_value(header, value):
@@ -259,9 +263,10 @@ extension=json.loads(EXTENSION.read_text(encoding="utf-8"))
 if (
     extension.get("base_columns") != 264
     or extension.get("append_only") is not True
-    or len(extension.get("headers", [])) != 4
+    or len(extension.get("headers", [])) != 10
     or extension.get("append_start_column") != "JE"
-    or extension.get("append_end_column") != "JH"
+    or extension.get("append_end_column") != "JN"
+    or extension.get("headers", [])[-6:] != list(RESEARCH_FORECAST_HEADINGS)
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
 current_headers=schema["headers"]+extension["headers"]
@@ -315,6 +320,14 @@ team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+research_forecasts, research_forecast_summary = build_forecast_set(
+    spine,
+    intel_by,
+    team_state_by,
+    report_period_id=str(manifest.get("report_period_id") or ""),
+    spine_sha256=spine_sha256,
+    fixture_id_set_sha256=fixture_id_set_sha256,
+)
 team_manifest_generation_ok=(
     team_state_manifest.get("status")=="PASS"
     and team_state_manifest.get("report_period_id")==manifest.get("report_period_id")
@@ -465,6 +478,13 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    # Research-only scoreline predictions are appended after JH. They remain
+    # separate from the locked Oracle V1.6 prediction engine and are populated
+    # only when all exact-ID and point-in-time evidence gates pass.
+    row_data.update(research_forecasts.get(fid, {
+        heading: "UNAVAILABLE: RESEARCH_FORECAST_ROW_NOT_GENERATED"
+        for heading in RESEARCH_FORECAST_HEADINGS
+    }))
     spine_map={"Fixture ID":"fixture_id","Fixture Date":"date","Provider Season ID":"league_season_id",
                "Home Team ID":"provider_home_id","Away Team ID":"provider_away_id"}
     for h,src in spine_map.items():
@@ -810,6 +830,7 @@ report_metadata = [
     ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
+    ("Research Match Forecast", f"{RESEARCH_FORECAST_MODEL_VERSION}: experimental shrunk-Poisson scoreline model in JI:JN. Probabilities are raw model estimates, not historical accuracy; calibration is not certified. Oracle V1.6 and betting eligibility remain unchanged."),
     ("Team Strength Index", "TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; it is NOT backtested and is NOT written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
@@ -861,6 +882,21 @@ if "Market Data Coverage" in wb.sheetnames:
         coverage_ws.cell(coverage_row, 5).value = counts["not_validated"]
         coverage_ws.cell(coverage_row, 6).value = round(counts["populated"] / len(spine_ids) * 100, 2) if spine_ids else 0
 
+# Persist machine-readable, same-generation evidence beside the workbook. This is
+# research QA evidence only and does not create/promote a production prediction ledger.
+research_evidence_path = ROOT / "recovery/fixtures/current/intelligence/omi_research_forecast_summary.json"
+research_evidence_path.parent.mkdir(parents=True, exist_ok=True)
+research_evidence_path.write_text(
+    json.dumps(research_forecast_summary, indent=2, default=str) + "\\n",
+    encoding="utf-8",
+)
+research_status_path = ROOT / "data/omi_research_match_forecast_status.json"
+research_status_path.parent.mkdir(parents=True, exist_ok=True)
+research_status_path.write_text(
+    json.dumps({k: v for k, v in research_forecast_summary.items() if k != "fixture_evidence"}, indent=2, default=str) + "\\n",
+    encoding="utf-8",
+)
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 
@@ -889,11 +925,12 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":len(extension.get("headers",[])),"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
+    "research_forecast_model":{k: v for k, v in research_forecast_summary.items() if k != "fixture_evidence"},
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":len(extension.get("headers",[])),"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
