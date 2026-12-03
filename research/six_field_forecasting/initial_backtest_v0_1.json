@@ -1,0 +1,88 @@
+{
+  "artifact": "ORACLE_OMI_SIX_FIELD_INITIAL_BACKTEST_V0_1",
+  "generated_utc": "2026-12-03",
+  "status": "RESEARCH_ONLY_NOT_PROMOTED",
+  "source_path": "recovery/master_omi_source/2026-11-14/matches.csv",
+  "source_blob_sha": "44bdf259104e366ca43c9a15c16152825733fc71",
+  "source_rows": 11304,
+  "valid_unique_matches": 11130,
+  "exclusions": {
+    "invalid_score": 116,
+    "invalid_team_identity": 58
+  },
+  "history": {
+    "start": "2025-03-21",
+    "end": "2026-09-20",
+    "league_codes": 30,
+    "oos_leagues_with_test_coverage": 27
+  },
+  "validation": {
+    "test_start": "2025-06-01",
+    "scored_forecasts": 9017,
+    "weekly_folds": 63,
+    "strictly_prior_date_only": true,
+    "same_utc_date_batching": true,
+    "fuzzy_matching": false,
+    "odds_used": false,
+    "xg_used": false
+  },
+  "variants": {
+    "league_baseline": {
+      "n": 9017,
+      "exact_total_modal_hit_pct": 23.5998669,
+      "expected_total_goals_mae": 1.3076897,
+      "total_distribution_logloss": 1.8722667,
+      "total_rps": 0.0408914,
+      "one_x_two_accuracy_pct": 43.063103,
+      "one_x_two_balanced_accuracy_pct": 33.300068,
+      "one_x_two_brier": 0.6527498,
+      "one_x_two_logloss": 1.0781308,
+      "low_high_accuracy_pct": 52.6117334,
+      "low_high_brier": 0.2479243,
+      "low_high_logloss": 0.6889199
+    },
+    "recent_form": {
+      "n": 9017,
+      "exact_total_modal_hit_pct": 23.3004325,
+      "expected_total_goals_mae": 1.3079368,
+      "total_distribution_logloss": 1.877384,
+      "total_rps": 0.0411013,
+      "one_x_two_accuracy_pct": 45.1813242,
+      "one_x_two_balanced_accuracy_pct": 39.150211,
+      "one_x_two_brier": 0.6383177,
+      "one_x_two_logloss": 1.0584644,
+      "low_high_accuracy_pct": 53.2438727,
+      "low_high_brier": 0.2494668,
+      "low_high_logloss": 0.6921629
+    },
+    "venue_form": {
+      "n": 9017,
+      "exact_total_modal_hit_pct": 23.3004325,
+      "expected_total_goals_mae": 1.3068264,
+      "total_distribution_logloss": 1.87541398,
+      "total_rps": 0.0410416,
+      "one_x_two_accuracy_pct": 45.3254963,
+      "one_x_two_balanced_accuracy_pct": 37.5681005,
+      "one_x_two_brier": 0.6386702,
+      "one_x_two_logloss": 1.0591129,
+      "low_high_accuracy_pct": 52.855717,
+      "low_high_brier": 0.2494498,
+      "low_high_logloss": 0.6920759
+    },
+    "venue_form_h2h": {
+      "n": 9017,
+      "exact_total_modal_hit_pct": 23.1784407,
+      "expected_total_goals_mae": 1.3068447,
+      "total_distribution_logloss": 1.8758075,
+      "total_rps": 0.0410385,
+      "one_x_two_accuracy_pct": 46.4788732,
+      "one_x_two_balanced_accuracy_pct": 39.6062424,
+      "one_x_two_brier": 0.6336494,
+      "one_x_two_logloss": 1.0521789,
+      "low_high_accuracy_pct": 52.8002662,
+      "low_high_brier": 0.2494902,
+      "low_high_logloss": 0.692197
+    }
+  },
+  "next_experiment": "Hold expected total goals fixed and test H2H as directional allocation only; add Last-3/5/10 PPG, GD, shots/SOT and evaluate Dixon-Coles against Poisson on chronological holdouts."
+}
