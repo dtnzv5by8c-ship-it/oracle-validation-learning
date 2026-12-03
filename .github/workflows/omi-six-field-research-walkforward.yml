@@ -1,0 +1,55 @@
+name: OMI Six-Field Research Walk-Forward
+
+on:
+  push:
+    branches:
+      - research/omi-six-field-forecast-v0-1-20261203
+    paths:
+      - "research/six_field_forecasting/**"
+      - ".github/workflows/omi-six-field-research-walkforward.yml"
+      - "recovery/master_omi_source/2026-11-14/matches.csv"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omi-six-field-research-walkforward
+  cancel-in-progress: false
+
+jobs:
+  walk-forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/omi-six-field-forecast-v0-1-20261203
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas scikit-learn
+
+      - name: Run expanding weekly walk-forward experiment
+        run: |
+          python research/six_field_forecasting/run_omi_six_field_walkforward.py \
+            --matches recovery/master_omi_source/2026-11-14/matches.csv \
+            --out-dir research/six_field_forecasting/results \
+            --test-start 2025-06-01 \
+            --holdout-start 2026-04-01
+
+      - name: Upload walk-forward evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: OMI-Six-Field-Walk-Forward-Research
+          path: research/six_field_forecasting/results/
+          if-no-files-found: error
+          retention-days: 90
