@@ -54,6 +54,11 @@ jobs:
             --test-start 2025-06-01 \
             --holdout-start 2026-04-01
 
+      - name: Build split-preserving H2H scoreline challenger
+        run: |
+          python research/six_field_forecasting/build_split_preserving_h2h_challenger.py \
+            --results-dir research/six_field_forecasting/results
+
       - name: Upload walk-forward evidence
         uses: actions/upload-artifact@v4
         with:
