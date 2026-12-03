@@ -1,0 +1,99 @@
+{
+  "artifact": "ORACLE_OMI_SIX_FIELD_PHASE2_ABLATION_V0_2",
+  "date": "2026-12-03",
+  "status": "RESEARCH_ONLY_NOT_PROMOTED",
+  "source_archive_rows": 11304,
+  "valid_unique_matches": 11130,
+  "exclusions": {
+    "invalid_score": 116,
+    "invalid_team_identity": 58
+  },
+  "test_start": "2025-06-01",
+  "out_of_sample_forecasts": 9017,
+  "weekly_folds": 63,
+  "leagues_tested": 27,
+  "chronology": {
+    "strictly_prior_date": true,
+    "same_utc_date_batching": true,
+    "final_untouched_holdout": false
+  },
+  "h2h_coverage": {
+    "fixtures_with_prior_h2h": 6104,
+    "coverage_pct": 54.8428,
+    "fixtures_with_two_or_more": 2423,
+    "mean_prior_h2h_when_present": 1.5734
+  },
+  "candidate": {
+    "venue_base": {
+      "one_x_two_accuracy_pct": 45.3255,
+      "one_x_two_brier": 0.638656,
+      "one_x_two_logloss": 1.059101,
+      "total_mode_hit_pct": 23.3115,
+      "total_mae": 1.306821,
+      "total_logloss": 1.875408,
+      "total_rps": 0.041041,
+      "low_high_accuracy_pct": 52.8557,
+      "low_high_brier": 0.24945,
+      "low_high_logloss": 0.692075
+    },
+    "total40_ppg20": {
+      "one_x_two_accuracy_pct": 45.5473,
+      "one_x_two_brier": 0.634793,
+      "one_x_two_logloss": 1.05351,
+      "total_mode_hit_pct": 23.3115,
+      "total_mae": 1.305205,
+      "total_logloss": 1.873379,
+      "total_rps": 0.040949,
+      "low_high_accuracy_pct": 53.2993,
+      "low_high_brier": 0.248638,
+      "low_high_logloss": 0.690392
+    },
+    "total40_ppg20_h2h10": {
+      "one_x_two_accuracy_pct": 45.6915,
+      "one_x_two_brier": 0.633896,
+      "one_x_two_logloss": 1.052283,
+      "total_mode_hit_pct": 23.3115,
+      "total_mae": 1.305205,
+      "total_logloss": 1.873379,
+      "total_rps": 0.040949,
+      "low_high_accuracy_pct": 53.2993,
+      "low_high_brier": 0.248638,
+      "low_high_logloss": 0.690392
+    },
+    "total40_ppg30": {
+      "one_x_two_accuracy_pct": 45.7802,
+      "one_x_two_brier": 0.635947,
+      "one_x_two_logloss": 1.054979,
+      "total_mode_hit_pct": 23.3115,
+      "total_mae": 1.305205,
+      "total_logloss": 1.873379,
+      "total_rps": 0.040949,
+      "low_high_accuracy_pct": 53.2993,
+      "low_high_brier": 0.248638,
+      "low_high_logloss": 0.690392
+    },
+    "total40_sot10_ppg20_h2h10": {
+      "one_x_two_accuracy_pct": 45.392,
+      "one_x_two_brier": 0.635788,
+      "one_x_two_logloss": 1.055097,
+      "total_mode_hit_pct": 23.2006,
+      "total_mae": 1.305848,
+      "total_logloss": 1.878458,
+      "total_rps": 0.041169,
+      "low_high_accuracy_pct": 52.6339,
+      "low_high_brier": 0.250555,
+      "low_high_logloss": 0.694414
+    }
+  },
+  "decision": "No final weights; research challenger only. Need prospective pre-kickoff predictions and independently approved result source before promotion.",
+  "source_trust": "DRAFT_POLICY_NOT_INDEPENDENTLY_APPROVED",
+  "secondary_archive": {
+    "path": "database/current_matches.csv",
+    "finished_rows": 2170,
+    "date_start": "2026-09-30",
+    "date_end": "2026-11-29",
+    "league_names": 36,
+    "independent_agreement": "UNVERIFIED",
+    "merge_allowed": false
+  }
+}
