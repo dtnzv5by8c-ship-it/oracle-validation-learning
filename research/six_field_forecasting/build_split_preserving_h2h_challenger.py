@@ -134,15 +134,19 @@ def to_records(frame, gamma_split):
         s=summarize_matrix(matrix)
         total_json=json.dumps(np.round(s["total_distribution"],14).tolist(),separators=(",",":"))
         matrix_hash=hashlib.sha256(np.round(matrix,14).astype("<f8").tobytes()).hexdigest()
+        actual_h=int(r.actual_home_goals); actual_a=int(r.actual_away_goals)
+        actual_total=actual_h+actual_a
+        actual_outcome=0 if actual_h>actual_a else 1 if actual_h==actual_a else 2
+        actual_profile=0 if actual_total<=2 else 1
         rec={
             "variant":VARIANT,"selected_model_version":VERSION,
             "calibration_gamma_total":1.0,"calibration_gamma_split":float(gamma_split),
             "date":r.date,"week_start":r.week_start,
             "training_cutoff_exclusive":r.training_cutoff_exclusive,"training_n":int(r.training_n),
             "league":r.league,"home_team":r.home_team,"away_team":r.away_team,
-            "actual_home_goals":int(r.actual_home_goals),"actual_away_goals":int(r.actual_away_goals),
-            "actual_total":int(r.actual_home_goals+r.actual_away_goals),
-            "actual_outcome":int(r.actual_outcome),"actual_profile":int(r.actual_profile),
+            "actual_home_goals":actual_h,"actual_away_goals":actual_a,
+            "actual_total":actual_total,
+            "actual_outcome":actual_outcome,"actual_profile":actual_profile,
             "lambda_home":total_lam*home_share,"lambda_away":total_lam*(1-home_share),
             "lambda_total":total_lam,"direction_home_share":home_share,
             "total_lambda_source_variant":VAR_TOTAL,"direction_source_variant":VAR_DIRECTION,
