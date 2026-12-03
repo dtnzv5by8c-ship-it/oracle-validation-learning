@@ -470,7 +470,8 @@ def main():
         "league_codes":sorted(df.league.unique().tolist()),
         "league_count":int(df.league.nunique()),
         "test_start":target_start,"validation_end":(date.fromisoformat(holdout_start)-timedelta(days=1)).isoformat(),
-        "untouched_holdout_start":holdout_start,"weekly_validation_folds":len(validation_weeks),\n        "frozen_holdout_training_cutoff_exclusive":holdout_start,"frozen_holdout_training_n":len(holdout_train_idx),
+        "untouched_holdout_start":holdout_start,"weekly_validation_folds":len(validation_weeks),
+        "frozen_holdout_training_cutoff_exclusive":holdout_start,"frozen_holdout_training_n":len(holdout_train_idx),
         "strict_prior_date_features":True,"same_date_batching":True,
         "random_split":False,"fuzzy_matching":False,"post_kickoff_features":False,
         "bookmaker_odds_used":False,"historical_xg_used":False,
@@ -504,7 +505,7 @@ def main():
     print(json.dumps({
         "status":summary["status"],"source_rows":summary["source_rows"],
         "clean_unique_matches":summary["clean_unique_matches"],"league_count":summary["league_count"],
-        "weekly_folds":summary["weekly_folds"],"selected_variant":selected,
+        "weekly_folds":summary["weekly_validation_folds"],"selected_variant":selected,
         "validation":validation_metrics[selected],"untouched_holdout":holdout_metrics[selected],
         "out_dir":str(out)
     },indent=2,allow_nan=False))
