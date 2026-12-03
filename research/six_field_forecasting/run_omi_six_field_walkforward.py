@@ -75,9 +75,14 @@ def poisson_pmf(lam, maximum=MAX_GOALS):
     p /= p.sum()
     return p
 
-def scoreline_distribution(lambda_home, lambda_away):
+def scoreline_distribution(lambda_home, lambda_away, gamma=1.0):
     ph, pa = poisson_pmf(lambda_home), poisson_pmf(lambda_away)
     matrix = np.outer(ph, pa)
+    # Joint scoreline temperature/power calibration; renormalise the full matrix
+    # so total, 1X2 and LOW/HIGH marginals remain coherent.
+    if gamma != 1.0:
+        matrix = np.power(np.maximum(matrix, 1e-300), float(gamma))
+        matrix /= matrix.sum()
     total = np.zeros(2 * MAX_GOALS + 1, dtype=float)
     home = draw = away = 0.0
     for h in range(MAX_GOALS + 1):
@@ -246,12 +251,25 @@ def evaluate(rows):
         if mask.any(): recalls.append(float(np.mean(pred_1x2[mask]==k)))
     selected_prob=np.where(pred_profile==0,p_low,p_high)
     profile_hit=(pred_profile==yprofile).astype(float)
+    selected_outcome_prob=probs.max(axis=1)
+    outcome_hit=(pred_1x2==actual_1x2).astype(float)
+    modal_total_prob=np.array([r["modal_total_probability"] for r in rows],dtype=float)
+    modal_total_hit=(modal_hit).astype(float)
     bins=[]
     for b in range(10):
         mask=(selected_prob>=b/10)&(selected_prob<((b+1)/10 if b<9 else 1.000001))
         if mask.any():
             bins.append((int(mask.sum()),float(np.mean(selected_prob[mask])),float(np.mean(profile_hit[mask]))))
     ece=float(sum(k/n*abs(hit-conf) for k,conf,hit in bins))
+    def ece_for(probabilities, outcomes):
+        value=0.0
+        for b in range(10):
+            mask=(probabilities>=b/10)&(probabilities<((b+1)/10 if b<9 else 1.000001))
+            if mask.any():
+                value += float(mask.sum())/n * abs(float(outcomes[mask].mean())-float(probabilities[mask].mean()))
+        return value
+    ece_outcome=ece_for(selected_outcome_prob,outcome_hit)
+    ece_modal_total=ece_for(modal_total_prob,modal_total_hit)
     low_brier=float(np.mean((p_high-yprofile)**2))
     return {
         "n":n,
@@ -271,6 +289,8 @@ def evaluate(rows):
         "low_high_brier":low_brier,
         "low_high_logloss":float(np.mean([-math.log(max(1e-15,p_low[i] if yprofile[i]==0 else p_high[i])) for i in range(n)])),
         "low_high_ece":ece,
+        "selected_outcome_ece":ece_outcome,
+        "modal_total_hit_ece":ece_modal_total,
         "probability_mass_min":float(min(min(r["distribution_sum"],r["outcome_sum"],r["profile_sum"]) for r in rows)),
         "probability_mass_max":float(max(max(r["distribution_sum"],r["outcome_sum"],r["profile_sum"]) for r in rows)),
     }
@@ -368,7 +388,7 @@ def main():
                     "training_n":len(train_idx),
                     **dist,
                 }
-                row["selected_model_version"]="RESEARCH_SCORELINE_POISSON_V0.2"
+                row["selected_model_version"]="RESEARCH_SCORELINE_POISSON_TEMP_V0.3"
                 row["source_sha256"]=source_sha
                 all_predictions.append(row)
 
@@ -423,14 +443,38 @@ def main():
     selected=min(eligible,key=lambda v:(composite(eligible[v]),v))
     holdout={v:[r for r in all_predictions if r["variant"]==v and r["date"]>=holdout_start] for v in groups}
     holdout_metrics={v:evaluate(rs) for v,rs in holdout.items() if rs}
+    # Calibrate the selected coherent scoreline distribution using validation only.
+    # This one power transform preserves a single joint matrix and all marginal sums.
+    selected_validation_raw=[r for r in all_predictions if r["variant"]==selected and r["date"]<holdout_start]
+    gamma_candidates=[0.70,0.80,0.90,1.00,1.10,1.20,1.30]
+    calibration_grid=[]
+    for gamma in gamma_candidates:
+        calibrated_rows=[]
+        for raw in selected_validation_raw:
+            fresh=scoreline_distribution(raw["lambda_home"],raw["lambda_away"],gamma)
+            calibrated_rows.append({**raw,**fresh})
+        m=evaluate(calibrated_rows)
+        objective=float(np.mean([m["total_distribution_logloss"],m["one_x_two_logloss"],m["low_high_logloss"]]))
+        calibration_grid.append({"gamma":gamma,"objective_mean_logloss":objective,"metrics":m})
+    best_calibration=min(calibration_grid,key=lambda x:(x["objective_mean_logloss"],abs(x["gamma"]-1.0)))
+    chosen_gamma=float(best_calibration["gamma"])
+    for row in all_predictions:
+        if row["variant"]==selected:
+            row.update(scoreline_distribution(row["lambda_home"],row["lambda_away"],chosen_gamma))
+            row["calibration_gamma"]=chosen_gamma
+        else:
+            row["calibration_gamma"]=1.0
+    validation_calibrated=[r for r in all_predictions if r["variant"]==selected and r["date"]<holdout_start]
+    holdout={v:[r for r in all_predictions if r["variant"]==v and r["date"]>=holdout_start] for v in groups}
+    holdout_metrics={v:evaluate(rs) for v,rs in holdout.items() if rs}
     if selected not in holdout_metrics or holdout_metrics[selected].get("n",0)<200:
-        raise SystemExit("DATA_GATED: selected model has insufficient final holdout sample")
+        raise SystemExit("DATA_GATED: selected model has insufficient frozen final holdout sample")
     chosen=[r for r in all_predictions if r["variant"]==selected]
 
     out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     # Predictions contain all three mutually consistent distributions per fixture.
     pred_fields=[
-        "variant","selected_model_version","date","week_start","training_cutoff_exclusive","training_n",
+        "variant","selected_model_version","calibration_gamma","date","week_start","training_cutoff_exclusive","training_n",
         "league","home_team","away_team","lambda_home","lambda_away","expected_total",
         "modal_total","modal_total_probability","predicted_outcome","outcome_probability",
         "p_home","p_draw","p_away","scoring_profile","scoring_profile_probability",
@@ -480,6 +524,12 @@ def main():
         "selection_rule":"Choose one coherent scoreline model on validation only using mean relative log-loss across total-goals distribution, 1X2 and LOW/HIGH; evaluate the chosen model on the later holdout.",
         "selected_variant":selected,
         "selected_validation_composite":composite(validation_metrics[selected]),
+        "calibration_method":"JOINT_SCORELINE_POWER_TEMPERATURE",
+        "calibration_training_period_end_exclusive":holdout_start,
+        "calibration_validation_n":len(selected_validation_raw),
+        "calibration_grid":calibration_grid,
+        "selected_calibration_gamma":chosen_gamma,
+        "selected_validation_metrics_after_calibration":evaluate(validation_calibrated),
         "selected_holdout_metrics":holdout_metrics[selected],
         "six_fields":{
             "JI":"modal exact total-goals count",
@@ -496,7 +546,7 @@ def main():
             "Historic bookmaker odds are excluded because admissible point-in-time quote timestamps were not established.",
             "Historical reconstructed research predictions are not historic Oracle V1.6 forecasts.",
             "Probabilities are not historical accuracy; read the out-of-sample hit rates and calibration metrics separately.",
-            "No probability calibration has been applied in this first trainable model; raw scoreline probabilities remain experimental.",
+            "Joint scoreline power-temperature calibration is fit only on the pre-holdout validation predictions; the final holdout remains frozen and is never used to fit calibration.",
         ],
         "production_model_changed":False,"canonical_workbook_written":False,
         "production_certified":False,"betting_eligible":False,
