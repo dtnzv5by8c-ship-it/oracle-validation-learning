@@ -462,6 +462,7 @@ def main():
         if row["variant"]==selected:
             row.update(scoreline_distribution(row["lambda_home"],row["lambda_away"],chosen_gamma))
             row["calibration_gamma"]=chosen_gamma
+            row["selected_model_version"]="RESEARCH_SCORELINE_POISSON_TEMP_V0.3"
         else:
             row["calibration_gamma"]=1.0
     validation_calibrated=[r for r in all_predictions if r["variant"]==selected and r["date"]<holdout_start]
@@ -506,7 +507,7 @@ def main():
     summary={
         "artifact":"ORACLE_OMI_SIX_FIELD_WALK_FORWARD_V0_2",
         "status":"RESEARCH_ONLY_NOT_PROMOTED",
-        "model_version":"RESEARCH_SCORELINE_POISSON_V0.2",
+        "model_version":"RESEARCH_SCORELINE_POISSON_TEMP_V0.3",
         "source_path":str(args.matches),"source_sha256":source_sha,
         "source_rows":len(raw_rows),"clean_unique_matches":len(df),
         "exclusions":exclusions,"duplicate_rows_removed":len(clean)-len(dedup),
