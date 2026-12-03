@@ -24,24 +24,38 @@ class MasterOMIColumnContractTests(unittest.TestCase):
             "A+ Setup Status":[37,79],
         })
 
-    def test_four_match_potentials_are_append_only_after_jd_and_team_scores_are_existing(self):
+    def test_six_research_forecasts_append_after_four_match_potentials(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
         extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
         self.assertEqual(len(schema["headers"]),264)
         self.assertEqual(extension["base_columns"],264)
         self.assertEqual(extension["append_start_column"],"JE")
-        self.assertEqual(extension["append_end_column"],"JH")
-        self.assertEqual(extension["headers"],[
+        self.assertEqual(extension["append_end_column"],"JN")
+        self.assertEqual(extension["headers"][:4],[
             "FootyStats BTTS Potential %",
             "FootyStats Over 1.5 Potential %",
             "FootyStats Over 2.5 Potential %",
             "FootyStats Under 4.5 Potential %",
         ])
+        self.assertEqual(extension["headers"][4:],[
+            "Research Predicted Total Goals",
+            "Research Total Goals Probability %",
+            "Research Predicted Match Outcome",
+            "Research Match Outcome Probability %",
+            "Research Scoring Profile",
+            "Research Scoring Profile Probability %",
+        ])
+        self.assertEqual(len(extension["headers"]),10)
+        self.assertEqual(len(extension["fields"]),10)
+        self.assertTrue(all(field.get("description") for field in extension["fields"]))
         self.assertEqual(schema["headers"][253],"HOME_TEAM_SCORE")
         self.assertEqual(schema["headers"][254],"AWAY_TEAM_SCORE")
         builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
         self.assertIn("footystats_match_potential_fields",builder)
         self.assertIn("team_strength_fields",builder)
+        self.assertIn("build_forecast_set",builder)
+        self.assertIn("Market Intelligence CURRENT",builder)
+        self.assertNotIn("row_data.update(team_strength_fields(srow,irow,ts))",builder)
 
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
