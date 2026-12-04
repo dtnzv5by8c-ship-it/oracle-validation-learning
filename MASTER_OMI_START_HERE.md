@@ -59,3 +59,13 @@ Before any continuation, review:
 Field-level provider mapping now separately validates each FootyStats metric's DIRECT_PROVIDER status, source key, exact team ID, provider value bounds, actual retrieval UTC and query max-time cutoff. Both timestamps must be strictly before kickoff, but retrieval may precede the max-time cutoff. The prior opposite-order requirement was a defect. The current source audit had 561 fixture rows and found 561/561 admissible values for the supplied team-season percentage, goal and xG fields; league position was 540/561 valid with zero sentinel rejection; home/away Team O1.5 was genuinely absent in the current provider response. Empirical goal summaries are descriptive, not prediction probabilities. Team-season xG is research-only. See the register for each field's status and reason.
 
 The latest source code, test and workflow changes are saved, but they are not yet verified in a newly exported workbook. Do not claim full workbook completion until the controlled current-HEAD export and independent artifact QA pass, including zero unexplained blanks, zero pending retrievals, accurate usable coverage, current OMI REBUILD pull-through, exact heading order and protected A:ET comparison.
+
+
+## Latest checkpoint — 2026-12-04: additional calculations and backtest handover
+Before continuing the additional calculation and report integration work, read:
+- `docs/master_omi/checkpoints/2026-12-04-additional-calculations-and-backtest-handover.md`
+- `docs/master_omi/RESEARCH_FORECAST_EXTENSION_V1.md`
+- `docs/master_omi/MI_COLUMN_REBUILD_EXECUTION_PROTOCOL_2026-12-02.md`
+- `docs/master_omi/MI_COLUMN_REBUILD_REGISTER_2026-12-02.md`
+
+This checkpoint explicitly preserves Last-3 PPG, TFSI V1.0 on a separate worksheet, the separate LTSS V1.1 50–150 contract, all six JI:JN research forecast fields, historical backtesting requirements, current research-run status, and the 4–16 December 50-league release blockers. Do not claim workbook completion or research promotion until the stated gates pass.
