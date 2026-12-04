@@ -10,7 +10,7 @@ class TFSIBacktestContractTests(unittest.TestCase):
     def test_all_components_at_full_strength_return_100(self):
         last5=[stat(2,0) for _ in range(5)]
         last3=last5[-3:]
-        venue=last5[:3]
+        venue=last5
         score, coverage=score_team(last5,last3,venue,1.0,5)
         self.assertEqual(score,100.0)
         self.assertEqual(coverage,100.0)
