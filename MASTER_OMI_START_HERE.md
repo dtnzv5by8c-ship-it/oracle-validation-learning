@@ -111,3 +111,9 @@ This block supersedes earlier stale-source timing and pre-backtest status notes 
 - After refresh, run the current 274-column builder and full artifact QA: exact 565-or-new-count Fixture-ID parity, 50-league manifest identity, hashes, Team State and FootyStats provenance, pre-kickoff cutoffs, formulas/REBUILD QA, research tabs and direct A:ET immutability comparison. Only then release.
 - TFSI V1.0 historical backtest is complete, but research-only across 30 historical league codes. It does not create calibrated 1X2 probabilities or predict draws. JI:JN numeric forecasts remain blocked pending independently approved result-source trust and same-generation scoreline sidecar; LTSS remains unavailable pending exact legacy method recovery.
 
+
+
+### Operator approval — FootyStats refresh request ceiling confirmed
+- User explicitly approved a maximum of **500 total HTTP request attempts** for the exact `OMI-2026-12-04_2026-12-16` refresh. Retries count toward the same 500 ceiling. If reached, the workflow must stop before the next request; do not auto-increase the ceiling.
+- This approval supersedes the earlier outstanding numeric-cap question. A larger cap requires a new explicit user approval.
+- The GitHub Actions integration available in this session exposes repository/file and run-inspection actions but no workflow-dispatch action. Therefore the manual workflow cannot be launched from this session; it must be started in GitHub Actions UI with `report_start_date=2026-12-04`, `report_end_date=2026-12-16`, and `max_api_requests=500`. This is an execution-interface limitation, not a request for further authorization.
