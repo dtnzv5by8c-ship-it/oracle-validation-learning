@@ -20,6 +20,7 @@ from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
 from openpyxl.styles import Font, Alignment
 from scripts.master_omi_ooxml import xlsx_sheet_part
+from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
     footystats_team_intelligence_fields, team_strength_fields,
@@ -852,9 +853,11 @@ if backtest_snapshot_path.is_file():
         else:
             for metric_name,metric_value in metrics.items():
                 backtest_ws.append([
-                    experiment.get("experiment"),experiment.get("cohort"),
-                    experiment.get("sample_n"),metric_name,metric_value,
-                    experiment.get("status","RESEARCH_ONLY")
+                    excel_cell_value(value) for value in [
+                        experiment.get("experiment"),experiment.get("cohort"),
+                        experiment.get("sample_n"),metric_name,metric_value,
+                        experiment.get("status","RESEARCH_ONLY")
+                    ]
                 ])
     backtest_ws.append(["Evidence provenance","", "", "Source workflow run",
                         backtest_snapshot.get("source_run_id","N/A"),
