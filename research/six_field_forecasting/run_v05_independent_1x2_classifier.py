@@ -149,8 +149,9 @@ def main():
         for add_odds in [False,True]:
             cols=cols0+([f"market_p{i}" for i in range(3)] if add_odds else [])
             model_rows=np.where(train & (odds_ok if add_odds else np.ones(len(data),dtype=bool)))[0]
-            valid_rows=np.where(val & (odds_ok if add_odds else np.ones(len(data),dtype=bool)))[0]
-            hold_rows=np.where(hold & (odds_ok if add_odds else np.ones(len(data),dtype=bool)))[0]
+            # Evaluate all candidates on the same valid-odds cohort for fair model comparison.
+            valid_rows=np.where(val & odds_ok)[0]
+            hold_rows=np.where(hold & odds_ok)[0]
             if len(model_rows)<2500 or len(valid_rows)<300 or len(hold_rows)<300:continue
             specs=[f"LOGISTIC|{c}|{cw}" for c in [.1,1,10] for cw in ["none","balanced"]]
             specs += [f"RANDOM_FOREST|{leaf}|{cw}" for leaf in [20,50] for cw in ["none","balanced"]]
