@@ -70,6 +70,12 @@ jobs:
         run: |
           python research/six_field_forecasting/run_v05_team_venue_draw_diagnostics.py
 
+      - name: Build independent 1X2 classifier
+        run: |
+          python research/six_field_forecasting/run_v05_independent_1x2_classifier.py \
+            --matches recovery/master_omi_source/2026-11-14/matches.csv \
+            --results-dir research/six_field_forecasting/results
+
       - name: Build odds-augmented research benchmark
         run: |
           python research/six_field_forecasting/run_v05_odds_market_benchmark.py \
