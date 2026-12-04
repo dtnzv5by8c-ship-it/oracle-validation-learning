@@ -83,7 +83,9 @@ def make_odds_frame(path):
     raw["date"]=pd.to_datetime(raw.date,errors="coerce").dt.strftime("%Y-%m-%d")
     raw["league"]=raw.league_code.astype(str).str.upper().str.strip()
     raw["home"]=raw.home_team.map(MOD.normalise_team);raw["away"]=raw.away_team.map(MOD.normalise_team)
-    for c in ODDS:raw[c]=raw[c].map(MOD.num)
+    # MOD.num expects (row, key), not a scalar. Parse prices explicitly;
+    # malformed or absent values become NaN and are excluded by finite checks.
+    for c in ODDS:raw[c]=pd.to_numeric(raw[c],errors="coerce")
     rows=[];conflicts=0
     for k,g in raw.groupby(KEY,dropna=False,sort=False):
         vals=g[ODDS].drop_duplicates()
