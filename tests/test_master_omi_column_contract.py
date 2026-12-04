@@ -55,6 +55,19 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertIn("research_six_field_fields",builder)
         self.assertIn("team_strength_fields",builder)
 
+    def test_independent_validator_accepts_ten_append_fields_through_jn(self):
+        extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+        validator=(ROOT/"scripts/validate_master_omi_column_contract.py").read_text()
+        self.assertEqual(extension["extension_version"],"CURRENT_MI_APPEND_V1.1")
+        self.assertEqual(len(extension["headers"]),10)
+        self.assertEqual(extension["append_start_column"],"JE")
+        self.assertEqual(extension["append_end_column"],"JN")
+        self.assertEqual(extension["research_fields_start_column"],"JI")
+        self.assertEqual(extension["research_fields_end_column"],"JN")
+        self.assertIn('len(append_headers) != 10',validator)
+        self.assertIn('extension.get("append_end_column") != "JN"',validator)
+        self.assertNotIn('len(append_headers)!=4',validator)
+
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
         expected=[
