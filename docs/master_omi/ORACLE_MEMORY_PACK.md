@@ -1189,3 +1189,9 @@ The direct source audit and code commits do not establish that a new workbook ha
 - Exact-date API work has not been dispatched. User says credits are plentiful, but numeric cap not yet given; don't infer an unlimited quota or credit authorization. The API's public plans state requests/hour, not a universal per-request credit price. Check account-specific quota and set a run ceiling.
 - Remaining critical path: fresh exact-date 4–16 Dec source and team-state generation; 274-column CURRENT build; exact source identity/provenance; A:ET direct comparison; formula/REBUILD and research tabs QA; final artifact certification. Until those pass, no workbook release.
 
+
+
+### Operator approval — FootyStats refresh request ceiling confirmed
+- User explicitly approved a maximum of **500 total HTTP request attempts** for the exact `OMI-2026-12-04_2026-12-16` refresh. Retries count toward the same 500 ceiling. If reached, the workflow must stop before the next request; do not auto-increase the ceiling.
+- This approval supersedes the earlier outstanding numeric-cap question. A larger cap requires a new explicit user approval.
+- The GitHub Actions integration available in this session exposes repository/file and run-inspection actions but no workflow-dispatch action. Therefore the manual workflow cannot be launched from this session; it must be started in GitHub Actions UI with `report_start_date=2026-12-04`, `report_end_date=2026-12-16`, and `max_api_requests=500`. This is an execution-interface limitation, not a request for further authorization.
