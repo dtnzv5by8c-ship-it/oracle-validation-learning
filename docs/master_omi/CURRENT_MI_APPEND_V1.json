@@ -1,16 +1,22 @@
 {
-  "extension_version": "CURRENT_MI_APPEND_V1.0",
+  "extension_version": "CURRENT_MI_APPEND_V1.1",
   "base_schema_version": "V2.1.1",
   "base_columns": 264,
   "append_start_column": "JE",
-  "append_end_column": "JH",
+  "append_end_column": "JN",
   "append_only": true,
   "immutable_canonical_sheet_unchanged": true,
   "headers": [
     "FootyStats BTTS Potential %",
     "FootyStats Over 1.5 Potential %",
     "FootyStats Over 2.5 Potential %",
-    "FootyStats Under 4.5 Potential %"
+    "FootyStats Under 4.5 Potential %",
+    "Research Predicted Total Goals",
+    "Research Total Goals Probability %",
+    "Research Predicted Match Outcome",
+    "Research Match Outcome Probability %",
+    "Research Scoring Profile",
+    "Research Scoring Profile Probability %"
   ],
   "fields": [
     {
@@ -40,6 +46,48 @@
       "provider_field": "u45_potential",
       "format": "0.0",
       "description": "FootyStats match-details pre-match Under 4.5 potential. Provider describes this as the average pre-match Under 4.5 statistic between both teams. It is a provider potential indicator, not an Oracle probability."
+    },
+    {
+      "heading": "Research Predicted Total Goals",
+      "source_key": "research_predicted_total_goals",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "0",
+      "description": "Research-only modal total-goals count derived from the current fixture's complete joint scoreline probability matrix. Integer mode of total-goals marginal; not Oracle V1.6 output or a guaranteed result. Numeric admission requires an approved research sidecar, exact cohort hashes and strict pre-kickoff evidence."
+    },
+    {
+      "heading": "Research Total Goals Probability %",
+      "source_key": "research_total_goals_probability_pct",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "0.0",
+      "description": "Research-only probability (0–100) assigned to the modal total-goals count in Research Predicted Total Goals. Derived from the same normalized joint scoreline matrix; not historical accuracy, bookmaker odds or Oracle V1.6 probability."
+    },
+    {
+      "heading": "Research Predicted Match Outcome",
+      "source_key": "research_predicted_match_outcome",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "@",
+      "description": "Research-only highest-probability 1X2 outcome: HOME_WIN, DRAW or AWAY_WIN, derived from home/draw/away marginals of the same normalized scoreline matrix. Not a production Oracle selection."
+    },
+    {
+      "heading": "Research Match Outcome Probability %",
+      "source_key": "research_match_outcome_probability_pct",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "0.0",
+      "description": "Research-only probability (0–100) assigned to the selected HOME_WIN, DRAW or AWAY_WIN outcome. Derived from the same joint scoreline matrix as the other JI:JN outputs; not historical hit rate or Oracle V1.6 probability."
+    },
+    {
+      "heading": "Research Scoring Profile",
+      "source_key": "research_scoring_profile",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "@",
+      "description": "Research-only scoring profile: LOW means 0–2 total goals and HIGH means 3+ total goals. Selected from the corresponding probability mass in the same normalized scoreline distribution."
+    },
+    {
+      "heading": "Research Scoring Profile Probability %",
+      "source_key": "research_scoring_profile_probability_pct",
+      "provider_field": "scoreline_probability_matrix_json",
+      "format": "0.0",
+      "description": "Research-only probability (0–100) assigned to the selected LOW (0–2) or HIGH (3+) scoring profile. Derived from the same scoreline distribution. This is a per-fixture model probability, not historical accuracy or an Oracle V1.6 probability."
     }
   ],
   "provenance_fields": [
@@ -52,5 +100,8 @@
     "fs_match_potential_status",
     "fs_match_potential_spine_sha256",
     "fs_match_potential_report_period_id"
-  ]
+  ],
+  "research_fields_start_column": "JI",
+  "research_fields_end_column": "JN",
+  "research_fields_admission": "RESEARCH_ONLY_SCORELINE_SIDECAR_REQUIRED"
 }
