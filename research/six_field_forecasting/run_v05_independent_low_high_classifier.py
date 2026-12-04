@@ -117,7 +117,7 @@ def main():
     final=selected["model"]
     def build(name):
         if name.startswith("LOGISTIC_C"):
-            C=float(name.split("C",1)[1])
+            C=float(name.rsplit("_C",1)[1])
             return make_pipeline(SimpleImputer(strategy="median",keep_empty_features=True),StandardScaler(),LogisticRegression(C=C,max_iter=1000,solver="lbfgs"))
         if name=="HIST_GRADIENT_BOOST":
             return make_pipeline(SimpleImputer(strategy="median",keep_empty_features=True),HistGradientBoostingClassifier(max_iter=150,learning_rate=.05,max_leaf_nodes=15,l2_regularization=5,random_state=2026))
