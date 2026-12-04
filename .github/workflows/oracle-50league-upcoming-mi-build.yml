@@ -12,6 +12,10 @@ on:
         description: "Last fixture date to include (YYYY-MM-DD)"
         required: true
         type: string
+      max_api_requests:
+        description: "Hard ceiling for total FootyStats HTTP request attempts in this run (1–5000)"
+        required: true
+        type: number
 
 permissions:
   contents: write
@@ -72,6 +76,13 @@ jobs:
               raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
+          raw_request_limit=inputs.get("max_api_requests")
+          if not re.fullmatch(r"\d+",str(raw_request_limit or "")):
+              raise SystemExit("FAIL-CLOSED: max_api_requests must be an integer supplied by the operator")
+          api_request_limit=int(raw_request_limit)
+          if not 1 <= api_request_limit <= 5000:
+              raise SystemExit("FAIL-CLOSED: max_api_requests must be between 1 and 5000")
+          api_request_count={"value":0}
           period={
               "status":"LOCKED",
               "report_start_date":start.isoformat(),
@@ -82,7 +93,8 @@ jobs:
               "locked_by":os.environ.get("GITHUB_ACTOR","workflow_dispatch"),
               "control_rule":"Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
               "refresh_rule":"All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
-              "change_rule":"A new report window requires explicit workflow dispatch inputs."
+              "change_rule":"A new report window requires explicit workflow dispatch inputs.",
+              "api_request_ceiling":api_request_limit
           }
           period_path=Path("config/master_omi_reporting_period.json")
           period_path.parent.mkdir(parents=True,exist_ok=True)
@@ -108,10 +120,21 @@ jobs:
           def api(path,params):
               url="https://api.football-data-api.com/"+path+"?"+urlencode({"key":API,**params})
               req=Request(url,headers={"User-Agent":"Oracle-50-League-Upcoming-MI/1.1"})
-              # FootyStats can return HTTP 429 when the provider quota/rate window is saturated.
-              # Retry with provider-supplied Retry-After when available, otherwise use capped
-              # exponential backoff. Never substitute stale data, estimates, or fallback sources.
+              # Every actual HTTP attempt, including retries, consumes one unit of the
+              # operator-supplied hard request ceiling. Stop before making an over-budget call.
+              # FootyStats 429 retries are therefore counted against the same ceiling.
               for attempt in range(8):
+                  if api_request_count["value"] >= api_request_limit:
+                      raise SystemExit(
+                          f"FAIL-CLOSED: FootyStats API request ceiling reached "
+                          f"({api_request_count['value']}/{api_request_limit}); no further call made"
+                      )
+                  api_request_count["value"] += 1
+                  print(
+                      f"FootyStats API request {api_request_count['value']}/{api_request_limit}: "
+                      f"{path} attempt {attempt+1}/8",
+                      flush=True
+                  )
                   try:
                       with urlopen(req,timeout=60) as rr:
                           p=json.loads(rr.read().decode("utf-8"))
@@ -779,6 +802,7 @@ jobs:
             "historical_fallback_used":False,"production_model_logic_changed":False,
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
             "season_match_rows":sum(len(v) for v in season_matches.values()),"last5_fully_verified_fixtures":sum(1 for x in mi if x["last5_status"]=="VERIFIED_PRE_KICKOFF"),
+            "api_requests_used":api_request_count["value"],"api_request_ceiling":api_request_limit,
             "generated_utc":snap,
             "final_cutoff_excluded_fixture_rows":len(final_cutoff_excluded)
           }
