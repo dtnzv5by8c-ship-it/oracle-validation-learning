@@ -1,3 +1,4 @@
+# Provider exception classification is offline-only; no FootyStats credentials or calls are required.
 name: Oracle Public Provider Duplicate Reconciliation
 
 on:
