@@ -1178,3 +1178,14 @@ The direct source audit and code commits do not establish that a new workbook ha
 - Numeric JI:JN remains blocked pending result-source trust-policy approval and exact-generation sidecar.
 - Current Oracle V1.6 prediction ledger does not match all current fixtures; output remains ANALYSIS ONLY and not betting eligible.
 - Do not modify Oracle V1.6 logic or A:ET.
+
+## Project Oracle live execution guard — 4 December 2026 late
+
+- Current exact cohort is `OMI-2026-12-04_2026-12-16`, 50 governed leagues.
+- Current main fixture source manifest has 565 upcoming records / 565 unique provider fixture IDs; generated `2026-12-03T15:59:44.722528Z`. At audit timestamp `2026-12-04T21:27:00Z`, source age was 29.45 hours and 32 kickoffs had elapsed. 39 league/season IDs appear among fixtures; this is not a reduction of the controlled universe of 50.
+- Current watchdog source code sets maximum age to 60 minutes, in addition to no-past-kickoff and identity checks. The source fails freshness/temporal admission.
+- Manual producer workflow `.github/workflows/oracle-50league-upcoming-mi-build.yml` now requires `max_api_requests` (integer 1–5000, no default). Each actual HTTP request attempt, including 429 retries, increments the counter before the provider call. The producer halts before any request above the limit and stores request usage/ceiling in the current fixture manifest.
+- Static gate `tests/test_footystats_request_budget_contract.py` must pass before provider access.
+- Exact-date API work has not been dispatched. User says credits are plentiful, but numeric cap not yet given; don't infer an unlimited quota or credit authorization. The API's public plans state requests/hour, not a universal per-request credit price. Check account-specific quota and set a run ceiling.
+- Remaining critical path: fresh exact-date 4–16 Dec source and team-state generation; 274-column CURRENT build; exact source identity/provenance; A:ET direct comparison; formula/REBUILD and research tabs QA; final artifact certification. Until those pass, no workbook release.
+
