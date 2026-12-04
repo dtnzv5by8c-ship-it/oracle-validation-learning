@@ -762,6 +762,106 @@ for col, width in {
 }.items():
     tfsi_ws.column_dimensions[col].width = width
 
+# Report-level audit for all six append-only JI:JN research fields. This sheet
+# distinguishes admitted numeric outputs from justified unavailable rows.
+if "Research Forecast QA" in wb.sheetnames:
+    del wb["Research Forecast QA"]
+research_qa_ws=wb.create_sheet("Research Forecast QA")
+research_qa_headers=[
+    "Field","Definition","Fixture Rows","Usable / Admitted","Unavailable",
+    "Unexplained Blank","Usable Coverage %","Field Admission Status","Research Governance"
+]
+research_qa_ws.append(research_qa_headers)
+research_field_definitions={
+    "Research Predicted Total Goals":"Modal total-goals count derived from the joint scoreline matrix.",
+    "Research Total Goals Probability %":"Probability of the modal total-goals count, 0-100.",
+    "Research Predicted Match Outcome":"Highest-probability HOME_WIN / DRAW / AWAY_WIN marginal.",
+    "Research Match Outcome Probability %":"Probability of the selected 1X2 outcome, 0-100.",
+    "Research Scoring Profile":"LOW = 0-2 total goals; HIGH = 3+ total goals.",
+    "Research Scoring Profile Probability %":"Probability of the selected LOW/HIGH profile, 0-100."
+}
+research_status_path=ROOT/"research/six_field_forecasting/current_six_field_forecasts_meta.json"
+research_meta=json.loads(research_status_path.read_text(encoding="utf-8")) if research_status_path.is_file() else {}
+for heading in extension["headers"][4:]:
+    col_num=current_headers.index(heading)+1
+    usable=unavailable=blank=0
+    for row_num in range(2,ws.max_row+1):
+        value=ws.cell(row_num,col_num).value
+        text_value=str(value or "").strip().upper()
+        if not text_value:
+            blank+=1
+        elif text_value.startswith(("UNAVAILABLE","UNCALIBRATED","NOT ADMITTED")):
+            unavailable+=1
+        else:
+            usable+=1
+    coverage=round(usable/len(spine_ids)*100,2) if spine_ids else 0.0
+    if blank:
+        field_status="INCOMPLETE"
+    elif usable==0:
+        field_status="NOT_ADMITTED_RESEARCH_ONLY"
+    elif usable<len(spine_ids):
+        field_status="PARTIALLY_ADMITTED_RESEARCH_ONLY"
+    else:
+        field_status="RESEARCH_ONLY_FULL_COVERAGE"
+    research_qa_ws.append([
+        heading,research_field_definitions[heading],len(spine_ids),usable,unavailable,blank,
+        coverage,field_status,
+        "Research-only; Oracle V1.6 use=NO; betting eligibility=NO."
+    ])
+research_qa_ws.freeze_panes="A2"
+research_qa_ws.auto_filter.ref=f"A1:I{research_qa_ws.max_row}"
+research_qa_ws.sheet_view.showGridLines=False
+research_qa_ws.row_dimensions[1].height=32
+for cell in research_qa_ws[1]:
+    cell.font=Font(bold=True)
+    cell.alignment=Alignment(wrap_text=True,vertical="center")
+for col,width in {"A":42,"B":66,"C":16,"D":18,"E":16,"F":18,"G":18,"H":32,"I":58}.items():
+    research_qa_ws.column_dimensions[col].width=width
+
+# Optional backtest evidence snapshot is copied into the public repository only
+# after the isolated research run is complete and audited. Until then the sheet
+# explicitly records that no report-level evidence snapshot is attached.
+if "Backtest Evidence" in wb.sheetnames:
+    del wb["Backtest Evidence"]
+backtest_ws=wb.create_sheet("Backtest Evidence")
+backtest_ws.append(["Experiment","Cohort / Holdout","Sample N","Metric","Value","Status / Interpretation"])
+backtest_snapshot_path=ROOT/"reports/master_omi/research_backtest_snapshot.json"
+if backtest_snapshot_path.is_file():
+    backtest_snapshot=json.loads(backtest_snapshot_path.read_text(encoding="utf-8"))
+    for experiment in backtest_snapshot.get("experiments",[]):
+        metrics=experiment.get("metrics",{})
+        if not metrics:
+            backtest_ws.append([
+                experiment.get("experiment"),experiment.get("cohort"),
+                experiment.get("sample_n"),"No metric rows supplied","N/A",
+                experiment.get("status","RESEARCH_ONLY")
+            ])
+        else:
+            for metric_name,metric_value in metrics.items():
+                backtest_ws.append([
+                    experiment.get("experiment"),experiment.get("cohort"),
+                    experiment.get("sample_n"),metric_name,metric_value,
+                    experiment.get("status","RESEARCH_ONLY")
+                ])
+    backtest_ws.append(["Evidence provenance","", "", "Source workflow run",
+                        backtest_snapshot.get("source_run_id","N/A"),
+                        f"Commit {backtest_snapshot.get('source_head_sha','N/A')}; source {backtest_snapshot.get('source_sha256','N/A')}"])
+else:
+    backtest_ws.append([
+        "Research backtest evidence","Not yet attached to this workbook","0",
+        "Status","UNAVAILABLE",
+        "The separate research workflow must complete; audited summary evidence is then copied into reports/master_omi/research_backtest_snapshot.json."
+    ])
+backtest_ws.freeze_panes="A2"
+backtest_ws.auto_filter.ref=f"A1:F{backtest_ws.max_row}"
+backtest_ws.sheet_view.showGridLines=False
+backtest_ws.row_dimensions[1].height=30
+for cell in backtest_ws[1]:
+    cell.font=Font(bold=True)
+    cell.alignment=Alignment(wrap_text=True,vertical="center")
+for col,width in {"A":34,"B":38,"C":14,"D":40,"E":24,"F":78}.items():
+    backtest_ws.column_dimensions[col].width=width
+
 # Refresh report-facing metadata and the compact A:ET coverage table for this exact
 # rolling generation. The 264-column canonical Market Intelligence sheet remains
 # untouched; all current fixture rows live on Market Intelligence CURRENT.
@@ -826,7 +926,7 @@ report_metadata = [
     ("Six Research Forecast Fields", "JI:JN are append-only research fields derived from a single joint scoreline distribution. They are populated only from an approved exact-generation pre-kickoff sidecar with independent source-trust approval; otherwise all six cells carry explicit UNAVAILABLE classifications. Never used by Oracle V1.6 or betting eligibility."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
-    ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage' and 'TFSI Research' are generated from the current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
+    ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA' and 'Backtest Evidence' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
