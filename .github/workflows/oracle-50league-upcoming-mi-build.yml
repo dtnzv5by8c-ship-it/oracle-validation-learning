@@ -36,6 +36,9 @@ jobs:
       - name: Run rolling-spine temporal cutoff regression tests
         run: python -m unittest discover -s tests -p 'test_oracle_upcoming_spine_cutoff.py' -v
 
+      - name: Verify FootyStats request ceiling contract before provider access
+        run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
+
       - name: Validate provider secret
         run: test -n "${FOOTYSTATS_API_KEY:-}"
 
