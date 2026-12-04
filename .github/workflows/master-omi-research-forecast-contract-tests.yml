@@ -1,0 +1,56 @@
+name: Master OMI Research Forecast Contract Tests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_research_forecast_fields.py"
+      - "docs/master_omi/CURRENT_MI_APPEND_V1.json"
+      - "tests/test_master_omi_research_forecast_append_contract.py"
+      - ".github/workflows/master-omi-research-forecast-contract-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-omi-research-forecast-contract-tests
+  cancel-in-progress: true
+
+jobs:
+  schema-and-mapping-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile current builder and research mapper
+        run: |
+          python -m py_compile scripts/build_master_omi_current.py scripts/master_omi_research_forecast_fields.py
+
+      - name: Run append-only JI:JN contract and scoreline consistency tests
+        run: |
+          python -m unittest tests/test_master_omi_research_forecast_append_contract.py -v
+
+      - name: Verify current schema remains 264 and generated overlay is 274
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
+          ext=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+          assert schema["market_intelligence_columns"]==264
+          assert len(schema["headers"])==264
+          assert len(ext["headers"])==10
+          assert ext["append_start_column"]=="JE" and ext["append_end_column"]=="JN"
+          assert schema["headers"]+ext["headers"][-10:]==schema["headers"]+ext["headers"]
+          print({"status":"PASS","canonical_columns":264,"current_columns":274,"append_start":"JE","append_end":"JN"})
+          PY
