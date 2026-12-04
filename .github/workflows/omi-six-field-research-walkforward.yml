@@ -60,6 +60,10 @@ jobs:
           python research/six_field_forecasting/build_split_preserving_h2h_challenger.py \
             --results-dir research/six_field_forecasting/results
 
+      - name: Build draw, team and venue diagnostics
+        run: |
+          python research/six_field_forecasting/run_v05_team_venue_draw_diagnostics.py
+
       - name: Build odds-augmented research benchmark
         run: |
           python research/six_field_forecasting/run_v05_odds_market_benchmark.py \

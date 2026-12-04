@@ -80,7 +80,7 @@ def main():
     args=ap.parse_args()
     root=Path(args.results_dir);source=Path(args.matches)
     pred=pd.read_csv(root/'weekly_oos_predictions.csv',low_memory=False)
-    pred=pred[pred.variant.eq('recent_venue_h2h')].copy()
+    pred=pred[pred.variant.eq('recent_venue_total_split_h2h')].copy()
     pred['date']=pd.to_datetime(pred.date,errors='coerce').dt.strftime('%Y-%m-%d')
     pred['league_key']=pred.league.astype(str).str.upper().str.strip()
     pred['home_key']=pred.home_team.map(norm_team);pred['away_key']=pred.away_team.map(norm_team)
@@ -137,15 +137,15 @@ def main():
         m=metrics_1x2(y[pos],mix[np.searchsorted(hi,pos)])
         league_rows.append({'league':lg,**m})
     team_rows=[]
-    for team,role in [(t,'HOME') for t in hdf.home_team.unique()]+[(t,'AWAY') for t in hdf.away_team.unique()]:
-        g=hdf[hdf.home_team.eq(team)] if role=='HOME' else hdf[hdf.away_team.eq(team)]
+    for (league,team),role in [(k,'HOME') for k in hdf.groupby(['league','home_team']).groups]+[(k,'AWAY') for k in hdf.groupby(['league','away_team']).groups]:
+        g=hdf[(hdf.league.eq(league)) & (hdf.home_team.eq(team))] if role=='HOME' else hdf[(hdf.league.eq(league)) & (hdf.away_team.eq(team))]
         n=len(g)
         if n<1:continue
         hit=int(g.hit.sum());acc=100*hit/n;ci=wilson_interval(hit,n)
         # Reliability review threshold is deliberately conservative and never
         # auto-excludes from predictions in this experiment.
         status='INSUFFICIENT_SAMPLE' if n<20 else ('REVIEW_LOW_RELIABILITY' if ci[1]<base_hold['accuracy_pct'] else 'NO_EXCLUSION_SIGNAL')
-        team_rows.append({'team':team,'role':role,'n':n,'accuracy_pct':acc,'accuracy_95ci_pct':ci,
+        team_rows.append({'league':league,'team':team,'role':role,'n':n,'accuracy_pct':acc,'accuracy_95ci_pct':ci,
                           'mean_model_confidence_pct':100*float(g.confidence.mean()),
                           'mean_actual_goals_for':float((g.actual_home_goals if role=='HOME' else g.actual_away_goals).mean()),
                           'mean_actual_goals_against':float((g.actual_away_goals if role=='HOME' else g.actual_home_goals).mean()),
