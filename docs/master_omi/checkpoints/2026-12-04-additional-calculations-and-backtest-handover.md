@@ -175,3 +175,28 @@ The artifact contains:
 - Legacy LTSS V1.1 IR:JD remains separate, 50–150, and blocked until the exact locked calculation and league-window methodology are recovered and verified. Do not substitute TFSI.
 - The recovered historical archive has 30 league codes, not 50. Never describe this as 50-league historical backtesting.
 - The current 50-league reporting cohort remains stale; no current workbook export is authorized.
+
+## 10. Live refresh audit and request-budget guard — 4 December 2026 late update
+
+This section supersedes any earlier 90-minute freshness wording and any earlier request-budget assumptions.
+
+### Exact-period source audit
+- Locked reporting period remains `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive; governed league universe remains 50.
+- Current manifest `data/fixtures/governed_50league_current_manifest.json`: 565 fixture rows, 565 unique provider fixture IDs, 39 league/season IDs currently represented in the upcoming fixture rows, 36,330 historical season-match rows, generated at `2026-12-03T15:59:44.722528Z`.
+- At the live audit time `2026-12-04T21:27:00Z`, the fixture spine was 29.45 hours old and 32 fixtures had already passed kickoff. The 50 league universe is still the selected control universe; only 39 league labels currently have fixtures in this particular period/snapshot.
+- The current main-branch watchdog enforces a 60-minute maximum age (not 90 minutes), plus unique Fixture IDs, 50-league manifest identity, and no past kickoffs. The stale snapshot fails this gate.
+- No current workbook export or report release may be made from this generation.
+
+### Hard API request-budget protection
+- The manual workflow `.github/workflows/oracle-50league-upcoming-mi-build.yml` now requires `max_api_requests` as an explicit numeric dispatch input (integer 1–5000; no default).
+- The budget counts every outbound HTTP attempt, including retry attempts after HTTP 429; the workflow checks the ceiling before `urlopen`, stops fail-closed before any over-budget request, logs each request count and records `api_requests_used` plus `api_request_ceiling` in the refreshed manifest.
+- A static contract test, `tests/test_footystats_request_budget_contract.py`, is executed before provider access.
+- Current fixture snapshot implies 13 date queries and 207 league-season/date team snapshots, plus league catalogue and paginated history retrieval. The provider's public API plan describes hourly request limits rather than a transparent per-call credit cost; do not equate requests with a proprietary credit balance without checking the account dashboard.
+- The user has indicated that credits are plentiful, but an exact numeric maximum for this one dispatch has not yet been supplied. No paid provider call was initiated as part of this checkpoint. The workflow remains manual-dispatch only and must receive the exact locked dates and numeric request ceiling.
+- On dispatch, use only 2026-12-04 through 2026-12-16. Do not use rolling dates or other repository.
+
+### Release controls unchanged
+- Keep the 274-column CURRENT schema, protected Market Intelligence A:ET, TFSI research-only status, JI:JN admission gates and LTSS separation unchanged.
+- After a fresh generation, validate source/Team State/FootyStats exact Fixture-ID parity and hashes, all pre-kickoff timestamps, arithmetic, 274 headings/comments, REBUILD formulas/QA, backtest tabs, and direct A:ET cell comparison before releasing the XLSX.
+- A fresh cohort refresh is the remaining operational blocker; no claim of a completed/current workbook is valid until the complete builder and artifact QA run succeeds.
+
