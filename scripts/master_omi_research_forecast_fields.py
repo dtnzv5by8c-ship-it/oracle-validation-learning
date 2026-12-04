@@ -184,6 +184,21 @@ def research_six_field_fields(
         return _unavailable("UNAVAILABLE: RESEARCH_ROW_FIXTURE_SET_HASH_MISMATCH")
     if row.get("research_status") != "RESEARCH_ELIGIBLE":
         return _unavailable("UNAVAILABLE: RESEARCH_ROW_NOT_ADMITTED")
+    if str(row.get("model_version") or "") != str(meta.get("model_version") or ""):
+        return _unavailable("UNAVAILABLE: RESEARCH_ROW_MODEL_VERSION_MISMATCH")
+    # Recheck the complete row identity, not only the fixture ID. The cohort
+    # hash binds the source file; these row checks catch a wrongly keyed sidecar.
+    for row_key, fixture_key in (
+        ("date","date"),
+        ("league_season_id","league_season_id"),
+        ("provider_home_id","provider_home_id"),
+        ("provider_away_id","provider_away_id"),
+        ("home_team","home_team"),
+        ("away_team","away_team"),
+        ("league_code","league_code"),
+    ):
+        if str(row.get(row_key) or "").strip() != str(fixture.get(fixture_key) or "").strip():
+            return _unavailable(f"UNAVAILABLE: RESEARCH_ROW_IDENTITY_MISMATCH:{row_key}")
 
     kickoff = _parse_utc(fixture.get("kickoff_utc"))
     row_kickoff = _parse_utc(row.get("kickoff_utc"))
@@ -193,8 +208,8 @@ def research_six_field_fields(
         return _unavailable("UNAVAILABLE: RESEARCH_FIXTURE_KICKOFF_MISMATCH")
     if forecast_as_of is None or feature_cutoff is None:
         return _unavailable("UNAVAILABLE: RESEARCH_ROW_CHRONOLOGY_MISSING")
-    if forecast_as_of >= kickoff or feature_cutoff >= kickoff or training_cutoff >= kickoff:
-        return _unavailable("UNAVAILABLE: RESEARCH_POST_KICKOFF_LEAKAGE_BLOCKED")
+    if not (training_cutoff < feature_cutoff <= forecast_as_of < kickoff):
+        return _unavailable("UNAVAILABLE: RESEARCH_CHRONOLOGY_ORDER_INVALID")
 
     derived = _derive_from_scoreline_matrix(row.get("scoreline_probability_matrix_json"))
     if derived is None:
