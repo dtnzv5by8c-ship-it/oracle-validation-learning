@@ -73,3 +73,58 @@ The saved Oracle OMI Build & Forecast V3 and OMI 274-Column QA & Calibration V3 
 8. Publish only the verified artifact with run ID and checksum. Keep analysis-only and research-only outputs distinct from production certification.
 
 **Release decision at this checkpoint: FAIL-CLOSED.** No current-period workbook is certified or betting-eligible.
+
+## 8. Continuation checkpoint — 4 December 2026, 20:56 SAST
+
+This section supersedes older status statements above where they conflict.
+
+### 8.1 Main workbook builder now targets 274 CURRENT columns
+- Canonical Market Intelligence schema remains 264 columns; its protected A:ET surface is unchanged.
+- Market Intelligence CURRENT now targets 274 columns: the 264 canonical fields, original FootyStats potential fields JE:JH, and six research fields JI:JN.
+- CURRENT_MI_APPEND_V1.json is now version CURRENT_MI_APPEND_V1.1; JE:JH order and definitions remain unchanged, and JI:JN are append-only.
+- JI:JN are mapped via scripts/master_omi_research_forecast_fields.py. They are derived from one normalized joint scoreline probability matrix, not independently fabricated.
+- Numeric admission requires: exact 50-league cohort period and hashes, the complete same-generation Fixture-ID set, approved result-source trust policy, explicit research admission, model/training cutoff metadata, matching fixture/team/season/kickoff identities, strict order training cutoff < feature cutoff <= forecast as-of < kickoff, valid normalized scoreline probability mass, and research-only status.
+- If no sidecar or any admission check fails, all six fields carry explicit UNAVAILABLE reason text. No effect on Oracle V1.6 or betting eligibility.
+- Builder now creates Research Forecast QA with per-field usable/unavailable/blank counts and a Backtest Evidence worksheet. The latter reads an audited snapshot from reports/master_omi/research_backtest_snapshot.json; until that file is added, the sheet explicitly records that backtest evidence is not attached.
+- TFSI Research worksheet now reads its backtest status from that same evidence snapshot, rather than being permanently hard-coded as unbacktested.
+
+### 8.2 Regression evidence
+- [JI:JN append-only contract tests](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47423465467) — SUCCESS. Builder and mapper compile, scoreline consistency tests pass, canonical 264-column schema remains unchanged and the overlay validates at 274 columns.
+- [Full locked snapshot alignment tests](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47423250392) — SUCCESS. Includes H2H, history, Last-X, rebuild, builder, market potential, team-strength and column-contract tests.
+- The three earlier failures (Runs 47422926268, 47422956555 and 47423139436) were the old hard-coded JH endpoint assertion. That test has been updated to preserve JE:JH and assert the six new JI:JN additions. The subsequent full regression run passed.
+- Main scripts/build_master_omi_current.py syntax compilation and all six new JI:JN tests passed in the contract-test workflow. Fresh full workbook export has not been run because source freshness is failed.
+
+### 8.3 Provider reconciliation — 64 excess rows correctly classified
+The original "64 additional records" were not missing governed fixtures:
+- Governed fixtures: 565.
+- Provider raw rows retrieved: 629.
+- Unique provider Fixture IDs: 565.
+- Exact governed matches: 565.
+- Unmatched governed fixtures: 0.
+- Aggregate provider excess: 64 rows.
+
+The old workflow searched for unmatched governed fixtures, which were zero, and could invoke a paid provider league-list endpoint. It has been replaced with an offline-only persisted-evidence classifier, no API credential, no provider calls and no credit spend.
+
+- [Offline provider duplicate reconciliation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47422444329) — SUCCESS.
+- Result: AGGREGATE_CLASSIFIED_RAW_LINEAGE_LIMITED; 565 exact matches, 64 excess provider rows, zero unmatched governed fixtures.
+- Critical limitation: the raw 629-row provider response was not retained. The producer describes duplicate current rows as identical across identity-bearing fields, but the duplicate raw rows/IDs are not persisted. The 64 are therefore classified at aggregate count only; do not invent 64 individual fixture IDs or delete data based on guesses.
+
+### 8.4 Six-field and TFSI research
+- Successful earlier repaired 6-field workflow: [Run 47417221040](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47417221040). This confirmed the independent 1X2 odds parser no longer crashes; mapping tests passed and its research artifact was uploaded.
+- That run's 1X2 challenger still predicted almost no draws (one draw on a 2,306-row odds-valid holdout) and had zero draw recall after probability-class selection; odds snapshots are not independently timestamp-certified and remain exploratory only.
+- The V0.4 scoreline challenger improves several holdout metrics against a league-only baseline but is not admissible for JI:JN or V1.6; draw prediction/recall remains a material defect.
+- The independent LOW/HIGH classifier did not improve on the joint scoreline PMF baseline in overall accuracy/Brier/log loss; retain the PMF approach as the stronger current research candidate, subject to full review.
+- A separate chronological TFSI_V1.0 historical backtest was added to the research branch. It replays the locked 0–100 formula, uses same-league 730-day H2H, builds all same-date features before adding that date's results, reports holdout direction/association and compares against a Last-5 PPG baseline. It requires a unique immutable match_id for every historical row and fails closed on duplicate IDs/fixture keys.
+- TFSI backtest script: research/six_field_forecasting/run_tfsi_v1_historical_backtest.py; tests: tests/test_tfsi_v1_backtest_contract.py.
+- Latest full six-field/TFSI workflow: [Run 47423376846](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47423376846), research branch research/omi-six-field-forecast-v0-1-20261203, head b716c91be9e63c4bd57d26cc9186657af3f083cf. At checkpoint, it is pending/in progress; no TFSI metrics are claimed yet.
+- Historical evidence remains 11,128 clean matches across 30 league codes; it is not 50-league historical validation.
+
+### 8.5 Remaining hard release gates
+1. Source cohort generated 3 December remains beyond the 90-minute freshness ceiling and includes past-kickoff fixtures. No current workbook export or report release is authorized until a new exact 4–16 December generation is refreshed and independently reconciled.
+2. Provider API calls/credits remain unapproved; the user has not supplied an exact credit/quota ceiling. No provider calls have been made by the new duplicate reconciliation.
+3. JI:JN can be structurally present, but numeric outputs remain unavailable until an approved sidecar satisfying the stricter admission checks exists.
+4. TFSI historical backtest must finish and its audited summary must be committed to reports/master_omi/research_backtest_snapshot.json before the workbook can show numeric backtest evidence and update its status.
+5. Legacy LTSS V1.1 IR:JD remains explicitly blocked until the exact historic attack/defence and league-window calculations are recovered and independently validated. TFSI 0–100 is not a substitute for LTSS 50–150.
+6. Fresh export then requires full 274-column direct comparison, exact current Fixture-ID parity, source provenance and arithmetic QA, OMI REBUILD parity, immutable A:ET comparison, Research Forecast QA and Backtest Evidence certification.
+
+**Release remains FAIL-CLOSED.** The 274-column contract and its regression tests are now implemented; the refreshed current data, numeric research admission, TFSI evidence attachment and final workbook certification remain outstanding.
