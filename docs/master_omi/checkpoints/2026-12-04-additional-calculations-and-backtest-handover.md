@@ -200,3 +200,9 @@ This section supersedes any earlier 90-minute freshness wording and any earlier 
 - After a fresh generation, validate source/Team State/FootyStats exact Fixture-ID parity and hashes, all pre-kickoff timestamps, arithmetic, 274 headings/comments, REBUILD formulas/QA, backtest tabs, and direct A:ET cell comparison before releasing the XLSX.
 - A fresh cohort refresh is the remaining operational blocker; no claim of a completed/current workbook is valid until the complete builder and artifact QA run succeeds.
 
+
+
+### Operator approval — FootyStats refresh request ceiling confirmed
+- User explicitly approved a maximum of **500 total HTTP request attempts** for the exact `OMI-2026-12-04_2026-12-16` refresh. Retries count toward the same 500 ceiling. If reached, the workflow must stop before the next request; do not auto-increase the ceiling.
+- This approval supersedes the earlier outstanding numeric-cap question. A larger cap requires a new explicit user approval.
+- The GitHub Actions integration available in this session exposes repository/file and run-inspection actions but no workflow-dispatch action. Therefore the manual workflow cannot be launched from this session; it must be started in GitHub Actions UI with `report_start_date=2026-12-04`, `report_end_date=2026-12-16`, and `max_api_requests=500`. This is an execution-interface limitation, not a request for further authorization.
