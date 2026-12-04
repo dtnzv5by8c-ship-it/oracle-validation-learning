@@ -1,6 +1,6 @@
 {
   "schema_version": "MASTER_OMI_RESEARCH_BACKTEST_SNAPSHOT_V1",
-  "generated_utc": "2026-12-04T20:23:00Z",
+  "generated_utc": "2026-12-04T21:02:31Z",
   "reporting_status": "RESEARCH_ONLY_NOT_PROMOTED",
   "report_period_scope": "OMI-2026-12-04_2026-12-16",
   "current_reporting_universe_leagues": 50,
@@ -36,11 +36,12 @@
     "numeric_current_workbook_admission": "UNAVAILABLE_UNTIL_APPROVAL_AND_CURRENT_COHORT_SIDECAR",
     "oracle_v1_6_changed": false,
     "betting_eligible": false,
-    "tfsi_source_run_id": 47424044429,
-    "tfsi_source_head_sha": "a702cb504eadd5846fab70338e960d900cd5eb01",
-    "tfsi_artifact_id": 15887868853,
+    "tfsi_source_run_id": 47424527490,
+    "tfsi_source_head_sha": "54c3b98928acab76d9dc40f6262d0e00cd3cd664",
+    "tfsi_artifact_id": 15890003831,
     "tfsi_artifact_name": "TFSI-V1.0-Chronological-Historical-Backtest",
-    "tfsi_artifact_url": "https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424044429/artifacts/15887868853"
+    "tfsi_artifact_url": "https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490/artifacts/15890003831",
+    "tfsi_team_identity_caveat": "Historical replay uses unique immutable match_id and normalized same-league team labels, not provider team-ID-level lineage."
   },
   "experiments": [
     {
@@ -152,9 +153,478 @@
         "validation_tfsi_directional_lift_over_last5_pp": 1.7752861480962445,
         "all_oos_numeric_both_team_scores": 8322,
         "all_oos_directional_accuracy_pct": 60.18246985988921,
-        "holdout_leagues_with_at_least_30_fixtures": 23
+        "holdout_leagues_with_at_least_30_fixtures": 23,
+        "paired_baseline_comparison_n": 1857,
+        "paired_tfsi_correct_n": 1131,
+        "paired_last5_baseline_correct_n": 1087,
+        "paired_tfsi_only_correct_n": 122,
+        "paired_last5_only_correct_n": 78,
+        "paired_directional_lift_95ci_pp": [
+          0.8616047388260636,
+          3.8233710285406572
+        ],
+        "paired_directional_mcnemar_exact_p": 0.0022794385018057297
       },
-      "interpretation": "Chronological descriptive team-strength backtest; direction accuracy is evaluated only on decisive matches (draws are excluded, not predicted). Holdout 60.90% vs 58.54% Last-5 PPG baseline (+2.37 percentage points) on 1,857 decisive fixtures, with 2,531/2,854 (88.68%) fixtures having both numeric team scores. This is not a calibrated 1X2 probability, no draws are forecast by this metric, and the index remains research-only."
+      "interpretation": "Chronological descriptive team-strength backtest; direction accuracy is evaluated only on decisive matches (draws excluded, not predicted). Untouched holdout: 60.90% vs 58.54% for Last-5 PPG (+2.37 pp) across 1,857 decisive fixtures, 2,531/2,854 (88.68%) with both numeric team scores. Paired lift 95% bootstrap CI +0.86 to +3.82 pp; exact McNemar p=0.00228. Evidence supports incremental directional discrimination on this historical cohort, but the score is not a calibrated 1X2 probability, does not forecast draws and remains research-only. Historical team identity uses immutable match IDs with normalized same-league team labels, not provider team-ID-level lineage.",
+      "per_league_holdout": [
+        {
+          "league": "AUT",
+          "fixture_rows": 90,
+          "numeric_both_team_scores": 85,
+          "score_coverage_pct": 94.4444,
+          "decisive_fixtures": 64,
+          "directional_accuracy_decisive_pct": 51.5625,
+          "directional_accuracy_95ci_pct": [
+            39.5814,
+            63.3667
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 56.25,
+          "tfsi_minus_last5_direction_lift_pp": -4.6875,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2618,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2902,
+          "mean_evidence_weight_coverage": 95.1059
+        },
+        {
+          "league": "B1",
+          "fixture_rows": 134,
+          "numeric_both_team_scores": 124,
+          "score_coverage_pct": 92.5373,
+          "decisive_fixtures": 97,
+          "directional_accuracy_decisive_pct": 64.9485,
+          "directional_accuracy_95ci_pct": [
+            55.0489,
+            73.7091
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 65.9794,
+          "tfsi_minus_last5_direction_lift_pp": -1.0309,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.344,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.3434,
+          "mean_evidence_weight_coverage": 93.6935
+        },
+        {
+          "league": "CZE",
+          "fixture_rows": 53,
+          "numeric_both_team_scores": 13,
+          "score_coverage_pct": 24.5283,
+          "decisive_fixtures": 10,
+          "directional_accuracy_decisive_pct": 50,
+          "directional_accuracy_95ci_pct": [
+            23.659,
+            76.341
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 50,
+          "tfsi_minus_last5_direction_lift_pp": 0,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.0967,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.0478,
+          "mean_evidence_weight_coverage": 75.2308
+        },
+        {
+          "league": "D1",
+          "fixture_rows": 99,
+          "numeric_both_team_scores": 88,
+          "score_coverage_pct": 88.8889,
+          "decisive_fixtures": 68,
+          "directional_accuracy_decisive_pct": 58.8235,
+          "directional_accuracy_95ci_pct": [
+            46.9613,
+            69.7422
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 57.3529,
+          "tfsi_minus_last5_direction_lift_pp": 1.4706,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.276,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2177,
+          "mean_evidence_weight_coverage": 90.6136
+        },
+        {
+          "league": "D2",
+          "fixture_rows": 117,
+          "numeric_both_team_scores": 95,
+          "score_coverage_pct": 81.1966,
+          "decisive_fixtures": 70,
+          "directional_accuracy_decisive_pct": 54.2857,
+          "directional_accuracy_95ci_pct": [
+            42.6981,
+            65.4274
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 52.8571,
+          "tfsi_minus_last5_direction_lift_pp": 1.4286,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1138,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1389,
+          "mean_evidence_weight_coverage": 89.6
+        },
+        {
+          "league": "E0",
+          "fixture_rows": 121,
+          "numeric_both_team_scores": 112,
+          "score_coverage_pct": 92.562,
+          "decisive_fixtures": 78,
+          "directional_accuracy_decisive_pct": 57.6923,
+          "directional_accuracy_95ci_pct": [
+            46.6214,
+            68.0411
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 53.8462,
+          "tfsi_minus_last5_direction_lift_pp": 3.8462,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2191,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1993,
+          "mean_evidence_weight_coverage": 90.5
+        },
+        {
+          "league": "E1",
+          "fixture_rows": 180,
+          "numeric_both_team_scores": 162,
+          "score_coverage_pct": 90,
+          "decisive_fixtures": 112,
+          "directional_accuracy_decisive_pct": 58.9286,
+          "directional_accuracy_95ci_pct": [
+            49.6686,
+            67.5963
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 55.3571,
+          "tfsi_minus_last5_direction_lift_pp": 3.5714,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1608,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1384,
+          "mean_evidence_weight_coverage": 89.8025
+        },
+        {
+          "league": "E2",
+          "fixture_rows": 169,
+          "numeric_both_team_scores": 144,
+          "score_coverage_pct": 85.2071,
+          "decisive_fixtures": 100,
+          "directional_accuracy_decisive_pct": 61,
+          "directional_accuracy_95ci_pct": [
+            51.2028,
+            69.9833
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 62,
+          "tfsi_minus_last5_direction_lift_pp": -1,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2589,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2672,
+          "mean_evidence_weight_coverage": 89.2639
+        },
+        {
+          "league": "E3",
+          "fixture_rows": 162,
+          "numeric_both_team_scores": 139,
+          "score_coverage_pct": 85.8025,
+          "decisive_fixtures": 98,
+          "directional_accuracy_decisive_pct": 58.1633,
+          "directional_accuracy_95ci_pct": [
+            48.2697,
+            67.441
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 53.0612,
+          "tfsi_minus_last5_direction_lift_pp": 5.102,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1821,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1843,
+          "mean_evidence_weight_coverage": 89.3669
+        },
+        {
+          "league": "F1",
+          "fixture_rows": 109,
+          "numeric_both_team_scores": 99,
+          "score_coverage_pct": 90.8257,
+          "decisive_fixtures": 69,
+          "directional_accuracy_decisive_pct": 60.8696,
+          "directional_accuracy_95ci_pct": [
+            49.0738,
+            71.5189
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 57.971,
+          "tfsi_minus_last5_direction_lift_pp": 2.8986,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1641,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1684,
+          "mean_evidence_weight_coverage": 90.7273
+        },
+        {
+          "league": "F2",
+          "fixture_rows": 117,
+          "numeric_both_team_scores": 102,
+          "score_coverage_pct": 87.1795,
+          "decisive_fixtures": 68,
+          "directional_accuracy_decisive_pct": 58.8235,
+          "directional_accuracy_95ci_pct": [
+            46.9613,
+            69.7422
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 63.2353,
+          "tfsi_minus_last5_direction_lift_pp": -4.4118,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1871,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2239,
+          "mean_evidence_weight_coverage": 89.5098
+        },
+        {
+          "league": "G1",
+          "fixture_rows": 89,
+          "numeric_both_team_scores": 79,
+          "score_coverage_pct": 88.764,
+          "decisive_fixtures": 55,
+          "directional_accuracy_decisive_pct": 56.3636,
+          "directional_accuracy_95ci_pct": [
+            43.2696,
+            68.6268
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 56.3636,
+          "tfsi_minus_last5_direction_lift_pp": 0,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.0451,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.0774,
+          "mean_evidence_weight_coverage": 94.2278
+        },
+        {
+          "league": "I1",
+          "fixture_rows": 130,
+          "numeric_both_team_scores": 125,
+          "score_coverage_pct": 96.1538,
+          "decisive_fixtures": 97,
+          "directional_accuracy_decisive_pct": 69.0722,
+          "directional_accuracy_95ci_pct": [
+            59.2952,
+            77.396
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 67.0103,
+          "tfsi_minus_last5_direction_lift_pp": 2.0619,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.4752,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.4705,
+          "mean_evidence_weight_coverage": 90.656
+        },
+        {
+          "league": "I2",
+          "fixture_rows": 111,
+          "numeric_both_team_scores": 91,
+          "score_coverage_pct": 81.982,
+          "decisive_fixtures": 65,
+          "directional_accuracy_decisive_pct": 63.0769,
+          "directional_accuracy_95ci_pct": [
+            50.9236,
+            73.7708
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 52.3077,
+          "tfsi_minus_last5_direction_lift_pp": 10.7692,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2067,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2697,
+          "mean_evidence_weight_coverage": 90.2198
+        },
+        {
+          "league": "N1",
+          "fixture_rows": 117,
+          "numeric_both_team_scores": 107,
+          "score_coverage_pct": 91.453,
+          "decisive_fixtures": 76,
+          "directional_accuracy_decisive_pct": 72.3684,
+          "directional_accuracy_95ci_pct": [
+            61.4244,
+            81.1599
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 64.4737,
+          "tfsi_minus_last5_direction_lift_pp": 7.8947,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.3578,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.406,
+          "mean_evidence_weight_coverage": 90.3738
+        },
+        {
+          "league": "P1",
+          "fixture_rows": 127,
+          "numeric_both_team_scores": 118,
+          "score_coverage_pct": 92.9134,
+          "decisive_fixtures": 82,
+          "directional_accuracy_decisive_pct": 65.8537,
+          "directional_accuracy_95ci_pct": [
+            55.0875,
+            75.2008
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 62.1951,
+          "tfsi_minus_last5_direction_lift_pp": 3.6585,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.3899,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.3686,
+          "mean_evidence_weight_coverage": 90.5424
+        },
+        {
+          "league": "POL",
+          "fixture_rows": 150,
+          "numeric_both_team_scores": 140,
+          "score_coverage_pct": 93.3333,
+          "decisive_fixtures": 100,
+          "directional_accuracy_decisive_pct": 65,
+          "directional_accuracy_95ci_pct": [
+            55.2543,
+            73.6359
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 57,
+          "tfsi_minus_last5_direction_lift_pp": 8,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2241,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1981,
+          "mean_evidence_weight_coverage": 90.5143
+        },
+        {
+          "league": "ROU",
+          "fixture_rows": 142,
+          "numeric_both_team_scores": 129,
+          "score_coverage_pct": 90.8451,
+          "decisive_fixtures": 89,
+          "directional_accuracy_decisive_pct": 58.427,
+          "directional_accuracy_95ci_pct": [
+            48.0469,
+            68.1095
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 58.427,
+          "tfsi_minus_last5_direction_lift_pp": 0,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1995,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1976,
+          "mean_evidence_weight_coverage": 91.5659
+        },
+        {
+          "league": "SC0",
+          "fixture_rows": 84,
+          "numeric_both_team_scores": 84,
+          "score_coverage_pct": 100,
+          "decisive_fixtures": 69,
+          "directional_accuracy_decisive_pct": 69.5652,
+          "directional_accuracy_95ci_pct": [
+            57.9162,
+            79.1505
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 57.971,
+          "tfsi_minus_last5_direction_lift_pp": 11.5942,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2383,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2896,
+          "mean_evidence_weight_coverage": 96.0952
+        },
+        {
+          "league": "SP1",
+          "fixture_rows": 159,
+          "numeric_both_team_scores": 145,
+          "score_coverage_pct": 91.195,
+          "decisive_fixtures": 114,
+          "directional_accuracy_decisive_pct": 52.6316,
+          "directional_accuracy_95ci_pct": [
+            43.5302,
+            61.5614
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 52.6316,
+          "tfsi_minus_last5_direction_lift_pp": 0,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2027,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.1549,
+          "mean_evidence_weight_coverage": 90.0828
+        },
+        {
+          "league": "SP2",
+          "fixture_rows": 173,
+          "numeric_both_team_scores": 154,
+          "score_coverage_pct": 89.0173,
+          "decisive_fixtures": 122,
+          "directional_accuracy_decisive_pct": 66.3934,
+          "directional_accuracy_95ci_pct": [
+            57.6247,
+            74.1613
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 60.6557,
+          "tfsi_minus_last5_direction_lift_pp": 5.7377,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.2772,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.2867,
+          "mean_evidence_weight_coverage": 89.7143
+        },
+        {
+          "league": "SWZ",
+          "fixture_rows": 96,
+          "numeric_both_team_scores": 91,
+          "score_coverage_pct": 94.7917,
+          "decisive_fixtures": 73,
+          "directional_accuracy_decisive_pct": 63.0137,
+          "directional_accuracy_95ci_pct": [
+            51.5492,
+            73.177
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 64.3836,
+          "tfsi_minus_last5_direction_lift_pp": -1.3699,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.4018,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.3851,
+          "mean_evidence_weight_coverage": 96.8132
+        },
+        {
+          "league": "T1",
+          "fixture_rows": 119,
+          "numeric_both_team_scores": 105,
+          "score_coverage_pct": 88.2353,
+          "decisive_fixtures": 81,
+          "directional_accuracy_decisive_pct": 50.6173,
+          "directional_accuracy_95ci_pct": [
+            39.9506,
+            61.2281
+          ],
+          "last5_ppg_baseline_directional_accuracy_decisive_pct": 55.5556,
+          "tfsi_minus_last5_direction_lift_pp": -4.9383,
+          "pearson_corr_tfsi_difference_vs_goal_difference": 0.1074,
+          "spearman_corr_tfsi_difference_vs_goal_difference": 0.0922,
+          "mean_evidence_weight_coverage": 90.4571
+        }
+      ],
+      "holdout_strength_difference_bands": [
+        {
+          "difference_band": "[-100,-20)",
+          "n": 561,
+          "home_win_pct": 28.877,
+          "draw_pct": 25.8467,
+          "away_win_pct": 45.2763,
+          "mean_goal_difference": -0.3155
+        },
+        {
+          "difference_band": "[-20,-10)",
+          "n": 313,
+          "home_win_pct": 40.5751,
+          "draw_pct": 27.476,
+          "away_win_pct": 31.9489,
+          "mean_goal_difference": 0.1917
+        },
+        {
+          "difference_band": "[-10,-5)",
+          "n": 178,
+          "home_win_pct": 40.4494,
+          "draw_pct": 28.0899,
+          "away_win_pct": 31.4607,
+          "mean_goal_difference": 0.1236
+        },
+        {
+          "difference_band": "[-5,0)",
+          "n": 175,
+          "home_win_pct": 36,
+          "draw_pct": 31.4286,
+          "away_win_pct": 32.5714,
+          "mean_goal_difference": 0.2057
+        },
+        {
+          "difference_band": "[0,5)",
+          "n": 183,
+          "home_win_pct": 41.5301,
+          "draw_pct": 28.4153,
+          "away_win_pct": 30.0546,
+          "mean_goal_difference": 0.2623
+        },
+        {
+          "difference_band": "[5,10)",
+          "n": 156,
+          "home_win_pct": 37.8205,
+          "draw_pct": 33.9744,
+          "away_win_pct": 28.2051,
+          "mean_goal_difference": 0.4551
+        },
+        {
+          "difference_band": "[10,20)",
+          "n": 310,
+          "home_win_pct": 48.3871,
+          "draw_pct": 26.7742,
+          "away_win_pct": 24.8387,
+          "mean_goal_difference": 0.4
+        },
+        {
+          "difference_band": "[20,100)",
+          "n": 655,
+          "home_win_pct": 58.0153,
+          "draw_pct": 22.9008,
+          "away_win_pct": 19.0838,
+          "mean_goal_difference": 0.9206
+        }
+      ]
     },
     {
       "experiment": "LTSS_V1.1_LEGACY_BACKTEST",
