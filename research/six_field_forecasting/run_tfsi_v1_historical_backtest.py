@@ -99,24 +99,22 @@ def build_tfsi_rows(clean):
                 m for m in h2h[(lg, pair)]
                 if cutoff <= date.fromisoformat(m["date"]) < current_day
             ]
-            home_points = 0.0
-            away_points = 0.0
+            home_wins = away_wins = draws = 0
             for m in meetings:
                 if m["home"] == home:
                     hg, ag = m["hg"], m["ag"]
                 else:
                     hg, ag = m["ag"], m["hg"]
                 if hg > ag:
-                    home_points += 3.0
-                elif hg == ag:
-                    home_points += 1.0
-                if ag > hg:
-                    away_points += 3.0
-                elif hg == ag:
-                    away_points += 1.0
+                    home_wins += 1
+                elif hg < ag:
+                    away_wins += 1
+                else:
+                    draws += 1
             h2h_n = len(meetings)
-            home_share = (home_points / (3.0 * h2h_n)) if h2h_n else None
-            away_share = (away_points / (3.0 * h2h_n)) if h2h_n else None
+            # Match the locked TFSI method exactly: (wins + 0.5 * draws) / N.
+            home_share = ((home_wins + 0.5 * draws) / h2h_n) if h2h_n else None
+            away_share = ((away_wins + 0.5 * draws) / h2h_n) if h2h_n else None
             home_score, home_coverage = score_team(
                 home_hist[-5:], home_hist[-3:], home_v, home_share, h2h_n
             )
