@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import pearsonr, spearmanr
+from scipy.stats import pearsonr, spearmanr, binomtest
 from sklearn.metrics import roc_auc_score
 
 MOD_PATH = Path("research/six_field_forecasting/run_omi_six_field_walkforward.py")
@@ -158,6 +158,11 @@ def outcome_metrics(rows):
     decisive = [r for r in scored if r["hg"] != r["ag"]]
     direction_hits = []
     baseline_hits = []
+    paired_diffs = []
+    paired_tfsi_correct = 0
+    paired_baseline_correct = 0
+    tfsi_only_correct = 0
+    baseline_only_correct = 0
     all_home_auc_y = []
     all_home_auc_s = []
     all_away_auc_y = []
@@ -165,9 +170,18 @@ def outcome_metrics(rows):
     for r in decisive:
         predicted_home = r["tfsi_difference"] > 0
         actual_home = r["hg"] > r["ag"]
-        direction_hits.append(float(predicted_home == actual_home))
+        tfsi_ok = predicted_home == actual_home
+        direction_hits.append(float(tfsi_ok))
         if r["last5_ppg_difference"] is not None:
-            baseline_hits.append(float((r["last5_ppg_difference"] > 0) == actual_home))
+            baseline_ok = (r["last5_ppg_difference"] > 0) == actual_home
+            baseline_hits.append(float(baseline_ok))
+            paired_diffs.append(float(tfsi_ok) - float(baseline_ok))
+            paired_tfsi_correct += int(tfsi_ok)
+            paired_baseline_correct += int(baseline_ok)
+            if tfsi_ok and not baseline_ok:
+                tfsi_only_correct += 1
+            elif baseline_ok and not tfsi_ok:
+                baseline_only_correct += 1
     for r in scored:
         all_home_auc_y.append(int(r["hg"] > r["ag"]))
         all_home_auc_s.append(float(r["tfsi_difference"]))
@@ -182,6 +196,19 @@ def outcome_metrics(rows):
     n_dec = len(direction_hits)
     direction_acc = float(np.mean(direction_hits)) if n_dec else None
     base_acc = float(np.mean(baseline_hits)) if baseline_hits else None
+    paired_lift_pp = 100.0 * float(np.mean(paired_diffs)) if paired_diffs else None
+    if paired_diffs:
+        discordant = tfsi_only_correct + baseline_only_correct
+        mcnemar_p = float(binomtest(min(tfsi_only_correct, baseline_only_correct), discordant, p=0.5).pvalue) if discordant else 1.0
+        rng = np.random.default_rng(20261204)
+        arr = np.asarray(paired_diffs, dtype=float)
+        boot = np.empty(5000, dtype=float)
+        for b in range(len(boot)):
+            boot[b] = 100.0 * float(np.mean(arr[rng.integers(0, len(arr), size=len(arr))]))
+        lift_ci = [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))]
+    else:
+        mcnemar_p = None
+        lift_ci = [None, None]
     return {
         "fixture_rows": len(rows),
         "numeric_both_team_scores": len(scored),
@@ -192,6 +219,13 @@ def outcome_metrics(rows):
         "directional_accuracy_95ci_pct": MOD.wilson(direction_acc,n_dec) if n_dec else [None,None],
         "last5_ppg_baseline_directional_accuracy_decisive_pct": 100.0*base_acc if base_acc is not None else None,
         "tfsi_minus_last5_direction_lift_pp": 100.0*(direction_acc-base_acc) if direction_acc is not None and base_acc is not None else None,
+        "paired_baseline_comparison_n":len(paired_diffs),
+        "paired_tfsi_correct_n":paired_tfsi_correct,
+        "paired_last5_baseline_correct_n":paired_baseline_correct,
+        "paired_tfsi_only_correct_n":tfsi_only_correct,
+        "paired_last5_only_correct_n":baseline_only_correct,
+        "paired_directional_lift_95ci_pp":lift_ci,
+        "paired_directional_mcnemar_exact_p":mcnemar_p,
         "home_win_auc_vs_rest": home_auc,
         "away_win_auc_vs_rest": away_auc,
         "pearson_corr_tfsi_difference_vs_goal_difference": pearson,
