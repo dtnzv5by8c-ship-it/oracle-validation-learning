@@ -4,9 +4,10 @@
   "report_end_date": "2026-12-16",
   "timezone": "UTC",
   "period_id": "OMI-2026-12-04_2026-12-16",
-  "locked_at_utc": "2026-12-03T15:55:00.157188+00:00",
-  "locked_by": "github-actions[bot]",
+  "locked_at_utc": "2026-12-04T22:28:39.791043+00:00",
+  "locked_by": "dtnzv5by8c-ship-it",
   "control_rule": "Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
   "refresh_rule": "All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
-  "change_rule": "A new report window requires explicit workflow dispatch inputs."
+  "change_rule": "A new report window requires explicit workflow dispatch inputs.",
+  "api_request_ceiling": 500
 }

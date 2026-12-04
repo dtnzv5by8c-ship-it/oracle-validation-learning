@@ -1,36 +1,4 @@
 fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,provider_home_id,provider_away_id,provider,provider_status,provider_season,identity_status
-8764013,2026-12-04,2026-12-04T03:00:00+00:00,Monterrey,Guadalajara,17099,Mexico Liga MX,1430,1431,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8553123,2026-12-04,2026-12-04T09:30:00+00:00,Tokyo,Kawasaki Frontale,17115,Japan J1 League,1010,1013,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8620632,2026-12-04,2026-12-04T12:40:00+00:00,Neom SC,Al Kholood,17426,Saudi Arabia Professional League,5097,5125,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8620545,2026-12-04,2026-12-04T12:55:00+00:00,Al Khaleej,Al Ittihad,17426,Saudi Arabia Professional League,5077,5070,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8620635,2026-12-04,2026-12-04T15:15:00+00:00,Al Ahli,Al Faisaly,17426,Saudi Arabia Professional League,5062,5072,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8560612,2026-12-04,2026-12-04T16:00:00+00:00,Pardubice,Slavia Praha,17157,Czech Republic First League,2449,1213,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8568633,2026-12-04,2026-12-04T16:00:00+00:00,Shakhtar Donetsk,Hirnyk,17191,Ukraine Ukrainian Premier League,80,1707,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8550433,2026-12-04,2026-12-04T17:00:00+00:00,Wieczysta Kraków,Korona Kielce,17112,Poland Ekstraklasa,701268,1221,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8583494,2026-12-04,2026-12-04T17:00:00+00:00,Galatasaray,Rizespor,17265,Turkey Süper Lig,187,192,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8572853,2026-12-04,2026-12-04T17:30:00+00:00,Arminia Bielefeld,Dynamo Dresden,17212,Germany 2. Bundesliga,543,539,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8572659,2026-12-04,2026-12-04T17:30:00+00:00,Energie Cottbus,Osnabrück,17212,Germany 2. Bundesliga,572,562,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8620551,2026-12-04,2026-12-04T17:30:00+00:00,Al Nassr,Al Quadisiya,17426,Saudi Arabia Professional League,5069,5068,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8623383,2026-12-04,2026-12-04T17:30:00+00:00,Marumo Gallants,Chippa United,17444,South Africa Premier Soccer League,676883,1266,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8411792,2026-12-04,2026-12-04T18:00:00+00:00,Molde,Viking,16558,Norway Eliteserien,333,335,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
-8573975,2026-12-04,2026-12-04T18:00:00+00:00,Leixões,CD Feirense,17215,Portugal LigaPro,1030,166,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8579415,2026-12-04,2026-12-04T18:00:00+00:00,SSC Farul,FCSB,17247,Romania Liga I,10305,97,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8565790,2026-12-04,2026-12-04T18:30:00+00:00,Rheindorf Altach,Salzburg,17181,Austria Bundesliga,577,100,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8547800,2026-12-04,2026-12-04T19:00:00+00:00,Telstar,Groningen,17097,Netherlands Eredivisie,389,372,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551219,2026-12-04,2026-12-04T19:00:00+00:00,Annecy,Laval,17117,France Ligue 2,3897,487,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551220,2026-12-04,2026-12-04T19:00:00+00:00,Boulogne,Pau,17117,France Ligue 2,1392,1402,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551436,2026-12-04,2026-12-04T19:00:00+00:00,Clermont,Metz,17117,France Ligue 2,490,438,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551462,2026-12-04,2026-12-04T19:00:00+00:00,Dijon,Sochaux,17117,France Ligue 2,446,454,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551407,2026-12-04,2026-12-04T19:00:00+00:00,Grenoble Foot 38,Guingamp,17117,France Ligue 2,1398,436,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8551413,2026-12-04,2026-12-04T19:00:00+00:00,Montpellier,Nantes,17117,France Ligue 2,435,440,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8550427,2026-12-04,2026-12-04T19:30:00+00:00,Zagłębie Lubin,Wisła Kraków,17112,Poland Ekstraklasa,1149,1219,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8572451,2026-12-04,2026-12-04T19:30:00+00:00,Bayern München,Paderborn,17210,Germany Bundesliga,38,53,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8614431,2026-12-04,2026-12-04T19:30:00+00:00,Pisa,Sampdoria,17404,Italy Serie B,507,465,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8544955,2026-12-04,2026-12-04T19:45:00+00:00,Bologna,Roma,17084,Italy Serie A,467,113,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8548719,2026-12-04,2026-12-04T19:45:00+00:00,Toulouse,PSG,17102,France Ligue 1,439,68,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8566218,2026-12-04,2026-12-04T20:00:00+00:00,Sheffield United,West Ham United,17184,England Championship,251,153,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8570385,2026-12-04,2026-12-04T20:00:00+00:00,Deportivo Alavés,RCD Espanyol,17199,Spain La Liga,277,280,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8581415,2026-12-04,2026-12-04T20:30:00+00:00,Olimpia,Sportivo San Lorenzo,16533,Paraguay Division Profesional,6681,6691,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8581489,2026-12-04,2026-12-04T23:00:00+00:00,Guaraní,Sportivo Trinidense,16533,Paraguay Division Profesional,6672,6684,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8759778,2026-12-05,2026-12-05T01:30:00+00:00,Universitario,Sport Huancayo,16905,Peru Primera División,2799,2812,FootyStats,incomplete,2026,EXACT_PROVIDER_FIXTURE_ID
 8553306,2026-12-05,2026-12-05T04:00:00+00:00,JEF United,Kashima Antlers,17115,Japan J1 League,859,1006,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
@@ -296,7 +264,7 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8566475,2026-12-09,2026-12-09T20:00:00+00:00,Southampton,Burnley,17184,England Championship,146,145,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8584157,2026-12-09,2026-12-09T20:00:00+00:00,CD Castellón,SD Eibar,17269,Spain Segunda División,6257,279,FootyStats,suspended,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8584323,2026-12-09,2026-12-09T20:00:00+00:00,FC Andorra,RCD Mallorca,17269,Spain Segunda División,672363,298,FootyStats,suspended,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8584326,2026-12-09,2026-12-09T20:00:00+00:00,Granada CF,CD Tenerife,17269,Spain Segunda División,282,311,FootyStats,suspended,2026/2027,EXACT_PROVIDER_FIXTURE_ID
+8584326,2026-12-09,2026-12-09T20:00:00+00:00,Granada CF,CD Tenerife,17269,Spain Segunda División,282,311,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8620667,2026-12-10,2026-12-10T12:30:00+00:00,Abha,Al Riyadh,17426,Saudi Arabia Professional League,5093,5088,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8620640,2026-12-10,2026-12-10T14:45:00+00:00,Al Faisaly,Al Khaleej,17426,Saudi Arabia Professional League,5072,5077,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8620623,2026-12-10,2026-12-10T17:30:00+00:00,Al Draih,Al Feiha,17426,Saudi Arabia Professional League,5087,5071,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
@@ -393,6 +361,7 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8570326,2026-12-12,2026-12-12T15:15:00+00:00,Villarreal,Rayo Vallecano,17199,Spain La Liga,76,291,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8584265,2026-12-12,2026-12-12T15:15:00+00:00,Cádiz,CE Sabadell FC,17269,Spain Segunda División,310,317,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8547584,2026-12-12,2026-12-12T15:30:00+00:00,Utrecht,Fortuna Sittard,17097,Netherlands Eredivisie,376,387,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
+8603883,2026-12-12,2026-12-12T15:30:00+00:00,Iraklis Thessaloniki,Aris,17356,Greece Super League,1112,5131,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8565812,2026-12-12,2026-12-12T16:00:00+00:00,Wattens,Rheindorf Altach,17181,Austria Bundesliga,591,577,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8583532,2026-12-12,2026-12-12T16:00:00+00:00,Eyüpspor,Galatasaray,17265,Turkey Süper Lig,10639,187,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8548704,2026-12-12,2026-12-12T16:15:00+00:00,PSG,Paris,17102,France Ligue 1,68,494,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
@@ -416,7 +385,6 @@ fixture_id,date,kickoff_utc,home_team,away_team,league_season_id,league_code,pro
 8565814,2026-12-12,2026-12-12T18:30:00+00:00,Rapid Wien,Ried,17181,Austria Bundesliga,583,584,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8614435,2026-12-12,2026-12-12T18:30:00+00:00,Sampdoria,Vicenza,17404,Italy Serie B,465,498,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8551420,2026-12-12,2026-12-12T19:00:00+00:00,Metz,Reims,17117,France Ligue 2,438,451,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
-8603883,2026-12-12,2026-12-12T19:00:00+00:00,Iraklis Thessaloniki,Aris,17356,Greece Super League,1112,5131,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8550297,2026-12-12,2026-12-12T19:15:00+00:00,Śląsk Wrocław,Górnik Zabrze,17112,Poland Ekstraklasa,1220,785,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8554561,2026-12-12,2026-12-12T19:30:00+00:00,Young Boys,Lausanne Sport,17129,Switzerland Super League,94,895,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
 8572680,2026-12-12,2026-12-12T19:30:00+00:00,Dynamo Dresden,Energie Cottbus,17212,Germany 2. Bundesliga,539,572,FootyStats,incomplete,2026/2027,EXACT_PROVIDER_FIXTURE_ID
