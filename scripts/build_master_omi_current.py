@@ -25,6 +25,7 @@ from scripts.master_omi_field_mapping import (
     footystats_team_intelligence_fields, team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
+from scripts.master_omi_research_forecast_fields import research_six_field_fields
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -118,6 +119,8 @@ numeric_headers = {
     "M-1UP Home","M-1UP Away","Draw Probability (derived)",
     "FootyStats BTTS Potential %","FootyStats Over 1.5 Potential %",
     "FootyStats Over 2.5 Potential %","FootyStats Under 4.5 Potential %",
+    "Research Total Goals Probability %","Research Match Outcome Probability %",
+    "Research Scoring Profile Probability %",
     # H2H summaries and samples.
     "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
     "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
@@ -184,6 +187,7 @@ integer_headers = {
     "FootyStats League Sample N (2Y)","FootyStats Latest Season League Sample N",
     "Prior-Year Same-Month Sample N","Latest Season League Sample N",
     "HOME_LAST_3_POINTS","HOME_LAST_3_SAMPLE","AWAY_LAST_3_POINTS","AWAY_LAST_3_SAMPLE",
+    "Research Predicted Total Goals",
     "Actual Home Goals","Actual Away Goals","Actual Total Goals","League Form Sample (Teams)",
     "Home Form Rank (League)","Away Form Rank (League)",
 }
@@ -259,9 +263,11 @@ extension=json.loads(EXTENSION.read_text(encoding="utf-8"))
 if (
     extension.get("base_columns") != 264
     or extension.get("append_only") is not True
-    or len(extension.get("headers", [])) != 4
+    or len(extension.get("headers", [])) != 10
     or extension.get("append_start_column") != "JE"
-    or extension.get("append_end_column") != "JH"
+    or extension.get("append_end_column") != "JN"
+    or extension.get("research_fields_start_column") != "JI"
+    or extension.get("research_fields_end_column") != "JN"
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
 current_headers=schema["headers"]+extension["headers"]
@@ -569,6 +575,12 @@ for i,srow in enumerate(spine, start=2):
         "fixture_id_set_sha256":fixture_id_set_sha256,
     }
     row_data.update(footystats_match_potential_fields(fixture_mapping,irow))
+    # JI:JN are never guessed or populated from an unrelated prediction ledger.
+    # The mapper admits them only from a research-approved, exact-generation,
+    # pre-kickoff scoreline sidecar. Otherwise all six cells are explicitly unavailable.
+    row_data.update(research_six_field_fields(
+        srow, manifest, spine_sha256, fixture_id_set_sha256
+    ))
     # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
     # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
     # those legacy columns. Preserve TFSI separately in its own research worksheet.
@@ -811,6 +823,7 @@ report_metadata = [
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
     ("Team Strength Index", "TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; it is NOT backtested and is NOT written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
+    ("Six Research Forecast Fields", "JI:JN are append-only research fields derived from a single joint scoreline distribution. They are populated only from an approved exact-generation pre-kickoff sidecar with independent source-trust approval; otherwise all six cells carry explicit UNAVAILABLE classifications. Never used by Oracle V1.6 or betting eligibility."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage' and 'TFSI Research' are generated from the current report window. Other inherited supporting tabs retain historical canonical snapshots and must not be read as current-window results."),
@@ -889,11 +902,11 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":4,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
