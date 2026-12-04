@@ -875,6 +875,76 @@ for cell in backtest_ws[1]:
 for col,width in {"A":34,"B":38,"C":14,"D":40,"E":24,"F":78}.items():
     backtest_ws.column_dimensions[col].width=width
 
+# Dedicated TFSI league scorecard and strength-difference bands. These are
+# historical research diagnostics; they are not calibrated probabilities.
+tfsi_experiment=next(
+    (item for item in backtest_snapshot.get("experiments",[])
+     if item.get("experiment")=="TFSI_V1.0_CHRONOLOGICAL_BACKTEST"),
+    {},
+)
+if "TFSI League Backtest" in wb.sheetnames:
+    del wb["TFSI League Backtest"]
+tfsi_league_ws=wb.create_sheet("TFSI League Backtest")
+tfsi_league_headers=[
+    "League Code","Holdout Fixtures","Numeric Score Pairs","Score Coverage %",
+    "Decisive Fixtures","TFSI Direction Accuracy %","95% CI Lower %",
+    "95% CI Upper %","Last-5 PPG Baseline Accuracy %",
+    "TFSI Lift vs Last-5 (pp)","Pearson vs Goal Difference",
+    "Spearman vs Goal Difference","Mean Evidence Coverage %",
+]
+tfsi_league_ws.append(tfsi_league_headers)
+for record in tfsi_experiment.get("per_league_holdout",[]):
+    ci=record.get("directional_accuracy_95ci_pct") or [None,None]
+    tfsi_league_ws.append([
+        record.get("league"),record.get("fixture_rows"),record.get("numeric_both_team_scores"),
+        record.get("score_coverage_pct"),record.get("decisive_fixtures"),
+        record.get("directional_accuracy_decisive_pct"),ci[0],ci[1],
+        record.get("last5_ppg_baseline_directional_accuracy_decisive_pct"),
+        record.get("tfsi_minus_last5_direction_lift_pp"),
+        record.get("pearson_corr_tfsi_difference_vs_goal_difference"),
+        record.get("spearman_corr_tfsi_difference_vs_goal_difference"),
+        record.get("mean_evidence_weight_coverage"),
+    ])
+if tfsi_league_ws.max_row==1:
+    tfsi_league_ws.append(["UNAVAILABLE","No per-league evidence attached","","","","","","","","","","",""])
+tfsi_league_ws.freeze_panes="A2"
+tfsi_league_ws.auto_filter.ref=f"A1:M{tfsi_league_ws.max_row}"
+tfsi_league_ws.sheet_view.showGridLines=False
+tfsi_league_ws.row_dimensions[1].height=34
+for cell in tfsi_league_ws[1]:
+    cell.font=Font(bold=True)
+    cell.alignment=Alignment(wrap_text=True,vertical="center")
+for col,width in {
+    "A":16,"B":17,"C":19,"D":18,"E":18,"F":24,"G":17,"H":17,
+    "I":26,"J":24,"K":24,"L":24,"M":23,
+}.items():
+    tfsi_league_ws.column_dimensions[col].width=width
+
+if "TFSI Strength Bands" in wb.sheetnames:
+    del wb["TFSI Strength Bands"]
+tfsi_band_ws=wb.create_sheet("TFSI Strength Bands")
+tfsi_band_headers=[
+    "Home Minus Away TFSI Band","Fixtures","Home Wins %","Draws %",
+    "Away Wins %","Mean Goal Difference"
+]
+tfsi_band_ws.append(tfsi_band_headers)
+for record in tfsi_experiment.get("holdout_strength_difference_bands",[]):
+    tfsi_band_ws.append([
+        record.get("difference_band"),record.get("n"),record.get("home_win_pct"),
+        record.get("draw_pct"),record.get("away_win_pct"),record.get("mean_goal_difference")
+    ])
+if tfsi_band_ws.max_row==1:
+    tfsi_band_ws.append(["UNAVAILABLE","No strength-band evidence attached","","","",""])
+tfsi_band_ws.freeze_panes="A2"
+tfsi_band_ws.auto_filter.ref=f"A1:F{tfsi_band_ws.max_row}"
+tfsi_band_ws.sheet_view.showGridLines=False
+tfsi_band_ws.row_dimensions[1].height=32
+for cell in tfsi_band_ws[1]:
+    cell.font=Font(bold=True)
+    cell.alignment=Alignment(wrap_text=True,vertical="center")
+for col,width in {"A":30,"B":16,"C":16,"D":14,"E":16,"F":24}.items():
+    tfsi_band_ws.column_dimensions[col].width=width
+
 # Refresh report-facing metadata and the compact A:ET coverage table for this exact
 # rolling generation. The 264-column canonical Market Intelligence sheet remains
 # untouched; all current fixture rows live on Market Intelligence CURRENT.
@@ -939,7 +1009,7 @@ report_metadata = [
     ("Six Research Forecast Fields", "JI:JN are append-only research fields derived from a single joint scoreline distribution. They are populated only from an approved exact-generation pre-kickoff sidecar with independent source-trust approval; otherwise all six cells carry explicit UNAVAILABLE classifications. Never used by Oracle V1.6 or betting eligibility."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
-    ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA' and 'Backtest Evidence' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
+    ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
