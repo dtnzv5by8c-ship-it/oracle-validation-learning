@@ -49,3 +49,5 @@ jobs:
 # Retry trigger after the structured-evidence Excel serialization fix; no provider refresh is repeated.
 
 # Retry export after offline same-generation FootyStats audit wiring; no provider API calls.
+
+# Final retry after aligning the independent validator with the 10-field JE:JN schema.
