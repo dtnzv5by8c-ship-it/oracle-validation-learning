@@ -1,0 +1,47 @@
+name: Oracle One-shot Master OMI Export Dispatch Bridge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dispatch-omi-export-once.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch the Excel-only build from the fresh persisted generation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: python
+        run: |
+          import json, os, urllib.request
+          repo=os.environ["REPOSITORY"]
+          token=os.environ["GH_TOKEN"]
+          url=f"https://api.github.com/repos/{repo}/actions/workflows/oracle-master-omi-excel.yml/dispatches"
+          body=json.dumps({"ref":"main"}).encode()
+          req=urllib.request.Request(
+              url,data=body,method="POST",
+              headers={
+                  "Authorization":f"Bearer {token}",
+                  "Accept":"application/vnd.github+json",
+                  "X-GitHub-Api-Version":"2022-11-28",
+                  "Content-Type":"application/json"
+              }
+          )
+          with urllib.request.urlopen(req,timeout=30) as response:
+              if response.status != 204:
+                  raise SystemExit(f"Unexpected workflow_dispatch HTTP status: {response.status}")
+          print(json.dumps({
+              "status":"DISPATCHED",
+              "workflow":".github/workflows/oracle-master-omi-excel.yml",
+              "report_period_id":"OMI-2026-12-04_2026-12-16",
+              "source_generation":"533 fixtures; 317/500 FootyStats request attempts",
+              "additional_provider_calls":0
+          },indent=2))
