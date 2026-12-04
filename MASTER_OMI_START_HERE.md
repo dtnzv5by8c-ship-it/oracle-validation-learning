@@ -98,3 +98,16 @@ The dedicated TFSI V1.0 chronological backtest has completed successfully:
 - Historical team reconstruction uses unique immutable match IDs and normalized same-league team labels; the historical archive does not retain provider Team ID lineage. Keep this caveat visible.
 - The current 50-league fixture generation remains stale and blocked by the 90-minute freshness rule. No current Master OMI export is yet certified.
 - Full continuation record: docs/master_omi/checkpoints/2026-12-04-additional-calculations-and-backtest-handover.md, Section 9.
+
+## Latest refresh control update — 4 December 2026 late
+
+This block supersedes earlier stale-source timing and pre-backtest status notes above.
+
+- Locked cohort: `OMI-2026-12-04_2026-12-16`, exact UTC inclusive, 50-league governed universe.
+- Current main fixture manifest is 565 rows / 565 unique provider Fixture IDs, generated `2026-12-03T15:59:44.722528Z). At `2026-12-04T21:27:00Z`, age was 29.45 hours and 32 fixture kickoffs had passed. 39 league/season IDs currently appear with fixtures; this does not change the configured 50-league universe.
+- The current watchdog freshness ceiling is **60 minutes** (not 90). Do not build/export from the stale spine.
+- The manual FootyStats refresh workflow now requires a numeric `max_api_requests` input, integer 1–5000, with no default. It increments before every HTTP request attempt, counts all retries, fails closed at the ceiling, and persists request usage and ceiling in the refreshed manifest. Contract test: `tests/test_footystats_request_budget_contract.py`, run before provider access.
+- A plentiful credit balance is not itself a numerical run budget. No paid API refresh has been dispatched. The next operator dispatch must use exact dates `2026-12-04` to `2026-12-16` and an approved numeric request ceiling.
+- After refresh, run the current 274-column builder and full artifact QA: exact 565-or-new-count Fixture-ID parity, 50-league manifest identity, hashes, Team State and FootyStats provenance, pre-kickoff cutoffs, formulas/REBUILD QA, research tabs and direct A:ET immutability comparison. Only then release.
+- TFSI V1.0 historical backtest is complete, but research-only across 30 historical league codes. It does not create calibrated 1X2 probabilities or predict draws. JI:JN numeric forecasts remain blocked pending independently approved result-source trust and same-generation scoreline sidecar; LTSS remains unavailable pending exact legacy method recovery.
+
