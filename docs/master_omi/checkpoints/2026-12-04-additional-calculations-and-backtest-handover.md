@@ -128,3 +128,50 @@ The old workflow searched for unmatched governed fixtures, which were zero, and 
 6. Fresh export then requires full 274-column direct comparison, exact current Fixture-ID parity, source provenance and arithmetic QA, OMI REBUILD parity, immutable A:ET comparison, Research Forecast QA and Backtest Evidence certification.
 
 **Release remains FAIL-CLOSED.** The 274-column contract and its regression tests are now implemented; the refreshed current data, numeric research admission, TFSI evidence attachment and final workbook certification remain outstanding.
+
+
+## 9. TFSI V1.0 backtest completed — paired evidence and league breakdown (4 Dec 2026)
+
+This section supersedes Section 8.4's statement that TFSI was pending.
+
+### Standalone historical backtest
+- Workflow [Run 47424527490 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490).
+- Research branch: research/omi-six-field-forecast-v0-1-20261203.
+- Commit: 54c3b98928acab76d9dc40f6262d0e00cd3cd664.
+- Artifact: [TFSI-V1.0-Chronological-Historical-Backtest](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490/artifacts/15890003831).
+- Historical source: 11,304 raw rows; 11,128 clean unique matches; 11,128 unique immutable match IDs; 30 league codes; 21 Mar 2025–20 Sep 2026.
+- Validation: 1 Jun 2025–31 Mar 2026; untouched holdout: 1 Apr–20 Sep 2026.
+- Strict chronological same-date feature batching; 0 duplicate match IDs; 0 invalid/missing match IDs; 116 invalid score rows and 60 invalid team-name rows excluded.
+- The backtest replays the locked TFSI V1.0 weighting and reliability convention. Historical team histories are grouped by league code and mechanically normalized team labels; this archive does not contain the provider team-ID lineage used in current-generation input. This is a known identity limitation, despite unique historical match IDs and no fuzzy alias matching.
+
+### Untouched holdout result
+- 2,854 holdout fixtures; both-team numeric TFSI available for 2,531 (88.68% coverage).
+- 1,857 decisive fixtures were used for directional accuracy; 674 draws in the scored cohort are excluded from this direction metric. TFSI does not predict draws.
+- TFSI directional accuracy: **60.90%**.
+- Last-5 PPG directional baseline: **58.54%**.
+- Paired lift: **+2.37 percentage points**.
+- Paired-bootstrap 95% CI: **+0.86 to +3.82 pp**.
+- Exact McNemar p-value: **0.00228**.
+- TFSI-only correct: 122; Last-5-only correct: 78 (on the same 1,857 decisive fixtures).
+- Holdout home-win AUC 0.6186; away-win AUC 0.6260; score-difference vs actual goal-difference Pearson 0.2506 / Spearman 0.2457.
+
+**Interpretation:** This is evidence that the TFSI descriptive strength difference adds directional discrimination over Last-5 PPG alone on this specific untouched historical holdout. It is not a calibrated HOME/DRAW/AWAY probability, does not measure draw prediction, does not establish betting value, and does not authorize production promotion. Current TFSI remains research-only.
+
+### Per-league and strength-band results
+The artifact contains:
+- 23 league scorecards with at least 30 holdout fixtures, including numeric coverage, decisive sample N, directional accuracy, 95% CI, Last-5 PPG baseline, paired directional lift and correlation diagnostics.
+- Eight home-minus-away TFSI difference bands with observed home/draw/away frequencies and mean goal difference.
+- League performance is heterogeneous. Examples of negative directional lift versus Last-5 PPG include AUT (-4.69 pp), B1 (-1.03 pp), E2 (-1.00 pp), F2 (-4.41 pp), SWZ (-1.37 pp) and T1 (-4.94 pp). Do not deploy one global interpretation as though every league benefits.
+
+### Report integration
+- The main snapshot reports/master_omi/research_backtest_snapshot.json now stores the TFSI pooled metrics, paired significance, all 23 league holdout rows, all eight strength bands, source commit/run and artifact ID.
+- Snapshot commit: d735b71b73bdcc1eee116bbef90735782e6cee85.
+- The main builder has two additional dedicated tabs: TFSI League Backtest and TFSI Strength Bands. Existing Backtest Evidence remains the pooled metric ledger.
+- Main builder commit: 4d763fe11a3cb3b9b626521191cf8a5abee3d683.
+- Added regression checks to confirm the builder includes those tabs and the snapshot includes the 23 league rows, eight bands and paired comparison. Current test run [47424824989](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424824989) is queued/running at this checkpoint.
+
+### Governance status
+- TFSI V1.0: **BACKTESTED_RESEARCH_ONLY** (not calibrated, not production, not betting eligible).
+- Legacy LTSS V1.1 IR:JD remains separate, 50–150, and blocked until the exact locked calculation and league-window methodology are recovered and verified. Do not substitute TFSI.
+- The recovered historical archive has 30 league codes, not 50. Never describe this as 50-league historical backtesting.
+- The current 50-league reporting cohort remains stale; no current workbook export is authorized.
