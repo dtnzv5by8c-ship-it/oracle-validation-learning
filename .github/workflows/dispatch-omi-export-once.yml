@@ -47,3 +47,5 @@ jobs:
           },indent=2))
 
 # Retry trigger after the structured-evidence Excel serialization fix; no provider refresh is repeated.
+
+# Retry export after offline same-generation FootyStats audit wiring; no provider API calls.
