@@ -54,12 +54,28 @@ def main():
     current_headers=headers+append_headers
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
+    expected_append_headers = [
+        "FootyStats BTTS Potential %",
+        "FootyStats Over 1.5 Potential %",
+        "FootyStats Over 2.5 Potential %",
+        "FootyStats Under 4.5 Potential %",
+        "Research Predicted Total Goals",
+        "Research Total Goals Probability %",
+        "Research Predicted Match Outcome",
+        "Research Match Outcome Probability %",
+        "Research Scoring Profile",
+        "Research Scoring Profile Probability %",
+    ]
     if (
-        extension.get("base_columns")!=264
+        extension.get("extension_version") != "CURRENT_MI_APPEND_V1.1"
+        or extension.get("base_columns") != 264
         or extension.get("append_only") is not True
-        or len(append_headers)!=4
-        or extension.get("append_start_column")!="JE"
-        or extension.get("append_end_column")!="JH"
+        or len(append_headers) != 10
+        or append_headers != expected_append_headers
+        or extension.get("append_start_column") != "JE"
+        or extension.get("append_end_column") != "JN"
+        or extension.get("research_fields_start_column") != "JI"
+        or extension.get("research_fields_end_column") != "JN"
     ):
         die("CURRENT_MI_APPEND_CONTRACT_INVALID")
     blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
