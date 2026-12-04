@@ -1,0 +1,41 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github" / "workflows" / "oracle-50league-upcoming-mi-build.yml"
+
+
+class FootyStatsRequestBudgetContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_operator_must_supply_a_numeric_hard_ceiling(self):
+        self.assertIn("max_api_requests:", self.source)
+        self.assertIn('required: true\n        type: number', self.source)
+        self.assertIn('re.fullmatch(r"\\d+",str(raw_request_limit or ""))', self.source)
+        self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
+
+    def test_every_http_attempt_is_counted_before_urlopen(self):
+        api = self.source[self.source.index("          def api(path,params):"):]
+        ceiling_check = api.index('if api_request_count["value"] >= api_request_limit:')
+        increment = api.index('api_request_count["value"] += 1')
+        request = api.index("with urlopen(req,timeout=60) as rr:")
+        self.assertLess(ceiling_check, increment)
+        self.assertLess(increment, request)
+        self.assertIn("for attempt in range(8):", api)
+        self.assertIn("FootyStats 429 retries are therefore counted against the same ceiling.", api)
+
+    def test_request_usage_and_ceiling_are_persisted(self):
+        self.assertIn('"api_requests_used":api_request_count["value"]', self.source)
+        self.assertIn('"api_request_ceiling":api_request_limit', self.source)
+        self.assertIn('"api_request_ceiling":api_request_limit', self.source)
+
+    def test_budget_exhaustion_fails_closed_without_an_extra_call(self):
+        self.assertIn("FootyStats API request ceiling reached", self.source)
+        self.assertIn("no further call made", self.source)
+
+
+if __name__ == "__main__":
+    unittest.main()
