@@ -231,6 +231,19 @@ def excel_typed_value(header, value):
 
 blocked_fields = []
 tfsi_research_rows = []
+backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
+backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
+tfsi_backtest_record = next(
+    (item for item in backtest_snapshot.get("experiments", [])
+     if str(item.get("experiment") or "").upper().startswith("TFSI_V1.0")
+     and item.get("metrics")),
+    None,
+)
+tfsi_backtest_status = (
+    "BACKTESTED_RESEARCH_ONLY"
+    if tfsi_backtest_record and str(tfsi_backtest_record.get("status","")).startswith("RESEARCH_ONLY")
+    else "NOT_BACKTESTED_RESEARCH_ONLY"
+)
 
 def die(code, **detail):
     STATUS.parent.mkdir(parents=True, exist_ok=True)
@@ -599,7 +612,7 @@ for i,srow in enumerate(spine, start=2):
         "Version": tfsi_fields.get("TEAM_STRENGTH_VERSION"),
         "H2H Reference Window Days": tfsi_fields.get("TEAM_SCORE_WINDOW_DAYS"),
         "Method / Governance Note": tfsi_fields.get("TEAM_SCORE_BACKTEST_NOTE"),
-        "Backtest Status": "NOT_BACKTESTED_RESEARCH_ONLY",
+        "Backtest Status": tfsi_backtest_status,
         "Oracle V1.6 Use": "NO",
         "Betting Eligibility": "NO",
     })
@@ -922,7 +935,7 @@ report_metadata = [
     ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
-    ("Team Strength Index", "TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; it is NOT backtested and is NOT written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
+    ("Team Strength Index", f"TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; backtest status: {tfsi_backtest_status}. It is not written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
     ("Six Research Forecast Fields", "JI:JN are append-only research fields derived from a single joint scoreline distribution. They are populated only from an approved exact-generation pre-kickoff sidecar with independent source-trust approval; otherwise all six cells carry explicit UNAVAILABLE classifications. Never used by Oracle V1.6 or betting eligibility."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
