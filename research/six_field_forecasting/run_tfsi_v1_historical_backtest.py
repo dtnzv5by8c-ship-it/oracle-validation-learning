@@ -229,10 +229,10 @@ def main():
     args=ap.parse_args()
     source=Path(args.matches)
     raw=list(csv.DictReader(source.open(newline="",encoding="utf-8-sig")))
-    required={"date","league_code","home_team","away_team","home_goals","away_goals"}
+    required={"match_id","date","league_code","home_team","away_team","home_goals","away_goals"}
     if not raw or required-set(raw[0]):
         raise SystemExit("TFSI_BACKTEST_REQUIRED_COLUMNS_MISSING")
-    exclusions={"invalid_date":0,"invalid_score":0,"invalid_team":0,"invalid_league":0}
+    exclusions={"invalid_match_id":0,"invalid_date":0,"invalid_score":0,"invalid_team":0,"invalid_league":0}
     clean=[]
     for r in raw:
         try: d=date.fromisoformat(str(r.get("date",""))[:10]).isoformat()
@@ -247,21 +247,23 @@ def main():
         lg=str(r.get("league_code","")).strip().upper()
         if not lg or not h or not a or h==a:
             exclusions["invalid_league" if not lg else "invalid_team"]+=1; continue
-        clean.append({"date":d,"league":lg,"home":h,"away":a,"hg":int(hg),"ag":int(ag)})
+        mid=str(r.get("match_id") or "").strip()
+        if not mid:
+            exclusions["invalid_match_id"]+=1
+            continue
+        clean.append({"match_id":mid,"date":d,"league":lg,"home":h,"away":a,"hg":int(hg),"ag":int(ag)})
     clean.sort(key=lambda r:(r["date"],r["league"],r["home"],r["away"]))
+    match_ids=[r["match_id"] for r in clean]
+    if len(match_ids)!=len(set(match_ids)):
+        raise SystemExit("TFSI_BACKTEST_DUPLICATE_MATCH_ID")
     unique={}
     for r in clean:
         key=(r["date"],r["league"],r["home"],r["away"])
-        score=(r["hg"],r["ag"])
-        if key in unique and unique[key]!=score:
-            raise SystemExit("TFSI_BACKTEST_CONFLICTING_EXACT_FIXTURE_KEY")
+        score=(r["hg"],r["ag"],r["match_id"])
+        if key in unique:
+            raise SystemExit("TFSI_BACKTEST_DUPLICATE_EXACT_FIXTURE_KEY")
         unique[key]=score
-    dedup=[]
-    seen=set()
-    for r in clean:
-        key=(r["date"],r["league"],r["home"],r["away"])
-        if key not in seen:
-            dedup.append(r);seen.add(key)
+    dedup=clean
     rows=build_tfsi_rows(dedup)
     validation=[r for r in rows if args.validation_start<=r["date"]<args.holdout_start]
     holdout=[r for r in rows if r["date"]>=args.holdout_start]
@@ -278,6 +280,7 @@ def main():
         "source_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
         "source_rows":len(raw),
         "clean_unique_matches":len(dedup),
+        "unique_match_ids":len({r["match_id"] for r in dedup}),
         "league_count":len({r["league"] for r in dedup}),
         "date_range":[dedup[0]["date"],dedup[-1]["date"]] if dedup else [None,None],
         "exclusions":exclusions,
