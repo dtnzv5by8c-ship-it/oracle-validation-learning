@@ -20,6 +20,7 @@ VARIANT = "recent_venue_total_split_h2h"
 VERSION = "RESEARCH_SCORELINE_SPLIT_V0.4"
 MAX_GOALS = 20
 K = np.arange(2*MAX_GOALS+1)
+_SCORE_INDEX = np.add.outer(np.arange(MAX_GOALS+1), np.arange(MAX_GOALS+1)).ravel()
 
 def scoreline_matrix(total_lambda, home_share, gamma_split=1.0):
     """Return a normalized 21x21 scoreline matrix preserving P(total goals)."""
@@ -37,20 +38,19 @@ def scoreline_matrix(total_lambda, home_share, gamma_split=1.0):
         if gamma_split != 1.0:
             weights=np.power(np.maximum(weights,1e-300),float(gamma_split))
         weights /= weights.sum()
-        for h,w in zip(hs,weights):
-            matrix[h,t-h] = pt*w
+        matrix[hs, t-hs] = pt*weights
     if not np.isfinite(matrix).all() or abs(float(matrix.sum())-1.0)>1e-10:
         raise ValueError("SCORELINE_MATRIX_NOT_NORMALIZED")
     return matrix
 
 def summarize_matrix(matrix):
-    total=np.zeros(len(K),dtype=float)
-    one=np.zeros(3,dtype=float)
-    for h in range(MAX_GOALS+1):
-        for a in range(MAX_GOALS+1):
-            p=float(matrix[h,a])
-            total[h+a]+=p
-            one[0 if h>a else 1 if h==a else 2]+=p
+    # Vectorised marginalisation avoids 441 Python-level cell operations per fixture.
+    total=np.bincount(_SCORE_INDEX,weights=matrix.ravel(),minlength=len(K)).astype(float)
+    one=np.array([
+        np.tril(matrix,k=-1).sum(),
+        np.trace(matrix),
+        np.triu(matrix,k=1).sum(),
+    ],dtype=float)
     low=float(total[:3].sum())
     high=max(0.0,1.0-low)
     mode=int(np.argmax(total))
