@@ -16,6 +16,7 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('required: true\n        type: number', self.source)
         self.assertIn('re.fullmatch(r"\\d+",str(raw_request_limit or ""))', self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
+        self.assertNotIn("default:", self.source[self.source.index("max_api_requests:"):self.source.index("permissions:")])
 
     def test_every_http_attempt_is_counted_before_urlopen(self):
         api = self.source[self.source.index("          def api(path,params):"):]
@@ -27,14 +28,19 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("for attempt in range(8):", api)
         self.assertIn("FootyStats 429 retries are therefore counted against the same ceiling.", api)
 
-    def test_request_usage_and_ceiling_are_persisted(self):
-        self.assertIn('"api_requests_used":api_request_count["value"]', self.source)
-        self.assertIn('"api_request_ceiling":api_request_limit', self.source)
-        self.assertIn('"api_request_ceiling":api_request_limit', self.source)
+    def test_request_usage_and_ceiling_are_persisted_once(self):
+        self.assertEqual(self.source.count('"api_requests_used":api_request_count["value"]'), 1)
+        self.assertEqual(self.source.count('"api_request_ceiling":api_request_limit'), 2)
 
     def test_budget_exhaustion_fails_closed_without_an_extra_call(self):
         self.assertIn("FootyStats API request ceiling reached", self.source)
         self.assertIn("no further call made", self.source)
+
+    def test_refresh_dates_are_explicit_and_period_is_bounded(self):
+        self.assertIn("report_start_date:", self.source)
+        self.assertIn("report_end_date:", self.source)
+        self.assertIn("start.isoformat()!=start_text or end.isoformat()!=end_text", self.source)
+        self.assertIn("(end-start).days > 14", self.source)
 
 
 if __name__ == "__main__":
