@@ -35,7 +35,12 @@
     "result_source_trust_policy": "DRAFT_NOT_INDEPENDENTLY_APPROVED",
     "numeric_current_workbook_admission": "UNAVAILABLE_UNTIL_APPROVAL_AND_CURRENT_COHORT_SIDECAR",
     "oracle_v1_6_changed": false,
-    "betting_eligible": false
+    "betting_eligible": false,
+    "tfsi_source_run_id": 47424044429,
+    "tfsi_source_head_sha": "a702cb504eadd5846fab70338e960d900cd5eb01",
+    "tfsi_artifact_id": 15887868853,
+    "tfsi_artifact_name": "TFSI-V1.0-Chronological-Historical-Backtest",
+    "tfsi_artifact_url": "https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424044429/artifacts/15887868853"
   },
   "experiments": [
     {
@@ -118,10 +123,38 @@
     {
       "experiment": "TFSI_V1.0_CHRONOLOGICAL_BACKTEST",
       "cohort": "Validation 2025-06-01 to 2026-03-31; untouched holdout 2026-04-01 to 2026-09-20",
-      "sample_n": 0,
-      "status": "BACKTEST_PENDING_RESEARCH_ONLY",
-      "metrics": {},
-      "interpretation": "A dedicated chronological backtest script and exact match-ID / same-date leakage tests have been committed. Results are not yet available; do not label TFSI as backtested until the current workflow artifact passes."
+      "sample_n": 2531,
+      "status": "RESEARCH_ONLY_BACKTESTED_NOT_PROMOTED",
+      "metrics": {
+        "holdout_fixture_rows": 2854,
+        "holdout_numeric_both_team_scores": 2531,
+        "holdout_score_coverage_pct": 88.68255080588648,
+        "holdout_unscored_fixture_rows": 323,
+        "decisive_fixtures_evaluated": 1857,
+        "decisive_directional_accuracy_pct": 60.90468497576737,
+        "decisive_directional_accuracy_95ci_low_pct": 58.664939219986366,
+        "decisive_directional_accuracy_95ci_high_pct": 63.09940654700421,
+        "draws_in_numeric_scored_cohort_excluded_from_direction_accuracy": 674,
+        "last5_ppg_baseline_directional_accuracy_pct": 58.535271943995696,
+        "tfsi_directional_lift_over_last5_pp": 2.369413031771672,
+        "home_win_auc_vs_rest": 0.6186426106990979,
+        "away_win_auc_vs_rest": 0.6259708386509737,
+        "pearson_correlation_score_difference_vs_goal_difference": 0.25055449999538887,
+        "spearman_correlation_score_difference_vs_goal_difference": 0.2456912401496052,
+        "mean_evidence_weight_coverage": 90.9996048992493,
+        "h2h_included_fixture_pct": 22.165152113789016,
+        "validation_numeric_both_team_scores": 5791,
+        "validation_score_coverage_pct": 93.97922752353132,
+        "validation_decisive_directional_accuracy_pct": 59.86918944171923,
+        "validation_directional_accuracy_95ci_low_pct": 58.39264136929625,
+        "validation_directional_accuracy_95ci_high_pct": 61.328040954176345,
+        "validation_last5_ppg_baseline_directional_accuracy_pct": 58.093903293622986,
+        "validation_tfsi_directional_lift_over_last5_pp": 1.7752861480962445,
+        "all_oos_numeric_both_team_scores": 8322,
+        "all_oos_directional_accuracy_pct": 60.18246985988921,
+        "holdout_leagues_with_at_least_30_fixtures": 23
+      },
+      "interpretation": "Chronological descriptive team-strength backtest; direction accuracy is evaluated only on decisive matches (draws are excluded, not predicted). Holdout 60.90% vs 58.54% Last-5 PPG baseline (+2.37 percentage points) on 1,857 decisive fixtures, with 2,531/2,854 (88.68%) fixtures having both numeric team scores. This is not a calibrated 1X2 probability, no draws are forecast by this metric, and the index remains research-only."
     },
     {
       "experiment": "LTSS_V1.1_LEGACY_BACKTEST",
