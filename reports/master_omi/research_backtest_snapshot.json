@@ -1,0 +1,149 @@
+{
+  "schema_version": "MASTER_OMI_RESEARCH_BACKTEST_SNAPSHOT_V1",
+  "generated_utc": "2026-12-04T20:23:00Z",
+  "reporting_status": "RESEARCH_ONLY_NOT_PROMOTED",
+  "report_period_scope": "OMI-2026-12-04_2026-12-16",
+  "current_reporting_universe_leagues": 50,
+  "historical_source": {
+    "path": "recovery/master_omi_source/2026-11-14/matches.csv",
+    "sha256": "2bc0e34736244d3922e4cbf2bdfabc96aa58cbb292550a0b614801966656ab94",
+    "source_rows": 11304,
+    "clean_unique_matches": 11128,
+    "excluded_invalid_scores": 116,
+    "excluded_invalid_team_identity": 60,
+    "league_count": 30,
+    "date_start": "2025-03-21",
+    "date_end": "2026-09-20",
+    "validation_end": "2026-03-31",
+    "untouched_holdout_start": "2026-04-01",
+    "untouched_holdout_end": "2026-09-20",
+    "frozen_holdout_training_cutoff_exclusive": "2026-04-01",
+    "frozen_holdout_training_n": 8274,
+    "weekly_validation_folds": 44,
+    "strict_prior_date_features": true,
+    "same_date_batching": true,
+    "random_split": false,
+    "bookmaker_odds_used_in_v04_scoreline_model": false,
+    "historical_xg_used": false
+  },
+  "provenance": {
+    "repository": "dtnzv5by8c-ship-it/oracle-validation-learning",
+    "research_branch": "research/omi-six-field-forecast-v0-1-20261203",
+    "six_field_source_run_id": 47417221040,
+    "six_field_source_head_sha": "44eb0324374b1529189e61a1cb7d346dfda7f395",
+    "sidecar_created": false,
+    "result_source_trust_policy": "DRAFT_NOT_INDEPENDENTLY_APPROVED",
+    "numeric_current_workbook_admission": "UNAVAILABLE_UNTIL_APPROVAL_AND_CURRENT_COHORT_SIDECAR",
+    "oracle_v1_6_changed": false,
+    "betting_eligible": false
+  },
+  "experiments": [
+    {
+      "experiment": "SIX_FIELD_V0.4_SPLIT_PRESERVING_H2H",
+      "cohort": "Untouched holdout 2026-04-01 to 2026-09-20",
+      "sample_n": 2854,
+      "status": "RESEARCH_ONLY_NOT_PROMOTED",
+      "model_version": "RESEARCH_SCORELINE_SPLIT_V0.4",
+      "metrics": {
+        "expected_total_goals_MAE": 1.32363021008244,
+        "expected_total_goals_RMSE": 1.669594818573287,
+        "exact_modal_total_hit_pct": 23.265592151366505,
+        "total_distribution_logloss": 1.8974005371032112,
+        "total_ranked_probability_score": 0.022486689536208134,
+        "one_x_two_accuracy_pct": 47.827610371408554,
+        "one_x_two_balanced_accuracy_pct": 40.83473616373698,
+        "one_x_two_multiclass_Brier": 0.6239368494289922,
+        "one_x_two_logloss": 1.0377082029577207,
+        "one_x_two_draw_actual_n": 765,
+        "one_x_two_draw_predicted_n": 0,
+        "one_x_two_draw_recall_pct": 0,
+        "low_high_accuracy_pct": 58.12894183601962,
+        "low_high_Brier": 0.24239449461852247,
+        "low_high_logloss": 0.6777745872619884,
+        "low_high_ECE": 0.04051473425159451,
+        "probability_mass_min": 0.9999999999999997,
+        "probability_mass_max": 1.0000000000000004,
+        "validation_selected_split_gamma": 1.4,
+        "total_gamma": 1
+      },
+      "interpretation": "Single scoreline distribution produces total goals, 1X2 and LOW/HIGH marginals. Total-goals distribution is preserved by split calibration. It improves on the league-only baseline for several holdout metrics, but 1X2 draw recall is zero (765 actual draws and zero predicted draws). No numeric JI:JN admission."
+    },
+    {
+      "experiment": "V0.5_INDEPENDENT_1X2_CLASSIFIER",
+      "cohort": "Odds-valid untouched holdout 2026-04-01 to 2026-09-20",
+      "sample_n": 2306,
+      "status": "RESEARCH_ONLY_NOT_PROMOTED",
+      "metrics": {
+        "model_only_accuracy_pct": 49.43625325238508,
+        "model_only_balanced_accuracy_pct": 43.98970006890799,
+        "model_only_logloss": 1.0114024944085402,
+        "model_only_Brier": 0.6060217635387966,
+        "model_only_draw_actual_n": 624,
+        "model_only_draw_predicted_n": 1,
+        "model_only_draw_recall_pct": 0,
+        "market_only_accuracy_pct": 49.91326973113617,
+        "market_only_logloss": 1.0081107365576623,
+        "market_only_Brier": 0.6036235008745946,
+        "market_only_draw_predicted_n": 0,
+        "blended_accuracy_pct": 49.826539462272336,
+        "blended_balanced_accuracy_pct": 44.11595884863211,
+        "blended_logloss": 1.0076933741266911,
+        "blended_Brier": 0.6034545154953885,
+        "blended_draw_actual_n": 624,
+        "blended_draw_predicted_n": 0,
+        "blended_draw_recall_pct": 0,
+        "validation_selected_market_weight": 0.8
+      },
+      "interpretation": "1X2 challenger and odds blend remain exploratory. Draw recall is zero on holdout. Bookmaker odds observation timestamps are not independently verified pre-kickoff; odds features are not admitted into current workbook or production."
+    },
+    {
+      "experiment": "V0.5_INDEPENDENT_LOW_HIGH_CLASSIFIER",
+      "cohort": "Untouched holdout 2026-04-01 to 2026-09-20",
+      "sample_n": 2854,
+      "status": "RESEARCH_ONLY_NOT_PROMOTED",
+      "metrics": {
+        "classifier_accuracy_pct": 56.79747722494744,
+        "classifier_logloss": 0.6787737285144503,
+        "classifier_Brier": 0.4858006276925528,
+        "classifier_ECE": 0.0033078618321974824,
+        "classifier_low_recall_pct": 43.04791830322074,
+        "classifier_high_recall_pct": 67.86843769765972,
+        "scoreline_PMF_accuracy_pct": 58.12894183601962,
+        "scoreline_PMF_logloss": 0.6777745872619882,
+        "scoreline_PMF_Brier": 0.48478898923704494,
+        "scoreline_PMF_ECE": 0.04051473425159451
+      },
+      "interpretation": "Independent classifier's ECE is lower, but its overall accuracy, Brier and log loss trail the scoreline PMF baseline. Retain the scoreline PMF as the leading research candidate pending additional calibration and per-league review."
+    },
+    {
+      "experiment": "TFSI_V1.0_CHRONOLOGICAL_BACKTEST",
+      "cohort": "Validation 2025-06-01 to 2026-03-31; untouched holdout 2026-04-01 to 2026-09-20",
+      "sample_n": 0,
+      "status": "BACKTEST_PENDING_RESEARCH_ONLY",
+      "metrics": {},
+      "interpretation": "A dedicated chronological backtest script and exact match-ID / same-date leakage tests have been committed. Results are not yet available; do not label TFSI as backtested until the current workflow artifact passes."
+    },
+    {
+      "experiment": "LTSS_V1.1_LEGACY_BACKTEST",
+      "cohort": "Historical diagnostic recorded in the 19-Nov lock specification",
+      "sample_n": 3092,
+      "status": "HISTORICAL_RESEARCH_ONLY_METHOD_RECOVERY_REQUIRED",
+      "metrics": {
+        "chronological_OOS_Brier": 0.232,
+        "directional_accuracy_pct": 61.4,
+        "fitting_observations": 7000,
+        "feature_window_days": 365
+      },
+      "interpretation": "This historical diagnostic is retained for transparency but does not certify the exact live calculation or league calibration-window mapping for the current workbook. Legacy LTSS IR:JD remains blocked."
+    }
+  ],
+  "governance": {
+    "v04_total_intensity_source": "recent_plus_venue",
+    "v04_conditional_home_away_split_source": "recent_venue_h2h",
+    "h2h_incremental_value": "NOT_INDEPENDENTLY_CERTIFIED",
+    "h2h_reason": "No accepted matched-cohort test with a complete immutable prediction/settlement ledger has been completed for the current release lane.",
+    "research_outputs_production_use": false,
+    "betting_eligibility": false,
+    "note": "These are historical research diagnostics from 30 league codes, not 50-league historical validation, not Oracle V1.6 production metrics, and not a guarantee of future accuracy."
+  }
+}
