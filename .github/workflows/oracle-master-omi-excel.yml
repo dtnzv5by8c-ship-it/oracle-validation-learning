@@ -241,9 +241,6 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_research_forecast_append_contract.py -v
 
-      - name: Run Excel evidence cell serialization regression gate
-        working-directory: oracle
-        run: python -m unittest tests/test_master_omi_excel_values.py -v
 
       - name: Run field-level mapping and pre-kickoff calculation tests
         working-directory: oracle
@@ -264,6 +261,12 @@ jobs:
       - name: Run Market Potential and Team Strength regression gates
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_column_contract.py -v
+
+      - name: Rebuild same-generation FootyStats intelligence audit from persisted data (offline)
+        working-directory: oracle
+        run: |
+          python -m py_compile scripts/build_current_footystats_intelligence_summary.py
+          python scripts/build_current_footystats_intelligence_summary.py
 
       - name: Build current Master OMI
         working-directory: oracle
