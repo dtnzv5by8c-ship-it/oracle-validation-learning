@@ -1133,3 +1133,48 @@ The direct source audit and code commits do not establish that a new workbook ha
 - Keep the append-only CURRENT schema at 268 columns (A:JD plus JE:JH); keep locked Market Intelligence A:ET untouched.
 - Remaining data completeness work is field/source-specific: recover/approve authoritative LTSS_V1.1 method/calibration and inputs; resolve 44 match-details failures for JE:JH; rebuild/validate the prediction ledger so exact Fixture ID parity reaches 561/561 before any V1.6 production claim; continue H2H and league-position exceptions; populate Actual Results only after fixtures have been played and results verified.
 - Do not call provider APIs or consume paid credits without Nolan's explicit approval for the exact period. Never fake-fill any ALL_UNAVAILABLE or provider-failure exception. V1.6 logic/thresholds/probabilities remain unchanged.
+
+
+## Project Oracle continuation — 4 December 2026 late update (supersedes older current-schema/status notes)
+
+### Current schema and report tabs
+- The canonical Market Intelligence base remains 264 columns with A:ET immutable.
+- Market Intelligence CURRENT now targets 274 columns: 264 canonical fields + four existing FootyStats potential fields JE:JH + six research-only forecast fields JI:JN.
+- CURRENT_MI_APPEND_V1.json is now CURRENT_MI_APPEND_V1.1; JE:JH definitions/order remain unchanged.
+- Main builder includes admission-gated JI:JN derived from a single joint scoreline probability matrix. The six numeric fields remain unavailable unless a same-generation, hash-matched research sidecar passes independent result-source trust approval, exact Fixture/team/season/kickoff identity, strict chronology and probability-mass checks.
+- Main builder generates TFSI Research, Research Forecast QA, Backtest Evidence, TFSI League Backtest and TFSI Strength Bands tabs in addition to current source/REBUILD tabs.
+- Legacy LTSS V1.1 IR:JD is still 50–150 and blocked pending recovery/verification of its exact locked method and league calibration. TFSI is 0–100; never mix scales.
+
+### Verified CI
+- JI:JN contract tests passed: [Run 47424824989](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424824989). This includes main builder/mapper schema, evidence tab and snapshot tests.
+- Full locked snapshot alignment suite passed: [Run 47424669214](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424669214).
+- These are source/test gates only; they do not certify a fresh workbook export because the current fixture source is stale.
+
+### TFSI V1.0 chronological backtest — complete, research-only
+- Workflow [Run 47424527490 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490), artifact ID 15890003831.
+- 11,304 raw historical rows; 11,128 clean unique matches and unique match IDs; 30 league codes; 2025-03-21 to 2026-09-20.
+- Validation 2025-06-01 to 2026-03-31; untouched holdout 2026-04-01 to 2026-09-20.
+- Holdout: 2,854 fixtures, both-team numeric scores 2,531 (88.68%); direction metrics use 1,857 decisive fixtures and exclude 674 draws.
+- TFSI directional accuracy 60.9047%; Last-5 PPG baseline 58.5353%; paired lift +2.3694 percentage points; paired-bootstrap 95% CI +0.8616 to +3.8234 pp; exact McNemar p=0.002279. Paired TFSI-only correct=122; baseline-only correct=78.
+- Interpretation: evidence of incremental directional discrimination over Last-5 PPG on this one untouched historical holdout; not a calibrated 1X2 probability, no draw prediction, no betting value or production approval. TFSI remains BACKTESTED_RESEARCH_ONLY.
+- Per-league scorecard: 23 leagues with at least 30 holdout fixtures; eight strength-difference bands. League performance heterogeneous, including negative lift in several leagues. Full rows are stored in reports/master_omi/research_backtest_snapshot.json and displayed in separate report tabs.
+- Historical match archive has unique immutable match IDs but no provider Team ID lineage. The backtest groups by exact normalized team labels within league code (case/diacritics/punctuation normalization, no fuzzy alias matching). This identity limitation must remain explicit.
+- The TFSI metrics/snapshot are committed at d735b71b73bdcc1eee116bbef90735782e6cee85. Snapshot records the source run, commit and artifact.
+
+### Six-field research status
+- Earlier completed six-field experiment Run 47417221040 remains available for V0.4 and independent 1X2/LOW-HIGH diagnostics.
+- V0.4 joint scoreline model has zero holdout draw recall (765 draws in holdout, zero predicted draws); no numeric JI:JN admission.
+- Independent LOW/HIGH classifier trails the scoreline-PMF baseline on accuracy/Brier/log loss (though it has lower ECE).
+- Independent 1X2/odds experiment has near-zero/zero draw recall and odds snapshots lack independent pre-kickoff timestamp proof. Odds features remain excluded from numeric research admission.
+- The ongoing newest walk-forward run at this checkpoint is [47424527376](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527376); recheck live status before continuing. Current historical six-field dataset is 30 league codes, not 50.
+
+### Provider excess records
+- The former "64 extra fixtures" issue is clarified: 629 provider raw rows, 565 unique provider Fixture IDs, 565 exact governed matches, zero unmatched governed fixtures, 64 aggregate duplicate/excess rows.
+- Offline-only persisted-evidence reconciliation passed in Run 47422444329; no API calls/credits. Raw 629-row payload was not retained, so duplicate row IDs are unavailable; do not invent record-level lineage.
+
+### Hard release blockers remain
+- Current 4–16 Dec fixture / Team State / FootyStats generation is far older than the 90-minute limit and includes past-kickoff rows. No workbook export or report release is authorized until a new exact-period generation is refreshed and reconciled.
+- Provider credits have not been approved; do not call paid provider endpoints without Nolan's exact numerical quota/cost limit.
+- Numeric JI:JN remains blocked pending result-source trust-policy approval and exact-generation sidecar.
+- Current Oracle V1.6 prediction ledger does not match all current fixtures; output remains ANALYSIS ONLY and not betting eligible.
+- Do not modify Oracle V1.6 logic or A:ET.
