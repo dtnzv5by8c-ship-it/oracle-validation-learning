@@ -86,9 +86,9 @@ def main():
         mat[:,1,0]*=tau10;mat[:,1,1]*=tau11
         mat/=mat.sum(axis=(1,2),keepdims=True)
         ph=np.tril(mat,-1).sum(axis=(1,2))
-        pd=mat[:,np.arange(MAX_GOALS+1),np.arange(MAX_GOALS+1)].sum(axis=1)
+        pdraw=mat[:,np.arange(MAX_GOALS+1),np.arange(MAX_GOALS+1)].sum(axis=1)
         pa=np.triu(mat,1).sum(axis=(1,2))
-        q=np.column_stack([ph,pd,pa]);rho_probs[float(rho)]=q
+        q=np.column_stack([ph,pdraw,pa]);rho_probs[float(rho)]=q
         rho_grid.append({"rho":float(rho),"validation":metrics(y[val],q[val]),"holdout":metrics(y[hold],q[hold])})
     best_rho=min(rho_grid,key=lambda x:x["validation"]["logloss"])
     qdc=rho_probs[float(best_rho["rho"])]

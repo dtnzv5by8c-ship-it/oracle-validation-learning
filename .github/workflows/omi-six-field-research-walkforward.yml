@@ -60,6 +60,12 @@ jobs:
           python research/six_field_forecasting/build_split_preserving_h2h_challenger.py \
             --results-dir research/six_field_forecasting/results
 
+      - name: Build independent LOW/HIGH classifier
+        run: |
+          python research/six_field_forecasting/run_v05_independent_low_high_classifier.py \
+            --matches recovery/master_omi_source/2026-11-14/matches.csv \
+            --results-dir research/six_field_forecasting/results
+
       - name: Build draw, team and venue diagnostics
         run: |
           python research/six_field_forecasting/run_v05_team_venue_draw_diagnostics.py
