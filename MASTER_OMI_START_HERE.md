@@ -69,3 +69,18 @@ Before continuing the additional calculation and report integration work, read:
 - `docs/master_omi/MI_COLUMN_REBUILD_REGISTER_2026-12-02.md`
 
 This checkpoint explicitly preserves Last-3 PPG, TFSI V1.0 on a separate worksheet, the separate LTSS V1.1 50–150 contract, all six JI:JN research forecast fields, historical backtesting requirements, current research-run status, and the 4–16 December 50-league release blockers. Do not claim workbook completion or research promotion until the stated gates pass.
+
+
+## Latest continuation — 2026-12-04 (274-column CURRENT + research/backtest gate)
+
+Read this checkpoint before continuing:
+- `docs/master_omi/checkpoints/2026-12-04-additional-calculations-and-backtest-handover.md`
+
+Current schema:
+- Canonical Market Intelligence remains 264 columns; protected A:ET remains unchanged.
+- Market Intelligence CURRENT is now designed for 274 columns: original 264, JE:JH four FootyStats match potentials, and JI:JN six scoreline-derived research forecast fields.
+- JI:JN require a research-admitted, same-generation sidecar with approved result-source trust, exact fixture/team/season/kickoff identity, strict pre-kickoff chronology and a valid normalized joint scoreline probability matrix. Until then all six fields are explicit UNAVAILABLE, never guessed or populated from V1.6.
+- The builder creates separate TFSI Research, Research Forecast QA and Backtest Evidence tabs. TFSI is a 0–100 descriptive research score; legacy LTSS remains 50–150 and blocked until its exact implementation/calibration can be verified.
+- The current 4–16 Dec cohort snapshot is stale (90-minute freshness gate failed); do not export until an authorized fresh generation is available.
+- Provider reconciliation is 565/565 exact with 0 unmatched; 64 is aggregate excess provider response rows beyond 565 unique provider IDs. Raw duplicate row IDs were not retained, so do not fabricate individual duplicate identities.
+- Current six-field historical evidence spans 30 league codes, not the governed 50-league current universe.
