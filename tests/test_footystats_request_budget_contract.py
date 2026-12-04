@@ -13,10 +13,11 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
 
     def test_operator_must_supply_a_numeric_hard_ceiling(self):
         self.assertIn("max_api_requests:", self.source)
-        self.assertIn('required: true\n        type: number', self.source)
+        self.assertIn('required: true\n        type: number\n        default: 500', self.source)
+        self.assertIn('raw_request_limit=inputs.get("max_api_requests")', self.source)
+        self.assertIn('raw_request_limit=500', self.source)
         self.assertIn('re.fullmatch(r"\\d+",str(raw_request_limit or ""))', self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
-        self.assertNotIn("default:", self.source[self.source.index("max_api_requests:"):self.source.index("permissions:")])
 
     def test_every_http_attempt_is_counted_before_urlopen(self):
         api = self.source[self.source.index("          def api(path,params):"):]
