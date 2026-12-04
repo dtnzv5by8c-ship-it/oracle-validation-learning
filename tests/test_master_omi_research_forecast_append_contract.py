@@ -60,6 +60,25 @@ class TestResearchForecastAppendContract(unittest.TestCase):
         self.assertIn('"append_end_column") != "JN"',text)
         self.assertIn('"append_columns":10,"research_forecast_append_columns":6',text)
 
+    def test_builder_includes_research_and_league_evidence_tabs(self):
+        text=(ROOT/"scripts/build_master_omi_current.py").read_text()
+        self.assertIn('"Research Forecast QA"',text)
+        self.assertIn('"Backtest Evidence"',text)
+        self.assertIn('"TFSI League Backtest"',text)
+        self.assertIn('"TFSI Strength Bands"',text)
+        self.assertIn('per_league_holdout',text)
+        self.assertIn('holdout_strength_difference_bands',text)
+
+    def test_backtest_snapshot_has_tfsi_paired_holdout_comparison(self):
+        snap=ROOT/"reports/master_omi/research_backtest_snapshot.json"
+        data=json.loads(snap.read_text())
+        tfsi=next(x for x in data["experiments"] if x["experiment"]=="TFSI_V1.0_CHRONOLOGICAL_BACKTEST")
+        self.assertEqual(tfsi["status"],"RESEARCH_ONLY_BACKTESTED_NOT_PROMOTED")
+        self.assertEqual(len(tfsi.get("per_league_holdout",[])),23)
+        self.assertEqual(len(tfsi.get("holdout_strength_difference_bands",[])),8)
+        self.assertGreater(tfsi["metrics"]["paired_directional_mcnemar_exact_p"],0)
+        self.assertLess(tfsi["metrics"]["paired_directional_mcnemar_exact_p"],0.05)
+
 
 if __name__=="__main__":
     unittest.main()
