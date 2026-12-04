@@ -84,3 +84,17 @@ Current schema:
 - The current 4–16 Dec cohort snapshot is stale (90-minute freshness gate failed); do not export until an authorized fresh generation is available.
 - Provider reconciliation is 565/565 exact with 0 unmatched; 64 is aggregate excess provider response rows beyond 565 unique provider IDs. Raw duplicate row IDs were not retained, so do not fabricate individual duplicate identities.
 - Current six-field historical evidence spans 30 league codes, not the governed 50-league current universe.
+
+## Latest TFSI historical backtest — 4 Dec 2026
+
+The dedicated TFSI V1.0 chronological backtest has completed successfully:
+- Workflow: [47424527490](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490)
+- Artifact: [TFSI V1.0 Chronological Historical Backtest](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47424527490/artifacts/15890003831)
+- Historical archive: 11,128 unique matches, 30 league codes, 21 Mar 2025–20 Sep 2026.
+- Untouched holdout: 2,854 fixtures; both-team TFSI numeric coverage 2,531/2,854 (88.68%); 1,857 decisive fixtures evaluated (draws excluded from directional metric).
+- TFSI directional accuracy 60.90% versus Last-5 PPG baseline 58.54%; paired lift +2.37 pp, bootstrap 95% CI +0.86 to +3.82 pp, exact McNemar p=0.00228.
+- Directional score is not a calibrated 1X2 probability and does not predict draws. TFSI remains BACKTESTED_RESEARCH_ONLY, not production and not betting eligible.
+- Per-league scorecards (23 leagues with at least 30 holdout fixtures) and eight strength-difference bands are stored in reports/master_omi/research_backtest_snapshot.json and rendered by the TFSI League Backtest and TFSI Strength Bands report tabs.
+- Historical team reconstruction uses unique immutable match IDs and normalized same-league team labels; the historical archive does not retain provider Team ID lineage. Keep this caveat visible.
+- The current 50-league fixture generation remains stale and blocked by the 90-minute freshness rule. No current Master OMI export is yet certified.
+- Full continuation record: docs/master_omi/checkpoints/2026-12-04-additional-calculations-and-backtest-handover.md, Section 9.
