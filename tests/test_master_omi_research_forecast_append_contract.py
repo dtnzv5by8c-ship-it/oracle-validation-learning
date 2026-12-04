@@ -11,6 +11,8 @@ from scripts.master_omi_research_forecast_fields import (
 
 ROOT = Path(__file__).resolve().parents[1]
 
+from scripts.master_omi_excel_values import excel_cell_value
+
 
 class TestResearchForecastAppendContract(unittest.TestCase):
     def test_canonical_schema_remains_264_columns(self):
@@ -78,6 +80,27 @@ class TestResearchForecastAppendContract(unittest.TestCase):
         self.assertEqual(len(tfsi.get("holdout_strength_difference_bands",[])),8)
         self.assertGreater(tfsi["metrics"]["paired_directional_mcnemar_exact_p"],0)
         self.assertLess(tfsi["metrics"]["paired_directional_mcnemar_exact_p"],0.05)
+
+
+class TestExcelEvidenceCellValues(unittest.TestCase):
+    def test_structured_confidence_intervals_are_serialized_as_json(self):
+        value=[0.8616047388260636,3.8233710285406572]
+        self.assertEqual(
+            excel_cell_value(value),
+            "[0.8616047388260636,3.8233710285406572]",
+        )
+
+    def test_mappings_are_serialized_deterministically(self):
+        self.assertEqual(
+            excel_cell_value({"upper": 3.8, "lower": 0.8}),
+            '{"lower":0.8,"upper":3.8}',
+        )
+
+    def test_excel_scalars_keep_native_types(self):
+        self.assertEqual(excel_cell_value(123),123)
+        self.assertEqual(excel_cell_value(12.5),12.5)
+        self.assertIs(excel_cell_value(None),None)
+        self.assertIs(excel_cell_value(True),True)
 
 
 if __name__=="__main__":
