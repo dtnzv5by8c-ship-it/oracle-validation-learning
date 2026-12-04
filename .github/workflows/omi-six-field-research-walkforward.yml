@@ -70,6 +70,15 @@ jobs:
         run: |
           python research/six_field_forecasting/run_v05_team_venue_draw_diagnostics.py
 
+      - name: Run chronological TFSI V1.0 historical backtest
+        run: |
+          python -m unittest tests/test_tfsi_v1_backtest_contract.py
+          python research/six_field_forecasting/run_tfsi_v1_historical_backtest.py \\
+            --matches recovery/master_omi_source/2026-11-14/matches.csv \\
+            --results-dir research/six_field_forecasting/results \\
+            --validation-start 2025-06-01 \\
+            --holdout-start 2026-04-01
+
       - name: Build independent 1X2 classifier
         run: |
           python research/six_field_forecasting/run_v05_independent_1x2_classifier.py \
