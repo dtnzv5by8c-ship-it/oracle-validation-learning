@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: omi-six-field-research-walkforward
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   walk-forward:
