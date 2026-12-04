@@ -45,3 +45,5 @@ jobs:
               "source_generation":"533 fixtures; 317/500 FootyStats request attempts",
               "additional_provider_calls":0
           },indent=2))
+
+# Retry trigger after the structured-evidence Excel serialization fix; no provider refresh is repeated.
