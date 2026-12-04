@@ -30,17 +30,29 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertEqual(len(schema["headers"]),264)
         self.assertEqual(extension["base_columns"],264)
         self.assertEqual(extension["append_start_column"],"JE")
-        self.assertEqual(extension["append_end_column"],"JH")
-        self.assertEqual(extension["headers"],[
+        self.assertEqual(extension["append_end_column"],"JN")
+        self.assertEqual(extension["headers"][:4],[
             "FootyStats BTTS Potential %",
             "FootyStats Over 1.5 Potential %",
             "FootyStats Over 2.5 Potential %",
             "FootyStats Under 4.5 Potential %",
         ])
+        # The original JE:JH fields retain their order; six new research-only
+        # forecasts are appended after them, without changing the 264-column base.
+        self.assertEqual(extension["headers"][4:],[
+            "Research Predicted Total Goals",
+            "Research Total Goals Probability %",
+            "Research Predicted Match Outcome",
+            "Research Match Outcome Probability %",
+            "Research Scoring Profile",
+            "Research Scoring Profile Probability %",
+        ])
+        self.assertEqual(len(extension["headers"]),10)
         self.assertEqual(schema["headers"][253],"HOME_TEAM_SCORE")
         self.assertEqual(schema["headers"][254],"AWAY_TEAM_SCORE")
         builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
         self.assertIn("footystats_match_potential_fields",builder)
+        self.assertIn("research_six_field_fields",builder)
         self.assertIn("team_strength_fields",builder)
 
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):
