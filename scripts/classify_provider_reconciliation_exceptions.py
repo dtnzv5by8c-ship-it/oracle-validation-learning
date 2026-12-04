@@ -59,19 +59,28 @@ def main():
     if any(str(r.get("fixture_id"))!=str(r.get("provider_fixture_id")) for r in recon):
         raise SystemExit("BLOCKED_PROVIDER_FIXTURE_ID_MISMATCH")
 
+    # Reconciliation and MI summaries carry the two source hashes; the fixture
+    # manifest carries period/row count/generation time rather than those hashes.
+    # Independently recompute the sorted Fixture-ID-set hash from the deduped rows.
     hashes={
-        "rolling_spine_sha256":manifest.get("rolling_spine_sha256"),
+        "rolling_spine_sha256":recon_meta.get("rolling_spine_sha256"),
         "fixture_id_set_sha256":fixture_hash(rec_ids),
     }
+    if not hashes["rolling_spine_sha256"]:
+        raise SystemExit("BLOCKED_RECONCILIATION_ROLLING_HASH_MISSING")
     for source_name,source in (("reconciliation",recon_meta),("provider_intelligence",provider_meta)):
         if source.get("report_period_id")!=EXPECTED_PERIOD:
             raise SystemExit(f"BLOCKED_PERIOD_MISMATCH:{source_name}")
-        for key,value in hashes.items():
-            if source.get(key)!=value:
-                raise SystemExit(f"BLOCKED_HASH_MISMATCH:{source_name}:{key}")
-    for key,value in hashes.items():
-        if manifest.get(key)!=value:
-            raise SystemExit(f"BLOCKED_MANIFEST_HASH_MISMATCH:{key}")
+        if source.get("rolling_spine_sha256")!=hashes["rolling_spine_sha256"]:
+            raise SystemExit(f"BLOCKED_HASH_MISMATCH:{source_name}:rolling_spine_sha256")
+        if source.get("fixture_id_set_sha256")!=hashes["fixture_id_set_sha256"]:
+            raise SystemExit(f"BLOCKED_HASH_MISMATCH:{source_name}:fixture_id_set_sha256")
+    if manifest.get("report_period_id")!=EXPECTED_PERIOD:
+        raise SystemExit("BLOCKED_FIXTURE_MANIFEST_PERIOD_MISMATCH")
+    if int(manifest.get("fixture_rows") or 0)!=len(spine_ids):
+        raise SystemExit("BLOCKED_FIXTURE_MANIFEST_COUNT_INCONSISTENT")
+    if manifest.get("generated_utc")!=recon_meta.get("source_generated_utc"):
+        raise SystemExit("BLOCKED_FIXTURE_MANIFEST_GENERATION_MISMATCH")
 
     governed_n=len(spine_ids)
     unique_provider=int(recon_meta.get("unique_provider_fixture_ids") or 0)
@@ -90,12 +99,14 @@ def main():
     duplicate_reason_rows=sum(duplicate_note in str(r.get("identity_reason") or "") for r in recon)
     # The producer persists a deduplicated identity ledger, not the raw 629-row
     # payload. Thus duplicate lineage is aggregate-only; do not invent per-row IDs.
-    status="AGGREGATE_DUPLICATE_EXCESS_RECONCILED" if excess==duplicate_reason_rows or excess==0 else "AGGREGATE_DUPLICATE_EXCESS_NEEDS_SOURCE_LINEAGE"
+    status=("NO_PROVIDER_DUPLICATE_EXCESS" if excess==0 else
+            "AGGREGATE_CLASSIFIED_RAW_LINEAGE_LIMITED" if duplicate_reason_rows>0 else
+            "AGGREGATE_DUPLICATE_EXCESS_NEEDS_SOURCE_LINEAGE")
     classifications=[
         {"classification":"EXACT_MATCHED_GOVERNED_FIXTURES","count":matched,
          "decision":"PASS","detail":"One exact provider Fixture ID per governed fixture; no unmatched governed fixture."},
         {"classification":"PROVIDER_DUPLICATE_EXCESS_ROWS","count":excess,
-         "decision":"DEDUPLICATED_AGGREGATE" if status=="AGGREGATE_DUPLICATE_EXCESS_RECONCILED" else "REVIEW_LINEAGE",
+         "decision":"AGGREGATE_COUNTED_RAW_LINEAGE_NOT_PERSISTED" if excess>0 and duplicate_reason_rows>0 else "REVIEW_LINEAGE",
          "detail":"Raw provider row count minus unique provider Fixture IDs. Producer identity note records duplicate rows as identical; raw duplicate payload/row IDs are not retained in this persisted ledger."},
         {"classification":"UNMATCHED_GOVERNED_FIXTURES","count":unmatched,
          "decision":"PASS" if unmatched==0 else "BLOCKED","detail":"Governed fixtures without exact provider Fixture ID."},
