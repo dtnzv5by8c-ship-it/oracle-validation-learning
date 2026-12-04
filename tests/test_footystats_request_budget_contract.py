@@ -17,7 +17,9 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('raw_request_limit=inputs.get("max_api_requests")', self.source)
         self.assertIn('raw_request_limit=500', self.source)
         self.assertIn('isinstance(raw_request_limit,float) and raw_request_limit.is_integer()', self.source)
+        self.assertIn('isinstance(raw_request_limit,float) and raw_request_limit.is_integer()', self.source)
         self.assertIn('re.fullmatch(r"\\d+(?:\\.0+)?",raw_request_limit.strip())', self.source)
+        self.assertIn('max_api_requests must be a whole number', self.source)
         self.assertIn('max_api_requests must be a whole number', self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
 
