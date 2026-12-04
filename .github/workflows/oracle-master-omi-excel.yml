@@ -241,6 +241,10 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_research_forecast_append_contract.py -v
 
+      - name: Run Excel evidence cell serialization regression gate
+        working-directory: oracle
+        run: python -m unittest tests/test_master_omi_excel_values.py -v
+
       - name: Run field-level mapping and pre-kickoff calculation tests
         working-directory: oracle
         run: PYTHONPATH=. python -m unittest tests/test_master_omi_field_mapping.py -v
