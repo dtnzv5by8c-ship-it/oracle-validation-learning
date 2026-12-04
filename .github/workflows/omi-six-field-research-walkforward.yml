@@ -60,6 +60,12 @@ jobs:
           python research/six_field_forecasting/build_split_preserving_h2h_challenger.py \
             --results-dir research/six_field_forecasting/results
 
+      - name: Build odds-augmented research benchmark
+        run: |
+          python research/six_field_forecasting/run_v05_odds_market_benchmark.py \
+            --matches recovery/master_omi_source/2026-11-14/matches.csv \
+            --results-dir research/six_field_forecasting/results
+
       - name: Upload walk-forward evidence
         uses: actions/upload-artifact@v4
         with:
