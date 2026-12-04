@@ -87,9 +87,18 @@ jobs:
           if raw_request_limit in (None, ""):
               raw_request_limit=500
               print("max_api_requests omitted by dispatch payload; applying explicitly approved default ceiling: 500",flush=True)
-          if not re.fullmatch(r"\d+",str(raw_request_limit or "")):
-              raise SystemExit("FAIL-CLOSED: max_api_requests must be an integer")
-          api_request_limit=int(raw_request_limit)
+          # GitHub's numeric workflow_dispatch input can arrive as 500.0.
+          # Accept only whole-number representations; never round or truncate a fraction.
+          if isinstance(raw_request_limit,bool):
+              raise SystemExit("FAIL-CLOSED: max_api_requests must be a whole number")
+          elif isinstance(raw_request_limit,int):
+              api_request_limit=raw_request_limit
+          elif isinstance(raw_request_limit,float) and raw_request_limit.is_integer():
+              api_request_limit=int(raw_request_limit)
+          elif isinstance(raw_request_limit,str) and re.fullmatch(r"\d+(?:\.0+)?",raw_request_limit.strip()):
+              api_request_limit=int(float(raw_request_limit.strip()))
+          else:
+              raise SystemExit("FAIL-CLOSED: max_api_requests must be a whole number")
           if not 1 <= api_request_limit <= 5000:
               raise SystemExit("FAIL-CLOSED: max_api_requests must be between 1 and 5000")
           api_request_count={"value":0}
