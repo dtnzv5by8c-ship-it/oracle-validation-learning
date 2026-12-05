@@ -236,3 +236,8 @@ This is not yet a completed workbook release. CI and direct artifact inspection 
 - Dedicated historical-goal consensus workflow [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) passed: 5 new consensus tests, 22 existing mapping tests, 6 goal-context tests, compilation and builder integration assertions.
 - Broader alignment and exact-ID checks remain failed only on `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`. This is an existing settlement-admission issue; keep its fail-closed semantics.
 - No new workbook has been exported from this branch, no direct artifact QA has been performed, and no merge is authorised by the current evidence.
+
+
+## Actuals kickoff reconciliation — 5 December 2026
+
+Fixture 8558008 is a confirmed same-UTC-date 95-minute delayed start, not a different fixture. Sky Sports / The Independent corroborate 15:00 scheduled vs 16:35 actual kickoff. The exact-ID FootyStats row has `MATCH_DATE_CONFIRMED`, same date/team/league IDs and retrieval after actual kickoff. Code now admits same-date delay with exact identity and actual-kickoff retrieval chronology; cross-date mismatches remain blocked. Current source test enumerates 72 verified actuals in this 533-fixture cohort. A separate `Actuals Kickoff Reconciliation QA` worksheet records kickoff offset and timestamps. Re-run CI before release.
