@@ -1490,6 +1490,8 @@ STATUS.write_text(json.dumps({
     "data_currency_map":data_currency_map_summary,
     "market_implied_1x2":market_implied_summary,
     "league_goal_environment":goal_environment_summary,
+    "league_form_cohort":league_form_summary,
+    "team_o15_derivation":team_o15_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
