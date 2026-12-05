@@ -101,6 +101,14 @@ EXPLICIT_ROLES = {
         "CURRENT MARKET REFERENCE",
         "Exact-cohort FootyStats pre-match decimal-odds reference normalised to no-vig implied 1X2 percentages. Not Oracle V1.6 probabilities and not betting eligibility.",
     ),
+    "League Form Cohort QA": (
+        "CURRENT POINT-IN-TIME QA",
+        "Per-fixture full provider league-season roster and Last-5 PPG rank audit. Must show exact complete roster, source cutoff, source retrieval, full roster match history and deterministic tie-break provenance.",
+    ),
+    "Team O1.5 Derivation QA": (
+        "CURRENT DERIVED-SOURCE QA",
+        "Per-fixture exact Team-ID rolling two-year Team O1.5 scoreline derivation audit. Must show complete two-year history snapshot, pre-kickoff cutoff/retrieval, numerator, denominator and source match IDs.",
+    ),
     "League Goal Environment QA": (
         "CURRENT POINT-IN-TIME QA",
         "Per-fixture audit for CZ. Each reference is one distinct league-season two-year goal baseline with max_time and actual retrieval strictly before the target kickoff; minimum 10 reference seasons. Descriptive category only, not a forecast.",
@@ -258,7 +266,7 @@ def build_data_currency_map(
             classification, permitted = explicit
             if sheet.title == "Market Intelligence CURRENT":
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else "BLOCKED_FIXTURE_ID_SET_MISMATCH"
-            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA"} and fixture_ids:
+            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA"} and fixture_ids:
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else (
                     "PARTIAL_CURRENT_OVERLAP" if matches else "NO_CURRENT_FIXTURE_OVERLAP"
                 )
