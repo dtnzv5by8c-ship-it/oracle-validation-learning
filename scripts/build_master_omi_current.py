@@ -362,6 +362,19 @@ if set(team_state_ids)!=set(spine_ids):
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 actuals_by_fixture=verified_actuals_by_fixture(spine, actual_rows)
+# Approved full-cohort league form calculation. Missing complete roster or
+# per-fixture match snapshots are explicit blockers; no fixture-only ranking.
+league_form_rows = build_league_form_rank_rows(
+    spine, roster_rows, roster_manifests, league_form_matches, league_form_match_manifests
+)
+league_form_by_fixture = {row["Fixture ID"]: row for row in league_form_rows}
+
+# Approved rolling two-year Team O1.5 derivation. Source requires a complete
+# exact-provider-team scoreline archive and a pre-kickoff history snapshot per target fixture.
+team_o15_rows = build_team_o15_rows(
+    spine, team_o15_season_map, team_o15_history_manifests, team_o15_history
+)
+team_o15_by_fixture = {row["Fixture ID"]: row for row in team_o15_rows}
 # Build the user-approved CZ league-relative goal-environment layer from
 # exact current FootyStats 2Y snapshots. Each reference max_time and actual
 # retrieval must be strictly before the target fixture kickoff.
