@@ -1616,7 +1616,7 @@ Approved descriptive summary:
 
 Offline audit of source blob `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`: 2Y baseline 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baseline types; 19 have 2/3. No provider request or budget was used. All admitted sources have exact source Fixture IDs, sample N matching unique ID count, source max-time before kickoff and actual retrieval before kickoff. Baseline windows can overlap and the QA label counts overlapping source match IDs.
 
-xG repair: builder now calls `footystats_provider_xg_fields`; mapper enforces exact expected keys `xg_for_avg_overall` and `xg_against_avg_overall`, exact provider Team ID and field-level cutoff/retrieval. Offline source audit is 533/533 valid for each home/away xG-for and xG-against field. Only HA:HB are mapped to the team-season xG-for headings. HC:HF remain unavailable because team-season xG is not fixture-level combined xG.
+xG repair: `current_summary_fields()` already calls `footystats_provider_xg_fields`; the mapper now enforces exact expected keys `xg_for_avg_overall` and `xg_against_avg_overall`, exact provider Team ID and field-level cutoff/retrieval. Offline source audit is 533/533 valid for each home/away xG-for and xG-against field. Only HA:HB are mapped to the team-season xG-for headings. HC:HF remain unavailable because team-season xG is not fixture-level combined xG.
 
 The remaining screenshot fields intentionally stay unavailable:
 - JI:JN and BN:BW / DA:DH: no approved same-generation joint scoreline sidecar, trust policy and calibration; do not use empirical rates as forecasts.
