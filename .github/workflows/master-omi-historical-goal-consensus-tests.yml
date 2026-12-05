@@ -54,7 +54,9 @@ jobs:
           builder = Path("scripts/build_master_omi_current.py").read_text()
           mapper = Path("scripts/master_omi_field_mapping.py").read_text()
           currency = Path("scripts/master_omi_data_currency.py").read_text()
-          current_summary = mapper[mapper.index("def current_summary_fields"):mapper.index("def team_strength_fields")]
+          current_start = mapper.index("def current_summary_fields")
+          current_end = mapper.index("\n\ndef ", current_start + 1)
+          current_summary = mapper[current_start:current_end]
           assert "**footystats_goal_context_fields(intelligence)" in current_summary
           assert "**footystats_provider_xg_fields(fixture,intelligence)" in current_summary
           assert "footystats_goal_context_qa_row(srow, irow)" in builder
