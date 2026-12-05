@@ -1599,3 +1599,45 @@ The Run 85 calculations are committed and regression-tested, but are not yet mat
 ### Next execution and governance
 
 Re-run the dates-only One-Click workflow from the latest public `main` for exactly 4–16 December 2026. The pinned-snapshot branch must select the approved generation and run only offline requalification/export; it must make no provider refresh/API request. Verify 533 exact Fixture IDs, current workbook QA, OMI REBUILD QA column M and all remaining true retrieval blockers, Evidence Risk QA, Data Currency & Coverage, direct A:ET integrity and final artifact publication. Do not suppress any real `PENDING_RETRIEVAL` or `INCOMPLETE` condition. Do not call the report certified until the newly published Excel artifact has been independently inspected. Oracle V1.6 production/betting certification remains a separate gate.
+
+
+---
+
+## 5 December 2026 — Team strength field continuation (TFSI correction + TADSI V0.1)
+
+- User requested continued remediation of the red-circled Market Intelligence CURRENT team-strength fields IR:JD.
+- Legacy IR:JD are still the LTSS_V1.1 50–150 contract and remain explicitly blocked until the original LTSS V1.1 full transformations / league percentile mapping are recovered. Do not copy or rescale TFSI or any challenger score into these fields.
+- TFSI V1.0 is a distinct 0–100 descriptive method, with completed chronological research backtest evidence in `reports/master_omi/research_backtest_snapshot.json`. Its untouched holdout result is 60.90% decisive-direction accuracy versus 58.54% Last-5 PPG baseline across 1,857 decisive matches, +2.37 pp lift (paired 95% bootstrap CI +0.86 to +3.82 pp; exact McNemar p=0.00228). 674 draws were excluded from the directional metric. Numeric both-team score coverage was 2,531/2,854 holdout fixtures (88.68%). Historical archive spans 30 league codes and does not retain provider Team-ID lineage; historical teams were joined by immutable match IDs and normalized same-league labels. TFSI remains BACKTESTED_RESEARCH_ONLY, not probability-calibrated, does not forecast draws, is not V1.6, and is not betting eligible.
+- Corrected the stale "not backtested" wording in `docs/master_omi/TFSI_V1_METHOD.md` and the TFSI method note used by the current builder. This is a documentation/method-status correction only; TFSI formula and scores are unchanged.
+- Added isolated `TADSI_V0.1` (Team Attack / Defence Strength Index) research candidate. Specification: `docs/master_omi/TEAM_STRENGTH_ATTACK_DEFENCE_CHALLENGER_V0_1.md`. It uses the persisted current exact Fixture-ID Team State Last-5 overall GF/M/GA/M and venue GF/M/GA/M samples plus the exact same-league rolling two-year FootyStats league home/away goal baseline. The experimental 0–100 indices are Attack, Defence, Form and a 40/40/20 Overall composite. Formula weights are research candidates and have not been historically backtested.
+- TADSI is written only to separate `Team Strength Challenger` and `Team Strength Challenger QA` supporting worksheets. It does not change Market Intelligence CURRENT A:JN, protected A:ET, legacy IR:JD, TFSI_V1.0, or Oracle V1.6.
+- No FootyStats/provider request was made. Existing persisted captures only; no additional API credits/spend.
+- New helper: `scripts/master_omi_team_strength_challenger.py`; builder integration: `scripts/build_master_omi_current.py`; Data Currency classification: `scripts/master_omi_data_currency.py`; tests: `tests/test_master_omi_team_strength_challenger.py`.
+- Current branch: `research/team-strength-attack-defence-v0-1-20261205`, based on main HEAD `20b45024532a165217b8747d06befb84f11f43dc`. Branch changes are research-only and require CI review before merge. Do not claim current workbook artifact contains these two tabs until a controlled export from the reviewed merged version completes and its workbook is inspected.
+- Before future use: pass the isolated regression suite, ensure all TADSI rows have exact identity/pre-kickoff/source sample provenance, report numeric/unavailable/blank coverage, and run a separate chronological historic TADSI backtest before changing its `NOT_BACKTESTED_RESEARCH_ONLY` status.
+
+
+### TADSI V0.1 — source coverage refinement (5 December 2026)
+
+A complete offline cohort audit was run against the exact current public files:
+- `data/fixtures/governed_50league_current.csv`: 533 rows
+- `database/current_prematch_team_state.csv`: 533 rows
+- `oracle_upcoming_50/footystats_market_intelligence.csv`: 533 rows
+
+Results after applying the research candidate's exact identity, five-match sample, W/D/L points arithmetic, PPG arithmetic, non-negative GF/M and GA/M, strict pre-kickoff Team State cutoffs and exact same-league two-year FootyStats goal-baseline checks:
+- Exact fixture/team/provider-ID/league-season identity: 533/533.
+- Home overall Last-5 evidence: 533/533 valid.
+- Away overall Last-5 evidence: 533/533 valid.
+- Same-league two-year league goal baseline: 533/533 valid (sample N range 322–1,117; median 606).
+- Paired TADSI descriptive outputs: 533/533 expected valid after treating venue form as an optional component.
+- Venue component: Home 533/533 admitted. Away 532/533 admitted. One exception is Fixture ID 8623393 (Golden Arrows vs Kruger United): away Last-5 core form is valid, but provider venue sample is N=4 and venue GF/M / GA/M are explicitly `UNAVAILABLE_INSUFFICIENT_SAMPLE`. This venue component is excluded; its away input coverage is 60%, rather than guessing or blocking the otherwise-valid Last-5 comparison. Remaining 532 fixtures have both home and away venue components admitted.
+- The helper now uses the overall Last-5 GF/M and GA/M alone when optional venue data cannot be validated. It reports zero venue weight, explicit venue evidence status and reduced coverage. A fixture is PARTIAL_RESEARCH_ONLY whenever one or both venue components are partial/excluded.
+- TADSI output includes raw input values, Last-5/venue source Fixture ID lists, cutoff timestamps, league baseline match IDs/window/retrieval timestamp, venue inclusion reason/weight, and separate QA counts. Explicit unavailable values such as `UNAVAILABLE_INSUFFICIENT_SAMPLE` and `EXCLUDED:` must be counted as unavailable, not usable values.
+- Offline recomputation over 533 fixtures produced descriptive 0–100 indices: home median 47.23 (range 13.05–100), away median 51.97 (range 14.97–100). These are formula outputs from the unbacktested candidate, not probabilities or validated rankings.
+- No FootyStats API requests were made.
+
+CI:
+- TADSI research contract passed on the prior reviewed branch head: all 7 TADSI tests, all 9 existing team-strength mapping tests, builder compilation and semantic separation gate passed.
+- Two broad existing PR checks still fail on an unrelated pre-existing actuals admission mismatch: `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` in `scripts/master_omi_actuals.py`; their test suites do not identify a TADSI failure. Do not modify result-admission controls under this team-strength task.
+- Latest branch update adds QA handling of provider unavailable strings; rerun PR checks before any merge.
+- PR #80 remains draft. Do not merge until latest CI is reviewed, and do not issue a workbook artifact with the new sheets until a controlled export is separately run and inspected.

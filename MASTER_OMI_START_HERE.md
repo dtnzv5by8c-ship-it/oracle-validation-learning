@@ -168,3 +168,28 @@ Before the next export after failed runs 47552492156 / 47552509949, read:
 - Latest corresponding section in `docs/master_omi/ORACLE_MEMORY_PACK.md`
 
 Root cause was semantic conflation: expected post-match actual-result lifecycle values were being classified as provider retrieval debt. Public main now has a narrow allow-list for the approved actuals headings and exact lifecycle states; these are tracked in separate OMI REBUILD QA column M, not counted as usable coverage. Generic/unknown `PENDING` and unexplained blanks still block export. Regression CI [47553050342](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47553050342) passed all 11 stages, with one workbook-dependent skip. The next exact-period dates-only One-Click run must materialise and independently verify the new workbook; no provider refresh is needed or authorised for this pinned-snapshot route. Do not claim workbook certification until the new artifact is inspected.
+
+
+---
+
+## 5 December 2026 — Team-strength research continuation
+
+Read before continuing:
+- `docs/master_omi/TEAM_STRENGTH_ATTACK_DEFENCE_CHALLENGER_V0_1.md`
+- `docs/master_omi/TFSI_V1_METHOD.md`
+- `docs/master_omi/ORACLE_MEMORY_PACK.md` (section: Team strength field continuation)
+
+Current status:
+- TFSI V1.0 has a completed chronological historical backtest, but remains research-only and is not a calibrated 1X2 model. Its stale "not backtested" method wording was corrected.
+- New TADSI V0.1 research-only attack/defence/form/overall challenger is implemented in a separate worksheet via the current builder; its formula has not yet been historically backtested.
+- Legacy LTSS_V1.1 fields IR:JD remain blocked pending the complete original calculation package. Do not insert TFSI or TADSI into IR:JD.
+- Market Intelligence CURRENT A:JN and canonical A:ET are not modified by this challenger. Oracle V1.6 and betting eligibility remain unchanged.
+- No additional FootyStats credits or requests are used.
+- Current research branch: `research/team-strength-attack-defence-v0-1-20261205`. Merge only after CI passes and the new workbook tabs are verified in a controlled export.
+
+
+### TADSI V0.1 — updated input handling (5 Dec 2026)
+
+The current exact cohort has been checked offline: 533/533 fixture identities, overall Last-5 side inputs and two-year same-league league baselines pass. Venue data is optional. One away venue line (Fixture ID 8623393, Golden Arrows vs Kruger United) has N=4 but provider GF/M and GA/M are `UNAVAILABLE_INSUFFICIENT_SAMPLE`; exclude the venue component and calculate from validated overall Last-5 inputs only, with 60% input coverage and PARTIAL_RESEARCH_ONLY status. The other 532 fixtures have both venue components. No API credits were used.
+
+TADSI output now carries the exact inputs, sample IDs, source cutoffs, two-year baseline IDs/windows/retrieval timestamp and venue inclusion/exclusion reason. Latest CI status must be checked on PR #80; do not merge on the basis of the earlier run alone. PR #80 remains draft.
