@@ -28,6 +28,7 @@ from scripts.master_omi_field_mapping import (
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
+from scripts.master_omi_data_currency import build_data_currency_map
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -1322,6 +1323,7 @@ report_metadata = [
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
+    ("Data Currency & Coverage", "See the Data Currency & Coverage tab for exact Fixture-ID overlap and explicit CURRENT / HISTORICAL / RESEARCH / METADATA classification of every worksheet."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
@@ -1369,6 +1371,17 @@ if "Market Data Coverage" in wb.sheetnames:
         coverage_ws.cell(coverage_row, 5).value = counts["not_validated"]
         coverage_ws.cell(coverage_row, 6).value = round(counts["populated"] / len(spine_ids) * 100, 2) if spine_ids else 0
 
+# Add a visible currency/fixture-ID map so historical support tabs cannot be
+# mistaken for current-window data. This is a new worksheet only; existing source
+# tabs and the protected canonical A:ET surface are not modified.
+data_currency_map_summary = build_data_currency_map(
+    wb,
+    spine_ids,
+    report_period_id=str(manifest.get("report_period_id") or ""),
+    window_start=start_date,
+    window_end=end_date,
+)
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 
@@ -1401,6 +1414,7 @@ STATUS.write_text(json.dumps({
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
+    "data_currency_map":data_currency_map_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
