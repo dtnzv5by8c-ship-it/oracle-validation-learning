@@ -255,6 +255,11 @@ jobs:
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_locked_snapshot.py -v
 
+      - name: Run exact-ID post-match actuals admission tests
+        if: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
+        working-directory: oracle
+        run: PYTHONPATH=. python -m unittest tests/test_master_omi_actuals.py -v
+
       - name: Run exact matching regression gate
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_exact_matching_contract.py
