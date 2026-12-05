@@ -106,3 +106,47 @@ Do not describe the current N2/N1 binary as repaired. No fresh FootyStats reques
 - Do not silently change the report window to 5–16 December, substitute a rolling window, or rebuild from a smaller upcoming-only spine.
 - Freshness should be assessed as source freshness at the time each fixture's pre-kickoff snapshot was captured, with the historical capture timestamps and cutoff checked against that fixture's kickoff. A historical snapshot must not be mislabeled live-fresh; retain its snapshot generation and source timestamps explicitly.
 - The current normal producer is not yet proven to implement this locked-cohort historical/future merge. Therefore the corrected N2 export has not been triggered; first implement and test the locked-period merge path, then run the exact 533-ID parity, JE:JH cache pull-through, OMI REBUILD, A:ET immutability, actual-results provenance and freshness-at-capture gates.
+
+
+## Superseding release: N3 QA-passed workbook — 5 December 2026
+
+The N2/N1 findings above describe the uploaded, pre-remediation workbook only. They are superseded for release status by N3.
+
+**Published workbook:** `OMI Report 05 Dec 2026 N3.xlsx`  
+**GitHub Actions:** [Run 47529464041 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47529464041) (31/31 job steps completed).  
+**Artifact:** `OMI Report 05 Dec 2026 N3`, ID `15937150035`.  
+**Downloaded XLSX SHA-256:** `1b9592318ab95af84d8ad30c7a81a572aaf05b2d311ab0f50752d6648ae78e5f`.
+
+### Verified workbook state
+
+- `Market Intelligence CURRENT`: A1:JN534 = 533 fixtures × 274 columns; exactly 533 unique Fixture IDs, 50 leagues and 39 league-season IDs, matching the locked 4–16 December 2026 period.
+- Canonical `Market Intelligence`: 264 columns; protected A:ET cell-by-cell comparison passed. It remains unchanged.
+- JE:JH: all four fields contain 487 numeric values each, 46 explicit unavailable statuses each, and zero blank cells. The 487 are the cache-admissible exact pre-kickoff records. The 46 exceptions comprise provider match-details failures / the changed-kickoff record which must not inherit stale data.
+- The N3 workbook contains seven verified post-match result rows admitted in actual-results fields only. Exact fixture, match identity, date, league, provider kickoff, source status, result chronology and goal consistency are checked. No final score is used to alter pre-match inputs, form metrics, probabilities or predictions.
+
+| Fixture ID | Match | Final score |
+|---|---|---:|
+| 8581489 | Guaraní – Sportivo Trinidense | 1–1 |
+| 8759778 | Universitario – Sport Huancayo | 3–1 |
+| 8553306 | JEF United – Kashima Antlers | 3–2 |
+| 8553277 | Tokyo Verdy – Kyoto Sanga | 1–0 |
+| 8553111 | Urawa Reds – Nagoya Grampus | 0–0 |
+| 8553317 | Cerezo Osaka – Mito Hollyhock | 1–1 |
+| 8553207 | V-Varen Nagasaki – Shimizu S-Pulse | 2–2 |
+
+- `OMI REBUILD`: A1:JO534, 146,042 Fixture-ID lookup formulas. `OMI REBUILD QA`: 141 COMPLETE, 36 COMPLETE_WITH_EXCEPTIONS, 97 ALL_UNAVAILABLE; zero INCOMPLETE/PENDING_RETRIEVAL columns, zero unexplained blanks, 100% row accounting. **Do not confuse row accounting with usable data completeness.** The 97 all-unavailable columns remain a substantive gap pending source/method recovery.
+- FootyStats team intelligence totals are unchanged: 41,574 field instances; 38,376 direct values; 3,198 explicit unavailable; zero unverified; zero denominator-unavailable (92.3% direct field coverage).
+- API budget remains 317/500 used, 183 remaining. N3 required zero new provider requests.
+- Report production state remains ANALYSIS ONLY: no exact-cohort authoritative Oracle V1.6 prediction ledger/certificate was admitted. V1.6 production logic was not modified. D:T/CB predictions, JI:JN research forecasts, AA:AC index, AG:AH risk, LTSS IR:JD and other source-absent fields remain unavailable for the reasons in section 5 above. Do not invent or re-label those values.
+- A historical-snapshot requalification gate was added to preserve the exact 533 IDs and test every pre-match cutoff/retrieval before kickoff. It is not a claim of live freshness. The source blobs (including the actual-results CSV) are pinned and requalified.
+- Exact actual-results source pin: `fixture_actuals_integrity.csv` blob `9862b88fd43678ecd2ba1e1b33d0220955d9dff7`. Actuals admission code: `scripts/master_omi_actuals.py`; builder maps only actual results; unit + exact-seven-fixture integration test passed in run 47529464041.
+- One-off push trigger was removed after the export; manual historical reuse is retained behind an explicit `reuse_locked_snapshot` input and hash-pinned validation.
+- Final repo main HEAD after release notes: `ff97caa077eb2de5eda34832c5a5ca8d9e59a45a`.
+
+### Permanent next-cycle controls
+
+1. Do not dispatch the normal upcoming-only producer to recreate this historical 4–16 Dec cohort; it filters past kickoffs and would drop fixture rows.
+2. Do not alter the canonical 264-column sheet / protected A:ET; place new intelligence in the separate CURRENT surface or further append-only fields.
+3. Do not spend/reset the 183 remaining API attempts without a new approved budget plan.
+4. As fixtures complete, append new result admissions via the pinned/verified exact-ID actuals lane and publish a new versioned export. Keep actual results separate from pre-match evidence and prediction inputs.
+5. Work the remaining 97 ALL_UNAVAILABLE columns upstream by recovering their named approved source or methodology, then rebuild and regression-test the same exact cohort. Do not mass-fill with proxies.
