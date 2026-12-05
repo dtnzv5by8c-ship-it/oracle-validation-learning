@@ -51,6 +51,8 @@ def match_manifest():
     return [{
         "provider_league_id": "L1",
         "league_season_id": "S1",
+        "target_fixture_id": "TARGET-1",
+        "target_kickoff_utc": "2026-12-06T10:00:00+00:00",
         "match_snapshot_id": "M1",
         "status": "VERIFIED_COMPLETE",
         "pagination_complete": True,
