@@ -428,6 +428,13 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
         "FootyStats League Avg Away Goals (2Y)":"league_2y_away_avg",
         "FootyStats League Avg Total Goals (2Y)":"league_2y_total_avg",
         "FootyStats League Sample N (2Y)":"league_2y_sample_n",
+        # These legacy aliases have the same governed 2Y league-goal definitions
+        # as the FootyStats-prefixed fields above. Keep both surfaces populated
+        # from the exact same source keys so the current sheet does not diverge.
+        "League Avg Home Goals (2Y Available)":"league_2y_home_avg",
+        "League Avg Away Goals (2Y Available)":"league_2y_away_avg",
+        "League Avg Total Goals (2Y Available)":"league_2y_total_avg",
+        "League Sample N (2Y Available)":"league_2y_sample_n",
         "FootyStats Pre-Fixture League Goal Avg":"pre_fixture_league_goal_avg",
         "FootyStats Current vs 2Y Goal Environment %":"current_vs_2y_goal_environment_pct",
         "FootyStats Current vs Prior-Year Same-Month %":"current_vs_prior_year_same_month_pct",
