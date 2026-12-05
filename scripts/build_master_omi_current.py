@@ -1386,6 +1386,8 @@ report_metadata = [
     ("Data Currency & Coverage", "See the Data Currency & Coverage tab for exact Fixture-ID overlap and explicit CURRENT / HISTORICAL / RESEARCH / METADATA classification of every worksheet."),
     ("Market-Implied 1X2", "Separate market reference worksheet. Decimal odds are admitted only by exact Fixture ID, team IDs, season, kickoff and pre-kickoff source retrieval; inverse odds are normalised to remove overround. These are not Oracle V1.6 probabilities."),
     ("League Goal Environment QA", "CZ is assigned only by the approved point-in-time two-year league-goal quartile method. The supporting QA sheet shows eligible distinct league-season reference counts and the precise reason where the minimum 10 reference seasons are unavailable."),
+    ("League Form Cohort QA", "CP:CQ and CR:CU require a complete paginated league-season team roster and a separate per-fixture Last-5 match-history snapshot for every roster team. Ranking only upcoming teams is prohibited."),
+    ("Team O1.5 Derivation QA", "FW:FX are derived from exact provider Team-ID scorelines in a complete rolling two-year same-league archive, with a separate pre-kickoff history snapshot for each target Fixture ID. No GF/M or full-match O1.5 substitution is allowed."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
