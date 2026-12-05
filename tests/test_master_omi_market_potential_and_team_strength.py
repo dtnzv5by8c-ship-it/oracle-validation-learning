@@ -99,6 +99,72 @@ class FootyStatsMatchPotentialTests(unittest.TestCase):
         self.assertEqual(result["FootyStats Over 2.5 Potential %"],62.0)
         self.assertEqual(result["FootyStats Under 4.5 Potential %"],95.0)
 
+    def test_prior_cohort_capture_is_admitted_after_exact_current_revalidation(self):
+        f=fixture()
+        row={
+            "fs_match_potential_match_id":"9001",
+            "fs_match_potential_home_id":"11",
+            "fs_match_potential_away_id":"22",
+            "fs_match_potential_season_id":"333",
+            "fs_match_potential_report_period_id":PERIOD,
+            # Original source-generation hashes are deliberately from the older cohort.
+            "fs_match_potential_spine_sha256":"older-source-spine",
+            "fs_match_potential_fixture_id_set_sha256":"older-source-fixture-set",
+            "fs_match_potential_revalidation_spine_sha256":"spine-hash",
+            "fs_match_potential_revalidation_fixture_id_set_sha256":"fixture-set-hash",
+            "fs_match_potential_revalidation_report_period_id":PERIOD,
+            "fs_match_potential_revalidation_status":"VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+            "fs_match_potential_provider_no_home_away":0,
+            "fs_match_potential_kickoff_utc":KICKOFF,
+            "fs_match_potential_retrieved_utc":CAPTURE,
+            "fs_match_potential_status":"VERIFIED_PRE_KICKOFF",
+            "fs_match_potential_provider_match_status":"incomplete",
+            "fs_btts_potential":0,
+            "fs_o15_potential":78.5,
+            "fs_o25_potential":62,
+            "fs_u45_potential":95,
+            "fs_btts_potential_status":"DIRECT_PROVIDER",
+            "fs_o15_potential_status":"DIRECT_PROVIDER",
+            "fs_o25_potential_status":"DIRECT_PROVIDER",
+            "fs_u45_potential_status":"DIRECT_PROVIDER",
+            "fs_btts_potential_source_key":"btts_potential",
+            "fs_o15_potential_source_key":"o15_potential",
+            "fs_o25_potential_source_key":"o25_potential",
+            "fs_u45_potential_source_key":"u45_potential",
+        }
+        result=footystats_match_potential_fields(f,row)
+        self.assertEqual(result["FootyStats BTTS Potential %"],0.0)
+        self.assertEqual(result["FootyStats Over 1.5 Potential %"],78.5)
+        self.assertEqual(result["FootyStats Over 2.5 Potential %"],62.0)
+        self.assertEqual(result["FootyStats Under 4.5 Potential %"],95.0)
+        self.assertEqual(row["fs_match_potential_spine_sha256"],"older-source-spine")
+
+    def test_changed_kickoff_is_rejected_even_when_cohort_hashes_match(self):
+        f=fixture()
+        f["kickoff_utc"]="2026-12-05T12:00:00+00:00"
+        row={
+            "fs_match_potential_match_id":"9001",
+            "fs_match_potential_home_id":"11",
+            "fs_match_potential_away_id":"22",
+            "fs_match_potential_season_id":"333",
+            "fs_match_potential_revalidation_spine_sha256":"spine-hash",
+            "fs_match_potential_revalidation_fixture_id_set_sha256":"fixture-set-hash",
+            "fs_match_potential_revalidation_report_period_id":PERIOD,
+            "fs_match_potential_revalidation_status":"VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+            "fs_match_potential_kickoff_utc":KICKOFF,
+            "fs_match_potential_retrieved_utc":CAPTURE,
+            "fs_match_potential_status":"VERIFIED_PRE_KICKOFF",
+            "fs_match_potential_provider_match_status":"incomplete",
+            "fs_match_potential_provider_no_home_away":0,
+            "fs_btts_potential":50,
+            "fs_btts_potential_status":"DIRECT_PROVIDER",
+            "fs_btts_potential_source_key":"btts_potential",
+        }
+        self.assertEqual(
+            footystats_match_potential_fields(f,row)["FootyStats BTTS Potential %"],
+            "UNAVAILABLE: FIXTURE_KICKOFF_CHANGED_AFTER_FOOTYSTATS_CAPTURE",
+        )
+
     def test_post_kickoff_capture_is_rejected(self):
         f=fixture()
         row={
