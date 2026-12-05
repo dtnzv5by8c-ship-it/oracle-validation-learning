@@ -224,3 +224,18 @@ The latest CI recheck and exact source evidence for blocker Fixture ID 8558008 a
 - Exact verified actuals current cohort = 72. New `Actuals Kickoff Reconciliation QA` worksheet records scheduled/actual kickoff, offset, alignment and retrieval.
 - Existing screenshot-remediation PR #81 remains draft and unmerged; no report workbook has been exported from this branch. Do not call the screenshot columns repaired in the published workbook until artifact inspection and A:ET comparison pass.
 - Scheduled tasks active (hourly, SAST): Build & Forecast V3 :00 (next 23:00), Signal Validation V3 :20, 274-column QA V3 :40. The Build task's prior scheduled run was marked failed and paused automatically; it has been re-enabled with the same :00 cadence. It remains the single writer; other tasks read-only.
+
+
+### Latest current-PR check — 5 December 2026 20:10 UTC
+
+PR #81 current checked head `066599a34b973261072e2b87a230a86c447ece43`; latest check runs all passed:
+- [47563805060 Historical Goal Consensus](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805060)
+- [47563805001 Snapshot Alignment](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805001)
+- [47563804984 Exact-ID Joins](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563804984)
+
+Scheduled automation health confirmed:
+- Build V3 :00 enabled; next 23:00 SAST (single writer).
+- Signal Validation V3 :20 enabled (read-only).
+- 274-Column QA V3 :40 enabled (read-only).
+
+The PR remains draft/unmerged. These checks validate code and tests only; no report XLSX has been exported from the PR branch, and no direct workbook inspection/A:ET comparison has yet been completed.
