@@ -276,7 +276,8 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertNotIn('"BTTS Yes"', forecast)
         self.assertNotIn('"BTTS Yes":"BTTS_raw"', builder)
         self.assertNotIn('and h in {"BTTS Yes",', builder)
-        self.assertIn('"BTTS Yes": verified_empirical_btts_rate(fixture, intelligence)', mapContent)
+        mapping = Path("scripts/master_omi_field_mapping.py").read_text(encoding="utf-8")
+        self.assertIn('"BTTS Yes": verified_empirical_btts_rate(fixture, intelligence)', mapping)
 
     def test_empirical_provider_metrics_accept_retrieval_before_future_max_time(self):
         intel = dict(self.intel)
