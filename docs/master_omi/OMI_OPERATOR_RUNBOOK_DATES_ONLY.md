@@ -68,3 +68,15 @@ Actual-result fields are post-match outputs:
 - Do not place 0–0 in actual columns as a missing-data placeholder. Do not feed actual scores back into pre-match features.
 
 The permanent remediation register is docs/master_omi/P1_P2_P3_FIELD_REMEDIATION_REGISTER_2026-12-05.md. All new formula definitions, index scales, risk thresholds, source substitutions and research models require Nolan's explicit approval and must be separately versioned. Keep V1.6 and A:ET locked.
+
+## User-approved methodology lock — 5 Dec 2026
+
+All eight P1/P2/P3 decisions are recorded in docs/master_omi/P1_P2_P3_APPROVED_DECISIONS_2026-12-05.md. Apply only those decisions. Do not reopen the user's choices unless an implementation conflict is demonstrated.
+
+- V1.6, AA:AC / AG:AJ and LTSS V1.1 are recovery-first; do not invent replacement formulas or engine logic.
+- CP:CQ / CR:CU use the complete provider league-season team cohort, Last-5 PPG rankings, tie-break order Last-5 goal difference, GF/M, then numeric provider Team ID, and full-cohort Q1-Q4 tiers. CP is full-cohort mean Last-5 GF/M; CQ is roster teams with valid Last-5 samples.
+- CZ uses common-cutoff two-year league-goal baselines and quartiles across distinct league-season values; LOW <= Q1, MEDIUM > Q1 through Q3, HIGH > Q3.
+- FW:FX derives from exact provider Team-ID scorelines over the rolling two-year window; full source history and cutoff proof are required.
+- GV:GX market-implied 1X2 is separate from FootyStats and Oracle probabilities; use inverse decimal odds normalised to remove overround and preserve source timestamp.
+- Goal/xG forecasts stay research-only and derive from one joint scoreline matrix; OOS validation and an independent admission gate are required before any six-field values are released.
+- Do not reset/overrun the previous 500-call FootyStats request ceiling; no private repository; no A:ET changes.
