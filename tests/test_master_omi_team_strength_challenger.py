@@ -51,6 +51,8 @@ def team_state():
         "state_pit_cutoff_utc": CAPTURE,
         "state_max_time_utc": "2026-12-03T09:55:00+00:00",
         "history_retrieved_utc": CAPTURE,
+        "source_provider": "FootyStats",
+        "source_scope": "FootyStats league-matches exact team IDs",
     }
     for side, form, points, ppg, gf, ga, venue_n, venue_gf, venue_ga in (
         ("home", "W W D W L", 10, 2.0, 2.0, 0.8, 5, 1.8, 0.7),
