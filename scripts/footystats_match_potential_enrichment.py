@@ -229,6 +229,14 @@ def git_blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
 
 
+def cache_record_key(row):
+    return identity_key(row) + (
+        norm(row.get("fs_match_potential_spine_sha256")),
+        norm(row.get("fs_match_potential_fixture_id_set_sha256")),
+        norm(row.get("fs_match_potential_report_period_id")),
+    )
+
+
 def classify_match_response(fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id):
     fixture_id = norm(fixture.get("fixture_id"))
     try:
@@ -355,6 +363,7 @@ def main():
         raise SystemExit("FAIL-CLOSED: pinned historical FootyStats source generation is not registered")
     cache_rows = load_rows(CACHE)
     cache_by_identity = {}
+    cache_by_record = {}
     for cached_row in cache_rows:
         generation = (
             norm(cached_row.get("fs_match_potential_spine_sha256")),
@@ -362,9 +371,11 @@ def main():
             norm(cached_row.get("fs_match_potential_report_period_id")),
         )
         key = identity_key(cached_row)
-        if generation not in trusted_generations or not all(key) or key in cache_by_identity:
-            raise SystemExit("FAIL-CLOSED: cache has untrusted source lineage or duplicate fixture identity")
-        cache_by_identity[key] = cached_row
+        record_key = cache_record_key(cached_row)
+        if generation not in trusted_generations or not all(key) or record_key in cache_by_record:
+            raise SystemExit("FAIL-CLOSED: cache has untrusted source lineage or duplicate source record")
+        cache_by_record[record_key] = cached_row
+        cache_by_identity.setdefault(key, []).append(cached_row)
 
     fields = list(intelligence[0].keys())
     for field in FIELDNAMES:
@@ -382,10 +393,19 @@ def main():
         fixture = fixture_by_id[fixture_id]
         row = dict(old_by_id[fixture_id])
         key = identity_key(fixture)
-        cached = cache_by_identity.get(key)
+        cached_candidates = sorted(
+            cache_by_identity.get(key, []),
+            key=lambda item: parse_utc(item.get("fs_match_potential_retrieved_utc")) or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
         candidate = row if same_generation_reusable(
             row, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations
-        ) else cached
+        ) else next((
+            cached_row for cached_row in cached_candidates
+            if same_generation_reusable(
+                cached_row, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations
+            )
+        ), None)
         reused_this_row = bool(candidate and same_generation_reusable(
             candidate, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations
         ))
@@ -479,12 +499,12 @@ def main():
     # Persist the full exact-identity cache independently of the rolling MI CSV.
     # New cohort rows are upserted by Fixture ID + home/away IDs + season + kickoff;
     # changed kickoff/team identities remain distinct records and cannot be fuzzy-reused.
-    cache_by_identity = dict(cache_by_identity)
     for output_row in output_rows:
         key = identity_key(output_row)
-        if all(key):
-            cache_by_identity[key] = {field: output_row.get(field, "") for field in CACHE_FIELDNAMES}
-    cache_output_rows = list(cache_by_identity.values())
+        record_key = cache_record_key(output_row)
+        if all(key) and all(record_key[5:]):
+            cache_by_record[record_key] = {field: output_row.get(field, "") for field in CACHE_FIELDNAMES}
+    cache_output_rows = list(cache_by_record.values())
     cache_temp = CACHE.with_suffix(".match-potential-cache.tmp")
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     with cache_temp.open("w", encoding="utf-8", newline="") as stream:
@@ -534,7 +554,8 @@ def main():
     cache_meta.update({
         "cache_rows": len(cache_output_rows),
         "cache_unique_fixture_ids": len({identity[0] for identity in cache_by_identity}),
-        "cache_unique_identities": len(cache_output_rows),
+        "cache_unique_identities": len(cache_by_identity),
+        "cache_unique_source_records": len(cache_output_rows),
         "cache_git_blob_sha": git_blob_sha(CACHE.read_bytes()),
         "source_generations": source_generations,
         "last_cache_update_utc": datetime.now(timezone.utc).isoformat(),
