@@ -1195,3 +1195,46 @@ The direct source audit and code commits do not establish that a new workbook ha
 - User explicitly approved a maximum of **500 total HTTP request attempts** for the exact `OMI-2026-12-04_2026-12-16` refresh. Retries count toward the same 500 ceiling. If reached, the workflow must stop before the next request; do not auto-increase the ceiling.
 - This approval supersedes the earlier outstanding numeric-cap question. A larger cap requires a new explicit user approval.
 - The GitHub Actions integration available in this session exposes repository/file and run-inspection actions but no workflow-dispatch action. Therefore the manual workflow cannot be launched from this session; it must be started in GitHub Actions UI with `report_start_date=2026-12-04`, `report_end_date=2026-12-16`, and `max_api_requests=500`. This is an execution-interface limitation, not a request for further authorization.
+
+
+## Master OMI completion checkpoint — 5 December 2026
+
+This checkpoint supersedes the 4 December stale-source / pending-export notes above.
+
+### Exact reporting generation
+- Reporting period: `OMI-2026-12-04_2026-12-16`, exact inclusive UTC dates 4–16 December 2026.
+- Governed universe: 50 leagues; fixture count: 533; unique provider Fixture IDs: 533; 39 season IDs with fixtures.
+- Current fixture spine SHA-256: `d9cfe1301bcf9bce7afc4a83f4eea2e377322cc8dde9f4d4e0c45103ccb511cf`.
+- Fixture-ID set SHA-256: `bd97d8b605b599f9b0779b0b36c56310c6366055b46c22f735e1ca541d61c27b`.
+- FootyStats producer run: [47438460464 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47438460464).
+- API usage: 317 / 500 request attempts; 183 remain under the approved ceiling. No additional FootyStats requests were made during workbook export or offline audit. Do not spend the remainder without an approved, complete request plan.
+- Exact 533-fixture ID parity; no past-kickoff fixture exclusions; 533 Last-5 histories verified.
+
+### Final workbook and certification
+- Final export run: [47442952664 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664).
+- Artifact: [OMI Report 05 Dec 2026 N1](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664/artifacts/15897957903), artifact ID `15897957903`, ZIP SHA-256 `ce1adeff8c3379b279f819bd6f29ef199111eeca1866cc6e7854de22c6708cea`, expires 3 January 2027.
+- XLSX SHA-256: `1336a5a2b754d98c30dc26ac54dcfd0f1bb2ff5f0cff25a6ec9e5100484b5989`.
+- `Market Intelligence CURRENT`: 533 fixture rows x 274 columns (A:JN). Canonical `Market Intelligence`: 264 columns, original 755-row historical reference retained. Current-generation content sits on separate CURRENT sheet.
+- `OMI REBUILD`: 533 fixture rows, 275 columns, 146,042 formulas. REBUILD QA: 141 fields COMPLETE, 24 COMPLETE_WITH_EXCEPTIONS, 109 ALL_UNAVAILABLE; no INCOMPLETE/PENDING states, no unexplained blanks, 100% row accounting.
+- `OMI REBUILD` regression and pull-through certification: PASS.
+- Current workbook certification: PASS.
+- Direct deterministic canonical A:ET comparison: PASS. Protected A:ET surface SHA-256: `56d19235c0e8626a840a5905eb23583127014e66f924307974b6e2399b66f2d8`. Canonical A:ET remained unchanged.
+- Independent JE:JN contract validator was corrected from the retired 4-column JE:JH expectation to the approved 10-column JE:JN contract. Regression: [47442928258 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442928258).
+- Structured evidence serializer now converts arrays/objects to deterministic JSON text before writing Excel cells. This fixed the TFSI paired-lift confidence interval list serialization failure. Regression tests passed in [47442202419 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442202419).
+- The final artifact was downloaded and ZIP/XML package integrity checked; 38 worksheets present.
+
+### Material limitations — do not misstate workbook completeness
+- **ANALYSIS ONLY, not production/betting certified.** Current prediction ledger has 164 rows against 533 current fixtures; exact ledger fixture-set parity is false. Oracle V1.6 predictions are not admitted for this cohort. No change to Oracle V1.6 model logic.
+- Offline FootyStats audit against the exact generation: 533 fixtures x 2 teams x 39 metrics = 41,574 field checks; 38,376 direct provider values, 3,198 explicit unavailable, zero unverified, zero ambiguous/unmatched identities. This is 92.3% direct field coverage across the audited metric cells; missingness remains explicit.
+- Legacy-style last-5 and last-3 PPG/GF/M/GA/M data is present on the CURRENT sheet; venue rows show a small explicit gap (532/533 for Away Venue PPG/GF/M/GA/M).
+- Four JE:JH match-potential fields are explicit unavailable across the current 533 rows because the persisted match-potential enrichment does not have verified exact-generation identity. Do not reuse the old 565-fixture enrichment. A full 533-match details refresh does not fit within the remaining 183 approved request attempts, so do not launch it under the existing cap.
+- Six JI:JN numeric research forecast fields remain explicit unavailable because the current exact-generation scoreline sidecar is absent and the source-trust policy is not independently approved. Do not derive/guess numeric values or treat them as production output.
+- TFSI V1.0 remains a separate research-only 0–100 diagnostic; it is not the locked LTSS V1.1 50–150 field. Existing historical supporting tabs retain historical snapshots and must not be represented as current-window fixture evidence.
+
+### Permanent code fixes committed on public main
+- FootyStats request-budget parser accepts whole-number `500` and GitHub's `500.0` representation while rejecting fractions/booleans; cap remains operator-controlled.
+- `scripts/master_omi_excel_values.py` added deterministic Excel-safe serialization for structured research evidence.
+- `scripts/build_current_footystats_intelligence_summary.py` added offline generation-bound FootyStats audit reconstruction; no provider calls.
+- `scripts/validate_master_omi_column_contract.py` now validates the exact 10-field JE:JN contract.
+- Repo boundary remains ONLY `dtnzv5by8c-ship-it/oracle-validation-learning`; private repository remains prohibited.
+- Never modify the 264-column canonical schema or A:ET source. Keep append-only current intelligence at JE:JN. Re-run same-generation QA before each release.
