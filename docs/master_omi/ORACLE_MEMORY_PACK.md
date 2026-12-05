@@ -1679,3 +1679,24 @@ The current source files now contain **72** verified completed fixture results w
 - the same-day delayed kickoff case is admitted only after actual kickoff.
 
 This resolves the prior test failure `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` without relaxing fixture identity or result chronology. Re-run the full suite; any remaining failure must be diagnosed separately.
+
+
+### Latest green validation and overnight schedule — 5 December 2026
+
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Latest PR head: `fb6f0220576668597aaeea0b9f9023f855d345da`; all three required PR checks are SUCCESS:
+  - Historical Goal Consensus tests [47563403091](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403091)
+  - Snapshot Alignment tests [47563403007](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403007)
+  - Exact-ID tests [47563403016](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403016)
+- Dedicated workflow executed: 5 historical-goal consensus tests; 11 actuals identity/delayed-kickoff tests; 22 mapping tests; 6 goal-context tests; builder/mapper/data-currency Python compile and integration assertions — all passed.
+- Snapshot alignment and exact-ID suites passed in full; workbook-dependent tests are skipped only when a generated workbook is not present in the source checkout.
+- The prior actuals blocker is resolved correctly: provider actual kickoff for Fixture 8558008 was 16:35 UTC, 95 minutes after scheduled 15:00 UTC. Exact fixture/team/league/UTC-date identity and `MATCH_DATE_CONFIRMED` provenance pass; result retrieval is after the actual kickoff. Sky Sports / The Independent independently corroborate the delay. Cross-UTC-date actual kickoff mismatch remains blocked.
+- Current actuals source cohort: 72 verified actual results, all admitted on exact IDs/date/team/league and post-actual-kickoff retrieval. One same-date delayed kickoff is labelled `SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED`; 71 match scheduled kickoff exactly. The workbook builder creates `Actuals Kickoff Reconciliation QA` to preserve scheduled vs actual kickoff, offset and result retrieval.
+- Historical-goal source coverage remains 2Y 533/533, latest-season 533/533, prior-year same-month 514/533 (514 fixtures with 3/3 baseline types, 19 with 2/3). xG-for and xG-against home/away remain 533/533 each, with HA/HB team-season xG-for only; HC:HF fixture xG unavailable.
+- No provider/API calls or credits spent. Canonical A:ET and Oracle V1.6 remain unchanged. No production/betting promotion.
+- Three existing scheduled lanes are all enabled hourly in Africa/Johannesburg:
+  - Oracle OMI Build & Forecast V3 (single writer) at :00; next 23:00 SAST after the prior scheduled attempt was recorded failed and paused, then re-enabled.
+  - Oracle Signal & Forecast Validation V3 (read-only) at :20.
+  - OMI 274-Column QA & Calibration V3 (read-only) at :40.
+  Each prompt now includes PR #81 and the same-date delayed-kickoff rule.
+- PR #81 remains draft/unmerged. The new XLSX has not been exported or inspected from this branch. Green CI is necessary but not sufficient; still require controlled export, exact 533 fixture ID parity, 274 CURRENT columns, OMI REBUILD/QA and Data Currency checks, and direct canonical A:ET comparison before release.
