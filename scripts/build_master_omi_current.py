@@ -387,6 +387,7 @@ for cache_row in potential_cache_rows:
 potential_cache_audit={
     "cache_rows":len(potential_cache_rows),
     "current_rows_found":0,
+    "current_generation_source_rows":0,
     "exact_identity_and_pit_revalidated":0,
     "provider_unavailable":0,
     "current_fixture_identity_mismatch":0,
@@ -411,6 +412,35 @@ for current_fixture in spine:
         potential_cache_audit["not_in_cache"]+=1
         continue
     potential_cache_audit["current_rows_found"]+=1
+    # Prefer a fresh provider capture already materialised in the current MI
+    # generation; the historical cache is only a fallback for missing fields.
+    try:
+        current_capture=datetime.fromisoformat(
+            str(current_row.get("fs_match_potential_retrieved_utc") or "").replace("Z","+00:00")
+        )
+        current_kickoff=datetime.fromisoformat(
+            str(current_fixture.get("kickoff_utc") or "").replace("Z","+00:00")
+        )
+        current_capture_pit_ok=(
+            current_capture.tzinfo is not None and current_kickoff.tzinfo is not None
+            and current_capture<current_kickoff
+        )
+    except (TypeError,ValueError):
+        current_capture_pit_ok=False
+    current_generation_source=(
+        str(current_row.get("fs_match_potential_match_id") or "").strip()==fid
+        and str(current_row.get("fs_match_potential_home_id") or "").strip()==str(current_fixture.get("provider_home_id") or "").strip()
+        and str(current_row.get("fs_match_potential_away_id") or "").strip()==str(current_fixture.get("provider_away_id") or "").strip()
+        and str(current_row.get("fs_match_potential_season_id") or "").strip()==str(current_fixture.get("league_season_id") or "").strip()
+        and str(current_row.get("fs_match_potential_kickoff_utc") or "").strip()==str(current_fixture.get("kickoff_utc") or "").strip()
+        and current_row.get("fs_match_potential_spine_sha256")==spine_sha256
+        and current_row.get("fs_match_potential_fixture_id_set_sha256")==fixture_id_set_sha256
+        and current_row.get("fs_match_potential_report_period_id")==manifest.get("report_period_id")
+        and current_capture_pit_ok
+    )
+    if current_generation_source:
+        potential_cache_audit["current_generation_source_rows"]+=1
+        continue
     for field in potential_copy_fields:
         if field in cached:
             current_row[field]=cached[field]
@@ -448,6 +478,34 @@ for current_fixture in spine:
     else:
         current_row["fs_match_potential_revalidation_status"]="BLOCKED_CURRENT_FIXTURE_IDENTITY_MISMATCH"
         potential_cache_audit["current_fixture_identity_mismatch"]+=1
+
+potential_fields=("fs_btts_potential","fs_o15_potential","fs_o25_potential","fs_u45_potential")
+potential_cache_audit["direct_values_by_field"]={field:0 for field in potential_fields}
+potential_cache_audit["all_four_direct_rows"]=0
+for fid in spine_ids:
+    current_row=intel_by[fid]
+    all_four=True
+    for field in potential_fields:
+        try:
+            number=float(current_row.get(field))
+        except (TypeError,ValueError):
+            number=None
+        direct_ok=(
+            current_row.get(field+"_status")=="DIRECT_PROVIDER"
+            and current_row.get(field+"_source_key")=={
+                "fs_btts_potential":"btts_potential",
+                "fs_o15_potential":"o15_potential",
+                "fs_o25_potential":"o25_potential",
+                "fs_u45_potential":"u45_potential",
+            }[field]
+            and number is not None and 0<=number<=100
+        )
+        if direct_ok:
+            potential_cache_audit["direct_values_by_field"][field]+=1
+        else:
+            all_four=False
+    if all_four:
+        potential_cache_audit["all_four_direct_rows"]+=1
 
 team_manifest_generation_ok=(
     team_state_manifest.get("status")=="PASS"
