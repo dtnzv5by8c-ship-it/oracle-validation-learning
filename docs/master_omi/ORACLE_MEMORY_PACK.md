@@ -1641,3 +1641,41 @@ Latest branch: `research/omi-screenshot-field-remediation-20261205`. No merge or
 
 ### Automation continuation — 5 December 2026 (PR #81 CI / 8558008)
 The latest screenshot-led checkpoint was extended after rechecking PR #81 head d36f3c1. Dedicated historical-goal consensus workflow 47562213506 passed. Broad H2H Exact-ID workflow 47562213427 and Snapshot Alignment workflow 47562213424 remain blocked by the same fail-closed actuals mismatch: Fixture ID 8558008 is Manchester United v Coventry City, spine kickoff 15:00 UTC/provider status incomplete, while the verified actuals integrity row reports complete/verified and provider kickoff Unix 1796488500. Do not relax the actuals gate or settle this fixture until authoritative kickoff lineage is reconciled. PR #81 remains draft/unmerged; no export, workbook certification, provider call, spend or V1.6 change. Full run evidence and next steps are in docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md.
+
+---
+
+## 5 December 2026 — Actual-kickoff reconciliation correction (Fixture 8558008)
+
+The former exact timestamp equality between the scheduled spine kickoff and provider actual kickoff was too strict for verified matches delayed on the same UTC match date.
+
+**Source evidence for the single mismatch:**
+- Fixture ID: `8558008`, Manchester United vs Coventry City.
+- Canonical scheduled kickoff: `2026-12-05T15:00:00Z`.
+- FootyStats actual kickoff: `2026-12-05T16:35:00Z`.
+- Difference: +95 minutes.
+- Provider chronology status: `MATCH_DATE_CONFIRMED`.
+- Exact Fixture ID, competition/league, home team, away team, UTC date and source identity all agree.
+- Actual result retrieval: `2026-12-05T18:54:10.606977Z`, strictly after the actual kickoff.
+- Result: Manchester United 3–1 Coventry City.
+
+Independent match reporting confirms the 15:00 scheduled kick-off was delayed to 16:35 UTC after Manchester United's team bus was prevented from reaching Old Trafford:
+- Sky Sports report: https://www.skysports.com/football/news/13619615/man-utd-3-1-coventry-mauricio-pochettino-earns-first-win-after-fan-protests-delay-kick-off-at-old-trafford
+- Sky Sports match report: https://www.skysports.com/football/manchester-united-vs-coventry-city/report/559580
+- The Independent report: https://www.independent.co.uk/sport/football/man-utd-coventry-tv-channel-why-b3097343.html
+
+### Narrow admission rule now implemented
+- Require exact Fixture ID, date, league, home team and away team identity.
+- Require provider status COMPLETE, `actuals_status=VERIFIED_ACTUALS`, approved FootyStats Match Details source and `kickoff_chronology_status=MATCH_DATE_CONFIRMED`.
+- Require the provider actual kickoff timestamp and declared provider UTC date to equal the fixture's UTC calendar date. A different UTC date still blocks.
+- Validate result retrieval strictly after the provider's actual kickoff and no later than current time. This is stronger than comparing only against the original scheduled kickoff.
+- Record scheduled and provider actual kickoff, offset seconds, alignment status and retrieval in the verified-actuals internal record.
+- Add `Actuals Kickoff Reconciliation QA` worksheet to record each verified current actual and any nonzero offset. Cross-date mismatches remain blocked.
+- No score/result was inferred from the news articles; the actual result is admitted from the existing exact-ID FootyStats source only. The articles are corroboration of the kickoff delay.
+
+### Current source cohort test
+The current source files now contain **72** verified completed fixture results within the 533-row spine. The remaining cohort rows are not admitted as actuals. The lock test now enumerates the exact 72 IDs and asserts the single same-date delayed kickoff is explicitly classified. Added negative tests prove:
+- a provider kickoff on another UTC date is rejected;
+- a result retrieved after the scheduled time but before the delayed actual kickoff is rejected;
+- the same-day delayed kickoff case is admitted only after actual kickoff.
+
+This resolves the prior test failure `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` without relaxing fixture identity or result chronology. Re-run the full suite; any remaining failure must be diagnosed separately.
