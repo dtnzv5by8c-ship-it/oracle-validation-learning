@@ -27,7 +27,7 @@ from scripts.master_omi_field_mapping import (
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
-from scripts.master_omi_actuals import verified_actuals_by_fixture
+from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -976,14 +976,11 @@ for i,srow in enumerate(spine, start=2):
         for heading,value in verified_actual.items():
             if not heading.startswith("_"):
                 row_data[heading]=value
-    elif kickoff_dt is not None and kickoff_dt > now_utc:
-        row_data["Actual Settlement Status"]="AWAITING_FIXTURE_COMPLETION"
-        row_data["Actual Results Source"]="NOT_YET_DUE: PREMATCH_REPORT"
-        row_data["Actuals / Research Review Status"]="PREMATCH: SETTLEMENT NOT YET DUE"
     else:
-        row_data["Actual Settlement Status"]="AWAITING_VERIFIED_FINAL_RESULT"
-        row_data["Actual Results Source"]="UNAVAILABLE: NO_VERIFIED_FINAL_RESULT_SOURCE"
-        row_data["Actuals / Research Review Status"]="REVIEW_REQUIRED: VERIFIED_FINAL_RESULT_AND_SETTLEMENT_JOIN_MISSING"
+        # Actual-results fields are post-match outputs. Until a final score is
+        # verified by exact Fixture ID, mark them PENDING rather than inserting
+        # an unrelated pre-match missingness reason or numeric zero.
+        row_data.update(pending_actuals_fields(r, now_utc=now_utc))
 
     # Descriptive evidence summary only: no win call, probability or betting advice.
     def display_metric(value):
