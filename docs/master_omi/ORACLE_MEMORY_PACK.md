@@ -1213,7 +1213,7 @@ This checkpoint supersedes the 4 December stale-source / pending-export notes ab
 ### Final workbook and certification
 - Final export run: [47442952664 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664).
 - Artifact: [OMI Report 05 Dec 2026 N1](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664/artifacts/15897957903), artifact ID `15897957903`, ZIP SHA-256 `ce1adeff8c3379b279f819bd6f29ef199111eeca1866cc6e7854de22c6708cea`, expires 3 January 2027.
-- XLSX SHA-256: `1336a5a2b754d98c30dc26ac54dcfd0f1bb2ff5f0cff25a6ec9e5100484b5989`.
+- Final downloaded XLSX SHA-256: `abc04e091789ee027e299d415cab260baaaa2c8773615b244859358b4e895009`. The builder-stage pre-REBUILD workbook checksum was `1336a5a2b754d98c30dc26ac54dcfd0f1bb2ff5f0cff25a6ec9e5100484b5989`; permanent REBUILD assembly subsequently amended the final workbook package.
 - `Market Intelligence CURRENT`: 533 fixture rows x 274 columns (A:JN). Canonical `Market Intelligence`: 264 columns, original 755-row historical reference retained. Current-generation content sits on separate CURRENT sheet.
 - `OMI REBUILD`: 533 fixture rows, 275 columns, 146,042 formulas. REBUILD QA: 141 fields COMPLETE, 24 COMPLETE_WITH_EXCEPTIONS, 109 ALL_UNAVAILABLE; no INCOMPLETE/PENDING states, no unexplained blanks, 100% row accounting.
 - `OMI REBUILD` regression and pull-through certification: PASS.
