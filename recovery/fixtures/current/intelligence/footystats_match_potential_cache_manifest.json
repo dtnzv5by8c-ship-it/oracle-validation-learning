@@ -47,5 +47,20 @@
     "current_generation_must_be_revalidated_per_fixture": true,
     "changed_fixture_identity_must_fail_closed": true,
     "private_repository_used": false
-  }
+  },
+  "source_generations": [
+    {
+      "source_commit": "f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6",
+      "source_path": "oracle_upcoming_50/footystats_market_intelligence.csv",
+      "source_git_blob_sha": "59e5a254337d350056c8134c67c3f66398f86b10",
+      "source_report_period_id": "OMI-2026-12-04_2026-12-16",
+      "source_rolling_spine_sha256": "8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63",
+      "source_fixture_id_set_sha256": "2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3",
+      "source_rows": 565,
+      "producer": "scripts/footystats_match_potential_enrichment.py",
+      "evidence_status": "VERIFIED_PRE_KICKOFF_MATCH_DETAILS"
+    }
+  ],
+  "cache_identity_key": "fixture_id|provider_home_id|provider_away_id|league_season_id|kickoff_utc",
+  "cache_generation_policy": "Original per-row source hashes are immutable. New generation records may be appended only after exact-ID and pre-kickoff Match Details validation; current cohort hashes are separate revalidation metadata."
 }
