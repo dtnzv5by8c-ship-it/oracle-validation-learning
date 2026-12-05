@@ -23,7 +23,8 @@ from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
-    footystats_team_intelligence_fields, team_strength_fields,
+    footystats_team_intelligence_fields, footystats_goal_context_qa_row,
+    team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
@@ -255,6 +256,8 @@ def excel_typed_value(header, value):
 blocked_fields = []
 tfsi_research_rows = []
 legacy_evidence_qa_rows = []
+goal_context_qa_rows = []
+actuals_kickoff_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
 tfsi_backtest_record = next(
@@ -835,6 +838,9 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    # current_summary_fields already maps the source-backed historical-goal
+    # consensus. Keep a separate fixture-keyed provenance QA row.
+    goal_context_qa_rows.append(footystats_goal_context_qa_row(srow, irow))
     # Restore the Run 85 reporting-only attacking/defensive indices and
     # side-level evidence risk from its recovered Definitions sheet. This
     # calculation never feeds or changes Oracle V1.6 production probabilities.
@@ -954,6 +960,17 @@ for i,srow in enumerate(spine, start=2):
     # provider status, exact side team ID, source key, cutoff and retrieval times.
     # A global fixture PIT check alone is not sufficient to validate each field.
     row_data.update(footystats_team_intelligence_fields(srow, irow))
+    # current_summary_fields already applies exact source-key/PIT admission
+    # for team-season xG-for; HC:HF remain unavailable as fixture xG is absent.
+    # GV:GX must not be inferred from team-season win/draw/loss rates, and
+    # GY:GZ are not evidence-risk fields. Keep these headings explicit.
+    row_data.update({
+        "FootyStats Home Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_HOME_WIN_PROBABILITY_FIELD",
+        "FootyStats Draw % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_DRAW_PROBABILITY_FIELD",
+        "FootyStats Away Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_AWAY_WIN_PROBABILITY_FIELD",
+        "FootyStats Home Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
+        "FootyStats Away Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
+    })
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
     # kickoff, and hashes bound to this exact current generation.
@@ -967,9 +984,30 @@ for i,srow in enumerate(spine, start=2):
     # JI:JN are never guessed or populated from an unrelated prediction ledger.
     # The mapper admits them only from a research-approved, exact-generation,
     # pre-kickoff scoreline sidecar. Otherwise all six cells are explicitly unavailable.
-    row_data.update(research_six_field_fields(
+    research_fields = research_six_field_fields(
         srow, manifest, spine_sha256, fixture_id_set_sha256
-    ))
+    )
+    row_data.update(research_fields)
+    scoreline_block_reason = next(
+        (
+            str(value) for value in research_fields.values()
+            if isinstance(value, str) and value.startswith("UNAVAILABLE:")
+        ),
+        "UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_SIDECAR",
+    )
+    # The remaining historical goal-model columns are also scoreline-model
+    # outputs. They must share the same admission reason, not generic blanks.
+    for heading in (
+        "Research Over 1.5 %", "Research Over 2.5 %", "Research Under 4.5 %",
+        "Research Home Over 1.5 %", "Research Away Over 1.5 %",
+        "Home Expected Goals Lambda", "Away Expected Goals Lambda",
+        "Goal Research Home/Away Sample N", "Goal Research League Prior N",
+        "Goal Research Over 1.5 %", "Goal Research Over 2.5 %",
+        "Goal Research Under 4.5 %", "Goal Research Home Over 1.5 %",
+        "Goal Research Away Over 1.5 %", "Goal Research Home λ",
+        "Goal Research Away λ", "Goal Research Signal",
+    ):
+        row_data[heading] = scoreline_block_reason
     # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
     # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
     # those legacy columns. Preserve TFSI separately in its own research worksheet.
@@ -1034,9 +1072,9 @@ for i,srow in enumerate(spine, start=2):
         if not predictions_admitted else lrow.get("A+ Setup Status","NOT_GRADED")
     )
     row_data["Goal Research Status"]="RESEARCH_ONLY_NOT_PROMOTED"
-    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
+    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL"
+    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_SAME_GENERATION_SCORELINE_SIDECAR"
+    row_data["Goal Research Block Reason"]=scoreline_block_reason
 
     kickoff_dt=parse_ts(r.get("kickoff_utc"))
     now_utc=datetime.now(timezone.utc)
@@ -1045,6 +1083,19 @@ for i,srow in enumerate(spine, start=2):
         for heading,value in verified_actual.items():
             if not heading.startswith("_"):
                 row_data[heading]=value
+        actuals_kickoff_qa_rows.append({
+            "Fixture ID": fid,
+            "Fixture": f"{srow.get('home_team','')} vs {srow.get('away_team','')}",
+            "Scheduled Kickoff UTC": verified_actual.get("_actuals_scheduled_kickoff_utc"),
+            "Provider Actual Kickoff UTC": verified_actual.get("_actuals_provider_kickoff_utc"),
+            "Kickoff Offset Minutes": round(
+                float(verified_actual.get("_actuals_kickoff_offset_seconds") or 0) / 60.0, 2
+            ),
+            "Kickoff Alignment Status": verified_actual.get("_actuals_kickoff_alignment_status"),
+            "Results Retrieved UTC": verified_actual.get("_actuals_retrieved_utc"),
+            "Actual Results Source": verified_actual.get("Actual Results Source"),
+            "Actual Settlement Status": verified_actual.get("Actual Settlement Status"),
+        })
     else:
         # Actual-results fields are post-match outputs. Until a final score is
         # verified by exact Fixture ID, mark them PENDING rather than inserting
@@ -1125,9 +1176,99 @@ if ws.max_column != len(current_headers):
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
 
+# Current-cohort actual-results kickoff reconciliation. This worksheet
+# preserves schedule vs actual kickoff evidence, including same-UTC-date delays.
+if "Actuals Kickoff Reconciliation QA" in wb.sheetnames:
+    del wb["Actuals Kickoff Reconciliation QA"]
+actuals_kickoff_ws = wb.create_sheet("Actuals Kickoff Reconciliation QA")
+actuals_kickoff_headers = [
+    "Fixture ID", "Fixture", "Scheduled Kickoff UTC", "Provider Actual Kickoff UTC",
+    "Kickoff Offset Minutes", "Kickoff Alignment Status", "Results Retrieved UTC",
+    "Actual Results Source", "Actual Settlement Status",
+]
+actuals_kickoff_ws.append(actuals_kickoff_headers)
+for item in actuals_kickoff_qa_rows:
+    actuals_kickoff_ws.append([item.get(h) for h in actuals_kickoff_headers])
+actuals_kickoff_ws.freeze_panes = "A2"
+actuals_kickoff_ws.auto_filter.ref = actuals_kickoff_ws.dimensions
+actuals_kickoff_ws.sheet_view.showGridLines = False
+actuals_kickoff_ws.row_dimensions[1].height = 38
+for cell in actuals_kickoff_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Verified actuals are joined by exact Fixture ID/team/league/date. Scheduled kickoff and actual provider kickoff can differ only within the same confirmed UTC match date. Results must be retrieved strictly after provider actual kickoff. Cross-date mismatches remain blocked.",
+        "Project Oracle",
+    )
+for col, width in {
+    "A":16, "B":42, "C":28, "D":28, "E":22, "F":42, "G":28, "H":30, "I":26,
+}.items():
+    actuals_kickoff_ws.column_dimensions[col].width = width
+
+actuals_kickoff_summary = {
+    "verified_actuals": len(actuals_kickoff_qa_rows),
+    "exact_scheduled_kickoff_matches": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "EXACT_SCHEDULED_KICKOFF_MATCH"
+    ),
+    "same_date_delayed_kickoffs": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED"
+    ),
+    "cross_utc_date_actuals_admitted": 0,
+}
+
 # Audit and materialise the approved CZ league-relative quartile calculation.
 # Unavailable rows carry the precise pre-kickoff reference-population reason.
 goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
+
+# Preserve field-level source, window, denominators, IDs and chronology for
+# the historical-goal consensus family. This is an auditable support tab and
+# is independent of Oracle V1.6 predictions.
+if "Historical Goal Consensus QA" in wb.sheetnames:
+    del wb["Historical Goal Consensus QA"]
+goal_context_qa_ws = wb.create_sheet("Historical Goal Consensus QA")
+goal_context_qa_headers = list(goal_context_qa_rows[0]) if goal_context_qa_rows else [
+    "Fixture ID", "Source / Identity / PIT Status", "Historical Goal Consensus",
+    "Historical Consensus Spread", "Potential Total Goals Research Range",
+]
+goal_context_qa_ws.append(goal_context_qa_headers)
+for item in goal_context_qa_rows:
+    goal_context_qa_ws.append([item.get(h) for h in goal_context_qa_headers])
+goal_context_qa_ws.freeze_panes = "A2"
+goal_context_qa_ws.auto_filter.ref = goal_context_qa_ws.dimensions
+goal_context_qa_ws.sheet_view.showGridLines = False
+goal_context_qa_ws.row_dimensions[1].height = 42
+for cell in goal_context_qa_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Fixture-ID keyed QA for approved descriptive historical-goal consensus. Each input baseline is admitted only with exact source match IDs, denominator and pre-kickoff source cutoffs/retrieval. 2Y/latest/prior-year windows may overlap; do not interpret them as independent samples. Consensus is the median of available baseline-type averages, spread is maximum minus minimum and the range is descriptive, not a prediction interval. No calibrated probability or signal strength is implied.",
+        "Project Oracle",
+    )
+for column in range(1, len(goal_context_qa_headers) + 1):
+    heading = str(goal_context_qa_ws.cell(1, column).value or "")
+    width = (
+        72 if "Fixture IDs" in heading else
+        72 if heading in {"Historical Goal Evidence Quality", "Admitted Baseline Types", "Source / Identity / PIT Status"} else
+        30 if "UTC" in heading else
+        25 if "Avg Goals" in heading or "Consensus" in heading or "Spread" in heading or "Range" in heading else
+        22
+    )
+    goal_context_qa_ws.column_dimensions[goal_context_qa_ws.cell(1, column).column_letter].width = width
+
+goal_context_consensus_summary = {
+    "fixtures": len(goal_context_qa_rows),
+    "verified_source_rows": sum(1 for item in goal_context_qa_rows if item.get("Source / Identity / PIT Status") == "VERIFIED_EXACT_ID_PRE_KICKOFF"),
+    "baseline_count_3": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 3),
+    "baseline_count_2": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 2),
+    "baseline_count_1": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 1),
+    "baseline_count_0": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 0),
+    "consensus_is_probability": False,
+    "strength_scale_approved": False,
+    "goal_signal_threshold_approved": False,
+}
+
 league_form_summary = write_league_form_qa_sheet(wb, league_form_rows)
 team_o15_summary = write_team_o15_qa_sheet(wb, team_o15_rows)
 write_evidence_risk_qa_sheet(wb, legacy_evidence_qa_rows)
@@ -1527,6 +1668,8 @@ STATUS.write_text(json.dumps({
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
+    "historical_goal_consensus":goal_context_consensus_summary,
+    "actuals_kickoff_reconciliation":actuals_kickoff_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))

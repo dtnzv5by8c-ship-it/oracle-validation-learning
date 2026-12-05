@@ -35,11 +35,17 @@ def verified_actuals_by_fixture(
     actual_rows: Iterable[Mapping[str, object]],
     now_utc: datetime | None = None,
 ) -> dict[str, dict[str, object]]:
-    """Return only verified results whose fixture ID, match identity and kickoff match exactly.
+    """Return verified exact-fixture results with date-confirmed provider kickoff.
 
-    Results are written exclusively to the report's actual-results columns. The function
-    intentionally skips verified source rows outside this report cohort and ignores
-    unverified/incomplete actual rows.
+    The canonical spine stores the scheduled kickoff. A provider's verified actual
+    kickoff may move within the same UTC match date (for example, a delayed start).
+    Admission therefore requires exact Fixture ID/team/league/date identity,
+    MATCH_DATE_CONFIRMED chronology, provider kickoff UTC date equal to fixture date,
+    and actual-result retrieval strictly after the provider's actual kickoff.
+    Cross-date records remain blocked.
+
+    Results are written exclusively to actual-results fields. Rows outside the
+    cohort and unverified/incomplete actual rows are ignored.
     """
     now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
     spine = {}
@@ -72,16 +78,28 @@ def verified_actuals_by_fixture(
             if _norm(source.get(field)) != _norm(fixture.get(field)):
                 raise ValueError(f"OMI_ACTUALS_BLOCKED_FIXTURE_IDENTITY_MISMATCH:{fixture_id}:{field}")
 
-        kickoff = _utc(fixture.get("kickoff_utc"), f"{fixture_id}.kickoff_utc")
+        scheduled_kickoff = _utc(fixture.get("kickoff_utc"), f"{fixture_id}.kickoff_utc")
         try:
             provider_kickoff = datetime.fromtimestamp(int(_norm(source.get("provider_kickoff_unix"))), tz=timezone.utc)
         except (TypeError, ValueError, OverflowError, OSError):
             raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_INVALID:{fixture_id}") from None
-        if abs((provider_kickoff - kickoff).total_seconds()) > 1:
-            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:{fixture_id}")
 
+        fixture_date = _norm(fixture.get("date"))
+        provider_date = provider_kickoff.date().isoformat()
+        declared_provider_date = _norm(source.get("provider_kickoff_utc_date"))
+        if (
+            not fixture_date
+            or provider_date != fixture_date
+            or declared_provider_date != fixture_date
+        ):
+            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_DATE_MISMATCH:{fixture_id}")
+
+        # Same-date delayed starts are valid only under MATCH_DATE_CONFIRMED
+        # chronology plus exact Fixture ID/team/league/date identity. Validate
+        # result retrieval against the provider's actual kickoff, not the
+        # scheduled kickoff stored in the canonical fixture spine.
         retrieved = _utc(source.get("retrieved_utc"), f"{fixture_id}.retrieved_utc")
-        if not kickoff < retrieved <= now:
+        if not provider_kickoff < retrieved <= now:
             raise ValueError(f"OMI_ACTUALS_BLOCKED_RESULT_RETRIEVAL_CHRONOLOGY:{fixture_id}")
 
         home = _goal(source.get("home_goals_actual"), f"{fixture_id}.home_goals_actual")
@@ -107,6 +125,14 @@ def verified_actuals_by_fixture(
             "Actual Results Source": "FootyStats",
             "Actuals / Research Review Status": "ACTUAL VERIFIED",
             "_actuals_source_fixture_id": fixture_id,
+            "_actuals_scheduled_kickoff_utc": scheduled_kickoff.isoformat(),
+            "_actuals_provider_kickoff_utc": provider_kickoff.isoformat(),
+            "_actuals_kickoff_alignment_status": (
+                "EXACT_SCHEDULED_KICKOFF_MATCH"
+                if abs((provider_kickoff - scheduled_kickoff).total_seconds()) <= 1
+                else "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED"
+            ),
+            "_actuals_kickoff_offset_seconds": int((provider_kickoff - scheduled_kickoff).total_seconds()),
             "_actuals_retrieved_utc": retrieved.isoformat(),
         }
     return admitted

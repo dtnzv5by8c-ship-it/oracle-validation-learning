@@ -207,7 +207,10 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
 
         # The distinct 2Y league benchmark still belongs in its own named field.
         self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"], 4.25)
-        self.assertEqual(fields["FootyStats Evidence Label"], "DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
+        self.assertEqual(
+            fields["FootyStats Evidence Label"],
+            "UNAVAILABLE: HISTORICAL_MATCH_SOURCE_IDENTITY_OR_CHRONOLOGY_NOT_VERIFIED",
+        )
 
     def test_legacy_2y_league_goal_aliases_share_exact_provider_source_values(self):
         intel = dict(
@@ -376,6 +379,20 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["FootyStats Away xG For AVG (Provider)"], 1.70)
         self.assertEqual(fields["FootyStats xG Temporal Provenance Status"], "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT")
         self.assertEqual(fields["FootyStats xG Prediction Use Status"], "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
+        self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
+
+    def test_provider_xg_wrong_source_key_is_not_admitted(self):
+        intel = dict(self.intel)
+        for side, team_id, value in (("home", 101, 1.67), ("away", 202, 1.70)):
+            intel.update(self._direct_metric(f"fs_{side}_xg_for_avg", value, team_id, "incorrect_xg_key"))
+            intel.update(self._direct_metric(f"fs_{side}_xg_against_avg", value - 0.2, team_id, "xg_against_avg_overall"))
+        fields = footystats_provider_xg_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],
+                         "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG")
+        self.assertEqual(fields["FootyStats xG Prediction Use Status"],
+                         "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
         self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
 
     def test_league_position_rejects_zero_and_post_kickoff_metric_timestamps(self):
