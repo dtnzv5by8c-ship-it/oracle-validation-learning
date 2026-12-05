@@ -54,7 +54,7 @@ Resulting cohort coverage: 514 fixtures with 3/3 baseline types; 19 fixtures wit
 
 ### Workbook implementation
 
-The builder now calls `footystats_goal_context_fields(irow)` and generates a separate `Historical Goal Consensus QA` worksheet. That sheet records, per exact Fixture ID, all three baseline averages, sample Ns, source Fixture ID lists, admitted baseline types/count, consensus, spread, descriptive range, quality label, window start/end, provider max-time and actual retrieval. The sheet is classified as CURRENT RESEARCH QA in Data Currency & Coverage. The build status manifest also receives per-cohort coverage counts.
+`current_summary_fields()` already calls `footystats_goal_context_fields()`; the fix removes its contradictory final unavailable overrides and preserves the approved outputs. The builder generates a separate `Historical Goal Consensus QA` worksheet. That sheet records, per exact Fixture ID, all three baseline averages, sample Ns, source Fixture ID lists, admitted baseline types/count, consensus, spread, descriptive range, quality label, window start/end, provider max-time and actual retrieval. The sheet is classified as CURRENT RESEARCH QA in Data Currency & Coverage. The build status manifest also receives per-cohort coverage counts.
 
 Regression tests: `tests/test_footystats_goal_consensus.py` covers full 3/3 coverage, partial 2/3 coverage, exact source-ID cardinality, duplicate/invalid source IDs, post-kickoff retrieval rejection and retention of provenance. No V1.6 or canonical A:ET write.
 
