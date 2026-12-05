@@ -97,6 +97,12 @@ on:
       - "tests/test_footystats_goal_context.py"
       - "tests/test_omi_master_omi_field_mapping.py"
       - "tests/test_omi_footystats_team_stats.py"
+      - "scripts/master_omi_league_team_ranking.py"
+      - "scripts/master_omi_league_form_qa.py"
+      - "scripts/master_omi_team_o15.py"
+      - "scripts/master_omi_team_o15_qa.py"
+      - "tests/test_master_omi_league_team_ranking.py"
+      - "tests/test_master_omi_team_o15.py"
       - ".github/workflows/oracle-snapshot-alignment-tests.yml"
 
 permissions:
