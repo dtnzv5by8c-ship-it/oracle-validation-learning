@@ -60,7 +60,7 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         self.assertEqual(mapped["Market Intelligence CURRENT"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["overlap"], 100)
         self.assertEqual(mapped["TFSI Research"]["classification"], "CURRENT RESEARCH ONLY")
-        self.assertEqual(mapped["Actual Results"]["status"], "NO_CURRENT_FIXTURE_OVERLAP")
+        self.assertEqual(mapped["Actual Results"]["status"], "HISTORICAL_OR_NON_CURRENT_SET")
         self.assertEqual(mapped["Actual Results"]["overlap"], 0)
         self.assertEqual(mapped["Mixed Snapshot"]["status"], "PARTIAL_CURRENT_OVERLAP")
         self.assertEqual(mapped["Mixed Snapshot"]["current_matches"], 1)
