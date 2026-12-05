@@ -48,10 +48,10 @@ def _two_years_before(value: datetime) -> datetime:
 def _unavailable(fixture: Mapping[str, Any], reason: str) -> dict[str, Any]:
     return {
         "Fixture ID": _norm(fixture.get("fixture_id")),
-        "FootyStats Home Team O1.5 %": "UNAVAILABLE: " + reason,
-        "FootyStats Away Team O1.5 %": "UNAVAILABLE: " + reason,
-        "Home Team O1.5 Sample N": "UNAVAILABLE: " + reason,
-        "Away Team O1.5 Sample N": "UNAVAILABLE: " + reason,
+        "FootyStats Home Team O1.5 %": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
+        "FootyStats Away Team O1.5 %": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
+        "Home Team O1.5 Sample N": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
+        "Away Team O1.5 Sample N": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
         "Home Team O1.5 Source Fixture IDs": "",
         "Away Team O1.5 Source Fixture IDs": "",
         "Team O1.5 Derivation Status": "BLOCKED",
