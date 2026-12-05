@@ -1,0 +1,83 @@
+import unittest
+from datetime import datetime, timezone
+
+from scripts.master_omi_actuals import verified_actuals_by_fixture
+
+
+NOW = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+
+
+def fixture():
+    return {
+        "fixture_id": "8581489",
+        "date": "2026-12-04",
+        "league_code": "Paraguay Primera Division",
+        "home_team": "Guaraní",
+        "away_team": "Sportivo Trinidense",
+        "kickoff_utc": "2026-12-04T23:00:00+00:00",
+    }
+
+
+def actual():
+    return {
+        "provider_fixture_id": "8581489",
+        "date": "2026-12-04",
+        "league_code": "Paraguay Primera Division",
+        "home_team": "Guaraní",
+        "away_team": "Sportivo Trinidense",
+        "provider_status": "complete",
+        "provider_kickoff_unix": "1796425200",
+        "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+        "actuals_status": "VERIFIED_ACTUALS",
+        "home_goals_actual": "1",
+        "away_goals_actual": "1",
+        "total_goals_actual": "2",
+        "btts_actual": "YES",
+        "source": "FootyStats Match Details API",
+        "retrieved_utc": "2026-12-05T09:43:17+00:00",
+    }
+
+
+class VerifiedActualsTests(unittest.TestCase):
+    def test_exact_fixture_identity_and_post_kickoff_timing_are_required(self):
+        result = verified_actuals_by_fixture([fixture()], [actual()], now_utc=NOW)
+        row = result["8581489"]
+        self.assertEqual(row["Actual Home Goals"], 1)
+        self.assertEqual(row["Actual Away Goals"], 1)
+        self.assertEqual(row["Actual Total Goals"], 2)
+        self.assertEqual(row["Actual Match Result"], "DRAW")
+        self.assertEqual(row["Actual BTTS"], "YES")
+        self.assertEqual(row["Actual Over 1.5"], "YES")
+        self.assertEqual(row["Actual Over 2.5"], "NO")
+        self.assertEqual(row["Actual Under 4.5"], "YES")
+        self.assertEqual(row["Actual Settlement Status"], "SETTLED")
+
+    def test_verified_rows_outside_cohort_are_ignored(self):
+        row = actual()
+        row["provider_fixture_id"] = "other-id"
+        self.assertEqual(verified_actuals_by_fixture([fixture()], [row], now_utc=NOW), {})
+
+    def test_unverified_rows_are_not_admitted(self):
+        row = actual()
+        row["actuals_status"] = "PENDING"
+        self.assertEqual(verified_actuals_by_fixture([fixture()], [row], now_utc=NOW), {})
+
+    def test_team_identity_mismatch_fails_closed(self):
+        row = actual()
+        row["away_team"] = "Different team"
+        with self.assertRaisesRegex(ValueError, "IDENTITY_MISMATCH"):
+            verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
+
+    def test_result_must_be_retrieved_after_kickoff_and_not_in_future(self):
+        row = actual()
+        row["retrieved_utc"] = "2026-12-04T22:59:59+00:00"
+        with self.assertRaisesRegex(ValueError, "RETRIEVAL_CHRONOLOGY"):
+            verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
+        row = actual()
+        row["retrieved_utc"] = "2026-12-05T13:00:00+00:00"
+        with self.assertRaisesRegex(ValueError, "RETRIEVAL_CHRONOLOGY"):
+            verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
+
+
+if __name__ == "__main__":
+    unittest.main()
