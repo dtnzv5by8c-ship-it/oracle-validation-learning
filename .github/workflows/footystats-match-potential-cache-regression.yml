@@ -38,14 +38,14 @@ jobs:
           manifest_path=root/"recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
           meta=json.loads(manifest_path.read_text(encoding="utf-8"))
           raw=cache.read_bytes()
-          blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\\0"+raw).hexdigest()
+          blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
           assert blob==meta["cache_git_blob_sha"], "cache Git blob SHA mismatch"
           with cache.open(newline="",encoding="utf-8-sig") as stream:
               rows=list(csv.DictReader(stream))
           ids=[row["fixture_id"].strip() for row in rows]
           assert len(rows)==meta["cache_rows"]==565
           assert len(ids)==len(set(ids))==565
-          assert hashlib.sha256("\\n".join(sorted(ids)).encode()).hexdigest()==meta["source_fixture_id_set_sha256"]
+          assert hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()==meta["source_fixture_id_set_sha256"]
           for row in rows:
               assert row["fs_match_potential_spine_sha256"]==meta["source_rolling_spine_sha256"]
               assert row["fs_match_potential_fixture_id_set_sha256"]==meta["source_fixture_id_set_sha256"]
