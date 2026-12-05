@@ -61,7 +61,7 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
             "2026-12-16",
         )
         self.assertEqual(result["status"], "PASS")
-        self.assertEqual(result["mapped_worksheets"], 5)
+        self.assertEqual(result["mapped_worksheets"], 9)
 
         sheet = wb["Data Currency & Coverage"]
         mapped = {
