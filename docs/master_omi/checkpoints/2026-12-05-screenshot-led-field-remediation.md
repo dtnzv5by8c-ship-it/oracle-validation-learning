@@ -184,3 +184,17 @@ The current source files now contain **72** verified completed fixture results w
 - the same-day delayed kickoff case is admitted only after actual kickoff.
 
 This resolves the prior test failure `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` without relaxing fixture identity or result chronology. Re-run the full suite; any remaining failure must be diagnosed separately.
+
+
+## Latest validation — 5 December 2026 20:06 UTC
+
+All required checks for PR #81 head `fb6f0220576668597aaeea0b9f9023f855d345da` passed:
+- Dedicated historical-goal workflow: 5 consensus + 11 actuals kickoff + 22 field mapping + 6 goal-context tests; Python compilation and builder/data-currency integration gates passed.
+- Snapshot alignment passed (workflow run 47563403007).
+- Exact-ID joins passed (workflow run 47563403016).
+
+The same-date kickoff reconciliation is now part of the code and its QA worksheet. Exact source snapshot contains 72 verified actual results within the 533 fixture spine. Only one actual kickoff differed from its scheduled kickoff: Fixture 8558008 by +95 minutes on the same UTC date, independently corroborated by Sky Sports and The Independent; result retrieval post-dated actual kickoff. New tests reject a cross-date kickoff and a result retrieved between scheduled and actual kickoff.
+
+Three hourly schedules are active at :00 (single-writer build), :20 (read-only signal validation) and :40 (read-only QA), Africa/Johannesburg. Build V3's earlier run was recorded failed and auto-paused; it was re-enabled and its next run is 23:00 SAST.
+
+**Still not a published report:** no current XLSX artifact has been generated from this PR branch. Require controlled export and direct workbook inspection for all circled headings, exact 533 fixture IDs, 274 CURRENT columns, OMI REBUILD/QA, Data Currency, A:ET immutability and formula preservation. PR #81 remains draft/unmerged.
