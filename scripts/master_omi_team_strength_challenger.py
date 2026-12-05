@@ -31,6 +31,69 @@ METHOD_NOTE = (
     "not been historically backtested or approved for production."
 )
 
+SOURCE_AUDIT_FIELDS = tuple(
+    field
+    for side in ("Home", "Away")
+    for field in (
+        f"{side} Last-5 Sample N",
+        f"{side} Last-5 PPG",
+        f"{side} Last-5 GF/M",
+        f"{side} Last-5 GA/M",
+        f"{side} Last-5 Source Fixture IDs",
+        f"{side} Last-5 Cutoff UTC",
+        f"{side} Venue Sample N",
+        f"{side} Venue GF/M",
+        f"{side} Venue GA/M",
+        f"{side} Venue Source Fixture IDs",
+        f"{side} Venue Cutoff UTC",
+    )
+) + (
+    "League 2Y Home Avg Goals",
+    "League 2Y Away Avg Goals",
+    "League 2Y Sample N",
+    "League Baseline Source Fixture IDs",
+    "League Baseline Source",
+    "League Baseline Window Start UTC",
+    "League Baseline Window End UTC",
+    "League Baseline Retrieval UTC",
+)
+
+
+def _side_source_audit(
+    label: str,
+    values: dict[str, Any] | None,
+    reason: str,
+) -> dict[str, Any]:
+    fields = (
+        f"{label} Last-5 Sample N",
+        f"{label} Last-5 PPG",
+        f"{label} Last-5 GF/M",
+        f"{label} Last-5 GA/M",
+        f"{label} Last-5 Source Fixture IDs",
+        f"{label} Last-5 Cutoff UTC",
+        f"{label} Venue Sample N",
+        f"{label} Venue GF/M",
+        f"{label} Venue GA/M",
+        f"{label} Venue Source Fixture IDs",
+        f"{label} Venue Cutoff UTC",
+    )
+    if values is None:
+        return {field: reason for field in fields}
+    return {
+        f"{label} Last-5 Sample N": values["last5_n"],
+        f"{label} Last-5 PPG": values["last5_ppg"],
+        f"{label} Last-5 GF/M": values["last5_gf_m"],
+        f"{label} Last-5 GA/M": values["last5_ga_m"],
+        f"{label} Last-5 Source Fixture IDs": "|".join(values["last5_ids"]),
+        f"{label} Last-5 Cutoff UTC": values["last5_cutoff"].isoformat(),
+        f"{label} Venue Sample N": values["venue_n"],
+        f"{label} Venue GF/M": values["venue_gf_m"],
+        f"{label} Venue GA/M": values["venue_ga_m"],
+        f"{label} Venue Source Fixture IDs": "|".join(values["venue_ids"]),
+        f"{label} Venue Cutoff UTC": values["venue_cutoff"].isoformat(),
+    }
+
+
 def _integer(value: Any) -> int | None:
     number = _number(value)
     if number is None or not number.is_integer():
@@ -118,6 +181,7 @@ def team_strength_challenger_fields(
         "Oracle V1.6 Use": "NO",
         "Betting Eligibility": "NO",
     }
+    source_audit = {field: "UNAVAILABLE: SOURCE_NOT_ADMITTED" for field in SOURCE_AUDIT_FIELDS}
 
     try:
         validate_exact_fixture_identity(fixture, intelligence, team_state)
@@ -125,6 +189,7 @@ def team_strength_challenger_fields(
         reason = "UNAVAILABLE: EXACT_FIXTURE_TEAM_OR_SEASON_IDENTITY_MISMATCH"
         return {
             **output,
+            **{field: reason for field in SOURCE_AUDIT_FIELDS},
             "Home Attack Index (0-100)": reason,
             "Away Attack Index (0-100)": reason,
             "Home Defence Index (0-100)": reason,
@@ -147,6 +212,7 @@ def team_strength_challenger_fields(
         reason = "UNAVAILABLE: FIXTURE_KICKOFF_NOT_VERIFIED"
         return {
             **output,
+            **{field: reason for field in SOURCE_AUDIT_FIELDS},
             "Home Attack Index (0-100)": reason,
             "Away Attack Index (0-100)": reason,
             "Home Defence Index (0-100)": reason,
@@ -166,6 +232,8 @@ def team_strength_challenger_fields(
 
     home, home_reason = _side_inputs("home", team_state, kickoff)
     away, away_reason = _side_inputs("away", team_state, kickoff)
+    source_audit.update(_side_source_audit("Home", home, home_reason))
+    source_audit.update(_side_source_audit("Away", away, away_reason))
 
     baseline_home = _number(intelligence.get("league_2y_home_avg"))
     baseline_away = _number(intelligence.get("league_2y_away_avg"))
@@ -189,8 +257,25 @@ def team_strength_challenger_fields(
     )
     if not baseline_ok:
         baseline_reason = "UNAVAILABLE: SAME_LEAGUE_2Y_BASELINE_SAMPLE_OR_CHRONOLOGY_INVALID"
+        for field in (
+            "League 2Y Home Avg Goals", "League 2Y Away Avg Goals", "League 2Y Sample N",
+            "League Baseline Source Fixture IDs", "League Baseline Source",
+            "League Baseline Window Start UTC", "League Baseline Window End UTC",
+            "League Baseline Retrieval UTC",
+        ):
+            source_audit[field] = baseline_reason
     else:
         baseline_reason = ""
+        source_audit.update({
+            "League 2Y Home Avg Goals": baseline_home,
+            "League 2Y Away Avg Goals": baseline_away,
+            "League 2Y Sample N": baseline_n,
+            "League Baseline Source Fixture IDs": "|".join(baseline_ids),
+            "League Baseline Source": baseline_source,
+            "League Baseline Window Start UTC": window_start.isoformat(),
+            "League Baseline Window End UTC": window_end.isoformat(),
+            "League Baseline Retrieval UTC": history_retrieved.isoformat(),
+        })
 
     as_of_values = [
         _parse_utc(team_state.get("history_retrieved_utc")),
@@ -256,6 +341,7 @@ def team_strength_challenger_fields(
 
     return {
         **output,
+        **source_audit,
         "Home Attack Index (0-100)": home_scores["attack"],
         "Away Attack Index (0-100)": away_scores["attack"],
         "Home Defence Index (0-100)": home_scores["defence"],
