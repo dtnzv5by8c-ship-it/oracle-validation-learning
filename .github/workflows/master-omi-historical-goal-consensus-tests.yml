@@ -1,0 +1,65 @@
+name: Master OMI Historical Goal Consensus Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/master_omi_field_mapping.py"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_data_currency.py"
+      - "tests/test_footystats_goal_consensus.py"
+      - "tests/test_master_omi_field_mapping.py"
+      - "tests/test_footystats_goal_context.py"
+      - ".github/workflows/master-omi-historical-goal-consensus-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical-goal-consensus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install workbook test dependency
+        run: pip install openpyxl
+
+      - name: Compile field mapping, builder and data-currency QA
+        run: |
+          python -m py_compile \
+            scripts/master_omi_field_mapping.py \
+            scripts/build_master_omi_current.py \
+            scripts/master_omi_data_currency.py
+
+      - name: Run historical goal consensus source / formula / chronology tests
+        run: |
+          python -m unittest discover -s tests -p "test_footystats_goal_consensus.py" -v
+
+      - name: Run existing mapping and goal-context regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_field_mapping.py" -v
+          python -m unittest discover -s tests -p "test_footystats_goal_context.py" -v
+
+      - name: Enforce builder and sheet integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          builder = Path("scripts/build_master_omi_current.py").read_text()
+          mapper = Path("scripts/master_omi_field_mapping.py").read_text()
+          currency = Path("scripts/master_omi_data_currency.py").read_text()
+          assert "footystats_goal_context_fields(irow)" in builder
+          assert "footystats_goal_context_qa_row(srow, irow)" in builder
+          assert 'create_sheet("Historical Goal Consensus QA")' in builder
+          assert "CONSENSUS_STRENGTH_SCALE_NOT_APPROVED" in mapper
+          assert "GOAL_SIGNAL_THRESHOLD_NOT_APPROVED" in mapper
+          assert '"Historical Goal Consensus QA"' in currency
+          assert 'Market Intelligence CURRENT' in currency
+          print("PASS: descriptive historical-goal evidence is wired as a separate research QA layer.")
+          PY
