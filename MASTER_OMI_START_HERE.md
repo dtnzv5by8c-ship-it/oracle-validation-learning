@@ -215,3 +215,12 @@ The latest CI recheck and exact source evidence for blocker Fixture ID 8558008 a
 - A separate `Actuals Kickoff Reconciliation QA` worksheet records scheduled vs actual provider kickoffs, offset, alignment status and result retrieval. This is not a production prediction or betting eligibility promotion.
 - Do not mark complete until latest CI passes and a controlled XLSX export is inspected; A:ET and V1.6 remain unchanged.
 
+
+
+### Latest validation and scheduled lanes — 5 December 2026
+
+- PR #81 head `fb6f0220576668597aaeea0b9f9023f855d345da`: all required CI checks are green. The dedicated workflow includes 5 historical goal consensus, 11 delayed-kickoff actuals, 22 field mapping and 6 goal-context tests; snapshot-alignment and exact-ID workflows also passed.
+- Fixture 8558008 was a valid same-date delay (scheduled 15:00 UTC, actual 16:35 UTC), corroborated independently. The result source is admitted only with exact fixture/team/league/date identity, explicit `MATCH_DATE_CONFIRMED` status, actual kickoff UTC date matching fixture date, and result retrieval after actual kickoff. Cross-date mismatch remains blocked.
+- Exact verified actuals current cohort = 72. New `Actuals Kickoff Reconciliation QA` worksheet records scheduled/actual kickoff, offset, alignment and retrieval.
+- Existing screenshot-remediation PR #81 remains draft and unmerged; no report workbook has been exported from this branch. Do not call the screenshot columns repaired in the published workbook until artifact inspection and A:ET comparison pass.
+- Scheduled tasks active (hourly, SAST): Build & Forecast V3 :00 (next 23:00), Signal Validation V3 :20, 274-column QA V3 :40. The Build task's prior scheduled run was marked failed and paused automatically; it has been re-enabled with the same :00 cadence. It remains the single writer; other tasks read-only.
