@@ -87,8 +87,9 @@ class TeamOver15Tests(unittest.TestCase):
         rows = history()
         rows[0]["kickoff_utc"] = "2026-12-06T10:00:00+00:00"
         row = self.calculate(source=rows)[0]
-        self.assertEqual(row["Team O1.5 Derivation Status"], "BLOCKED")
-        self.assertEqual(row["Team O1.5 Block Reason"], "NO_QUALIFYING_TWO_YEAR_TEAM_SCORELINE_SAMPLE")
+        self.assertEqual(row["Team O1.5 Derivation Status"], "VALIDATED_DERIVED_TWO_YEAR_EXACT_TEAM_SCORELINES")
+        self.assertEqual(row["Home Team O1.5 Sample N"], 4)
+        self.assertEqual(row["FootyStats Home Team O1.5 %"], 50.0)
 
     def test_missing_exact_season_to_league_crosswalk_stays_unavailable(self):
         row = self.calculate(crosswalk=[])[0]
