@@ -27,6 +27,7 @@ from scripts.master_omi_field_mapping import (
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
+from scripts.master_omi_team_strength_challenger import team_strength_challenger_fields
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
 from scripts.master_omi_legacy_evidence_metrics import build_legacy_evidence_metrics, write_evidence_risk_qa_sheet
 from scripts.master_omi_data_currency import build_data_currency_map
@@ -254,6 +255,7 @@ def excel_typed_value(header, value):
 
 blocked_fields = []
 tfsi_research_rows = []
+team_strength_challenger_rows = []
 legacy_evidence_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
@@ -992,6 +994,18 @@ for i,srow in enumerate(spine, start=2):
         "Oracle V1.6 Use": "NO",
         "Betting Eligibility": "NO",
     })
+    # Independent research challenger. This lives only on its own worksheet and
+    # must never populate the locked LTSS IR:JD contract or alter Oracle V1.6.
+    tadsi_fields = team_strength_challenger_fields(srow, irow, ts)
+    team_strength_challenger_rows.append({
+        "Fixture ID": fid,
+        "Fixture Date": srow.get("date", ""),
+        "League": srow.get("league_code", ""),
+        "Home Team": srow.get("home_team", ""),
+        "Away Team": srow.get("away_team", ""),
+        "Fixture": f"{srow.get('home_team','')} vs {srow.get('away_team','')}",
+        **tadsi_fields,
+    })
     row_data.update({
         "TEAM_STRENGTH_VERSION":"UNAVAILABLE: LOCKED_LTSS_V1_1_SOURCE_NOT_RECOVERED",
         "TEAM_SCORE_WINDOW_DAYS":"UNAVAILABLE: LOCKED_LTSS_V1_1_WINDOW_NOT_VERIFIED",
@@ -1176,6 +1190,92 @@ for col, width in {
     "I":28,"J":26,"K":18,"L":22,"M":68,"N":30,"O":18,"P":18,
 }.items():
     tfsi_ws.column_dimensions[col].width = width
+
+# Independent TADSI_V0.1 attack/defence challenger. It is not LTSS or V1.6.
+if "Team Strength Challenger" in wb.sheetnames:
+    del wb["Team Strength Challenger"]
+tadsi_ws = wb.create_sheet("Team Strength Challenger")
+tadsi_headers = [
+    "Fixture ID", "Fixture Date", "League", "Home Team", "Away Team", "Fixture",
+    "Version", "Home Attack Index (0-100)", "Away Attack Index (0-100)",
+    "Home Defence Index (0-100)", "Away Defence Index (0-100)",
+    "Home Form Index (0-100)", "Away Form Index (0-100)",
+    "Home Overall Index (0-100)", "Away Overall Index (0-100)",
+    "Home minus Away Overall Index", "Home Input Coverage %", "Away Input Coverage %",
+    "Status", "As Of UTC", "League Baseline Window Days", "League Baseline Sample N",
+    "Method / Formula", "Backtest Status", "Oracle V1.6 Use", "Betting Eligibility",
+]
+tadsi_ws.append(tadsi_headers)
+for item in team_strength_challenger_rows:
+    tadsi_ws.append([item.get(h) for h in tadsi_headers])
+tadsi_ws.freeze_panes = "A2"
+tadsi_ws.auto_filter.ref = f"A1:Z{tadsi_ws.max_row}"
+tadsi_ws.sheet_view.showGridLines = False
+tadsi_ws.row_dimensions[1].height = 42
+for cell in tadsi_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "TADSI_V0.1: independent research-only descriptive component. Not LTSS_V1.1, not TFSI_V1.0, not Oracle V1.6 and not a betting probability.",
+        "Project Oracle",
+    )
+for col, width in {
+    "A":16, "B":18, "C":28, "D":22, "E":22, "F":40, "G":18,
+    "H":21, "I":21, "J":22, "K":22, "L":20, "M":20, "N":22,
+    "O":22, "P":26, "Q":20, "R":20, "S":30, "T":27,
+    "U":25, "V":22, "W":82, "X":30, "Y":18, "Z":18,
+}.items():
+    tadsi_ws.column_dimensions[col].width = width
+
+if "Team Strength Challenger QA" in wb.sheetnames:
+    del wb["Team Strength Challenger QA"]
+tadsi_qa_ws = wb.create_sheet("Team Strength Challenger QA")
+tadsi_qa_headers = [
+    "Field", "Definition", "Fixture Rows", "Numeric Rows", "Unavailable Rows",
+    "Unexplained Blank", "Numeric Coverage %", "QA Status", "Governance",
+]
+tadsi_qa_ws.append(tadsi_qa_headers)
+tadsi_metric_definitions = {
+    "Home Attack Index (0-100)": "Home Last-5 / home-venue GF/M relative to the same-league 2Y home-goals baseline.",
+    "Away Attack Index (0-100)": "Away Last-5 / away-venue GF/M relative to the same-league 2Y away-goals baseline.",
+    "Home Defence Index (0-100)": "Home Last-5 / home-venue GA/M relative to the same-league 2Y away-goals baseline; higher means fewer goals conceded.",
+    "Away Defence Index (0-100)": "Away Last-5 / away-venue GA/M relative to the same-league 2Y home-goals baseline; higher means fewer goals conceded.",
+    "Home Form Index (0-100)": "Home Last-5 PPG divided by 3, multiplied by 100.",
+    "Away Form Index (0-100)": "Away Last-5 PPG divided by 3, multiplied by 100.",
+    "Home Overall Index (0-100)": "40% attack + 40% defence + 20% Last-5 form.",
+    "Away Overall Index (0-100)": "40% attack + 40% defence + 20% Last-5 form.",
+    "Home minus Away Overall Index": "Home Overall Index minus Away Overall Index; descriptive only.",
+}
+for field, definition in tadsi_metric_definitions.items():
+    numeric = unavailable = blank = 0
+    for item in team_strength_challenger_rows:
+        value = item.get(field)
+        if isinstance(value, (int, float)):
+            numeric += 1
+        elif value is None or str(value).strip() == "":
+            blank += 1
+        else:
+            unavailable += 1
+    total = len(team_strength_challenger_rows)
+    coverage = round(numeric / total * 100, 2) if total else 0.0
+    qa_status = "INCOMPLETE" if blank else (
+        "NO_NUMERIC_COVERAGE" if numeric == 0 else
+        "PARTIAL_RESEARCH_ONLY" if numeric < total else
+        "FULL_RESEARCH_ONLY_COVERAGE"
+    )
+    tadsi_qa_ws.append([
+        field, definition, total, numeric, unavailable, blank, coverage, qa_status,
+        "Research only; TADSI_V0.1 is not historically backtested, not LTSS, not TFSI, not Oracle V1.6 and not betting eligible.",
+    ])
+tadsi_qa_ws.freeze_panes = "A2"
+tadsi_qa_ws.auto_filter.ref = f"A1:I{tadsi_qa_ws.max_row}"
+tadsi_qa_ws.sheet_view.showGridLines = False
+tadsi_qa_ws.row_dimensions[1].height = 38
+for cell in tadsi_qa_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+for col, width in {"A":34,"B":82,"C":16,"D":17,"E":19,"F":18,"G":20,"H":30,"I":82}.items():
+    tadsi_qa_ws.column_dimensions[col].width = width
 
 # Report-level audit for all six append-only JI:JN research fields. This sheet
 # distinguishes admitted numeric outputs from justified unavailable rows.
