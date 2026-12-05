@@ -1716,3 +1716,12 @@ Schedules were re-peeked at this checkpoint and all are enabled in `Africa/Johan
 - 274-Column QA V3 read-only: hourly :40.
 Build V3's 22:00 run had been auto-paused after its prior failed run; the automation was re-enabled with same cadence and the updated PR #81/actuals same-date-delay rule.
 No new workbook export has been performed; direct A:ET comparison and artifact inspection remain mandatory.
+
+
+### Latest PR-head verification — 5 December 2026 20:11 UTC
+
+Current PR #81 head: `e14f7924b89f347ffa2cf017da92ea97684be7aa`. All three required GitHub Actions checks passed again on this head:
+- Historical Goal Consensus [47563954728](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954728): 5 consensus, 11 actuals kickoff, 22 field mapping and 6 goal-context tests, compilation and integration PASS.
+- Snapshot Alignment [47563954689](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954689): PASS.
+- Exact-ID Joins [47563954733](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954733): PASS.
+All three automations rechecked enabled with hourly cadence in Africa/Johannesburg: Build :00 next 23:00 SAST (single writer), Signal Validation :20 (read-only), 274-column QA :40 (read-only). The 22:00 Build execution remains recorded as failed/paused; schedule has been re-enabled for the 23:00 slot. PR remains draft/unmerged and there is still no XLSX export/inspection from this branch.
