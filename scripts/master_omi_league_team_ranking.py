@@ -86,6 +86,8 @@ def _valid_manifest(
     manifest: Mapping[str, Any] | None,
     kickoff: datetime,
     snapshot_id_key: str,
+    expected_count_key: str,
+    observed_count_key: str,
 ) -> tuple[bool, str]:
     if not manifest:
         return False, "UNAVAILABLE: COMPLETE_PROVIDER_SNAPSHOT_MANIFEST_MISSING"
@@ -96,8 +98,8 @@ def _valid_manifest(
     if not _norm(manifest.get(snapshot_id_key)) or not _norm(manifest.get("source_sha256")):
         return False, "UNAVAILABLE: PROVIDER_SNAPSHOT_ID_OR_HASH_MISSING"
     try:
-        expected = int(_norm(manifest.get("expected_row_count")))
-        observed = int(_norm(manifest.get("observed_row_count")))
+        expected = int(_norm(manifest.get(expected_count_key)))
+        observed = int(_norm(manifest.get(observed_count_key)))
     except (TypeError, ValueError):
         return False, "UNAVAILABLE: PROVIDER_SNAPSHOT_ROW_COUNTS_MISSING"
     if expected <= 0 or expected != observed:
@@ -241,8 +243,14 @@ def build_league_form_rank_rows(
         key = (league_id, season_id)
         roster_manifest = roster_manifest_by.get(key)
         match_manifest = match_manifest_by.get(key)
-        roster_ok, roster_reason = _valid_manifest(roster_manifest, kickoff, "roster_snapshot_id")
-        match_ok, match_reason = _valid_manifest(match_manifest, kickoff, "match_snapshot_id")
+        roster_ok, roster_reason = _valid_manifest(
+            roster_manifest, kickoff, "roster_snapshot_id",
+            "expected_team_count", "observed_team_count",
+        )
+        match_ok, match_reason = _valid_manifest(
+            match_manifest, kickoff, "match_snapshot_id",
+            "expected_match_count", "observed_match_count",
+        )
         if not roster_ok:
             results.append(_blocked(fixture, roster_reason))
             continue
@@ -260,7 +268,7 @@ def build_league_form_rank_rows(
             and _norm(row.get("roster_status")).upper() == "DIRECT_PROVIDER"
         ]
         team_ids = [_norm(row.get("provider_team_id")) for row in cohort]
-        expected = int(_norm(roster_manifest.get("expected_row_count")))
+        expected = int(_norm(roster_manifest.get("expected_team_count")))
         if (
             len(team_ids) != expected
             or any(not team_id for team_id in team_ids)
@@ -301,7 +309,7 @@ def build_league_form_rank_rows(
                 -item["ppg"],
                 -item["gd"],
                 -item["gf_m"],
-                int(item["team_id"]) if item["team_id"].isdigit() else item["team_id"],
+                (0, int(item["team_id"])) if item["team_id"].isdigit() else (1, item["team_id"]),
             ),
         )
         ranks = {
