@@ -27,6 +27,7 @@ from scripts.master_omi_field_mapping import (
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
+from scripts.master_omi_actuals import verified_actuals_by_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -38,6 +39,7 @@ POTENTIAL_CACHE = ROOT / "recovery/fixtures/current/intelligence/footystats_matc
 POTENTIAL_CACHE_MANIFEST = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
 TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
+ACTUALS = ROOT / "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
@@ -306,6 +308,7 @@ spine=read_csv(SPINE)
 ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
+actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size else []
 
 from datetime import datetime, timezone
 def parse_ts(v):
@@ -334,6 +337,7 @@ if set(team_state_ids)!=set(spine_ids):
 # Preserve exact row identity order from the fresh spine.
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
+actuals_by_fixture=verified_actuals_by_fixture(spine, actual_rows)
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
@@ -927,7 +931,12 @@ for i,srow in enumerate(spine, start=2):
 
     kickoff_dt=parse_ts(r.get("kickoff_utc"))
     now_utc=datetime.now(timezone.utc)
-    if kickoff_dt is not None and kickoff_dt > now_utc:
+    verified_actual=actuals_by_fixture.get(fid)
+    if verified_actual:
+        for heading,value in verified_actual.items():
+            if not heading.startswith("_"):
+                row_data[heading]=value
+    elif kickoff_dt is not None and kickoff_dt > now_utc:
         row_data["Actual Settlement Status"]="AWAITING_FIXTURE_COMPLETION"
         row_data["Actual Results Source"]="NOT_YET_DUE: PREMATCH_REPORT"
         row_data["Actuals / Research Review Status"]="PREMATCH: SETTLEMENT NOT YET DUE"
@@ -1262,16 +1271,17 @@ report_metadata = [
     ("Exact FootyStats identities", len(spine_ids)),
     ("Verified Last-3 PPG side values", last3_ppg_side_rows),
     ("Actual result rows populated", actual_value_rows),
-    ("Actual results verified", 0),
+    ("Actual results verified", len(actuals_by_fixture)),
     ("Strict pre-kickoff source fixtures", len(spine_ids)),
     ("Last-3 PPG definition", "Points per game across each team's three most recent completed matches strictly before the fixture kickoff; no same-time or post-kickoff match is included."),
-    ("Source", "Public FootyStats current fixture snapshot, exact provider Fixture IDs, current FootyStats intelligence and current Team State generation."),
+    ("Source", "Public FootyStats current fixture snapshot, exact provider Fixture IDs, current FootyStats intelligence and current Team State generation; verified final scores are admitted separately by exact Fixture ID."),
     ("Oracle V1.6", "UNCHANGED. No same-generation authoritative production prediction ledger/certificate is admitted; this export is analysis-only."),
     ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
     ("Team Strength Index", f"TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; backtest status: {tfsi_backtest_status}. It is not written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
     ("Six Research Forecast Fields", "JI:JN are append-only research fields derived from a single joint scoreline distribution. They are populated only from an approved exact-generation pre-kickoff sidecar with independent source-trust approval; otherwise all six cells carry explicit UNAVAILABLE classifications. Never used by Oracle V1.6 or betting eligibility."),
+    ("Actuals admission", f"{len(actuals_by_fixture)} verified final results admitted by exact Fixture ID, date, league, home/away teams, provider kickoff and post-kickoff retrieval. Results are written only to actual-results fields."),
     ("Production certification", "ANALYSIS ONLY — Oracle V1.6 production and betting certification are not claimed."),
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
@@ -1353,6 +1363,7 @@ STATUS.write_text(json.dumps({
     "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
+    "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
