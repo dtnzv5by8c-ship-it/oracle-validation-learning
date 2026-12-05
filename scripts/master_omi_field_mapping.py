@@ -401,6 +401,176 @@ def team_strength_fields(
         "TEAM_SCORE_CONFIDENCE":conf if scores["home"] is not None and scores["away"] is not None else "UNAVAILABLE",
     }
 
+def _historical_goal_consensus_evidence(intelligence: Mapping[str, Any]) -> dict[str, Any]:
+    """Build a transparent median/spread across distinct, verified goal baselines.
+
+    Baseline windows can overlap. This is a robust summary of distinct baseline
+    definitions, not a pooling of independent samples and not a forecast.
+    """
+    source_expected = "FootyStats league-matches exact provider league/team/match IDs"
+    fixture_id = _text(intelligence.get("fixture_id"))
+    home_id = _text(intelligence.get("provider_home_id"))
+    away_id = _text(intelligence.get("provider_away_id"))
+    season_id = _text(intelligence.get("league_season_id"))
+    home_name = _text(intelligence.get("home_team"))
+    away_name = _text(intelligence.get("away_team"))
+    source = _text(intelligence.get("goal_context_history_source"))
+    kickoff = _parse_utc(intelligence.get("kickoff_utc"))
+    window_start = _parse_utc(intelligence.get("goal_context_window_start_utc"))
+    window_end = _parse_utc(intelligence.get("goal_context_window_end_utc"))
+    max_time = _parse_utc(intelligence.get("footystats_max_time_utc"))
+    retrieved = _parse_utc(intelligence.get("footystats_matches_retrieved_utc"))
+
+    metadata_ok = bool(
+        fixture_id and home_id and away_id and home_id != away_id
+        and season_id and home_name and away_name
+        and source == source_expected
+        and kickoff is not None
+        and window_start is not None and window_end is not None
+        and window_start < window_end and window_end <= kickoff
+        and max_time is not None and max_time < kickoff
+        and retrieved is not None and retrieved < kickoff
+    )
+    baselines = []
+    baseline_specs = (
+        ("TWO_YEAR", "league_2y_total_avg", "league_2y_sample_n", "league_2y_source_fixture_ids"),
+        ("LATEST_SEASON", "latest_season_league_total_avg", "latest_season_league_sample_n", "latest_season_source_fixture_ids"),
+        ("PRIOR_YEAR_SAME_MONTH", "prior_year_same_month_total_avg", "prior_year_same_month_sample_n", "prior_year_same_month_source_fixture_ids"),
+    )
+    baseline_failures = {}
+    if metadata_ok:
+        for name, value_key, n_key, ids_key in baseline_specs:
+            value = _number(intelligence.get(value_key))
+            sample = _number(intelligence.get(n_key))
+            source_ids = _sample_ids(intelligence.get(ids_key))
+            valid = bool(
+                value is not None and value >= 0
+                and sample is not None and sample > 0 and sample.is_integer()
+                and len(source_ids) == int(sample)
+                and len(set(source_ids)) == len(source_ids)
+            )
+            if valid:
+                baselines.append({
+                    "name": name,
+                    "average": float(value),
+                    "sample_n": int(sample),
+                    "source_fixture_ids": source_ids,
+                })
+            else:
+                baseline_failures[name] = "UNAVAILABLE: BASELINE_VALUE_SAMPLE_OR_SOURCE_IDS_INVALID"
+    else:
+        baseline_failures = {
+            name: "UNAVAILABLE: HISTORICAL_SOURCE_IDENTITY_OR_POINT_IN_TIME_CUTOFF_INVALID"
+            for name, *_ in baseline_specs
+        }
+
+    values = sorted(item["average"] for item in baselines)
+    count = len(baselines)
+    if count == 0:
+        consensus = "UNAVAILABLE: NO_VALID_POINT_IN_TIME_GOAL_BASELINE"
+        spread = "UNAVAILABLE: NEED_TWO_VALID_BASELINES"
+        potential_range = "UNAVAILABLE: NEED_TWO_VALID_BASELINES"
+        evidence_quality = "UNAVAILABLE: NO_VALID_POINT_IN_TIME_GOAL_BASELINE"
+    else:
+        if count % 2:
+            median_value = values[count // 2]
+        else:
+            median_value = (values[count // 2 - 1] + values[count // 2]) / 2.0
+        consensus = round(median_value, 4)
+        if count >= 2:
+            spread_value = values[-1] - values[0]
+            spread = round(spread_value, 4)
+            potential_range = (
+                f"{values[0]:.2f}-{values[-1]:.2f} goals "
+                f"(descriptive baseline envelope; {count}/3 baseline types)"
+            )
+        else:
+            spread = "UNAVAILABLE: NEED_TWO_VALID_BASELINES_FOR_SPREAD"
+            potential_range = "UNAVAILABLE: NEED_TWO_VALID_BASELINES_FOR_RANGE"
+
+        samples = {item["name"]: item["sample_n"] for item in baselines}
+        sample_detail = ";".join(
+            f"{name}_N={samples.get(name, 'N/A')}"
+            for name, *_ in baseline_specs
+        )
+        completeness = "COMPLETE" if count == 3 else "PARTIAL"
+        ids_union = set()
+        overlap = 0
+        for item in baselines:
+            current_ids = set(item["source_fixture_ids"])
+            overlap += len(ids_union.intersection(current_ids))
+            ids_union.update(current_ids)
+        overlap_label = "YES" if overlap else "NO"
+        evidence_quality = (
+            f"{completeness}_{count}_OF_3_BASELINES; {sample_detail}; "
+            f"EXACT_SOURCE_IDS=PASS; PRE_KICKOFF=PASS; "
+            f"BASELINE_WINDOW_OVERLAP={overlap_label}({overlap}); "
+            "DESCRIPTIVE_ONLY_NOT_STATISTICAL_CONFIDENCE"
+        )
+
+    valid_types = "|".join(item["name"] for item in baselines)
+    return {
+        "fixture_id": fixture_id,
+        "kickoff_utc": _text(intelligence.get("kickoff_utc")),
+        "source": source,
+        "metadata_status": "VERIFIED_EXACT_ID_PRE_KICKOFF" if metadata_ok else (
+            "BLOCKED_SOURCE_IDENTITY_OR_CHRONOLOGY"
+        ),
+        "window_start_utc": _text(intelligence.get("goal_context_window_start_utc")),
+        "window_end_utc": _text(intelligence.get("goal_context_window_end_utc")),
+        "max_time_utc": _text(intelligence.get("footystats_max_time_utc")),
+        "retrieved_utc": _text(intelligence.get("footystats_matches_retrieved_utc")),
+        "baselines": baselines,
+        "baseline_failures": baseline_failures,
+        "baseline_count": count,
+        "baseline_types": valid_types,
+        "consensus": consensus,
+        "spread": spread,
+        "potential_range": potential_range,
+        "evidence_quality": evidence_quality,
+    }
+
+
+def footystats_goal_context_qa_row(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Fixture-keyed audit record for the three historical goal baselines."""
+    result = _historical_goal_consensus_evidence(intelligence)
+    baseline_by_name = {item["name"]: item for item in result["baselines"]}
+    def details(name: str, field: str) -> Any:
+        return baseline_by_name.get(name, {}).get(field, result["baseline_failures"].get(name, "UNAVAILABLE"))
+    def ids(name: str) -> str:
+        item = baseline_by_name.get(name)
+        return "|".join(item["source_fixture_ids"]) if item else result["baseline_failures"].get(name, "UNAVAILABLE")
+    return {
+        "Fixture ID": _text(fixture.get("fixture_id")),
+        "Fixture": f"{_text(fixture.get('home_team'))} vs {_text(fixture.get('away_team'))}",
+        "Kickoff UTC": result["kickoff_utc"],
+        "Source / Identity / PIT Status": result["metadata_status"],
+        "Historical Source": result["source"],
+        "2Y Avg Goals": details("TWO_YEAR", "average"),
+        "2Y Sample N": details("TWO_YEAR", "sample_n"),
+        "2Y Source Fixture IDs": ids("TWO_YEAR"),
+        "Latest Season Avg Goals": details("LATEST_SEASON", "average"),
+        "Latest Season Sample N": details("LATEST_SEASON", "sample_n"),
+        "Latest Season Source Fixture IDs": ids("LATEST_SEASON"),
+        "Prior-Year Same-Month Avg Goals": details("PRIOR_YEAR_SAME_MONTH", "average"),
+        "Prior-Year Same-Month Sample N": details("PRIOR_YEAR_SAME_MONTH", "sample_n"),
+        "Prior-Year Same-Month Source Fixture IDs": ids("PRIOR_YEAR_SAME_MONTH"),
+        "Admitted Baseline Count": result["baseline_count"],
+        "Admitted Baseline Types": result["baseline_types"],
+        "Historical Goal Consensus": result["consensus"],
+        "Historical Consensus Spread": result["spread"],
+        "Potential Total Goals Research Range": result["potential_range"],
+        "Historical Goal Evidence Quality": result["evidence_quality"],
+        "Window Start UTC": result["window_start_utc"],
+        "Window End UTC": result["window_end_utc"],
+        "Provider Max-Time UTC": result["max_time_utc"],
+        "Actual Retrieval UTC": result["retrieved_utc"],
+    }
+
+
 def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
     """Map empirical same-league history and point-in-time baselines to OMI headings.
 
@@ -489,6 +659,33 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
         else:
             number=_number(value)
             output[heading]=number if number is not None else value
+
+    # Apply the approved historical-goal research summary only after exact
+    # fixture/team/season identity, source IDs, sample denominators and strict
+    # pre-kickoff max-time/retrieval checks pass.
+    consensus = _historical_goal_consensus_evidence(intelligence)
+    output["FootyStats Historical Goal Consensus"] = consensus["consensus"]
+    output["Historical Goal Consensus"] = consensus["consensus"]
+    output["FootyStats Historical Consensus Spread"] = consensus["spread"]
+    output["Historical Consensus Spread"] = consensus["spread"]
+    output["FootyStats Potential Total Goals Research Range"] = consensus["potential_range"]
+    output["Potential Total Goals Research Range"] = consensus["potential_range"]
+    output["FootyStats Historical Goal Evidence Quality"] = consensus["evidence_quality"]
+    output["Historical Goal Evidence Quality"] = consensus["evidence_quality"]
+
+    # No consensus-strength scale or goal-signal threshold has been approved.
+    # Keep these separate from the numeric empirical consensus and never treat
+    # them as forecast probabilities or statistical confidence.
+    output["FootyStats Historical Consensus Strength"] = "UNAVAILABLE: CONSENSUS_STRENGTH_SCALE_NOT_APPROVED"
+    output["Historical Consensus Strength"] = "UNAVAILABLE: CONSENSUS_STRENGTH_SCALE_NOT_APPROVED"
+    output["FootyStats Goal Signal"] = "UNAVAILABLE: GOAL_SIGNAL_THRESHOLD_NOT_APPROVED"
+    output["FootyStats Signal Quality"] = "UNAVAILABLE: SIGNAL_QUALITY_RULE_NOT_APPROVED"
+    output["FootyStats Evidence Label"] = (
+        f"FOOTYSTATS_EXACT_LEAGUE_MATCH_IDS; DISTINCT_BASELINES={consensus['baseline_types'] or 'NONE'}; "
+        "BASELINE_WINDOWS_MAY_OVERLAP; DESCRIPTIVE_ONLY"
+        if consensus["metadata_status"] == "VERIFIED_EXACT_ID_PRE_KICKOFF"
+        else "UNAVAILABLE: HISTORICAL_MATCH_SOURCE_IDENTITY_OR_CHRONOLOGY_NOT_VERIFIED"
+    )
 
     # Context data completeness is descriptive; it never confers production or
     # betting eligibility and does not turn research-only metrics into signals.
