@@ -207,7 +207,12 @@ def build_league_form_rank_rows(
     roster = list(roster_rows)
     matches = list(match_rows)
     roster_manifest_by = _manifest_by_key(roster_manifests, "ROSTER")
-    match_manifest_by = _manifest_by_key(match_manifests, "MATCH")
+    match_manifest_by_fixture: dict[str, Mapping[str, Any]] = {}
+    for row in match_manifests:
+        fixture_id = _norm(row.get("target_fixture_id"))
+        if not fixture_id or fixture_id in match_manifest_by_fixture:
+            raise ValueError("LEAGUE_FORM_BLOCKED_MATCH_MANIFEST_FIXTURE_ID_INVALID")
+        match_manifest_by_fixture[fixture_id] = row
 
     roster_by_snapshot: dict[str, list[Mapping[str, Any]]] = {}
     for row in roster:
@@ -254,7 +259,7 @@ def build_league_form_rank_rows(
 
         key = (league_id, season_id)
         roster_manifest = roster_manifest_by.get(key)
-        match_manifest = match_manifest_by.get(key)
+        match_manifest = match_manifest_by_fixture.get(fid)
         roster_ok, roster_reason = _valid_manifest(
             roster_manifest, kickoff, "roster_snapshot_id",
             "expected_team_count", "observed_team_count",
@@ -268,6 +273,14 @@ def build_league_form_rank_rows(
             continue
         if not match_ok:
             results.append(_blocked(fixture, match_reason))
+            continue
+        if (
+            _norm(match_manifest.get("provider_league_id")) != league_id
+            or _norm(match_manifest.get("league_season_id")) != season_id
+            or _norm(match_manifest.get("target_fixture_id")) != fid
+            or _utc(match_manifest.get("target_kickoff_utc")) != kickoff
+        ):
+            results.append(_blocked(fixture, "UNAVAILABLE: MATCH_SNAPSHOT_FIXTURE_OR_LEAGUE_IDENTITY_MISMATCH"))
             continue
 
         roster_snapshot_id = _norm(roster_manifest.get("roster_snapshot_id"))
