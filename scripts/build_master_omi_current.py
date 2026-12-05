@@ -833,6 +833,16 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    league_form = league_form_by_fixture[fid]
+    for heading in (
+        "League Recent Avg Goals (Team-Form)", "League Form Sample (Teams)",
+        "Home Form Rank (League)", "Home Form Tier",
+        "Away Form Rank (League)", "Away Form Tier",
+    ):
+        row_data[heading] = league_form.get(heading)
+    team_o15 = team_o15_by_fixture[fid]
+    row_data["FootyStats Home Team O1.5 %"] = team_o15["FootyStats Home Team O1.5 %"]
+    row_data["FootyStats Away Team O1.5 %"] = team_o15["FootyStats Away Team O1.5 %"]
     row_data["League Goal Environment"] = (
         goal_environment_by_fixture[fid]["League Goal Environment"]
     )
