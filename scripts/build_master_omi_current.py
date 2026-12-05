@@ -23,8 +23,7 @@ from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
-    footystats_team_intelligence_fields, footystats_provider_xg_fields,
-    footystats_goal_context_fields, footystats_goal_context_qa_row,
+    footystats_team_intelligence_fields, footystats_goal_context_qa_row,
     team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
@@ -838,9 +837,8 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
-    # Source-backed historical goal consensus, spread and descriptive range.
-    # This is empirical context only: no outcome probabilities or signal strength.
-    row_data.update(footystats_goal_context_fields(irow))
+    # current_summary_fields already maps the source-backed historical-goal
+    # consensus. Keep a separate fixture-keyed provenance QA row.
     goal_context_qa_rows.append(footystats_goal_context_qa_row(srow, irow))
     # Restore the Run 85 reporting-only attacking/defensive indices and
     # side-level evidence risk from its recovered Definitions sheet. This
@@ -961,10 +959,8 @@ for i,srow in enumerate(spine, start=2):
     # provider status, exact side team ID, source key, cutoff and retrieval times.
     # A global fixture PIT check alone is not sufficient to validate each field.
     row_data.update(footystats_team_intelligence_fields(srow, irow))
-    # HA:HB are provider team-season xG-for averages, not fixture xG. The
-    # mapper enforces exact team IDs, provider key/range and PIT source stamps.
-    # HC:HF remain explicitly unavailable without a fixture-linked xG source.
-    row_data.update(footystats_provider_xg_fields(srow, irow))
+    # current_summary_fields already applies exact source-key/PIT admission
+    # for team-season xG-for; HC:HF remain unavailable as fixture xG is absent.
     # GV:GX must not be inferred from team-season win/draw/loss rates, and
     # GY:GZ are not evidence-risk fields. Keep these headings explicit.
     row_data.update({
