@@ -211,7 +211,7 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(result["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
         self.assertNotEqual(result["Actual Home Goals"], 0)
 
-    def test_locked_period_source_admits_exact_seven_current_fixture_results(self):
+    def test_locked_period_source_admits_exact_verified_current_fixture_results(self):
         import csv
         from pathlib import Path
 
@@ -224,9 +224,9 @@ class VerifiedActualsTests(unittest.TestCase):
         admitted = verified_actuals_by_fixture(spine_rows, actual_rows)
         self.assertEqual(
             set(admitted),
-            {"8581489", "8759778", "8553306", "8553277", "8553111", "8553317", "8553207", "8558008"},
+            {"8411791", "8544946", "8546633", "8547820", "8548577", "8550432", "8550436", "8551484", "8551638", "8553111", "8553207", "8553277", "8553306", "8553317", "8557739", "8557810", "8557952", "8558008", "8558101", "8558377", "8558428", "8558436", "8558478", "8560465", "8560472", "8565749", "8565823", "8566159", "8566214", "8566215", "8566257", "8566265", "8566271", "8566281", "8566403", "8566405", "8566567", "8568420", "8568456", "8568610", "8570313", "8570487", "8572424", "8572449", "8572450", "8572485", "8572530", "8572725", "8572731", "8572742", "8573946", "8574006", "8578099", "8579572", "8581489", "8583457", "8583483", "8583626", "8584256", "8584262", "8597334", "8614420", "8614471", "8614486", "8614487", "8620653", "8620670", "8623350", "8623366", "8623373", "8623393", "8759778"},
         )
-        self.assertEqual(len(admitted), 8)
+        self.assertEqual(len(admitted), 72)
         self.assertEqual(
             admitted["8558008"]["_actuals_kickoff_alignment_status"],
             "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED",
