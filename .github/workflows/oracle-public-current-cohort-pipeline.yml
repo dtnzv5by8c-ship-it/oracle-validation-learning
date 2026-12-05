@@ -11,6 +11,10 @@ on:
         description: "Last fixture date (YYYY-MM-DD)"
         required: true
         type: string
+      max_api_requests:
+        description: "Remaining approved FootyStats HTTP request attempts for this run; must be explicitly supplied."
+        required: true
+        type: number
 
 permissions:
   contents: read
@@ -31,12 +35,14 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           REPORT_START_DATE: ${{ inputs.report_start_date }}
           REPORT_END_DATE: ${{ inputs.report_end_date }}
+          MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
         shell: bash
         run: |
           python - <<'PY'
           import io
           import json
           import os
+          import re
           import subprocess
           import time
           import urllib.error
@@ -68,6 +74,12 @@ jobs:
               raise SystemExit("Report period must be ordered and no longer than 15 calendar dates.")
           report_start_date=start_date.isoformat()
           report_end_date=end_date.isoformat()
+          raw_budget=os.environ.get("MAX_API_REQUESTS","").strip()
+          if not re.fullmatch(r"\\d+(?:\\.0+)?",raw_budget):
+              raise SystemExit("A whole-number max_api_requests input is required; no default budget is permitted.")
+          max_api_requests=int(float(raw_budget))
+          if not 1 <= max_api_requests <= 5000:
+              raise SystemExit("max_api_requests must be between 1 and 5000.")
 
           def dispatch_and_wait(workflow_file, label, timeout_minutes=65, workflow_inputs=None):
               before=datetime.now(timezone.utc)-timedelta(seconds=5)
@@ -111,7 +123,7 @@ jobs:
 
           stages=[
               ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
-               {"report_start_date":report_start_date,"report_end_date":report_end_date}),
+               {"report_start_date":report_start_date,"report_end_date":report_end_date,"max_api_requests":str(max_api_requests)}),
               ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
               ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
               ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
