@@ -212,7 +212,10 @@ def build_goal_environment_rows(
             "Reference League-Seasons N": ref_count,
             "Reference Q1": q1,
             "Reference Q3": q3,
-            "League Goal Environment": status if status.startswith("VERIFIED_") else reason,
+            "League Goal Environment": (
+                status.removeprefix("VERIFIED_PRE_KICKOFF_")
+                if status.startswith("VERIFIED_PRE_KICKOFF_") else reason
+            ),
             "Status": status,
             "Reason": reason,
             "Reference Season IDs": reference_seasons,
