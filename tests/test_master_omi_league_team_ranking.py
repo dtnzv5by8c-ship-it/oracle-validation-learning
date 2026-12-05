@@ -151,6 +151,13 @@ class LeagueTeamRankingTests(unittest.TestCase):
         self.assertEqual(row["Status"], "VERIFIED_FULL_PROVIDER_COHORT_LAST5")
         self.assertEqual(row["Provider League ID"], "L1")
 
+    def test_missing_season_to_provider_league_crosswalk_fails_closed(self):
+        target = fixture()
+        target.pop("provider_league_id")
+        row = build_league_form_rank_rows(
+            [target], roster_rows(), [], match_rows(), match_manifest()
+        )[0]
+        self.assertEqual(row["Reason"], "UNAVAILABLE: PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_PERSISTED")
     def test_ambiguous_season_to_provider_league_mapping_fails_closed(self):
         manifests = roster_manifest() + [{
             "provider_league_id": "L2",
