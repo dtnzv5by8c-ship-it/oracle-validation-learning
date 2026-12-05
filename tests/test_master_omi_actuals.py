@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from scripts.master_omi_actuals import verified_actuals_by_fixture
+from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
 
 
 NOW = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
@@ -79,6 +79,30 @@ class VerifiedActualsTests(unittest.TestCase):
             verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
 
 
+
+    def test_unsettled_future_fixture_actual_columns_are_pending_not_unavailable(self):
+        future = dict(fixture(), kickoff_utc="2026-12-06T12:00:00+00:00")
+        result = pending_actuals_fields(
+            future,
+            now_utc=datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc),
+        )
+        for heading in (
+            "Actual Home Goals", "Actual Away Goals", "Actual Total Goals",
+            "Actual Match Result", "Actual BTTS", "Actual Over 1.5",
+            "Actual Over 2.5", "Actual Under 4.5",
+        ):
+            self.assertEqual(result[heading], "PENDING: FIXTURE_NOT_COMPLETED")
+        self.assertEqual(result["Actual Settlement Status"], "AWAITING_FIXTURE_COMPLETION")
+        self.assertEqual(result["Actual Results Source"], "PENDING: FIXTURE_NOT_COMPLETED")
+
+    def test_past_fixture_without_verified_final_score_stays_pending(self):
+        result = pending_actuals_fields(
+            fixture(),
+            now_utc=datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(result["Actual Home Goals"], "PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED")
+        self.assertEqual(result["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
+        self.assertNotEqual(result["Actual Home Goals"], 0)
 
     def test_locked_period_source_admits_exact_seven_current_fixture_results(self):
         import csv
