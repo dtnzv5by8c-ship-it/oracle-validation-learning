@@ -584,6 +584,15 @@ def current_summary_fields(
     kickoff = _parse_utc(fixture.get("kickoff_utc"))
     home_form_ppg = _verified_last5_ppg("home", team_state, kickoff) if kickoff else None
     away_form_ppg = _verified_last5_ppg("away", team_state, kickoff) if kickoff else None
+    home_last5_ids = _sample_ids(team_state.get("home_last5_source_fixture_ids"))
+    away_last5_ids = _sample_ids(team_state.get("away_last5_source_fixture_ids"))
+    history_source_fixture_ids = (
+        ";".join(home_last5_ids + away_last5_ids)
+        if home_form_ppg is not None and away_form_ppg is not None
+        and len(home_last5_ids) == 5 and len(set(home_last5_ids)) == 5
+        and len(away_last5_ids) == 5 and len(set(away_last5_ids)) == 5
+        else "UNAVAILABLE: BOTH_TEAMS_REQUIRE_FIVE_VERIFIED_LAST5_FIXTURE_IDS"
+    )
     if home_form_ppg is not None and away_form_ppg is not None:
         form_ppg_difference = round(home_form_ppg - away_form_ppg, 4)
         if form_ppg_difference > 0:
@@ -663,6 +672,7 @@ def current_summary_fields(
         "Away Form PPG": away_form_ppg if away_form_ppg is not None else "UNAVAILABLE: LAST5_PPG_NOT_VERIFIED",
         "Form PPG Differential": form_ppg_difference,
         "Form Edge Signal": form_edge_signal,
+        "History Source Fixture IDs": history_source_fixture_ids,
         "League Recent Avg Goals (Team-Form)": "UNAVAILABLE: COMPLETE_CURRENT_LEAGUE_TEAM_COHORT_NOT_AVAILABLE",
         "League Form Sample (Teams)": "UNAVAILABLE: COMPLETE_CURRENT_LEAGUE_TEAM_COHORT_NOT_AVAILABLE",
         "Home Form Rank (League)": "UNAVAILABLE: COMPLETE_LEAGUE_TEAM_COHORT_AND_TIEBREAK_REQUIRED",
