@@ -1,5 +1,5 @@
 {
-  "request_status": "EXECUTE_ONCE",
+  "request_status": "COMPLETED",
   "request_type": "MASTER_OMI_EXCEL_EXPORT_ONLY",
   "report_period_id": "OMI-2026-12-04_2026-12-16",
   "report_start_date": "2026-12-04",
@@ -23,7 +23,7 @@
     "exact_id_actuals_source_blob_pin",
     "verified_post_kickoff_actuals_admission"
   ],
-  "completion_status": "PENDING_VERIFIED_ACTUALS_ADMISSION_AND_REEXPORT",
+  "completion_status": "PUBLISHED_QA_PASSED",
   "attempt_number": 3,
   "actuals_admission": {
     "expected_verified_current_fixture_rows": 7,
@@ -38,5 +38,30 @@
     ],
     "write_scope": "ACTUAL_RESULTS_FIELDS_ONLY",
     "modify_prematch_features": false
-  }
+  },
+  "completed_at_utc": "2026-12-05T14:18:30Z",
+  "workflow_run_id": 47529464041,
+  "workflow_run_number": 124,
+  "workflow_run_url": "https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47529464041",
+  "artifact_name": "OMI Report 05 Dec 2026 N3",
+  "artifact_id": 15937150035,
+  "artifact_sha256": "1b9592318ab95af84d8ad30c7a81a572aaf05b2d311ab0f50752d6648ae78e5f",
+  "final_repo_head_before_cleanup": "3ab34885429ff9b23450d660eb5eafad8f4da3ed",
+  "workflow_cleanup_commit": "689ad9513b24a6d24d6de81e0b9c2f149cbac1b7",
+  "fixture_rows_verified": 533,
+  "governed_leagues_verified": 50,
+  "market_intelligence_current_columns": 274,
+  "footystats_potential_values_per_column": 487,
+  "verified_actual_rows": 7,
+  "actuals_only_write_scope": true,
+  "provider_api_requests_used": 0,
+  "canonical_market_intelligence_columns": 264,
+  "immutable_a_et_check": "PASS",
+  "omirebuild_qa": {
+    "COMPLETE": 141,
+    "COMPLETE_WITH_EXCEPTIONS": 36,
+    "ALL_UNAVAILABLE": 97
+  },
+  "production_status": "ANALYSIS_ONLY_ORACLE_V1_6_UNCHANGED",
+  "push_trigger_removed": true
 }
