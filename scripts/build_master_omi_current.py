@@ -1197,19 +1197,31 @@ if "Team Strength Challenger" in wb.sheetnames:
 tadsi_ws = wb.create_sheet("Team Strength Challenger")
 tadsi_headers = [
     "Fixture ID", "Fixture Date", "League", "Home Team", "Away Team", "Fixture",
+    "Home Last-5 Sample N", "Home Last-5 PPG", "Home Last-5 GF/M", "Home Last-5 GA/M",
+    "Home Last-5 Source Fixture IDs", "Home Last-5 Cutoff UTC",
+    "Home Venue Sample N", "Home Venue GF/M", "Home Venue GA/M",
+    "Home Venue Source Fixture IDs", "Home Venue Cutoff UTC",
+    "Away Last-5 Sample N", "Away Last-5 PPG", "Away Last-5 GF/M", "Away Last-5 GA/M",
+    "Away Last-5 Source Fixture IDs", "Away Last-5 Cutoff UTC",
+    "Away Venue Sample N", "Away Venue GF/M", "Away Venue GA/M",
+    "Away Venue Source Fixture IDs", "Away Venue Cutoff UTC",
+    "League 2Y Home Avg Goals", "League 2Y Away Avg Goals", "League 2Y Sample N",
+    "League Baseline Source Fixture IDs", "League Baseline Source",
+    "League Baseline Window Start UTC", "League Baseline Window End UTC",
+    "League Baseline Retrieval UTC",
     "Version", "Home Attack Index (0-100)", "Away Attack Index (0-100)",
     "Home Defence Index (0-100)", "Away Defence Index (0-100)",
     "Home Form Index (0-100)", "Away Form Index (0-100)",
     "Home Overall Index (0-100)", "Away Overall Index (0-100)",
     "Home minus Away Overall Index", "Home Input Coverage %", "Away Input Coverage %",
-    "Status", "As Of UTC", "League Baseline Window Days", "League Baseline Sample N",
+    "Status", "As Of UTC", "League Baseline Window Days",
     "Method / Formula", "Backtest Status", "Oracle V1.6 Use", "Betting Eligibility",
 ]
 tadsi_ws.append(tadsi_headers)
 for item in team_strength_challenger_rows:
     tadsi_ws.append([item.get(h) for h in tadsi_headers])
 tadsi_ws.freeze_panes = "A2"
-tadsi_ws.auto_filter.ref = f"A1:Z{tadsi_ws.max_row}"
+tadsi_ws.auto_filter.ref = tadsi_ws.dimensions
 tadsi_ws.sheet_view.showGridLines = False
 tadsi_ws.row_dimensions[1].height = 42
 for cell in tadsi_ws[1]:
@@ -1219,13 +1231,16 @@ for cell in tadsi_ws[1]:
         "TADSI_V0.1: independent research-only descriptive component. Not LTSS_V1.1, not TFSI_V1.0, not Oracle V1.6 and not a betting probability.",
         "Project Oracle",
     )
-for col, width in {
-    "A":16, "B":18, "C":28, "D":22, "E":22, "F":40, "G":18,
-    "H":21, "I":21, "J":22, "K":22, "L":20, "M":20, "N":22,
-    "O":22, "P":26, "Q":20, "R":20, "S":30, "T":27,
-    "U":25, "V":22, "W":82, "X":30, "Y":18, "Z":18,
-}.items():
-    tadsi_ws.column_dimensions[col].width = width
+for column in range(1, len(tadsi_headers) + 1):
+    heading = str(tadsi_ws.cell(1, column).value or "")
+    width = (
+        56 if "Source Fixture IDs" in heading else
+        82 if heading == "Method / Formula" or heading == "League Baseline Source" else
+        28 if "Cutoff UTC" in heading or "Window Start UTC" in heading or "Window End UTC" in heading or "Retrieval UTC" in heading else
+        24 if "Index" in heading or "Coverage" in heading else
+        20
+    )
+    tadsi_ws.column_dimensions[tadsi_ws.cell(1, column).column_letter].width = width
 
 if "Team Strength Challenger QA" in wb.sheetnames:
     del wb["Team Strength Challenger QA"]
