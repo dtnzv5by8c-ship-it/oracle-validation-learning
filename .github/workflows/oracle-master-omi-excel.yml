@@ -1,11 +1,6 @@
 name: Oracle Master OMI Excel Export
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "ops/requests/omi-locked-snapshot-export.json"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
@@ -154,7 +149,7 @@ jobs:
       - name: Enforce fresh rolling or pinned historical 50-league spine
         working-directory: oracle
         env:
-          REUSE_LOCKED_SNAPSHOT: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
+          REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -251,12 +246,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check pandas openpyxl
 
       - name: Run pinned historical snapshot contract tests
-        if: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
+        if: ${{ inputs.reuse_locked_snapshot }}
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_locked_snapshot.py -v
 
       - name: Run exact-ID post-match actuals admission tests
-        if: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
+        if: ${{ inputs.reuse_locked_snapshot }}
         working-directory: oracle
         run: PYTHONPATH=. python -m unittest tests/test_master_omi_actuals.py -v
 
