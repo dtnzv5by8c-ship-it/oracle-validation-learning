@@ -1332,3 +1332,13 @@ The completed historical research artifact is not an approved current-cohort pre
 - Latest public main HEAD at this note: \`5a9104ba3b33de7f0f6c888176ccd917f584f250\`.
 - No workflow dispatch was executed from this assistant session; the connected GitHub capability is GET/read plus file writes and reruns, not Actions workflow dispatch. The corrected OMI Excel export has therefore not yet run. The N2/N1 workbook remains the only delivered workbook and remains stale.
 - Next release: operator must dispatch the current-cohort pipeline in GitHub Actions with exact period \`2026-12-04\` to \`2026-12-16\` and \`max_api_requests=183\` only if proceeding within the remaining approved cap; then check producer success, current-spine freshness, final pre-export gate, and the new JE:JH row-level export gate. If the producer cannot refresh the full period within 183 attempts, stop and request a new explicit aggregate budget approval rather than resetting the counter.
+
+
+
+### Critical period-preservation note — 5 December 2026
+
+- Do NOT dispatch the normal live upcoming-fixture producer for 2026-12-04 to 2026-12-16 and assume it recreates the locked 533-fixture cohort. Its source code deliberately excludes any fixture where kickoff_ts <= now. On 5 December, this will omit all already-started fixtures from 4 December and any earlier 5 December fixtures.
+- The requested OMI cohort remains the locked 533 exact Fixture IDs. The replacement build must preserve those 533 IDs, reuse each already-started fixture's original strictly pre-kickoff Team State / FootyStats snapshot (including the verified per-fixture match-potential cache), and obtain actual results separately by exact Fixture ID when available. Future fixtures may be refreshed, but must be merged onto the locked cohort without dropping past fixtures.
+- Do not silently change the report window to 5–16 December, substitute a rolling window, or rebuild from a smaller upcoming-only spine.
+- Freshness should be assessed as source freshness at the time each fixture's pre-kickoff snapshot was captured, with the historical capture timestamps and cutoff checked against that fixture's kickoff. A historical snapshot must not be mislabeled live-fresh; retain its snapshot generation and source timestamps explicitly.
+- The current normal producer is not yet proven to implement this locked-cohort historical/future merge. Therefore the corrected N2 export has not been triggered; first implement and test the locked-period merge path, then run the exact 533-ID parity, JE:JH cache pull-through, OMI REBUILD, A:ET immutability, actual-results provenance and freshness-at-capture gates.
