@@ -90,6 +90,17 @@ class FootyStatsPersistentCacheTests(unittest.TestCase):
             )
         )
 
+    def test_changed_team_label_is_not_reusable(self):
+        row=cache_row()
+        changed=fixture()
+        changed["home_team"]="Renamed Home Club"
+        self.assertFalse(
+            same_generation_reusable(
+                row,changed,CURRENT_SPINE,CURRENT_SET,PERIOD,
+                {(OLD_SPINE,OLD_SET,OLD_PERIOD)},
+            )
+        )
+
     def test_post_kickoff_capture_is_not_reusable(self):
         row=cache_row()
         row["fs_match_potential_retrieved_utc"]="2026-12-12T15:30:01+00:00"
