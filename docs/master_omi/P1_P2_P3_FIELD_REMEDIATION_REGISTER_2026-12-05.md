@@ -1,0 +1,130 @@
+# Master OMI Permanent Remediation Register — P1 / P2 / P3
+
+**Date:** 5 December 2026  
+**Repository:** dtnzv5by8c-ship-it/oracle-validation-learning only  
+**Current report:** OMI-2026-12-04_2026-12-16  
+**Baseline workbook:** OMI Report 05 Dec 2026 N4  
+**Baseline export:** [Run 47539831933](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47539831933) — SUCCESS
+
+## Executive position
+
+The report export passed its structural and workbook integrity gates. This does not mean every requested field has usable data or that Oracle V1.6 is production-certified.
+
+The downloaded N4 workbook was inspected directly:
+- Market Intelligence CURRENT: 533 fixture rows × 274 columns.
+- 533 unique exact provider Fixture IDs; 50 governed leagues; 39 provider league-season IDs.
+- 90 columns are fully unavailable across the cohort; 36 have mixed availability; no genuinely blank data cells were found in the 533 × 274 current data block.
+- The upstream FootyStats audit recorded 41,574 field instances: 38,376 direct provider values, 3,198 explicitly unavailable, zero unverified and zero denominator-unavailable.
+- OMI REBUILD: 533 rows, 275 columns including its Fixture-ID key, 146,042 formulas. Its QA is row-accounting evidence, not proof that unavailable source values have been acquired.
+- Protected A:ET direct comparison passed.
+- The workbook remains ANALYSIS ONLY; production/betting certification is separate.
+
+The purpose of this register is to settle each missing-data class by the correct source or calculation, rather than fill cells merely to make them nonblank.
+
+## P1 — Restore an admissible Oracle V1.6 production output
+
+### Verified current blocker
+
+The public repository does not currently contain the original V1.6 production engine at the required public paths:
+- scripts/oracle_four_model_live_predict.py
+- scripts/oracle_all_markets_walk_forward_v1.py
+- scripts/oracle_btts_cohort_gate_v1.py
+
+The current prediction ledger has 164 rows and 164 unique Fixture IDs, but **zero IDs overlap** the current 533-fixture set. Its current statuses are 59 WATCH, 99 CONTROLLED and 6 NO_BET. It cannot be joined to this report as a production prediction source.
+
+The release gate additionally requires same-generation:
+- production certification;
+- report-period ID and source-generation timestamp;
+- current spine SHA-256 and sorted Fixture-ID-set SHA-256;
+- exact current row count and exact Fixture-ID parity;
+- prediction_timestamp, data_cutoff_date, feature_snapshot_id, source_manifest_hash, model_code_sha and calibration_id on every admitted prediction row;
+- non-raw, validated calibration status.
+
+No FootyStats rate, custom Excel formula, research index or stale prediction ledger may be substituted for V1.6 output.
+
+### Remediation route
+
+1. **Preferred: recover the original locked V1.6 implementation.** Recover its source code, configuration/weights, feature contract, calibration ID, thresholds and historical walk-forward/OOS evidence from an authorised archive. Store it in the approved public repository, add reproducible tests, then generate a fresh exact-533-ID ledger and same-generation certificate.
+2. **If the original engine cannot be recovered:** create a separately named new model version (for example V1.7), with a new specification and independent chronological OOS backtest/calibration. Do not rename it V1.6 or quietly replace V1.6 logic.
+3. Until either route passes, retain E:T, production eligibility and betting eligibility as blocked / not certified.
+
+**Decision required from Nolan:** Is the original, frozen V1.6 source/configuration/calibration package available for recovery? Do not provide the prohibited private repository; provide an authorised archive, upload or approved public-source location.
+
+## P2 — Column remediation matrix
+
+The following is the default source policy. A proposed custom calculation is not approved merely because it is technically possible: formula semantics and placement must be confirmed before implementation.
+
+| Fields / columns | Current reason | Correct source or calculation | Recommendation |
+|---|---|---|---|
+| E:T, BZ:CB and forecast/production eligibility fields | No V1.6 production engine/certificate and zero current-ledger ID overlap | Original V1.6 production engine + exact-generation prediction ledger | **P1 dependency. No Excel substitute.** |
+| AA:AC Attacking / Defensive / Total Index | Legacy index method and coefficients are not recoverable from current source | Recover original index method, or define a new transparent research-only index with versioned formula and separate provenance | Recover first. If unavailable, ask approval for a new research version; never relabel it as the legacy index. |
+| AG:AH Home / Away Evidence Risk; AI:AJ rationale/coverage-related evidence | No approved numeric evidence-risk formula/threshold contract | A separate data-quality risk model from sample sufficiency, missingness, identity, chronology and source provenance | Propose 0–100 evidence risk (0 = complete/strong evidence; 100 = severe evidence deficiency), clearly not outcome probability. Weights and thresholds require approval. |
+| CP:CQ league recent-goal average and sample; CR:CU form ranks and tiers | Upcoming fixture list is not the full league team cohort | Full point-in-time FootyStats league-team/table snapshot for every exact season, then compute all participating teams' form from completed pre-kickoff match records | Use full eligible league roster, never rank only the subset appearing in upcoming fixtures. Proposed rank basis: Last-5 PPG; deterministic tie-break by Last-5 goal difference then GF/M; quartile tiers. Confirm tie-break and tier rule. |
+| CZ League Goal Environment | LOW/MEDIUM/HIGH thresholds not locked | Same-league point-in-time goal distribution and documented benchmark | Prefer league-relative historical quartiles rather than arbitrary universal goal bands. Confirm fixed absolute bands vs league-relative quartiles. |
+| BO:BW / DA:DH research goal forecasts; BN/BX/BY model ID/source/block reason; JI:JN six research forecasts | Current scoreline-probability sidecar absent; sidecar admission/trust gate not met | Separately versioned scoreline-probability matrix model with exact current Fixture ID, team/season/kickoff identity, training cutoff, forecast timestamp, model version, source hashes, calibration/backtest and independent result-source trust | Build as **research-only** first. Derive all totals/outcome/profile outputs from one coherent joint scoreline distribution. No promotion into V1.6 or betting without independent OOS validation and approval. |
+| EE:EI and HU:IA historical goal consensus, spread, strength, range, evidence quality; ET goal-context confidence | Research formula, confidence interpretation and thresholds not locked | Deterministic combination of validated two-year, latest-season and prior-year-same-month league/team evidence | Propose median of eligible independent baselines; spread = max minus min; evidence quality based on valid baseline count, sample size and provenance. Do not call it probability or confidence until its scale and thresholds are approved. |
+| FW:FX Home / Away Team O1.5 % | Provider team-season response does not supply teamOver15Percentage | Derive from exact completed league-matches scorelines: percentage of qualifying matches in which that named team scored ≥2 goals | Recommended derived empirical value. Never substitute full-match O1.5 or infer from GF/M. Use exact team ID, season, match IDs, 2-year pre-kickoff window, sample N and denominator. |
+| GV:GX FootyStats Home / Draw / Away Win % | Team-season W/D/L rates are not fixture probabilities; provider response has no fixture percentage field with these semantics | If pre-match decimal 1X2 odds are present, create separately named **Market-Implied 1X2 %** fields and normalise inverse odds to remove overround | Keep GV:GX unavailable unless their comments are explicitly amended/approved. Do not relabel market-implied values as FootyStats probabilities or Oracle probabilities. |
+| GY:GZ FootyStats Home / Away Prediction Risk % | Current mapper excludes this field pending a direct validated value/scale | FootyStats team-season risk field may be available, but documentation describes a goal/concession-in-close-proximity or volatility measure, not evidence completeness risk and not necessarily a percentage | Keep separate from AG:AH. If used, validate its raw range, unit and direction, and append/relabel as a distinct provider volatility metric. Never write it into Evidence Risk. |
+| HC-HF fixture/combined xG | Team-season xG-for/against is available; a direct fixture-level total/combined xG and fixture xG audit are not supplied by the current contract | New research-only expected-goals estimate could combine home team's home xG-for with away team's away xG-against, and vice versa, only after exact-ID/source/sample/cutoff validation | Keep provider fixture-xG fields unavailable. If approved, append explicit Research Home Lambda, Research Away Lambda, Research Total Lambda fields with method/version/sample, not a provider xG label. |
+| IR:JD legacy LTSS V1.1 | Original formula, window and league calibration not recovered | Recover exact locked LTSS V1.1 method and source inputs | Do not insert TFSI V1.0 (0–100) into LTSS (50–150). If LTSS cannot be recovered, create a separately named new version after approval. |
+| JE:JH FootyStats match potentials | 487/533 fixtures have all four direct values; 46 have explicit provider request/identity exceptions | Exact Match Details cache, exact match/team/season/kickoff IDs and pre-kickoff retrieval | Retry only failed cache records incrementally when a fresh request budget is authorised. Do not rerun the full producer. The prior 500-attempt ceiling is exhausted; no hidden reset or additional provider spend. |
+| W, BG:BH, FM:FN league positions | 22/533 values per relevant side are invalid zero sentinels / absent ranks | Exact point-in-time league-tables or league-teams snapshot with appropriate table group/round and max_time before kickoff | Reconcile 0 sentinels to a real table rank only when the exact provider table is valid. Cup/group/multi-stage tables require explicit table-group resolution. |
+| AD:AE, BJ:BL, DJ:DO H2H | 116/533 fixtures have no qualifying same-league H2H sample | Same-league exact team-ID completed match history | No cross-league or fuzzy substitute. No H2H is a valid unavailable condition. Keep separate from provider/data defects. |
+| DT/DV/HP/DZ prior-year same-month context | 19 fixtures have no completed same-month historical sample | Same-league historical matches in the prior calendar-year same month, strictly before kickoff | Valid unavailable if no denominator exists. Do not carry forward an unrelated month or use zero. |
+| BF / FF-FL venue-form exceptions | One team/venue has insufficient qualifying sample | Exact team-ID venue history before kickoff | Keep actual sample N and explicit insufficient-sample status until the sample threshold is met. |
+
+### FootyStats endpoint/call design for league tables and complete team cohorts
+
+For CP:CQ and CR:CU, the producer must retrieve the whole league-season roster, not only upcoming teams. The provider's League Teams endpoint exposes all teams for a season, with pagination and a historical max_time; the League Tables endpoint also supports max_time and table groups/specific tables for multi-round competitions. See the official provider API documentation:
+- https://footystats.org/api/documentations/league-teams
+- https://footystats.org/api/documentations/league-tables
+- https://footystats.org/api/documentations/team
+
+**Recommended economical, safe design:** one complete point-in-time table/team snapshot per exact provider league-season, taken before the earliest target kickoff in that season (conservative for the whole cohort), plus the already-gathered match history filtered individually before each fixture kickoff. Cache the snapshot by season ID, cutoff and provider generation. Do not issue a separate league-team request for every fixture or spreadsheet cell. A later per-fixture table snapshot is more current but increases calls and generation complexity; that is not the default.
+
+For market-implied 1X2, official Match Details fields include odds_ft_1, odds_ft_x, odds_ft_2 when supplied:
+- https://footystats.org/api/documentations/match-details
+
+The normalised market-implied probability formula is:
+p_i = (1 / decimal_odds_i) / Σ(1 / decimal_odds_j).
+It must be labelled bookmaker/market-implied, carry quote timestamp/bookmaker/source and never be labelled an Oracle model forecast.
+
+## P3 — Prevent historical tabs being mistaken for current data
+
+**Implemented in public main and regression-tested; not yet materialised into a new workbook artifact.**
+
+Every new export will add a Data Currency & Coverage worksheet that:
+- scans workbook tabs for recognised Fixture-ID and date columns;
+- compares exact distinct Fixture-ID sets against the current governed cohort;
+- records row count, distinct Fixture IDs, current-ID matches, overlap %, date min/max and permitted use;
+- explicitly classifies tabs as current authoritative input, current calculation mirror, current QA, research-only, historical/different fixture set, aggregate/reference or metadata;
+- flags a partial or historical set so it cannot silently be mistaken for current-window data.
+
+The map does not rewrite any existing tab, heading, formula or A:ET value. OMI REBUILD is explicitly marked as a formula mirror, not a missing-data acquisition tool. Historical sheets remain available as reference, but must not be read as current fixtures.
+
+## Permanent correction already implemented: actual-results status
+
+The N4 builder admitted seven verified results to actual-result columns but labelled the 526 not-completed / not-yet-verified fixture rows with a generic unavailable-pre-match reason. The actuals mapper now supplies explicit pending statuses instead. It does not use 0–0 as a placeholder and does not let actuals flow into pre-match feature columns.
+
+## API budget and release constraints
+
+The 500-attempt FootyStats ceiling used by the fresh build was exhausted in Run #7. Do not reset the counter, increase it silently or repeat the full producer. All formula/mapping repairs that can be performed from persisted sources must be done offline. Additional incremental provider refresh is a separate approval decision.
+
+## User decisions still required
+
+Record Nolan's choices here before implementing any new custom calculation or changing field semantics. Recommended defaults are shown in the decision list in the companion conversation; no custom research formula is promoted until its definition, placement, version, missingness and tests are approved.
+
+- P1: original V1.6 package recovery vs new separately versioned model vs remain ANALYSIS ONLY.
+- AA:AC: recover legacy index vs approve a new research-only index definition.
+- AG:AH: approve a dedicated evidence-risk formula and weights.
+- CP:CQ / CR:CU: approve full-cohort snapshots, Last-5 PPG rank, tie-break and quartile tier method.
+- CZ: absolute vs league-relative goal-environment bands.
+- FW:FX: approve 2-year team-scored-2+ empirical rate from exact match scorelines.
+- GV:GX: approve new, separately labelled market-implied 1X2 fields from decimal odds.
+- GY:GZ: decide whether raw FootyStats risk/volatility is useful in separate fields; never conflate it with evidence risk.
+- HC-HF: approve separately labelled research xG/lambda estimates.
+- EE:EI / HU:IA / JI:JN: approve research-only goal consensus/scoreline framework and validation process.
+- IR:JD: recover LTSS V1.1 source/method or approve a new version separately.
+
+No change to Oracle V1.6 production logic, thresholds, probabilities, betting eligibility or the canonical A:ET surface is authorised by this register.
