@@ -26,7 +26,8 @@ METHOD_NOTE = (
     "defence + 20% Last-5 form. Attack = 50 x blended team GF/M / same-side "
     "league 2Y GF/M; Defence = 50 x opposite-side league 2Y GF/M / blended "
     "team GA/M; both clipped to 0-100. Blended team rate = 60% overall Last-5 "
-    "+ 40% venue Last-5, with venue weight scaled by verified venue N/5. "
+    "+ optional venue Last-5 component weighted up to 40% only when its metrics, "
+    "sample IDs and cutoff pass; otherwise use overall Last-5 only. "
     "League-relative baseline score is 50. Candidate weights/formula have "
     "not been historically backtested or approved for production."
 )
@@ -46,6 +47,8 @@ SOURCE_AUDIT_FIELDS = tuple(
         f"{side} Venue GA/M",
         f"{side} Venue Source Fixture IDs",
         f"{side} Venue Cutoff UTC",
+        f"{side} Venue Evidence Status",
+        f"{side} Venue Component Weight",
     )
 ) + (
     "League 2Y Home Avg Goals",
