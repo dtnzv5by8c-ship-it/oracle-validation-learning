@@ -137,7 +137,7 @@ class LegacyEvidenceMetricTests(unittest.TestCase):
         )
         self.assertEqual(fields["Home Evidence Risk"], "LOW EVIDENCE RISK")
         self.assertEqual(fields["Away Evidence Risk"], "LOW EVIDENCE RISK")
-        self.assertAlmostEqual(qa["Risk Profile %"], 100.0 / 6.0)
+        self.assertEqual(qa["Risk Profile %"], 16.7)
         self.assertIn("at_least_one_verified_h2h", qa["Failed Evidence Checks"])
 
     def test_invalid_point_in_time_baseline_blocks_indices(self):
