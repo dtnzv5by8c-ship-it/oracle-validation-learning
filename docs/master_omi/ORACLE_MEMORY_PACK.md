@@ -1366,3 +1366,29 @@ The completed historical research artifact is not an approved current-cohort pre
 - Key new commits: actuals mapper `4bae6bcb46a7cfb7a93233a9c485e1476be34501`; actuals tests `92130d14ad9a65e8f734f2b31ced64efbdb1c802`; builder integration `2315ce1032b4bb64d8ce75a9175cd5c081b32e54`; seven-row integration test `1533eaecbeb98d64dded95bc397061ca3823cdc7`; actuals source pin `a1f8752a0d529f037f243e33fffcdb19cbf3791a`; workflow actuals test `f0fd90fec48ec36b865cfb0d4b3809568d959d2d`; release run trigger request `3ab34885429ff9b23450d660eb5eafad8f4da3ed`; push-trigger cleanup `689ad9513b24a6d24d6de81e0b9c2f149cbac1b7`; publication marker `7902575eb66e3378bcf5eb2e09cafa33cffb624d`.
 
 **Operational rule going forward:** keep the 4–16 December cohort frozen for this workbook generation. Do not rerun the upcoming-only producer against past fixtures, do not reset the FootyStats budget, do not change canonical A:ET, and do not force-fill the 97 ALL_UNAVAILABLE columns without their approved upstream source or methodology. Refresh actual results separately by exact Fixture ID as matches complete, and create a new versioned report rather than silently mutating this N3 artifact.
+
+## CURRENT-tab column repair continuation — 2026-12-05 (append-only)
+
+The user has reiterated that Market Intelligence CURRENT must have real, correctly defined data under every existing heading, not merely nonblank status placeholders. Continue repairing the current 274-column surface field by field; do not treat 100% row accounting as full data completion. Read the exact CURRENT heading comment and the LLM Data Dictionary together; where they conflict, surface the conflict for Nolan rather than silently choosing a different meaning.
+
+### Two additional source-to-CURRENT mapping defects identified and corrected in main
+
+1. DP:DS legacy two-year league-goal aliases were populated as UNAVAILABLE despite their exact source values already existing in the same fixture record and in the parallel HJ:HM FootyStats fields. The field mapper now maps DP/DQ/DR/DS from league_2y_home_avg, league_2y_away_avg, league_2y_total_avg, and league_2y_sample_n. Commit: f973c497cf5b1bd2dabc8a624d06bef550964c50. Regression test compares all four alias columns to the matching source-backed HJ:HM fields. Test commit: 2b0604d6c4b95ffdbda4ea6fbe811203e24c8040.
+
+2. CE History Source Fixture IDs was written unavailable although the current Team State contains both exact 5-match side-specific ID lists for every fixture. Historical canonical examples confirm CE is the concatenation of Goal Intelligence's home_last5_source_fixture_ids followed by away_last5_source_fixture_ids, semicolon-separated (five home IDs then five away IDs). The mapper now populates CE from these IDs only when both sides pass the same five-match, unique-ID, strict pre-kickoff Last-5 gate already used for Home/Away Form PPG. Otherwise CE remains an explicit unavailable reason. Mapper commit: 7991079b687b507515ad9a866f9cd8576633b51e; regression test commit: 24084d07721f04d1c827299c2166c24b9e085f00.
+
+These source mappings are committed but their current workbook export / test run has not yet been executed. The manual export workflow .github/workflows/oracle-master-omi-excel.yml runs tests/test_master_omi_field_mapping.py and the full workbook gates. Use reuse_locked_snapshot=true to requalify and reuse the exact pinned 4–16 Dec 2026 cohort without making a paid provider refresh. Do not say the workbook has incorporated these commits until a new artifact from a successful run is actually inspected.
+
+### Conflicts and genuine method/source blockers requiring explicit resolution
+
+- D BTTS Yes: CURRENT heading comment defines an empirical percentage of qualifying historical matches in which both teams scored; the LLM Data Dictionary labels the field as an Oracle V1.6 output/probability. These are materially different meanings. Do not overwrite one with the other until Nolan confirms which contract applies to CURRENT D.
+- AA:AC: data dictionary gives attack/defence index concepts using GF/M, GA/M and a league goals-per-team baseline, but the exact baseline/window used in historical scores cannot be recovered from the current builder/source package. Do not substitute a current/2Y baseline without approval because historical example values do not reconcile to it.
+- AG:AJ: comments require sample quality, missingness and source confidence, but no numeric risk formula/threshold contract exists in the current source or builder. TFSI Evidence Weight Coverage is not itself an approved risk value.
+- CZ League Goal Environment: category is present in historical canonical data, but the thresholds/definition needed to reproduce LOW/MEDIUM/HIGH from current league context have not been recovered. Do not invent category thresholds.
+- CE is resolved by the exact historical mapping noted above.
+- FW:FX Team O1.5: provider Team O1.5 fields are explicitly absent from the current FootyStats response. Last-5 mean GF/M alone cannot determine the number of matches with at least two goals by that team. Requires per-match source scorelines / approved alternate source.
+- D:T / BZ:CB production prediction and eligibility fields still require the exact same-generation V1.6 production certification and exact 533-fixture prediction ledger. Do not substitute empirical provider rates or research scores.
+- JI:JN and BN:BY / DA:DH research forecast groups require a same-generation admitted scoreline PMF sidecar with model/backtest provenance; previous historical research workbook rows do not match this 533-fixture cohort.
+- IR:JD retain the locked LTSS_V1.1 50–150 contract. The separate TFSI 0–100 research sheet must not be rescaled or copied into these legacy fields.
+
+API cap remains 500 total attempts, with 317 used and 183 remaining. No cap reset or unapproved paid retrieval is allowed. The exact 533-fixture report period and canonical A:ET protection remain unchanged.
