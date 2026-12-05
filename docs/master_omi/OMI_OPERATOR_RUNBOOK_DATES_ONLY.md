@@ -53,3 +53,18 @@ Last implementation commits:
 - `cedde7def6fb1aa019f930dd3d0ed697ef1a75f6` — dates-only coordinator and automatic pinned snapshot selection
 - `e5f705edfca2130e4e608196e9ea09251f50b024` — budget-contract tests for the dates-only operator interface
 - `7ba9154567867ef5f8e956bcdb5aa18cb407b9a1` — orchestration regression tests updated for the two execution branches
+
+
+## Permanent current/historical and actuals rules (added 5 Dec 2026)
+
+Every export from the current public main must include Data Currency & Coverage. It must compare exact distinct Fixture IDs for each worksheet with the current report cohort and expose row count, distinct IDs, current matches, overlap %, date range and permitted use. Historical support tabs must never be presented as if they are current-window fixtures. The original Market Intelligence tab remains canonical/historical; Market Intelligence CURRENT is the active report surface.
+
+OMI REBUILD is a formula mirror of CURRENT keyed by exact Fixture ID. It does not fetch or repair missing upstream values. Always inspect OMI REBUILD QA usable coverage separately from row accounting.
+
+Actual-result fields are post-match outputs:
+- Before fixture completion: PENDING: FIXTURE_NOT_COMPLETED.
+- After kickoff but without a verified final score: PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED.
+- Only a fully verified final result with exact Fixture ID, date, league, home/away identity, provider kickoff and post-kickoff retrieval may populate actual results.
+- Do not place 0–0 in actual columns as a missing-data placeholder. Do not feed actual scores back into pre-match features.
+
+The permanent remediation register is docs/master_omi/P1_P2_P3_FIELD_REMEDIATION_REGISTER_2026-12-05.md. All new formula definitions, index scales, risk thresholds, source substitutions and research models require Nolan's explicit approval and must be separately versioned. Keep V1.6 and A:ET locked.
