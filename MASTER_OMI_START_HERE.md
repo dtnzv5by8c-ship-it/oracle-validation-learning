@@ -190,3 +190,13 @@ Current source coverage: 533/533 2Y baselines; 533/533 latest-season; 514/533 pr
 The three hourly tasks are active in Africa/Johannesburg timezone: Build V3 at :00, Signal Validation V3 at :20, and 274-Column QA V3 at :40. Build lane is the only writer; other two are read-only. These are scheduled runs, not a promise of continuous interactive work while Nolan is offline.
 
 Do not merge or claim a repaired XLSX until CI passes and a controlled current-cohort export has been downloaded and inspected, including A:ET comparison, OMI REBUILD/QA, exact 533 Fixture IDs and Data Currency & Coverage. Oracle V1.6 and betting eligibility remain unchanged.
+
+### Latest CI and handover — screenshot-led remediation PR #81 (5 Dec 2026)
+
+- Current work branch: `research/omi-screenshot-field-remediation-20261205`
+- Draft PR: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Read `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md` before continuing.
+- Latest dedicated CI [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) passed 5 consensus tests, 22 mapping tests and 6 goal-context tests plus compilation/integration.
+- Broad snapshot and exact-ID tests remain blocked by the independent actuals mismatch `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`. Do not modify or bypass actuals admission.
+- PR #81 is draft/unmerged. The workbook has not yet been regenerated from this branch; do not represent screenshot fields as repaired in the published XLSX until the export artifact is inspected and A:ET/O MI REBUILD/field coverage gates pass.
+- Three scheduled tasks are active hourly at 22:00/22:20/22:40 SAST initially, then :00/:20/:40 each hour: single-writer OMI Build, read-only QA, and read-only Signal Validation.
