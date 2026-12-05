@@ -13,10 +13,9 @@ on:
         required: true
         type: string
       max_api_requests:
-        description: "Hard ceiling for total FootyStats HTTP request attempts in this run (approved default: 500; maximum: 5000)"
+        description: "Explicit hard ceiling for FootyStats HTTP request attempts in this run. For an existing period, enter only the remaining approved attempts; maximum 5000."
         required: true
         type: number
-        default: 500
 
 permissions:
   contents: write
@@ -80,13 +79,11 @@ jobs:
               raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
-          # The operator explicitly approved a 500-attempt ceiling. GitHub's dispatch
-          # UI may omit an unchanged/default numeric input in the event payload, so
-          # safely apply that approved ceiling when absent; never raise it implicitly.
+          # Every provider-backed run must supply its own explicit hard ceiling.
+          # Never silently reset a previous period's request budget to 500.
           raw_request_limit=inputs.get("max_api_requests")
           if raw_request_limit in (None, ""):
-              raw_request_limit=500
-              print("max_api_requests omitted by dispatch payload; applying explicitly approved default ceiling: 500",flush=True)
+              raise SystemExit("FAIL-CLOSED: max_api_requests must be explicitly supplied; no default is permitted")
           # GitHub's numeric workflow_dispatch input can arrive as 500.0.
           # Accept only whole-number representations; never round or truncate a fraction.
           if isinstance(raw_request_limit,bool):
