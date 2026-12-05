@@ -21,5 +21,6 @@
     "locked_264_column_schema",
     "immutable_a_et_surface"
   ],
-  "completion_status": "PENDING_GITHUB_ACTIONS_RESULT"
+  "completion_status": "PENDING_RETRY_AFTER_METADATA_FIX",
+  "attempt_number": 2
 }
