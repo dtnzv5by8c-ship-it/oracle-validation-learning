@@ -39,7 +39,9 @@ jobs:
           mi_path=Path("oracle_upcoming_50/footystats_market_intelligence.csv")
           summary_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_enrichment_summary.json")
           audit_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_enrichment_audit.json")
-          for path in (spine_path,manifest_path,mi_path,summary_path):
+          cache_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv")
+          cache_meta_path=Path("recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json")
+          for path in (spine_path,manifest_path,mi_path,summary_path,cache_path,cache_meta_path):
               if not path.is_file() or path.stat().st_size==0:
                   raise SystemExit(f"FAIL-CLOSED: potential audit input missing: {path}")
           def read(path):
@@ -57,6 +59,15 @@ jobs:
           mi=read(mi_path)
           manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
           summary=json.loads(summary_path.read_text(encoding="utf-8"))
+          cache_meta=json.loads(cache_meta_path.read_text(encoding="utf-8"))
+          cache_blob=hashlib.sha1(b"blob "+str(cache_path.stat().st_size).encode("ascii")+b"\\0"+cache_path.read_bytes()).hexdigest()
+          trusted_generations={(
+              norm(g.get("source_rolling_spine_sha256")),
+              norm(g.get("source_fixture_id_set_sha256")),
+              norm(g.get("source_report_period_id")),
+          ) for g in (cache_meta.get("source_generations") or [])}
+          if cache_blob!=norm(cache_meta.get("cache_git_blob_sha")):
+              raise SystemExit("FAIL-CLOSED: persistent Match Potential cache Git blob SHA mismatch")
           spine_sha=hashlib.sha256(spine_path.read_bytes()).hexdigest()
           ids=[norm(r.get("fixture_id")) for r in spine]
           id_sha=hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
@@ -91,6 +102,11 @@ jobs:
               if verified:
                   try: no_home_away=int(float(row.get("fs_match_potential_provider_no_home_away")))
                   except (TypeError,ValueError): no_home_away=1
+                  source_generation=(
+                      norm(row.get("fs_match_potential_spine_sha256")),
+                      norm(row.get("fs_match_potential_fixture_id_set_sha256")),
+                      norm(row.get("fs_match_potential_report_period_id")),
+                  )
                   identity_ok=(
                       norm(row.get("fs_match_potential_match_id"))==fid
                       and norm(row.get("fs_match_potential_home_id"))==norm(fixture.get("provider_home_id"))
@@ -99,9 +115,11 @@ jobs:
                       and norm(row.get("fs_match_potential_kickoff_utc"))==norm(fixture.get("kickoff_utc"))
                       and norm(row.get("fs_match_potential_provider_match_status")).lower()=="incomplete"
                       and no_home_away==0
-                      and norm(row.get("fs_match_potential_spine_sha256"))==spine_sha
-                      and norm(row.get("fs_match_potential_fixture_id_set_sha256"))==id_sha
-                      and norm(row.get("fs_match_potential_report_period_id"))==norm(manifest.get("report_period_id"))
+                      and source_generation in trusted_generations
+                      and norm(row.get("fs_match_potential_revalidation_spine_sha256"))==spine_sha
+                      and norm(row.get("fs_match_potential_revalidation_fixture_id_set_sha256"))==id_sha
+                      and norm(row.get("fs_match_potential_revalidation_report_period_id"))==norm(manifest.get("report_period_id"))
+                      and norm(row.get("fs_match_potential_revalidation_status"))=="VERIFIED_IDENTITY_AND_PRE_KICKOFF"
                   )
                   if not identity_ok: identity_failures.append(fid)
                   if kickoff is None or retrieved is None or retrieved>=kickoff:
