@@ -161,3 +161,17 @@ Two existing source maps were missing in the current builder although the same e
 Status: code and regression tests are committed; tests and actual workbook export have not yet run on these commits. Current N3 file must not be described as incorporating them until a new successful manual export artifact is inspected. Workflow: .github/workflows/oracle-master-omi-excel.yml, with reuse_locked_snapshot=true for exact 4–16 Dec 2026 source reuse and no provider refresh.
 
 Definition conflict requiring user decision: D (BTTS Yes) comment defines an empirical historical BTTS percentage; the LLM Data Dictionary calls it an Oracle V1.6 probability. Keep blocked until Nolan confirms the intended meaning.
+
+## 2026-12-05 — CURRENT D BTTS empirical resolution
+
+Nolan confirmed CURRENT D must follow its heading comment and contain empirical FootyStats BTTS history, not Oracle V1.6 probability. The N3 `Market Intelligence CURRENT` D1 comment explicitly defines a percentage of qualifying historical matches in which both teams scored; empirical evidence, not a guaranteed outcome probability.
+
+Implemented in the current mapper/builder: `D = (Home_BTTS_% × Home_matches_played + Away_BTTS_% × Away_matches_played) / (Home_matches_played + Away_matches_played)`. For each side, source keys must be `seasonBTTSPercentage_overall` and `seasonMatchesPlayed_overall`, with DIRECT_PROVIDER status, exact team ID, percentage bounds, positive integer denominator and source cutoff/retrieval timestamps strictly before kickoff. Any failed gate returns an explicit unavailable reason.
+
+Exact 4–16 December 2026 source audit: 533/533 direct Home BTTS values; 533/533 direct Away BTTS values; 533/533 Home matches-played denominators; 533/533 Away denominators; all identity, range and pre-kickoff checks jointly pass for 533/533 fixtures. Source blob `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`. No provider API calls or credits used. Empirical D outputs range 29.96296–88.88889%, cohort mean 55.19410%.
+
+The current builder excludes D from V1.6 forecast headers, production alias assignment and NO_BET forecast handling. It adds a separate CURRENT-specific BTTS row to `LLM Data Dictionary`, leaving the locked historical canonical D dictionary entry unchanged. Existing GL is still the unweighted mean of the two team rates; D is the denominator-weighted pooled figure and is intentionally distinct.
+
+Final CI: [Oracle Locked Snapshot Alignment Tests run 47534823451](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47534823451) SUCCESS; mapping suite 23 tests passed (one workflow-workbook-dependent skip), including the D weighted formula, invalid source-key rejection and builder lane assertions. [FootyStats Match Potential Cache Regression run 47534823462](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47534823462) SUCCESS.
+
+**Export not yet materialised:** uploaded N3 workbook has not been modified and still has blocked D values. Run `.github/workflows/oracle-master-omi-excel.yml` with `reuse_locked_snapshot=true` to rebuild exact 533-fixture period without paid provider refresh; verify 533 numeric D values and OMI REBUILD pull-through from the generated artifact before release sign-off.
