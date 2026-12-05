@@ -229,3 +229,10 @@ The Run 85 calculations are committed and regression-tested, but are not yet mat
 - HW/HZ/IA stay unavailable until strength/signal/signal-quality scales are approved.
 
 This is not yet a completed workbook release. CI and direct artifact inspection are mandatory. A:ET, Oracle V1.6, current schema and betting eligibility remain unchanged.
+
+## Current PR/validation state — 5 December 2026
+
+- Screenshot-led remediation is in draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Dedicated historical-goal consensus workflow [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) passed: 5 new consensus tests, 22 existing mapping tests, 6 goal-context tests, compilation and builder integration assertions.
+- Broader alignment and exact-ID checks remain failed only on `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`. This is an existing settlement-admission issue; keep its fail-closed semantics.
+- No new workbook has been exported from this branch, no direct artifact QA has been performed, and no merge is authorised by the current evidence.
