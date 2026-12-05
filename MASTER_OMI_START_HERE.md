@@ -158,3 +158,13 @@ The 5 December workbook review found missing values on `Market Intelligence CURR
 - Next: fresh, budget-compliant source run; rebuild CURRENT from the persistent cache; check JE:JH row/field coverage, OMI REBUILD pull-through, A:ET immutability, workbook QA and freshness before issuing a replacement artifact.
 
 Standing instruction: continue the report audit section by section. Each defect must be corrected upstream and downstream, regression-tested, recorded here and in the Memory Pack. Avoid spreadsheet-only patches.
+
+
+## Latest OMI REBUILD QA correction — 5 December 2026
+
+Before the next export after failed runs 47552492156 / 47552509949, read:
+- `docs/master_omi/checkpoints/2026-12-05-omi-rebuild-expected-post-match-pending-remediation.md`
+- `docs/master_omi/OMI_OPERATOR_RUNBOOK_DATES_ONLY.md` — OMI REBUILD expected post-match pending rule
+- Latest corresponding section in `docs/master_omi/ORACLE_MEMORY_PACK.md`
+
+Root cause was semantic conflation: expected post-match actual-result lifecycle values were being classified as provider retrieval debt. Public main now has a narrow allow-list for the approved actuals headings and exact lifecycle states; these are tracked in separate OMI REBUILD QA column M, not counted as usable coverage. Generic/unknown `PENDING` and unexplained blanks still block export. Regression CI [47553050342](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47553050342) passed all 11 stages, with one workbook-dependent skip. The next exact-period dates-only One-Click run must materialise and independently verify the new workbook; no provider refresh is needed or authorised for this pinned-snapshot route. Do not claim workbook certification until the new artifact is inspected.
