@@ -1,0 +1,85 @@
+# Master OMI — Market Intelligence CURRENT audit (5 December 2026, N2 upload)
+
+**Repository:** \`dtnzv5by8c-ship-it/oracle-validation-learning\` only  
+**Workbook reviewed:** \`OMI Report 05 Dec 2026 N2.xlsx\`  
+**Workbook SHA-256:** \`abc04e091789ee027e299d415cab260baaaa2c8773615b244859358b4e895009\`  
+**Reporting period:** \`OMI-2026-12-04_2026-12-16\`, UTC inclusive  
+**Review scope:** full \`Market Intelligence CURRENT\` sheet, its appended fields, and downstream OMI REBUILD structure.
+
+## 1. Workbook identity and structural result
+
+The uploaded N2 workbook is byte-for-byte identical to the earlier N1 export downloaded from the public GitHub artifact. Both have SHA-256 \`abc04e091789ee027e299d415cab260baaaa2c8773615b244859358b4e895009\`. N2 is therefore not a new export containing the later source-code remediation.
+
+The workbook contains 38 worksheets. \`Market Intelligence CURRENT\` is 533 fixture rows x 274 columns (A:JN). The 533 Fixture IDs are non-empty and unique. There are no physically blank columns and no blank data cells in that sheet: every cell is either a value or an explicit status. \`OMI REBUILD\` is 533 x 275 and \`OMI REBUILD QA\` is present. The current export's overall workbook gates passed, but those gates did not enforce the expected post-remediation JE:JH coverage.
+
+## 2. Data coverage confirmed
+
+The workbook metadata records:
+- 50 governed leagues and 39 league-season IDs represented in the current cohort.
+- 533 fixture rows, 533 exact FootyStats identities and 533 strictly pre-kickoff source fixtures.
+- 1,066 verified Last-3 PPG side values.
+- 41,574 FootyStats field instances audited; 38,376 direct provider values, 3,198 explicitly unavailable, zero unverified and zero denominator-unavailable (92.3% direct field coverage).
+- Current Last-5 and Last-3 team form inputs, including PPG, GF/M and GA/M, are present where their source/sample rules permit.
+
+This is not a blank workbook. The user-visible defect is that many fields show explicit unavailable/blocked states rather than usable values.
+
+## 3. Priority defect — JE:JH did not pull through verified cache values
+
+In the uploaded workbook, all 533 rows in each of these four fields still read \`UNAVAILABLE: EXACT_MATCH_OR_GENERATION_IDENTITY_NOT_VERIFIED\`:
+- JE — FootyStats BTTS Potential %
+- JF — FootyStats Over 1.5 Potential %
+- JG — FootyStats Over 2.5 Potential %
+- JH — FootyStats Under 4.5 Potential %
+
+The current public cache manifest independently records a permitted per-fixture recovery for this exact cohort: 533 fixtures found in cache; 532 retain exact Fixture/team/season/kickoff identity; 533 captures are pre-kickoff; 487 fixtures have all four direct numeric provider fields; 45 are source request/provider failures; one has a changed kickoff and must remain blocked. The existing approved 500-attempt ceiling remains 317 used / 183 remaining. No new provider calls are required to reuse the 487 admissible cached responses, and the remaining budget was not consumed by this audit.
+
+The upstream builder/cache correction is already committed and regression-tested. The N2/N1 workbook predates that corrected export and was not rebuilt. Therefore the 487 rows are recoverable in a new export, not in this uploaded binary. The 45 provider failures and one kickoff mismatch must stay explicitly unavailable unless valid new evidence is obtained.
+
+## 4. Permanent release-control fix committed
+
+The earlier export path accepted a workbook with all 533 JE:JH rows marked unavailable because it treated explicit unavailability as complete row accounting. This allowed the stale pre-remediation workbook to pass the ordinary completeness gate.
+
+The following permanent additions are committed to public main:
+1. \`scripts/validate_master_omi_footystats_potential.py\` — offline, row-by-row comparison of JE:JH against the persistent trusted cache; checks exact Fixture ID, home/away provider IDs, season, kickoff, team labels, registered source-generation lineage, incomplete provider status, home/away distinction, strict pre-kickoff retrieval, numeric bounds and source keys.
+2. \`tests/test_master_omi_footystats_potential_release_gate.py\` — regression tests for exact identity, changed kickoff, team ID mismatch, post-kickoff capture, untrusted generations, completed/no-home-away matches, provider-missing fields and valid numeric zero.
+3. \`.github/workflows/oracle-master-omi-excel.yml\` — executes the regression test and the new per-fixture JE:JH gate immediately after building the current workbook and before OMI REBUILD/export.
+4. \`.github/workflows/footystats-match-potential-cache-regression.yml\` — includes the new validator/test in the push-triggered regression workflow, so changes to these files are automatically tested.
+
+The new export gate compares the built workbook to the same registered cache and fails on missing, altered or unverified numeric values. It makes zero provider API calls. It does not alter Oracle V1.6 logic, the locked 264-column canonical sheet, A:ET, or existing workbook formulas.
+
+Commits:
+- Validator: \`1a3f4e1e0d1127ef06ae8f80d18ab2fbd4bdd91e\`
+- Regression tests: \`cdf1b222792a9278d745eddca269ca9ed3675e92\`
+- Master OMI export gate: \`ee9032e9223041ba9757dd7f7812049bbacf1ff2\`
+- Push-triggered cache regression workflow: \`476b1ec3d70c70138d6812448b02290dd41a1076\`
+
+## 5. Other unavailable groups — retain until evidence or a locked method exists
+
+The user instruction is to eliminate unexplained missingness, not to fabricate values. The following groups are not validly fillable from the current approved inputs:
+
+| Fields | Current reason | Required upstream evidence/action |
+|---|---|---|
+| D:T and CB | Oracle V1.6 prediction ledger is not exact-cohort matched/certified (164 ledger rows versus 533 fixtures); all forecast values remain unavailable | Public, same-generation, exact-ID production ledger and V1.6 certification. Do not substitute provider potentials or research measures |
+| JI:JN | Current-cohort scoreline research sidecar absent; independent source-trust admission not passed | Approved, same-generation joint scoreline distribution and source trust; then recompute all six append-only fields |
+| AA:AC | Source index not present; no approved formula | Recover the locked index specification/source. Do not substitute TFSI |
+| AG:AH | No approved evidence-risk formula | Approve and regression-test an explicit risk methodology before populating |
+| IR:JD | Locked LTSS V1.1 50–150 method/source/calibration is not recovered; TFSI V1.0 is a distinct 0–100 research score | Recover exact LTSS V1.1 definition and calibration. Never rescale TFSI into LTSS |
+| BO:BW / CE:CL / selected historical-goal consensus fields | No admitted authoritative pre-match evidence or research formula | Lock a research methodology and same-generation point-in-time input source; descriptive empirical rates must not be mislabeled as probabilities |
+| GV:GX, GY:GZ, FW:FX | Fixture-level provider outcome probabilities/risk and team O1.5 goal field are absent from the supplied response | Obtain the exact documented provider fields from an approved source; don't infer them from different metrics |
+| HC:HF / HD:HF | No verified fixture-level combined xG; team-season averages are not fixture-linked xG | Fixture-linked pre-kickoff xG with timestamp and immutable provenance; xG remains quarantined until then |
+| AD:AE, BJ:BL and related H2H fields | 116 fixtures have no matched same-league H2H in the permitted evidence | Accept explicit no-matched-history status unless a verified qualifying same-league match exists |
+| W, BG:BH, FM:FN | 22 rows have invalid/missing table positions (zero sentinels are rejected) | Valid positive direct table positions from a current provider standings source |
+| Actual-result fields CE:CL | No verified current-cohort actual-result rows admitted in this export | Verified final scores joined by exact Fixture ID after matches complete |
+
+Every status should retain a specific reason and provenance. An unavailable value is not an acceptable substitute for a value when that value is present in the approved source; conversely, an explicit unavailable state is correct when no admissible source/method exists.
+
+## 6. Required next export
+
+Run the existing manual \`Oracle Master OMI Excel Export\` workflow from public main at the new HEAD after the push-triggered regression test passes. The workflow must:
+1. build CURRENT from the exact 4–16 December cohort and persistent cache;
+2. pass the new per-fixture JE:JH gate (expected current cache state: 487 all-four direct rows, 45 source failures, one changed-kickoff identity);
+3. build OMI REBUILD and pass pull-through/row-accounting QA;
+4. prove 533/533 exact fixture-ID parity and the protected A:ET comparison;
+5. publish a new workbook artifact.
+
+Do not describe the current N2/N1 binary as repaired. No fresh FootyStats request is being dispatched by this audit. The existing 183 remaining attempts are not reset or increased. All Oracle V1.6 forecast values remain analysis-only until their independent certification gate passes.
