@@ -241,3 +241,12 @@ This is not yet a completed workbook release. CI and direct artifact inspection 
 ## Actuals kickoff reconciliation — 5 December 2026
 
 Fixture 8558008 is a confirmed same-UTC-date 95-minute delayed start, not a different fixture. Sky Sports / The Independent corroborate 15:00 scheduled vs 16:35 actual kickoff. The exact-ID FootyStats row has `MATCH_DATE_CONFIRMED`, same date/team/league IDs and retrieval after actual kickoff. Code now admits same-date delay with exact identity and actual-kickoff retrieval chronology; cross-date mismatches remain blocked. Current source test enumerates 72 verified actuals in this 533-fixture cohort. A separate `Actuals Kickoff Reconciliation QA` worksheet records kickoff offset and timestamps. Re-run CI before release.
+
+## Latest all-green PR validation and actuals correction — 5 December 2026
+
+- PR #81 code branch is CI-green: historical-goal consensus [47563403091](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403091), snapshot alignment [47563403007](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403007), exact-ID joins [47563403016](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403016).
+- Dedicated test totals: 5 consensus, 11 delayed-kickoff actuals, 22 field mapping and 6 goal-context tests all passed; compile/integration assertions passed. Broad snapshot and exact-ID suites passed (one workbook-dependent skip each).
+- Actuals source contains 72 verified results in the exact 533-fixture cohort. The 8558008 same-day delayed start is admitted only on exact ID/team/league/date identity, explicit MATCH_DATE_CONFIRMED, provider UTC date matching fixture date and retrieval after actual kickoff. Cross-date mismatch and pre-actual-kickoff retrieval are explicitly rejected.
+- New supporting workbook sheet: `Actuals Kickoff Reconciliation QA`; Data Currency & Coverage classifies this as current verified-actuals QA.
+- Three hourly tasks are enabled at :00 build, :20 signal validation and :40 QA, Africa/Johannesburg. Build V3 was re-enabled after the prior scheduled attempt auto-paused on the old blocker; next run 23:00 SAST.
+- No API calls or additional credits. PR remains draft/unmerged and the report has not yet been exported/inspected from this branch. Controlled workbook export and direct A:ET comparison remain mandatory.
