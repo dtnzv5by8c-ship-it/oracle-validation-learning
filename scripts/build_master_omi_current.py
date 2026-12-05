@@ -28,6 +28,7 @@ from scripts.master_omi_field_mapping import (
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
+from scripts.master_omi_legacy_evidence_metrics import build_legacy_evidence_metrics, write_evidence_risk_qa_sheet
 from scripts.master_omi_data_currency import build_data_currency_map
 from scripts.master_omi_market_implied import build_market_implied_sheet
 from scripts.master_omi_goal_environment import build_goal_environment_rows, write_goal_environment_sheet
@@ -253,6 +254,7 @@ def excel_typed_value(header, value):
 
 blocked_fields = []
 tfsi_research_rows = []
+legacy_evidence_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
 tfsi_backtest_record = next(
@@ -833,6 +835,18 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    # Restore the Run 85 reporting-only attacking/defensive indices and
+    # side-level evidence risk from its recovered Definitions sheet. This
+    # calculation never feeds or changes Oracle V1.6 production probabilities.
+    legacy_evidence_fields, legacy_evidence_qa = build_legacy_evidence_metrics(
+        srow,
+        irow,
+        ts,
+        home_position=row_data.get("Home League Position"),
+        away_position=row_data.get("Away League Position"),
+    )
+    row_data.update(legacy_evidence_fields)
+    legacy_evidence_qa_rows.append(legacy_evidence_qa)
     league_form = league_form_by_fixture[fid]
     for heading in (
         "League Recent Avg Goals (Team-Form)", "League Form Sample (Teams)",
@@ -1116,6 +1130,24 @@ if blocked_fields:
 goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
 league_form_summary = write_league_form_qa_sheet(wb, league_form_rows)
 team_o15_summary = write_team_o15_qa_sheet(wb, team_o15_rows)
+write_evidence_risk_qa_sheet(wb, legacy_evidence_qa_rows)
+legacy_evidence_metrics_summary = {
+    "fixtures": len(legacy_evidence_qa_rows),
+    "indices_verified": sum(1 for row in legacy_evidence_qa_rows if row.get("Status") == "VERIFIED"),
+    "home_evidence_risk_counts": {
+        key: sum(1 for row in legacy_evidence_qa_rows if row.get("Home Evidence Risk") == key)
+        for key in ("LOW EVIDENCE RISK", "MODERATE EVIDENCE RISK", "HIGH EVIDENCE RISK")
+    },
+    "away_evidence_risk_counts": {
+        key: sum(1 for row in legacy_evidence_qa_rows if row.get("Away Evidence Risk") == key)
+        for key in ("LOW EVIDENCE RISK", "MODERATE EVIDENCE RISK", "HIGH EVIDENCE RISK")
+    },
+    "mean_fixture_evidence_risk_pct": round(
+        sum(float(row.get("Risk Profile %") or 0) for row in legacy_evidence_qa_rows) / len(legacy_evidence_qa_rows), 2
+    ) if legacy_evidence_qa_rows else None,
+    "method_source": "Oracle_Run85_Curated_Report_16-19_Oct_2026_CORRECTED.xlsx; Definitions rows 15, 19 and 22",
+    "production_model_logic_changed": False,
+}
 
 # Keep experimental 0-100 TFSI in a separate, explicitly research-only tab.
 # This prevents semantic contamination of the legacy IR:JD LTSS_V1.1 (50-150) fields.
@@ -1385,6 +1417,8 @@ report_metadata = [
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
     ("Data Currency & Coverage", "See the Data Currency & Coverage tab for exact Fixture-ID overlap and explicit CURRENT / HISTORICAL / RESEARCH / METADATA classification of every worksheet."),
     ("Market-Implied 1X2", "Separate market reference worksheet. Decimal odds are admitted only by exact Fixture ID, team IDs, season, kickoff and pre-kickoff source retrieval; inverse odds are normalised to remove overround. These are not Oracle V1.6 probabilities."),
+    ("Legacy Indices / Evidence Risk", "AA:AC and AG:AJ are restored from the recovered Run 85 Definitions: attack = 50 × team Last-5 GF/M / pre-fixture league goals per team-match; defence = 50 × league goals per team-match / team Last-5 GA/M; each clipped 0–100; TOTAL = attack + defence. Evidence risk uses the original HIGH/MODERATE/LOW sample, index and standings rules. Report-only; no Oracle V1.6 use."),
+    ("Evidence Risk QA", "The Evidence Risk QA worksheet records the six-check fixture evidence-risk percentage and all point-in-time source/denominator evidence. The percentage is not an outcome probability."),
     ("League Goal Environment QA", "CZ is assigned only by the approved point-in-time two-year league-goal quartile method. The supporting QA sheet shows eligible distinct league-season reference counts and the precise reason where the minimum 10 reference seasons are unavailable."),
     ("League Form Cohort QA", "CP:CQ and CR:CU require a complete paginated league-season team roster and a separate per-fixture Last-5 match-history snapshot for every roster team. Ranking only upcoming teams is prohibited."),
     ("Team O1.5 Derivation QA", "FW:FX are derived from exact provider Team-ID scorelines in a complete rolling two-year same-league archive, with a separate pre-kickoff history snapshot for each target Fixture ID. No GF/M or full-match O1.5 substitution is allowed."),
@@ -1492,6 +1526,7 @@ STATUS.write_text(json.dumps({
     "league_goal_environment":goal_environment_summary,
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
+    "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
