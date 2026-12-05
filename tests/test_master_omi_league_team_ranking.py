@@ -1,0 +1,153 @@
+import unittest
+
+from scripts.master_omi_league_team_ranking import build_league_form_rank_rows
+
+
+def fixture():
+    return {
+        "fixture_id": "TARGET-1",
+        "date": "2026-12-06",
+        "kickoff_utc": "2026-12-06T10:00:00+00:00",
+        "league_code": "League X",
+        "provider_league_id": "L1",
+        "league_season_id": "S1",
+        "provider_home_id": "1",
+        "provider_away_id": "4",
+        "home_team": "Team 1",
+        "away_team": "Team 4",
+    }
+
+
+def roster_rows():
+    return [
+        {
+            "provider_league_id": "L1",
+            "league_season_id": "S1",
+            "provider_team_id": str(n),
+            "team_name": f"Team {n}",
+            "roster_snapshot_id": "R1",
+            "roster_status": "DIRECT_PROVIDER",
+        }
+        for n in range(1, 5)
+    ]
+
+
+def roster_manifest(pagination=True):
+    return [{
+        "provider_league_id": "L1",
+        "league_season_id": "S1",
+        "roster_snapshot_id": "R1",
+        "status": "VERIFIED_COMPLETE",
+        "pagination_complete": pagination,
+        "expected_team_count": "4",
+        "observed_team_count": "4",
+        "max_time_utc": "2026-12-06T08:59:59+00:00",
+        "retrieved_utc": "2026-12-06T09:00:00+00:00",
+        "source_sha256": "a" * 64,
+    }]
+
+
+def match_manifest():
+    return [{
+        "provider_league_id": "L1",
+        "league_season_id": "S1",
+        "match_snapshot_id": "M1",
+        "status": "VERIFIED_COMPLETE",
+        "pagination_complete": True,
+        "expected_match_count": "10",
+        "observed_match_count": "10",
+        "max_time_utc": "2026-12-06T08:59:59+00:00",
+        "retrieved_utc": "2026-12-06T09:00:00+00:00",
+        "source_sha256": "b" * 64,
+    }]
+
+
+def match_rows():
+    # Five prior matches per team, exact Team IDs, same provider league/season.
+    rounds = [
+        [("1", "2", 1, 0), ("3", "4", 1, 0)],
+        [("1", "3", 2, 0), ("4", "2", 0, 1)],
+        [("1", "4", 1, 0), ("2", "3", 2, 0)],
+        [("1", "2", 1, 1), ("3", "4", 1, 0)],
+        [("1", "3", 2, 0), ("4", "2", 0, 0)],
+    ]
+    output = []
+    index = 0
+    for round_no, matches in enumerate(rounds, start=1):
+        for home, away, hg, ag in matches:
+            index += 1
+            output.append({
+                "provider_league_id": "L1",
+                "league_season_id": "S1",
+                "match_snapshot_id": "M1",
+                "provider_match_id": f"M{index:02d}",
+                "status": "complete",
+                "kickoff_utc": f"2026-12-0{round_no}T12:00:00+00:00",
+                "home_team_id": home,
+                "away_team_id": away,
+                "home_goals": str(hg),
+                "away_goals": str(ag),
+                "max_time_utc": "2026-12-06T08:59:59+00:00",
+                "retrieved_utc": "2026-12-06T09:00:00+00:00",
+            })
+    return output
+
+
+class LeagueTeamRankingTests(unittest.TestCase):
+    def calculate(self, roster=None, roster_meta=None, matches=None, match_meta=None):
+        return build_league_form_rank_rows(
+            [fixture()],
+            roster if roster is not None else roster_rows(),
+            roster_meta if roster_meta is not None else roster_manifest(),
+            matches if matches is not None else match_rows(),
+            match_meta if match_meta is not None else match_manifest(),
+        )
+
+    def test_full_roster_rank_and_quartiles_follow_approved_tie_breaks(self):
+        row = self.calculate()[0]
+        self.assertEqual(row["Status"], "VERIFIED_FULL_PROVIDER_COHORT_LAST5")
+        self.assertEqual(row["League Form Sample (Teams)"], 4)
+        self.assertEqual(row["League Roster Size"], 4)
+        self.assertEqual(row["Home Form Rank (League)"], 1)
+        self.assertEqual(row["Home Form Tier"], "Q1")
+        self.assertEqual(row["Away Form Rank (League)"], 4)
+        self.assertEqual(row["Away Form Tier"], "Q4")
+        self.assertEqual(row["Roster Team IDs"], "1|2|3|4")
+
+    def test_partial_roster_pagination_fails_closed(self):
+        row = self.calculate(roster_meta=roster_manifest(pagination=False))[0]
+        self.assertEqual(row["Status"], "BLOCKED")
+        self.assertEqual(row["Home Form Rank (League)"], "UNAVAILABLE: UNAVAILABLE: PROVIDER_PAGINATION_NOT_COMPLETE")
+
+    def test_post_kickoff_match_is_not_used_and_incomplete_team_sample_blocks_cohort(self):
+        matches = match_rows()
+        matches[0]["kickoff_utc"] = "2026-12-06T10:00:00+00:00"
+        row = self.calculate(matches=matches)[0]
+        self.assertEqual(row["Status"], "BLOCKED")
+        self.assertEqual(row["Reason"], "UNAVAILABLE: FULL_ROSTER_LAST5_SAMPLE_INCOMPLETE")
+
+    def test_roster_snapshot_retrieved_after_target_kickoff_is_rejected(self):
+        manifest = roster_manifest()
+        manifest[0]["retrieved_utc"] = "2026-12-06T10:00:01+00:00"
+        row = self.calculate(roster_meta=manifest)[0]
+        self.assertEqual(row["Reason"], "UNAVAILABLE: PROVIDER_SNAPSHOT_NOT_CAPTURED_PRE_KICKOFF")
+
+    def test_target_fixture_teams_must_be_in_complete_roster(self):
+        roster = roster_rows()[:3]
+        manifest = roster_manifest()
+        manifest[0]["expected_team_count"] = "3"
+        manifest[0]["observed_team_count"] = "3"
+        row = self.calculate(roster=roster, roster_meta=manifest)[0]
+        self.assertEqual(row["Reason"], "UNAVAILABLE: FIXTURE_TEAMS_NOT_IN_VERIFIED_LEAGUE_ROSTER")
+
+    def test_current_fixture_without_provider_league_id_is_blocked(self):
+        target = fixture()
+        target.pop("provider_league_id")
+        row = build_league_form_rank_rows(
+            [target], roster_rows(), roster_manifest(), match_rows(), match_manifest()
+        )[0]
+        self.assertEqual(row["Reason"], "UNAVAILABLE: EXACT_PROVIDER_LEAGUE_OR_SEASON_ID_MISSING")
+
+
+if __name__ == "__main__":
+    unittest.main()
