@@ -136,3 +136,11 @@ This is the latest controlling status and supersedes all earlier stale-source an
 Permanent detailed record, hashes, validation counts, data limitations and corrective code changes: `docs/master_omi/ORACLE_MEMORY_PACK.md` under “Master OMI completion checkpoint — 5 December 2026”.
 
 Public repo boundary remains `dtnzv5by8c-ship-it/oracle-validation-learning` only. Keep the 264-column canonical sheet and A:ET immutable; preserve append-only JE:JN; do not change Oracle V1.6 production logic.
+
+
+### Post-release status — freshness qualification (5 December 2026)
+The final artifact above passed the export and integrity gates, but it is an **as-of snapshot**, not a live-fresh workbook. The 60-minute watchdog later flagged the 533-row source stale (6,613.9 seconds old at 02:21 SAST) with one past kickoff and requested an explicit refresh; no API request was made. The remaining 183/500 attempts are insufficient to assume a complete 533-fixture re-pull. Do not dispatch a second 500-attempt run without renewed budget approval.
+
+Other independent monitor caveats: Run 47463249556 returned 50 DATA_GATED / 0 live-window fixtures; duplicate reconciliation Run 47477948685 is blocked by the old 565-vs-533 input mismatch; schedule diagnostic Run 47478921225 has 0 timestamp-bearing rows, so does not certify schedule timestamps. V1.6 remains analysis-only due missing public production engine/current exact-cohort ledger.
+
+See the detailed “Post-release freshness and scheduled-monitoring note — 5 December 2026” in `docs/master_omi/ORACLE_MEMORY_PACK.md`.
