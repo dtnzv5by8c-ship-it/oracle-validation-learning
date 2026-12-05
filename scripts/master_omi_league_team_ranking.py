@@ -247,14 +247,17 @@ def build_league_form_rank_rows(
             elif len(season_provider_ids) > 1:
                 results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_SEASON_TO_LEAGUE_CROSSWALK_AMBIGUOUS"))
                 continue
+            else:
+                results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_PERSISTED"))
+                continue
         if not fid or fid in seen_fixture_ids:
             raise ValueError("LEAGUE_FORM_BLOCKED_FIXTURE_ID_INVALID")
         seen_fixture_ids.add(fid)
         if kickoff is None:
             results.append(_blocked(fixture, "UNAVAILABLE: FIXTURE_KICKOFF_INVALID"))
             continue
-        if not league_id or not season_id:
-            results.append(_blocked(fixture, "UNAVAILABLE: EXACT_PROVIDER_LEAGUE_OR_SEASON_ID_MISSING"))
+        if not season_id:
+            results.append(_blocked(fixture, "UNAVAILABLE: EXACT_PROVIDER_SEASON_ID_MISSING"))
             continue
 
         key = (league_id, season_id)
