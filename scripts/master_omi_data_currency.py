@@ -97,6 +97,10 @@ EXPLICIT_ROLES = {
         "HISTORICAL QA REFERENCE",
         "Legacy data-quality snapshot. Current QA is in OMI REBUILD QA and the current-generation field coverage outputs.",
     ),
+    "Market-Implied 1X2": (
+        "CURRENT MARKET REFERENCE",
+        "Exact-cohort FootyStats pre-match decimal-odds reference normalised to no-vig implied 1X2 percentages. Not Oracle V1.6 probabilities and not betting eligibility.",
+    ),
     "Market Data Coverage": (
         "CURRENT COVERAGE SUMMARY",
         "Refreshes from Market Intelligence CURRENT for this report. It is an aggregate summary, not a replacement for row-level QA.",
