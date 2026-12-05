@@ -578,18 +578,6 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
     envelope across admitted 2Y, latest-season and prior-year-same-month baselines.
     They are descriptive history summaries, not probabilities or forecasts.
     """
-    def v(key: str) -> Any:
-        value=intelligence.get(key)
-        if value in (None,""):
-            return UNAVAILABLE
-        return _number(value) if isinstance(value,(int,float)) or _text(value).replace(".","",1).replace("-","",1).isdigit() else value
-
-    n=int(_number(intelligence.get("league_2y_sample_n")) or 0)
-    history_source=_text(intelligence.get("goal_context_history_source"))
-    history_start=_text(intelligence.get("goal_context_window_start_utc"))
-    history_end=_text(intelligence.get("goal_context_window_end_utc"))
-    history_ok=bool(n>0 and history_source and history_start and history_end)
-
     # Keep GK:GU team-season empirical values out of this league-history mapper.
     # Those headings are owned by footystats_empirical_fields; mapping 2Y league
     # rates to the same labels silently overwrote the intended home/away means.
