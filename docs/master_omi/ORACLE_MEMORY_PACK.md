@@ -1392,3 +1392,45 @@ These source mappings are committed but their current workbook export / test run
 - IR:JD retain the locked LTSS_V1.1 50–150 contract. The separate TFSI 0–100 research sheet must not be rescaled or copied into these legacy fields.
 
 API cap remains 500 total attempts, with 317 used and 183 remaining. No cap reset or unapproved paid retrieval is allowed. The exact 533-fixture report period and canonical A:ET protection remain unchanged.
+
+## CURRENT column D — empirical BTTS resolution — 2026-12-05
+
+Nolan confirmed that **Market Intelligence CURRENT column D (BTTS Yes)** must follow its D1 heading comment and represent verified FootyStats empirical historical BTTS data, not an Oracle V1.6 outcome probability. The actual N3 workbook D1 comment says: percentage of qualifying historical matches in which both teams scored; empirical evidence, not a guaranteed outcome probability.
+
+### Locked calculation and source contract
+
+Use a denominator-weighted pooled rate across the two exact fixture teams:
+
+`D = (Home_BTTS_% × Home_matches_played + Away_BTTS_% × Away_matches_played) / (Home_matches_played + Away_matches_played)`.
+
+Required direct FootyStats fields for each side: `fs_{side}_btts_pct` with exact source key `seasonBTTSPercentage_overall`, and `fs_{side}_matches_played` with exact source key `seasonMatchesPlayed_overall`. Each side's values must have `DIRECT_PROVIDER` status, exact fixture Home/Away provider Team ID, percentage within 0–100, positive integer matches played, and both source max-time cutoff and actual retrieval timestamp strictly before fixture kickoff. The parent fixture/intelligence/team-state identity is validated by exact fixture ID, home/away team IDs and provider season before mapping. If any side fails, D stays an explicit unavailable reason; no average fallback, V1.6 probability, last-five substitution or zero-fill.
+
+### Verified coverage for locked period
+
+- Source file: `oracle_upcoming_50/footystats_market_intelligence.csv`, Git blob `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`, 533 fixture rows.
+- Home BTTS direct/identity/time/range: 533/533.
+- Away BTTS direct/identity/time/range: 533/533.
+- Home matches-played direct/identity/time/positive-integer: 533/533.
+- Away matches-played direct/identity/time/positive-integer: 533/533.
+- All four required source observations pass jointly for 533/533 fixtures. The empirical pooled outputs range from 29.96296% to 88.88889%; cohort mean 55.19410% (descriptive aggregate only, not prediction accuracy). Example Fixture IDs: 8581489 → 56.0000%; 8759778 → 64.5000%; 8553306 → 60.7576%; 8553277 → 57.6667%; 8553111 → 62.0000%. No new API calls or credit spend.
+
+### Permanent builder changes
+
+- `scripts/master_omi_field_mapping.py` now exposes `verified_empirical_btts_rate()` and maps its result to `BTTS Yes` from `current_summary_fields`.
+- `scripts/build_master_omi_current.py` no longer treats `BTTS Yes` as a member of `forecast_headers`, does not map `BTTS_raw` into it, and does not apply NO_BET/production forecast handling to D. D is retained as a native numeric percentage when source checks pass.
+- The builder writes a separate `Market Intelligence CURRENT` / column 4 `BTTS Yes` row into `LLM Data Dictionary` explaining the empirical weighted formula. The historical canonical `Market Intelligence` D dictionary entry is preserved unchanged.
+- `FootyStats Pre-Match BTTS % (Empirical)` (GL) remains the existing unweighted mean of the home and away team-season BTTS percentages; it is a different summary measure. D is deliberately the sample-size-weighted pooled rate to match its heading comment's percentage-of-qualifying-matches meaning.
+
+### Regression evidence
+
+- Mapper commit: `d2bb70950c98b6d19218f23ee64cc9c420268ca3`.
+- Builder forecast-lane correction: `5884af28af66e066b8def132ce200469857869a1`.
+- Dictionary entry change: `ea9bc6ebfb0ceb0b1824914c66a64b1ec1a21dbf`.
+- Test additions and follow-up fixes: `64e0e69d826254e7144f72568a5ca64a2de27053`, `1c3283ad425b9a5f8e0d6257c837f6438f06141f`, `e200fed5a9a3394cb1718fea54da7580248d79ff`.
+- Final builder/doc checkpoint commit: `0b9c337261674e2abe465d46dd7580d3bb762509`.
+- [Oracle Locked Snapshot Alignment Tests run 47534823451](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47534823451) — SUCCESS. Field-mapping suite: 23 tests passed (one skipped because the workflow workbook is not in source checkout), including weighted calculation, invalid denominator source-key rejection and empirical-vs-V1.6 builder contract. Remaining builder, exact-ID, overlay, OOXML and export-resume contract checks passed.
+- [FootyStats Match Potential Cache Regression run 47534823462](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47534823462) — SUCCESS.
+
+### Workbook release status — do not conflate with CI
+
+These commits and their regression suites are green, but no new Master OMI workbook export has been generated from the final D commits in this session. The uploaded `OMI_Report_05_Dec_2026_N3_QA_PASSED.xlsx` still contains the old D blocked statuses and has not been modified. To materialise the fix, run `.github/workflows/oracle-master-omi-excel.yml` with `reuse_locked_snapshot=true`; this requalifies the pinned 4–16 Dec 2026 exact 533-ID snapshot and does not spend provider credits. Sign off D in the workbook only after checking the new artifact has 533 native numeric D values, exact Fixture ID parity and downstream OMI REBUILD pull-through.
