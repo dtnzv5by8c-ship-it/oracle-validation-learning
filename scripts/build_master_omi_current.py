@@ -23,7 +23,8 @@ from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
-    footystats_team_intelligence_fields, team_strength_fields,
+    footystats_team_intelligence_fields, footystats_goal_context_fields,
+    footystats_goal_context_qa_row, team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
@@ -255,6 +256,7 @@ def excel_typed_value(header, value):
 blocked_fields = []
 tfsi_research_rows = []
 legacy_evidence_qa_rows = []
+goal_context_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
 tfsi_backtest_record = next(
@@ -835,6 +837,10 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    # Source-backed historical goal consensus, spread and descriptive range.
+    # This is empirical context only: no outcome probabilities or signal strength.
+    row_data.update(footystats_goal_context_fields(irow))
+    goal_context_qa_rows.append(footystats_goal_context_qa_row(srow, irow))
     # Restore the Run 85 reporting-only attacking/defensive indices and
     # side-level evidence risk from its recovered Definitions sheet. This
     # calculation never feeds or changes Oracle V1.6 production probabilities.
@@ -1128,6 +1134,54 @@ if blocked_fields:
 # Audit and materialise the approved CZ league-relative quartile calculation.
 # Unavailable rows carry the precise pre-kickoff reference-population reason.
 goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
+
+# Preserve field-level source, window, denominators, IDs and chronology for
+# the historical-goal consensus family. This is an auditable support tab and
+# is independent of Oracle V1.6 predictions.
+if "Historical Goal Consensus QA" in wb.sheetnames:
+    del wb["Historical Goal Consensus QA"]
+goal_context_qa_ws = wb.create_sheet("Historical Goal Consensus QA")
+goal_context_qa_headers = list(goal_context_qa_rows[0]) if goal_context_qa_rows else [
+    "Fixture ID", "Source / Identity / PIT Status", "Historical Goal Consensus",
+    "Historical Consensus Spread", "Potential Total Goals Research Range",
+]
+goal_context_qa_ws.append(goal_context_qa_headers)
+for item in goal_context_qa_rows:
+    goal_context_qa_ws.append([item.get(h) for h in goal_context_qa_headers])
+goal_context_qa_ws.freeze_panes = "A2"
+goal_context_qa_ws.auto_filter.ref = goal_context_qa_ws.dimensions
+goal_context_qa_ws.sheet_view.showGridLines = False
+goal_context_qa_ws.row_dimensions[1].height = 42
+for cell in goal_context_qa_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Fixture-ID keyed QA for approved descriptive historical-goal consensus. Each input baseline is admitted only with exact source match IDs, denominator and pre-kickoff source cutoffs/retrieval. 2Y/latest/prior-year windows may overlap; do not interpret them as independent samples. Consensus is the median of available baseline-type averages, spread is maximum minus minimum and the range is descriptive, not a prediction interval. No calibrated probability or signal strength is implied.",
+        "Project Oracle",
+    )
+for column in range(1, len(goal_context_qa_headers) + 1):
+    heading = str(goal_context_qa_ws.cell(1, column).value or "")
+    width = (
+        72 if "Fixture IDs" in heading else
+        72 if heading in {"Historical Goal Evidence Quality", "Admitted Baseline Types", "Source / Identity / PIT Status"} else
+        30 if "UTC" in heading else
+        25 if "Avg Goals" in heading or "Consensus" in heading or "Spread" in heading or "Range" in heading else
+        22
+    )
+    goal_context_qa_ws.column_dimensions[goal_context_qa_ws.cell(1, column).column_letter].width = width
+
+goal_context_consensus_summary = {
+    "fixtures": len(goal_context_qa_rows),
+    "verified_source_rows": sum(1 for item in goal_context_qa_rows if item.get("Source / Identity / PIT Status") == "VERIFIED_EXACT_ID_PRE_KICKOFF"),
+    "baseline_count_3": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 3),
+    "baseline_count_2": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 2),
+    "baseline_count_1": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 1),
+    "baseline_count_0": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 0),
+    "consensus_is_probability": False,
+    "strength_scale_approved": False,
+    "goal_signal_threshold_approved": False,
+}
+
 league_form_summary = write_league_form_qa_sheet(wb, league_form_rows)
 team_o15_summary = write_team_o15_qa_sheet(wb, team_o15_rows)
 write_evidence_risk_qa_sheet(wb, legacy_evidence_qa_rows)
