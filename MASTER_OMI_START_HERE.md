@@ -200,3 +200,7 @@ Do not merge or claim a repaired XLSX until CI passes and a controlled current-c
 - Broad snapshot and exact-ID tests remain blocked by the independent actuals mismatch `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`. Do not modify or bypass actuals admission.
 - PR #81 is draft/unmerged. The workbook has not yet been regenerated from this branch; do not represent screenshot fields as repaired in the published XLSX until the export artifact is inspected and A:ET/O MI REBUILD/field coverage gates pass.
 - Three scheduled tasks are active hourly at 22:00/22:20/22:40 SAST initially, then :00/:20/:40 each hour: single-writer OMI Build, read-only QA, and read-only Signal Validation.
+
+
+### Latest continuation — 5 December 2026, PR #81
+The latest CI recheck and exact source evidence for blocker Fixture ID 8558008 are recorded in `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`. Dedicated consensus CI passes; two broad suites remain blocked by a provider-vs-spine kickoff mismatch. Preserve fail-closed actuals admission. PR #81 remains draft/unmerged and source changes remain unexported; do not claim workbook repair until the source conflict is resolved, all required checks pass and the XLSX artifact is independently inspected.
