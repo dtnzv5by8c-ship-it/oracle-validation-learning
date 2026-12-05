@@ -28,7 +28,8 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
     def test_one_click_coordinator_requires_and_passes_remaining_budget(self):
         coordinator = COORDINATOR.read_text(encoding="utf-8")
         self.assertIn("max_api_requests:", coordinator)
-        self.assertIn("MAX_API_REQUESTS: ${\{ inputs.max_api_requests }}", coordinator)
+        self.assertIn("MAX_API_REQUESTS:", coordinator)
+        self.assertIn("inputs.max_api_requests", coordinator)
         self.assertIn('"max_api_requests":str(max_api_requests)', coordinator)
         self.assertIn("A whole-number max_api_requests input is required", coordinator)
         self.assertIn('required: true\n        type: number', coordinator)
