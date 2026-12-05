@@ -168,3 +168,25 @@ Before the next export after failed runs 47552492156 / 47552509949, read:
 - Latest corresponding section in `docs/master_omi/ORACLE_MEMORY_PACK.md`
 
 Root cause was semantic conflation: expected post-match actual-result lifecycle values were being classified as provider retrieval debt. Public main now has a narrow allow-list for the approved actuals headings and exact lifecycle states; these are tracked in separate OMI REBUILD QA column M, not counted as usable coverage. Generic/unknown `PENDING` and unexplained blanks still block export. Regression CI [47553050342](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47553050342) passed all 11 stages, with one workbook-dependent skip. The next exact-period dates-only One-Click run must materialise and independently verify the new workbook; no provider refresh is needed or authorised for this pinned-snapshot route. Do not claim workbook certification until the new artifact is inspected.
+
+---
+## 5 December 2026 — Screenshot-led field remediation
+
+Read first:
+- `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`
+- `docs/master_omi/ORACLE_MEMORY_PACK.md` latest screenshot-led section
+- `docs/master_omi/P1_P2_P3_APPROVED_DECISIONS_2026-12-05.md`
+
+Current branch `research/omi-screenshot-field-remediation-20261205` now:
+- calls the historical-goal consensus mapper upstream and creates a current Fixture-ID keyed `Historical Goal Consensus QA` worksheet;
+- computes HU/HV/HX/HY from verified 2Y/latest/prior-year-same-month baselines only;
+- preserves HW/HZ/IA unavailable until their scale/threshold/rule is approved;
+- calls exact source-key/PIT xG mapper for HA:HB; HC:HF stay unavailable as fixture-level xG is not supplied;
+- keeps JI:JN, BN:BW and DA:DH blocked pending approved joint scoreline sidecar;
+- keeps GV:GX unavailable as fixture-level provider win probabilities, and GY:GZ unavailable pending validated provider risk semantics.
+
+Current source coverage: 533/533 2Y baselines; 533/533 latest-season; 514/533 prior-year same-month. Thus 514 rows have 3 baseline types and 19 have 2. Current xG-for and xG-against home/away all have 533/533 exact direct-source values. No provider/API calls or credit spend.
+
+The three hourly tasks are active in Africa/Johannesburg timezone: Build V3 at :00, Signal Validation V3 at :20, and 274-Column QA V3 at :40. Build lane is the only writer; other two are read-only. These are scheduled runs, not a promise of continuous interactive work while Nolan is offline.
+
+Do not merge or claim a repaired XLSX until CI passes and a controlled current-cohort export has been downloaded and inspected, including A:ET comparison, OMI REBUILD/QA, exact 533 Fixture IDs and Data Currency & Coverage. Oracle V1.6 and betting eligibility remain unchanged.
