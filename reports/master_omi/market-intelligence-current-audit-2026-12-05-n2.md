@@ -150,3 +150,14 @@ The N2/N1 findings above describe the uploaded, pre-remediation workbook only. T
 3. Do not spend/reset the 183 remaining API attempts without a new approved budget plan.
 4. As fixtures complete, append new result admissions via the pinned/verified exact-ID actuals lane and publish a new versioned export. Keep actual results separate from pre-match evidence and prediction inputs.
 5. Work the remaining 97 ALL_UNAVAILABLE columns upstream by recovering their named approved source or methodology, then rebuild and regression-test the same exact cohort. Do not mass-fill with proxies.
+
+## 2026-12-05 follow-up — verified source-to-column mapping defects
+
+Two existing source maps were missing in the current builder although the same exact fixture sources already existed:
+
+- DP:DS (League Avg Home/Away/Total Goals (2Y Available), League Sample N (2Y Available)) now map from the same verified league_2y_* source fields used by HJ:HM. Mapper commit f973c497cf5b1bd2dabc8a624d06bef550964c50; regression test commit 2b0604d6c4b95ffdbda4ea6fbe811203e24c8040.
+- CE (History Source Fixture IDs) now maps the five home Last-5 provider fixture IDs followed by the five away Last-5 IDs, semicolon-separated, matching historical Market Intelligence values against the Goal Intelligence sheet. It is emitted only when both five-match ID arrays pass the exact current form chronology/uniqueness gate. Mapper commit 7991079b687b507515ad9a866f9cd8576633b51e; regression test commit 24084d07721f04d1c827299c2166c24b9e085f00.
+
+Status: code and regression tests are committed; tests and actual workbook export have not yet run on these commits. Current N3 file must not be described as incorporating them until a new successful manual export artifact is inspected. Workflow: .github/workflows/oracle-master-omi-excel.yml, with reuse_locked_snapshot=true for exact 4–16 Dec 2026 source reuse and no provider refresh.
+
+Definition conflict requiring user decision: D (BTTS Yes) comment defines an empirical historical BTTS percentage; the LLM Data Dictionary calls it an Oracle V1.6 probability. Keep blocked until Nolan confirms the intended meaning.
