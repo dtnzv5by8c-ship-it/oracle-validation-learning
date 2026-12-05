@@ -74,7 +74,7 @@ Input coverage is reported separately as `60 + 40 × venue_sample_N / 5` for eac
 
 ## 5. Output and QA
 
-The research worksheet records Fixture ID, date, league, fixture, version, home/away attack, defence, form and overall indices, overall difference, input coverage, status, as-of timestamp, league baseline window/sample, formula note, backtest status, Oracle V1.6 use and betting eligibility.
+The research worksheet records Fixture ID, date, league, fixture, the raw Last-5 and venue PPG/GF/M/GA/M inputs, exact source Fixture-ID lists and cutoffs for both teams, the two-year league baseline values/sample/source IDs/window/retrieval timestamp, version, home/away attack, defence, form and overall indices, overall difference, input coverage, status, as-of timestamp, formula note, backtest status, Oracle V1.6 use and betting eligibility. The QA worksheet separately counts populated, explicitly unavailable and blank values for both calculated indices and each raw provenance field.
 
 - `COMPLETE_RESEARCH_ONLY`: both sides pass and both venue samples are N=5.
 - `PARTIAL_RESEARCH_ONLY`: both scores are calculable, but one or both venue samples are N=3 or N=4.
