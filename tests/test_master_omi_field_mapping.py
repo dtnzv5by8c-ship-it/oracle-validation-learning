@@ -378,6 +378,20 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["FootyStats xG Prediction Use Status"], "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
         self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
 
+    def test_provider_xg_wrong_source_key_is_not_admitted(self):
+        intel = dict(self.intel)
+        for side, team_id, value in (("home", 101, 1.67), ("away", 202, 1.70)):
+            intel.update(self._direct_metric(f"fs_{side}_xg_for_avg", value, team_id, "incorrect_xg_key"))
+            intel.update(self._direct_metric(f"fs_{side}_xg_against_avg", value - 0.2, team_id, "xg_against_avg_overall"))
+        fields = footystats_provider_xg_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],
+                         "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG")
+        self.assertEqual(fields["FootyStats xG Prediction Use Status"],
+                         "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
+        self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
+
     def test_league_position_rejects_zero_and_post_kickoff_metric_timestamps(self):
         invalid_zero = dict(self.intel, fs_home_table_position="0")
         fields = current_summary_fields(self.fixture, invalid_zero, self.team)
