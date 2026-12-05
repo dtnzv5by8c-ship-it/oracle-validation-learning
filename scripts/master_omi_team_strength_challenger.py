@@ -76,6 +76,8 @@ def _side_source_audit(
         f"{label} Venue GA/M",
         f"{label} Venue Source Fixture IDs",
         f"{label} Venue Cutoff UTC",
+        f"{label} Venue Evidence Status",
+        f"{label} Venue Component Weight",
     )
     if values is None:
         return {field: reason for field in fields}
@@ -86,11 +88,13 @@ def _side_source_audit(
         f"{label} Last-5 GA/M": values["last5_ga_m"],
         f"{label} Last-5 Source Fixture IDs": "|".join(values["last5_ids"]),
         f"{label} Last-5 Cutoff UTC": values["last5_cutoff"].isoformat(),
-        f"{label} Venue Sample N": values["venue_n"],
-        f"{label} Venue GF/M": values["venue_gf_m"],
-        f"{label} Venue GA/M": values["venue_ga_m"],
+        f"{label} Venue Sample N": values["venue_n"] if values["venue_n"] is not None else "UNAVAILABLE",
+        f"{label} Venue GF/M": values["venue_gf_raw"],
+        f"{label} Venue GA/M": values["venue_ga_raw"],
         f"{label} Venue Source Fixture IDs": "|".join(values["venue_ids"]),
-        f"{label} Venue Cutoff UTC": values["venue_cutoff"].isoformat(),
+        f"{label} Venue Cutoff UTC": values["venue_cutoff"].isoformat() if values["venue_cutoff"] else "UNAVAILABLE",
+        f"{label} Venue Evidence Status": values["venue_reason"],
+        f"{label} Venue Component Weight": values["venue_weight"],
     }
 
 
@@ -106,7 +110,7 @@ def _side_inputs(
     team_state: Mapping[str, Any],
     kickoff: datetime,
 ) -> tuple[dict[str, Any] | None, str]:
-    """Validate Last-5 and side-specific venue inputs with exact sample lineage."""
+    """Validate core Last-5 form; admit venue data only as an optional component."""
     if (
         _text(team_state.get("source_provider")) != "FootyStats"
         or _text(team_state.get("source_scope")) != "FootyStats league-matches exact team IDs"
@@ -139,18 +143,31 @@ def _side_inputs(
     ):
         return None, f"UNAVAILABLE: {side.upper()}_LAST5_SOURCE_SAMPLE_OR_CUTOFF_INVALID"
 
-    venue_n = _integer(team_state.get(prefix + "venue_sample"))
+    # Venue evidence is an optional enhancement. If its metric fields, sample
+    # IDs, or cutoff do not pass, do not infer them; simply exclude this component.
+    venue_n_raw = _integer(team_state.get(prefix + "venue_sample"))
     venue_ids = _sample_ids(team_state.get(prefix + "venue_source_fixture_ids"))
-    venue_gf = _number(team_state.get(prefix + "venue_gf_m"))
-    venue_ga = _number(team_state.get(prefix + "venue_ga_m"))
+    venue_gf_raw = team_state.get(prefix + "venue_gf_m")
+    venue_ga_raw = team_state.get(prefix + "venue_ga_m")
+    venue_gf = _number(venue_gf_raw)
+    venue_ga = _number(venue_ga_raw)
     venue_cutoff = _parse_utc(team_state.get(prefix + "venue_cutoff_utc"))
-    if (
-        venue_n is None or venue_n < 3 or venue_n > 5
-        or len(venue_ids) != venue_n or len(set(venue_ids)) != venue_n
-        or venue_gf is None or venue_ga is None or venue_gf < 0 or venue_ga < 0
-        or venue_cutoff is None or venue_cutoff >= kickoff
-    ):
-        return None, f"UNAVAILABLE: {side.upper()}_VENUE_SAMPLE_OR_CUTOFF_INVALID"
+    venue_valid = bool(
+        venue_n_raw is not None and 3 <= venue_n_raw <= 5
+        and len(venue_ids) == venue_n_raw and len(set(venue_ids)) == venue_n_raw
+        and venue_gf is not None and venue_ga is not None
+        and venue_gf >= 0 and venue_ga >= 0
+        and venue_cutoff is not None and venue_cutoff < kickoff
+    )
+    venue_weight = (
+        0.40 * min(venue_n_raw / 5.0, 1.0)
+        if venue_valid and venue_n_raw is not None else 0.0
+    )
+    venue_reason = (
+        "VERIFIED"
+        if venue_valid else
+        "EXCLUDED: VENUE METRICS / SAMPLE / CUTOFF NOT FULLY VERIFIED"
+    )
 
     return {
         "last5_n": n5,
@@ -159,12 +176,17 @@ def _side_inputs(
         "last5_ga_m": ga5,
         "last5_cutoff": last5_cutoff,
         "last5_ids": ids5,
-        "venue_n": venue_n,
-        "venue_gf_m": venue_gf,
-        "venue_ga_m": venue_ga,
-        "venue_cutoff": venue_cutoff,
+        "venue_n": venue_n_raw,
+        "venue_gf_m": venue_gf if venue_valid else None,
+        "venue_ga_m": venue_ga if venue_valid else None,
+        "venue_gf_raw": venue_gf_raw,
+        "venue_ga_raw": venue_ga_raw,
         "venue_ids": venue_ids,
-        "coverage_pct": round(60.0 + 40.0 * venue_n / 5.0, 1),
+        "venue_cutoff": venue_cutoff,
+        "venue_valid": venue_valid,
+        "venue_reason": venue_reason,
+        "venue_weight": venue_weight,
+        "coverage_pct": round(60.0 + 100.0 * venue_weight, 1),
     }, ""
 
 
@@ -297,13 +319,15 @@ def team_strength_challenger_fields(
                 "form": "UNAVAILABLE: " + reason.split("UNAVAILABLE: ", 1)[-1],
                 "overall": "UNAVAILABLE: " + reason.split("UNAVAILABLE: ", 1)[-1],
             }
-        venue_weight = 0.40 * min(values["venue_n"] / 5.0, 1.0)
+        venue_weight = values["venue_weight"]
         total_weight = 0.60 + venue_weight
         blended_gf = (
-            0.60 * values["last5_gf_m"] + venue_weight * values["venue_gf_m"]
+            0.60 * values["last5_gf_m"]
+            + (venue_weight * values["venue_gf_m"] if venue_weight > 0 else 0.0)
         ) / total_weight
         blended_ga = (
-            0.60 * values["last5_ga_m"] + venue_weight * values["venue_ga_m"]
+            0.60 * values["last5_ga_m"]
+            + (venue_weight * values["venue_ga_m"] if venue_weight > 0 else 0.0)
         ) / total_weight
         expected_goals_for = baseline_home if side == "home" else baseline_away
         expected_goals_against = baseline_away if side == "home" else baseline_home
@@ -332,7 +356,7 @@ def team_strength_challenger_fields(
         difference: float | str = round(home_scores["overall"] - away_scores["overall"], 2)
         status = (
             "COMPLETE_RESEARCH_ONLY"
-            if home["venue_n"] == 5 and away["venue_n"] == 5
+            if home["venue_weight"] >= 0.399999 and away["venue_weight"] >= 0.399999
             else "PARTIAL_RESEARCH_ONLY"
         )
     else:
