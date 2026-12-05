@@ -26,18 +26,47 @@ UNAVAILABLE_PREFIXES = (
 )
 PENDING_PREFIXES = ("PENDING",)
 
+# These are intentionally pending post-match outcomes, not missing pre-match
+# intelligence or provider retrievals. Keep the admission list narrow: only
+# the actual-results fields and their source/review fields may use these exact
+# lifecycle states without blocking workbook completeness.
+EXPECTED_PENDING_ACTUAL_FIELDS = {
+    "Actual Home Goals",
+    "Actual Away Goals",
+    "Actual Total Goals",
+    "Actual Match Result",
+    "Actual BTTS",
+    "Actual Over 1.5",
+    "Actual Over 2.5",
+    "Actual Under 4.5",
+    "Actual Results Source",
+    "Actuals / Research Review Status",
+}
+EXPECTED_PENDING_ACTUAL_VALUES = {
+    "PENDING: FIXTURE_NOT_COMPLETED",
+    "PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED",
+    "PENDING: VERIFIED_FINAL_RESULT_SOURCE_NOT_RECEIVED",
+    "PENDING: WAITING_FOR_FINAL_RESULT",
+    "PENDING: VERIFIED_FINAL_RESULT_AND_SETTLEMENT_JOIN",
+}
+
 
 def norm(value):
     return "" if value is None else str(value).strip()
 
 
-def classify_value(value: object) -> str:
-    """Classify a source cell without confusing zero, statuses or missingness."""
+def classify_value(value: object, heading: object | None = None) -> str:
+    """Classify a source cell without confusing expected actuals with retrieval debt."""
     text = norm(value)
     if not text:
         return "blank"
     upper = text.upper()
     if upper.startswith(PENDING_PREFIXES):
+        if (
+            norm(heading) in EXPECTED_PENDING_ACTUAL_FIELDS
+            and upper in EXPECTED_PENDING_ACTUAL_VALUES
+        ):
+            return "expected_pending"
         return "pending"
     if upper.startswith(UNAVAILABLE_PREFIXES):
         return "unavailable"
@@ -45,7 +74,13 @@ def classify_value(value: object) -> str:
     return "usable"
 
 
-def classify_column(usable: int, unavailable: int, pending: int, blank: int) -> tuple[str, str]:
+def classify_column(
+    usable: int,
+    unavailable: int,
+    pending: int,
+    blank: int,
+    expected_pending: int = 0,
+) -> tuple[str, str]:
     if blank:
         return (
             "INCOMPLETE",
@@ -55,6 +90,11 @@ def classify_column(usable: int, unavailable: int, pending: int, blank: int) -> 
         return (
             "PENDING_RETRIEVAL",
             "Complete the pending provider retrieval, then rebuild and rerun QA.",
+        )
+    if expected_pending:
+        return (
+            "COMPLETE_WITH_EXCEPTIONS",
+            "Expected post-match actual-result lifecycle statuses are explicitly recorded; they are not pre-match retrieval failures. Populate actuals only after a verified final result is admitted.",
         )
     if usable == 0 and unavailable:
         return (
@@ -130,6 +170,7 @@ def build(input_path: Path, output_path: Path | None = None):
         "Row Accounting %",
         "Status",
         "Recommended Action",
+        "Expected Post-Match Pending",
     ]
     for col, heading in enumerate(qa_headers, 1):
         cell = qa.cell(1, col, heading)
@@ -140,17 +181,18 @@ def build(input_path: Path, output_path: Path | None = None):
     status_counts: dict[str, int] = {}
     for source_col, heading in enumerate(headers, 1):
         values = [src.cell(row, source_col).value for row in range(2, src.max_row + 1)]
-        counts = {"usable": 0, "unavailable": 0, "pending": 0, "blank": 0}
+        counts = {"usable": 0, "unavailable": 0, "pending": 0, "expected_pending": 0, "blank": 0}
         for value in values:
-            counts[classify_value(value)] += 1
+            counts[classify_value(value, heading)] += 1
 
         usable = counts["usable"]
         unavailable = counts["unavailable"]
         pending = counts["pending"]
+        expected_pending = counts["expected_pending"]
         blank = counts["blank"]
         usable_coverage = round(usable / total * 100, 2) if total else 0
-        row_accounting = round((usable + unavailable + pending) / total * 100, 2) if total else 0
-        status, action = classify_column(usable, unavailable, pending, blank)
+        row_accounting = round((usable + unavailable + pending + expected_pending) / total * 100, 2) if total else 0
+        status, action = classify_column(usable, unavailable, pending, blank, expected_pending)
         status_counts[status] = status_counts.get(status, 0) + 1
 
         qa_row = source_col + 1
@@ -167,6 +209,7 @@ def build(input_path: Path, output_path: Path | None = None):
         qa.cell(qa_row, 10, row_accounting)
         qa.cell(qa_row, 11, status)
         qa.cell(qa_row, 12, action)
+        qa.cell(qa_row, 13, expected_pending)
 
     qa["N1"] = "Rebuild Control"
     qa["N1"].font = Font(bold=True)
@@ -177,7 +220,8 @@ def build(input_path: Path, output_path: Path | None = None):
         ("Source columns", len(headers)),
         ("Join method", "Exact Fixture ID; no row-number joins"),
         ("Missing-value rule", "N/A/unavailable is explicit; true zero remains numeric zero"),
-        ("Status rule", "COMPLETE, COMPLETE_WITH_EXCEPTIONS, ALL_UNAVAILABLE, PENDING_RETRIEVAL or INCOMPLETE"),
+        ("Status rule", "COMPLETE, COMPLETE_WITH_EXCEPTIONS, ALL_UNAVAILABLE, PENDING_RETRIEVAL or INCOMPLETE; expected post-match actuals are counted separately"),
+        ("Expected pending rule", "Only the exact approved actual-results lifecycle statuses are expected pending; all other PENDING values remain retrieval blockers"),
         ("Production logic", "Oracle V1.6 unchanged; OMI REBUILD is a mirror/calculation and QA layer"),
         ("Weekly operation", "Run after Market Intelligence CURRENT refresh; formulas rebind by Fixture ID"),
     ]
@@ -188,13 +232,13 @@ def build(input_path: Path, output_path: Path | None = None):
     rebuild.freeze_panes = "B2"
     qa.freeze_panes = "A2"
     rebuild.auto_filter.ref = "A1:" + get_column_letter(rebuild.max_column) + str(rebuild.max_row)
-    qa.auto_filter.ref = "A1:L" + str(qa.max_row)
+    qa.auto_filter.ref = "A1:M" + str(qa.max_row)
     rebuild.sheet_view.showGridLines = False
     qa.sheet_view.showGridLines = False
     rebuild.column_dimensions["A"].width = 16
     for col in range(2, rebuild.max_column + 1):
         rebuild.column_dimensions[get_column_letter(col)].width = 18
-    qa_widths = [16, 34, 72, 12, 18, 17, 11, 10, 15, 16, 25, 82]
+    qa_widths = [16, 34, 72, 12, 18, 17, 11, 10, 15, 16, 25, 82, 22]
     for col, width in enumerate(qa_widths, 1):
         qa.column_dimensions[get_column_letter(col)].width = width
     qa.column_dimensions["N"].width = 24
