@@ -1,0 +1,62 @@
+name: Master OMI Team Strength Challenger Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/master_omi_team_strength_challenger.py"
+      - "scripts/master_omi_field_mapping.py"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_data_currency.py"
+      - "tests/test_master_omi_team_strength_challenger.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - "docs/master_omi/TFSI_V1_METHOD.md"
+      - "docs/master_omi/TEAM_STRENGTH_ATTACK_DEFENCE_CHALLENGER_V0_1.md"
+      - ".github/workflows/master-omi-team-strength-challenger-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  team-strength-research-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile builder and research mapper
+        run: |
+          python -m py_compile \
+            scripts/master_omi_team_strength_challenger.py \
+            scripts/master_omi_field_mapping.py \
+            scripts/build_master_omi_current.py \
+            scripts/master_omi_data_currency.py
+
+      - name: Run TADSI V0.1 research input / formula / cutoff tests
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_team_strength_challenger.py" -v
+
+      - name: Run existing TFSI and field-mapping regression tests
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
+
+      - name: Enforce separation from LTSS and production
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          builder = Path("scripts/build_master_omi_current.py").read_text()
+          helper = Path("scripts/master_omi_team_strength_challenger.py").read_text()
+          assert 'create_sheet("Team Strength Challenger")' in builder
+          assert 'create_sheet("Team Strength Challenger QA")' in builder
+          assert '"TEAM_STRENGTH_VERSION":"UNAVAILABLE: LOCKED_LTSS_V1_1_SOURCE_NOT_RECOVERED"' in builder
+          assert "Oracle V1.6 Use" in helper and '"NO"' in helper
+          assert "Betting Eligibility" in helper and '"NO"' in helper
+          assert "IR:JD" in Path("docs/master_omi/TEAM_STRENGTH_ATTACK_DEFENCE_CHALLENGER_V0_1.md").read_text()
+          print("PASS: TADSI remains a separate research-only layer; legacy LTSS and V1.6 are not promoted.")
+          PY
