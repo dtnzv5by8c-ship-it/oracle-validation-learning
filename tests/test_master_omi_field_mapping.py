@@ -276,6 +276,9 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertNotIn('"BTTS Yes"', forecast)
         self.assertNotIn('"BTTS Yes":"BTTS_raw"', builder)
         self.assertNotIn('and h in {"BTTS Yes",', builder)
+        self.assertIn('if "LLM Data Dictionary" in wb.sheetnames:', builder)
+        self.assertIn('"Market Intelligence CURRENT"', builder)
+        self.assertIn("Weighted pooled rate", builder)
         mapping = Path("scripts/master_omi_field_mapping.py").read_text(encoding="utf-8")
         self.assertIn('"BTTS Yes": verified_empirical_btts_rate(fixture, intelligence)', mapping)
 
