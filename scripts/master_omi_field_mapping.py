@@ -655,6 +655,7 @@ def current_summary_fields(
         recent_points = f"{home_points} vs {away_points}"
 
     return {
+        "BTTS Yes": verified_empirical_btts_rate(fixture, intelligence),
         **footystats_empirical_fields(fixture,intelligence),
         **footystats_provider_xg_fields(fixture,intelligence),
         **footystats_goal_context_fields(intelligence),
@@ -762,6 +763,48 @@ def _field_direct_value(
     if any(token in metric for token in ("avg_goals", "gf_m", "ga_m", "xg_")) and value < 0:
         return None
     return value
+
+
+
+def verified_empirical_btts_rate(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> float | str:
+    """Pool the two teams' verified season BTTS rates using actual match counts.
+
+    CURRENT D / BTTS Yes is an empirical historical rate, per its D1 comment.
+    Each team's BTTS percentage and matches-played denominator must independently
+    pass exact team-ID, source-key, range and pre-kickoff timestamp validation.
+    """
+    expected_keys = {
+        "fs_home_btts_pct": "seasonBTTSPercentage_overall",
+        "fs_away_btts_pct": "seasonBTTSPercentage_overall",
+        "fs_home_matches_played": "seasonMatchesPlayed_overall",
+        "fs_away_matches_played": "seasonMatchesPlayed_overall",
+    }
+    if any(
+        _text(intelligence.get(field + "_source_key")) != source_key
+        for field, source_key in expected_keys.items()
+    ):
+        return "UNAVAILABLE: EMPIRICAL_BTTS_SOURCE_KEY_NOT_VERIFIED"
+
+    home_rate = _field_direct_value(intelligence, fixture, "home", "btts_pct")
+    away_rate = _field_direct_value(intelligence, fixture, "away", "btts_pct")
+    home_n = _field_direct_value(intelligence, fixture, "home", "matches_played")
+    away_n = _field_direct_value(intelligence, fixture, "away", "matches_played")
+    if (
+        home_rate is None or away_rate is None
+        or home_n is None or away_n is None
+        or home_n <= 0 or away_n <= 0
+        or not home_n.is_integer() or not away_n.is_integer()
+    ):
+        return "UNAVAILABLE: BOTH_TEAMS_REQUIRE_VERIFIED_BTTS_AND_MATCH_COUNTS"
+
+    denominator = home_n + away_n
+    if denominator <= 0:
+        return "UNAVAILABLE: EMPIRICAL_BTTS_SAMPLE_SIZE_ZERO"
+    numerator = (home_rate * home_n) + (away_rate * away_n)
+    return round(numerator / denominator, 4)
 
 
 def footystats_team_intelligence_fields(
