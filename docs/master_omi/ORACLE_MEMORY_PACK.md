@@ -1599,3 +1599,31 @@ The Run 85 calculations are committed and regression-tested, but are not yet mat
 ### Next execution and governance
 
 Re-run the dates-only One-Click workflow from the latest public `main` for exactly 4–16 December 2026. The pinned-snapshot branch must select the approved generation and run only offline requalification/export; it must make no provider refresh/API request. Verify 533 exact Fixture IDs, current workbook QA, OMI REBUILD QA column M and all remaining true retrieval blockers, Evidence Risk QA, Data Currency & Coverage, direct A:ET integrity and final artifact publication. Do not suppress any real `PENDING_RETRIEVAL` or `INCOMPLETE` condition. Do not call the report certified until the newly published Excel artifact has been independently inspected. Oracle V1.6 production/betting certification remains a separate gate.
+
+---
+## 5 December 2026 — Screenshot-led field remediation (HU:IE, JI:JN, CZ:DH, BN:CB, GV:HI)
+
+Read the controlling checkpoint: `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`.
+
+Root cause repaired on the research branch: `footystats_goal_context_fields()` existed but the current builder did not call it. Its former final status overrides also reset any attempted consensus output to generic unavailable values. The builder now calls the mapper, preserves approved outputs, and writes an exact-fixture `Historical Goal Consensus QA` tab. The tab is included as current research QA in Data Currency & Coverage. Build status JSON records 533 fixture rows and counts by admitted baseline-type count.
+
+Approved descriptive summary:
+- Consensus = median of the admitted distinct baseline-type averages (2Y, latest season, prior-year same month); for two baselines, arithmetic midpoint.
+- Spread = max minus min, at least two baselines required.
+- Potential total-goals range = descriptive min-to-max baseline envelope, not a prediction interval.
+- Evidence quality describes valid baseline count, sample N, exact source ID/PIT status and actual source ID overlap. It is not statistical confidence.
+- Strength, goal signal and signal-quality scores remain unavailable until their scale/threshold/rule is approved.
+
+Offline audit of source blob `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`: 2Y baseline 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baseline types; 19 have 2/3. No provider request or budget was used. All admitted sources have exact source Fixture IDs, sample N matching unique ID count, source max-time before kickoff and actual retrieval before kickoff. Baseline windows can overlap and the QA label counts overlapping source match IDs.
+
+xG repair: builder now calls `footystats_provider_xg_fields`; mapper enforces exact expected keys `xg_for_avg_overall` and `xg_against_avg_overall`, exact provider Team ID and field-level cutoff/retrieval. Offline source audit is 533/533 valid for each home/away xG-for and xG-against field. Only HA:HB are mapped to the team-season xG-for headings. HC:HF remain unavailable because team-season xG is not fixture-level combined xG.
+
+The remaining screenshot fields intentionally stay unavailable:
+- JI:JN and BN:BW / DA:DH: no approved same-generation joint scoreline sidecar, trust policy and calibration; do not use empirical rates as forecasts.
+- HW strength / HZ goal signal / IA signal quality: no approved scales/thresholds.
+- CZ: 515/533 verified under the minimum 10 distinct eligible league-season references; 18 earlier-kickoff rows correctly remain blocked for insufficient eligible references.
+- GV:GX fixture-level provider win/draw/away probabilities do not exist in the current response; keep separately labelled Market-Implied 1X2 data on its own worksheet.
+- GY:GZ provider prediction risk scale/direction not validated; do not substitute evidence-risk.
+- BZ/CA/CB remain not graded / blocked because no current exact-cohort V1.6 ledger/certificate and settlement gate passed.
+
+Latest branch: `research/omi-screenshot-field-remediation-20261205`. No merge or exported XLSX from this branch is complete. Run dedicated PR tests, inspect the resulting artifact after a controlled exact-cohort build, confirm A:ET/OMI REBUILD/Data Currency parity, and only then release. Existing unrelated actuals test mismatch `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` remains separate; do not change its admission rules.
