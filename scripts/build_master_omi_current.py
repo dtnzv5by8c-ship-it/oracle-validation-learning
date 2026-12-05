@@ -34,6 +34,8 @@ SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
 MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 LEDGER = ROOT / "research/four_model/outputs/omi_prediction_ledger_current.csv"
 INTEL = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
+POTENTIAL_CACHE = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
+POTENTIAL_CACHE_MANIFEST = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
 TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
@@ -335,6 +337,118 @@ team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
+
+# Revalidate immutable FootyStats Match Details records by exact fixture identity.
+# Original source-generation hashes remain untouched; current cohort hashes are
+# stored separately and checked against this exact 50-league build.
+if not POTENTIAL_CACHE.is_file() or not POTENTIAL_CACHE_MANIFEST.is_file():
+    die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_MISSING")
+potential_cache_manifest=json.loads(POTENTIAL_CACHE_MANIFEST.read_text(encoding="utf-8"))
+potential_cache_raw=POTENTIAL_CACHE.read_bytes()
+potential_cache_git_blob=hashlib.sha1(
+    b"blob "+str(len(potential_cache_raw)).encode("ascii")+b"\0"+potential_cache_raw
+).hexdigest()
+if (
+    potential_cache_manifest.get("schema_version")!="FOOTYSTATS_MATCH_POTENTIAL_CACHE_V1"
+    or potential_cache_manifest.get("status")!="VERIFIED_HISTORICAL_SOURCE_CACHE"
+    or potential_cache_manifest.get("repository")!="dtnzv5by8c-ship-it/oracle-validation-learning"
+    or potential_cache_manifest.get("source_commit")!="f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6"
+    or potential_cache_manifest.get("source_path")!="oracle_upcoming_50/footystats_market_intelligence.csv"
+    or potential_cache_manifest.get("source_git_blob_sha")!="59e5a254337d350056c8134c67c3f66398f86b10"
+    or potential_cache_manifest.get("cache_git_blob_sha")!=potential_cache_git_blob
+    or potential_cache_manifest.get("source_rolling_spine_sha256")!="8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63"
+    or potential_cache_manifest.get("source_fixture_id_set_sha256")!="2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3"
+):
+    die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_PROVENANCE_INVALID",
+        cache_git_blob=potential_cache_git_blob,
+        expected_cache_git_blob=potential_cache_manifest.get("cache_git_blob_sha"))
+potential_cache_rows=read_csv(POTENTIAL_CACHE)
+potential_cache_ids=[str(r.get("fixture_id") or "").strip() for r in potential_cache_rows]
+if (
+    len(potential_cache_rows)!=int(potential_cache_manifest.get("cache_rows") or 0)
+    or len(potential_cache_rows)!=565
+    or any(not fid for fid in potential_cache_ids)
+    or len(potential_cache_ids)!=len(set(potential_cache_ids))
+    or hashlib.sha256("\n".join(sorted(potential_cache_ids)).encode()).hexdigest()
+        !=potential_cache_manifest.get("source_fixture_id_set_sha256")
+):
+    die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_FIXTURE_SET_INVALID",
+        cache_rows=len(potential_cache_rows), cache_unique_ids=len(set(potential_cache_ids)))
+potential_cache_by_id={str(r["fixture_id"]).strip():r for r in potential_cache_rows}
+for cache_row in potential_cache_rows:
+    if (
+        cache_row.get("fs_match_potential_spine_sha256")!=potential_cache_manifest.get("source_rolling_spine_sha256")
+        or cache_row.get("fs_match_potential_fixture_id_set_sha256")!=potential_cache_manifest.get("source_fixture_id_set_sha256")
+        or cache_row.get("fs_match_potential_report_period_id")!=potential_cache_manifest.get("source_report_period_id")
+    ):
+        die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_ROW_LINEAGE_INVALID",
+            fixture_id=cache_row.get("fixture_id"))
+
+potential_cache_audit={
+    "cache_rows":len(potential_cache_rows),
+    "current_rows_found":0,
+    "exact_identity_and_pit_revalidated":0,
+    "provider_unavailable":0,
+    "current_fixture_identity_mismatch":0,
+    "not_in_cache":0,
+}
+potential_copy_fields=(
+    "fs_btts_potential","fs_o15_potential","fs_o25_potential","fs_u45_potential",
+    "fs_btts_potential_status","fs_o15_potential_status","fs_o25_potential_status","fs_u45_potential_status",
+    "fs_btts_potential_source_key","fs_o15_potential_source_key","fs_o25_potential_source_key","fs_u45_potential_source_key",
+    "fs_match_potential_match_id","fs_match_potential_home_id","fs_match_potential_away_id",
+    "fs_match_potential_season_id","fs_match_potential_kickoff_utc","fs_match_potential_retrieved_utc",
+    "fs_match_potential_status","fs_match_potential_provider_match_status",
+    "fs_match_potential_provider_no_home_away","fs_match_potential_spine_sha256",
+    "fs_match_potential_fixture_id_set_sha256","fs_match_potential_report_period_id",
+    "fs_match_potential_endpoint",
+)
+for current_fixture in spine:
+    fid=str(current_fixture.get("fixture_id") or "").strip()
+    cached=potential_cache_by_id.get(fid)
+    current_row=intel_by[fid]
+    if cached is None:
+        potential_cache_audit["not_in_cache"]+=1
+        continue
+    potential_cache_audit["current_rows_found"]+=1
+    for field in potential_copy_fields:
+        if field in cached:
+            current_row[field]=cached[field]
+    # Preserve original provider lineage and write separate current-generation revalidation.
+    current_row["fs_match_potential_revalidation_spine_sha256"]=spine_sha256
+    current_row["fs_match_potential_revalidation_fixture_id_set_sha256"]=fixture_id_set_sha256
+    current_row["fs_match_potential_revalidation_report_period_id"]=manifest.get("report_period_id")
+    cache_identity_ok=all(
+        str(cached.get(source_key) or "").strip()==str(current_fixture.get(fixture_key) or "").strip()
+        for source_key,fixture_key in (
+            ("fs_match_potential_match_id","fixture_id"),
+            ("fs_match_potential_home_id","provider_home_id"),
+            ("fs_match_potential_away_id","provider_away_id"),
+            ("fs_match_potential_season_id","league_season_id"),
+            ("fs_match_potential_kickoff_utc","kickoff_utc"),
+            ("home_team","home_team"),
+            ("away_team","away_team"),
+        )
+    )
+    try:
+        captured=datetime.fromisoformat(
+            str(cached.get("fs_match_potential_retrieved_utc") or "").replace("Z","+00:00")
+        )
+        kickoff=datetime.fromisoformat(
+            str(current_fixture.get("kickoff_utc") or "").replace("Z","+00:00")
+        )
+        pit_ok=captured.tzinfo is not None and kickoff.tzinfo is not None and captured<kickoff
+    except (TypeError,ValueError):
+        pit_ok=False
+    if cache_identity_ok and pit_ok:
+        current_row["fs_match_potential_revalidation_status"]="VERIFIED_IDENTITY_AND_PRE_KICKOFF"
+        potential_cache_audit["exact_identity_and_pit_revalidated"]+=1
+        if cached.get("fs_match_potential_status")!="VERIFIED_PRE_KICKOFF":
+            potential_cache_audit["provider_unavailable"]+=1
+    else:
+        current_row["fs_match_potential_revalidation_status"]="BLOCKED_CURRENT_FIXTURE_IDENTITY_MISMATCH"
+        potential_cache_audit["current_fixture_identity_mismatch"]+=1
+
 team_manifest_generation_ok=(
     team_state_manifest.get("status")=="PASS"
     and team_state_manifest.get("report_period_id")==manifest.get("report_period_id")
@@ -1090,6 +1204,7 @@ sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
     "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
+    "footystats_match_potential_cache_audit":potential_cache_audit,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
