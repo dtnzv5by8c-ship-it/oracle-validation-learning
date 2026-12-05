@@ -19,7 +19,7 @@ The headings were checked against `docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json`
 
 ## 2. Implemented source-backed historical-goal calculation
 
-Root cause on the current builder path: `footystats_goal_context_fields()` existed in the field mapper but the current workbook builder did not call it. In addition, the mapper's former final lines would have overwritten computed consensus fields with generic unavailable labels. Both issues have been addressed in this research branch.
+Root cause: `current_summary_fields()` already called `footystats_goal_context_fields()`, but the end of that mapper function reset the newly mapped consensus/spread/range/evidence fields to generic unavailable values. The fix removes those contradictory overrides while retaining explicit unavailable statuses for unapproved strength/signal scales. The builder now creates a separate fixture-keyed `Historical Goal Consensus QA` tab from the same exact source rows.
 
 ### Approved formula
 
