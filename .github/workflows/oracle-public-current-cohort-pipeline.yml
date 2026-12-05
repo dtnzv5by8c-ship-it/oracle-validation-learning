@@ -75,7 +75,7 @@ jobs:
           report_start_date=start_date.isoformat()
           report_end_date=end_date.isoformat()
           raw_budget=os.environ.get("MAX_API_REQUESTS","").strip()
-          if not re.fullmatch(r"\\d+(?:\\.0+)?",raw_budget):
+          if not re.fullmatch(r"\d+(?:\.0+)?",raw_budget):
               raise SystemExit("A whole-number max_api_requests input is required; no default budget is permitted.")
           max_api_requests=int(float(raw_budget))
           if not 1 <= max_api_requests <= 5000:
