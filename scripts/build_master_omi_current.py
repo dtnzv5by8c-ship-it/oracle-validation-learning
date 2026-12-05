@@ -31,6 +31,10 @@ from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actu
 from scripts.master_omi_data_currency import build_data_currency_map
 from scripts.master_omi_market_implied import build_market_implied_sheet
 from scripts.master_omi_goal_environment import build_goal_environment_rows, write_goal_environment_sheet
+from scripts.master_omi_league_team_ranking import build_league_form_rank_rows
+from scripts.master_omi_league_form_qa import write_league_form_qa_sheet
+from scripts.master_omi_team_o15 import build_team_o15_rows
+from scripts.master_omi_team_o15_qa import write_team_o15_qa_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -44,6 +48,13 @@ TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
 TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 ACTUALS = ROOT / "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"
 MARKET_MATCHES = ROOT / "database/current_matches.csv"
+LEAGUE_FORM_ROSTER = ROOT / "data/league_form/current_roster.csv"
+LEAGUE_FORM_ROSTER_MANIFEST = ROOT / "data/league_form/current_roster_manifest.csv"
+LEAGUE_FORM_MATCHES = ROOT / "data/league_form/current_fixture_match_history.csv"
+LEAGUE_FORM_MATCH_MANIFEST = ROOT / "data/league_form/current_fixture_match_manifest.csv"
+TEAM_O15_SEASON_MAP = ROOT / "data/team_o15/season_league_map.csv"
+TEAM_O15_HISTORY = ROOT / "data/team_o15/two_year_scorelines.csv"
+TEAM_O15_HISTORY_MANIFEST = ROOT / "data/team_o15/two_year_history_manifest.csv"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
