@@ -80,17 +80,19 @@ class GoalEnvironmentTests(unittest.TestCase):
 
     def test_only_one_latest_eligible_reference_per_season(self):
         spine = [fixture(i, average=i) for i in range(10)]
-        intelligence_rows = [intelligence(fx, i) for i, fx in enumerate(spine)]
-        duplicate = dict(intelligence_rows[0])
-        duplicate["fixture_id"] = "F00-OLDER"
-        duplicate["kickoff_utc"] = "2026-12-06T09:00:00+00:00"
-        duplicate["footystats_max_time_utc"] = "2026-12-06T08:00:00+00:00"
-        duplicate["footystats_matches_retrieved_utc"] = "2026-12-06T08:00:30+00:00"
+        duplicate_fixture = fixture(10, season="S00", average=12.0)
+        duplicate_fixture["kickoff_utc"] = "2026-12-06T09:30:00+00:00"
+        spine.append(duplicate_fixture)
+        intelligence_rows = [intelligence(fx, i) for i, fx in enumerate(spine[:10])]
+        duplicate = intelligence(duplicate_fixture, 12.0)
+        duplicate["footystats_max_time_utc"] = "2026-12-06T09:20:00+00:00"
+        duplicate["footystats_matches_retrieved_utc"] = "2026-12-06T09:20:30+00:00"
         intelligence_rows.append(duplicate)
         output = build_goal_environment_rows(spine, intelligence_rows)
         target = next(row for row in output if row["Fixture ID"] == "F04")
         self.assertEqual(target["Reference League-Seasons N"], 10)
         self.assertEqual(target["Reference Season IDs"].split("|").count("S00"), 1)
+        self.assertIn("F10", target["Reference Fixture IDs"])
 
     def test_exact_fixture_team_and_season_identity_is_mandatory(self):
         spine = [fixture(i, average=i) for i in range(10)]
