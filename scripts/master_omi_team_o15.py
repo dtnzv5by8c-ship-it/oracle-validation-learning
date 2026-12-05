@@ -76,23 +76,24 @@ def build_team_o15_rows(
 
     manifests: dict[str, Mapping[str, Any]] = {}
     for row in history_manifest_rows:
-        league_id = _norm(row.get("provider_league_id"))
-        if not league_id or league_id in manifests:
+        fixture_id = _norm(row.get("target_fixture_id"))
+        if not fixture_id or fixture_id in manifests:
             raise ValueError("TEAM_O15_BLOCKED_DUPLICATE_OR_MISSING_HISTORY_MANIFEST")
-        manifests[league_id] = row
+        manifests[fixture_id] = row
 
-    matches_by_league: dict[str, list[Mapping[str, Any]]] = {}
+    matches_by_snapshot: dict[str, list[Mapping[str, Any]]] = {}
     seen_source_ids: set[tuple[str, str]] = set()
     for row in history_match_rows:
+        snapshot_id = _norm(row.get("history_snapshot_id"))
         league_id = _norm(row.get("provider_league_id"))
         match_id = _norm(row.get("provider_match_id"))
-        if not league_id or not match_id:
+        if not snapshot_id or not league_id or not match_id:
             raise ValueError("TEAM_O15_BLOCKED_SOURCE_MATCH_IDENTITY_MISSING")
-        key = (league_id, match_id)
+        key = (snapshot_id, match_id)
         if key in seen_source_ids:
             raise ValueError(f"TEAM_O15_BLOCKED_DUPLICATE_SOURCE_MATCH_ID:{match_id}")
         seen_source_ids.add(key)
-        matches_by_league.setdefault(league_id, []).append(row)
+        matches_by_snapshot.setdefault(snapshot_id, []).append(row)
 
     output = []
     seen_fixture_ids = set()
@@ -123,7 +124,7 @@ def build_team_o15_rows(
             output.append(_unavailable(fixture, "PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_POINT_IN_TIME_VERIFIED"))
             continue
 
-        manifest = manifests.get(provider_league_id)
+        manifest = manifests.get(fixture_id)
         if not manifest:
             output.append(_unavailable(fixture, "TWO_YEAR_EXACT_PROVIDER_TEAM_SCORELINE_HISTORY_NOT_PERSISTED"))
             continue
@@ -143,7 +144,11 @@ def build_team_o15_rows(
             or not _truth(manifest.get("pagination_complete"))
             or not _truth(manifest.get("complete_two_year_window"))
             or expected <= 0 or expected != observed
+            or _norm(manifest.get("target_fixture_id")) != fixture_id
+            or _norm(manifest.get("provider_league_id")) != provider_league_id
+            or _utc(manifest.get("target_kickoff_utc")) != kickoff
             or max_time is None or max_time >= kickoff
+            or (kickoff - max_time).total_seconds() > 1.0
             or retrieved is None or retrieved >= kickoff
             or window_start is None or window_start > start_required
             or window_end is None or window_end < max_time
@@ -151,7 +156,11 @@ def build_team_o15_rows(
             output.append(_unavailable(fixture, "TWO_YEAR_HISTORY_NOT_COMPLETE_OR_NOT_POINT_IN_TIME_VERIFIED"))
             continue
 
-        history = matches_by_league.get(provider_league_id, [])
+        history_snapshot_id = _norm(manifest.get("history_snapshot_id"))
+        if not history_snapshot_id:
+            output.append(_unavailable(fixture, "TWO_YEAR_HISTORY_SNAPSHOT_ID_MISSING"))
+            continue
+        history = matches_by_snapshot.get(history_snapshot_id, [])
         if len(history) != observed:
             output.append(_unavailable(fixture, "TWO_YEAR_HISTORY_ROW_COUNT_OR_MANIFEST_MISMATCH"))
             continue
