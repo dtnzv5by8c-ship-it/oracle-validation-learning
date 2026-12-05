@@ -341,7 +341,9 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_UNEXPLAINED_BLANKS")
           if any(row[9] != 100 for row in qa_rows):
               raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_ROW_ACCOUNTING")
-          print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status_counts":status_counts,"usable_coverage_column":"I","row_accounting_column":"J"})
+          expected_post_match_pending = sum(int(row[12] or 0) for row in qa_rows if len(row) > 12)
+          pending_retrieval_columns = [str(row[1]) for row in qa_rows if row[10] == "PENDING_RETRIEVAL"]
+          print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status_counts":status_counts,"expected_post_match_pending_values":expected_post_match_pending,"true_pending_retrieval_columns":pending_retrieval_columns,"usable_coverage_column":"I","row_accounting_column":"J"})
           PY
 
       - name: Certify current workbook and immutable A:ET surface
