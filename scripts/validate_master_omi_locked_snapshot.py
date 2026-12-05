@@ -31,6 +31,7 @@ PINNED_GIT_BLOBS = {
     "oracle_upcoming_50/footystats_market_intelligence.csv": "8aef620b1a6b1f236d45c49eef11b7f4ffabcd95",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv": "c50c20a28aecc8201e70014d818279fa277c929c",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json": "1f643e8a9555a14b09f4c34756fbe9d3aaaa0eb9",
+    "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv": "9862b88fd43678ecd2ba1e1b33d0220955d9dff7",
 }
 
 
