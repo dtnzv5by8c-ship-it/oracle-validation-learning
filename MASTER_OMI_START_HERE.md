@@ -204,3 +204,14 @@ Do not merge or claim a repaired XLSX until CI passes and a controlled current-c
 
 ### Latest continuation — 5 December 2026, PR #81
 The latest CI recheck and exact source evidence for blocker Fixture ID 8558008 are recorded in `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`. Dedicated consensus CI passes; two broad suites remain blocked by a provider-vs-spine kickoff mismatch. Preserve fail-closed actuals admission. PR #81 remains draft/unmerged and source changes remain unexported; do not claim workbook repair until the source conflict is resolved, all required checks pass and the XLSX artifact is independently inspected.
+
+
+### 5 December 2026 — same-date delayed actual kickoff now admitted safely
+
+- PR #81 / branch `research/omi-screenshot-field-remediation-20261205` includes a narrowly scoped actuals chronology correction for Fixture ID 8558008.
+- The scheduled 15:00 UTC kick-off was delayed to 16:35 UTC; Sky Sports and The Independent corroborate the 95-minute delay. The FootyStats verified actual is admitted only when exact fixture/team/league/date identity agrees, provider chronology status is `MATCH_DATE_CONFIRMED`, actual kickoff and declared UTC date match the fixture date, and result retrieval is after the provider actual kickoff.
+- Cross-UTC-date actual kickoffs remain blocked. New tests cover delayed same-day admission, cross-day rejection and retrieval-before-actual-kickoff rejection.
+- Current exact verified actuals in the 533-fixture cohort: 72. Test snapshot updated to 72 exact IDs.
+- A separate `Actuals Kickoff Reconciliation QA` worksheet records scheduled vs actual provider kickoffs, offset, alignment status and result retrieval. This is not a production prediction or betting eligibility promotion.
+- Do not mark complete until latest CI passes and a controlled XLSX export is inspected; A:ET and V1.6 remain unchanged.
+
