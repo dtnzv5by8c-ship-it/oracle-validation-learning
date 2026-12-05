@@ -1605,7 +1605,7 @@ Re-run the dates-only One-Click workflow from the latest public `main` for exact
 
 Read the controlling checkpoint: `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`.
 
-Root cause repaired on the research branch: `footystats_goal_context_fields()` existed but the current builder did not call it. Its former final status overrides also reset any attempted consensus output to generic unavailable values. The builder now calls the mapper, preserves approved outputs, and writes an exact-fixture `Historical Goal Consensus QA` tab. The tab is included as current research QA in Data Currency & Coverage. Build status JSON records 533 fixture rows and counts by admitted baseline-type count.
+Root cause repaired on the research branch: `current_summary_fields()` already called `footystats_goal_context_fields()`, but the mapper's legacy final overrides reset the approved consensus/spread/range/evidence values to generic unavailable strings. Those contradictory overrides are removed. The builder now writes a separate exact-fixture `Historical Goal Consensus QA` tab from the same validated source rows, classifies it as current research QA in Data Currency & Coverage, and records the fixture/baseline coverage summary in build status JSON.
 
 Approved descriptive summary:
 - Consensus = median of the admitted distinct baseline-type averages (2Y, latest season, prior-year same month); for two baselines, arithmetic midpoint.
