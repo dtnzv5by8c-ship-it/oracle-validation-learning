@@ -100,7 +100,7 @@ All four fields have `DIRECT_PROVIDER` status, exact matching provider Team ID, 
 
 ## 5. Validation / release status
 
-The work is on branch `research/omi-screenshot-field-remediation-20261205` from main `20b45024532a165217b8747d06befb84f11f43dc`. A draft PR is to be opened after the current test suite is complete. The isolated workflow `.github/workflows/master-omi-historical-goal-consensus-tests.yml` compiles the mapper/builder/data-currency modules and runs the new consensus tests plus existing field-mapping and goal-context regressions.
+The work is on branch `research/omi-screenshot-field-remediation-20261205` from main `20b45024532a165217b8747d06befb84f11f43dc`. Draft PR #81 is open (https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81); it remains unmerged pending controlled workbook export and direct artifact QA. The isolated workflow `.github/workflows/master-omi-historical-goal-consensus-tests.yml` compiles the mapper/builder/data-currency modules and runs the new consensus tests plus existing field-mapping and goal-context regressions.
 
 Do not merge or claim the screenshot fixes are in the report artifact until:
 1. the isolated tests pass;
