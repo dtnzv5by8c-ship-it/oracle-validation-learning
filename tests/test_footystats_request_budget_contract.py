@@ -25,14 +25,25 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("max_api_requests must be a whole number", self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
 
-    def test_one_click_coordinator_requires_and_passes_remaining_budget(self):
+    def test_one_click_coordinator_requires_budget_only_for_live_build(self):
         coordinator = COORDINATOR.read_text(encoding="utf-8")
         self.assertIn("max_api_requests:", coordinator)
         self.assertIn("MAX_API_REQUESTS:", coordinator)
         self.assertIn("inputs.max_api_requests", coordinator)
         self.assertIn('"max_api_requests":str(max_api_requests)', coordinator)
         self.assertIn("A whole-number max_api_requests input is required", coordinator)
-        self.assertIn('required: true\n        type: number', coordinator)
+        self.assertIn('required: false\n        type: number', coordinator)
+        self.assertIn("reuse_locked_snapshot:", coordinator)
+        self.assertIn("inputs.reuse_locked_snapshot", coordinator)
+
+    def test_pinned_snapshot_mode_skips_provider_refresh(self):
+        coordinator = COORDINATOR.read_text(encoding="utf-8")
+        pinned = coordinator.split("if reuse_locked_snapshot:", 1)[1].split("else:", 1)[0]
+        self.assertIn("OMI-2026-12-04_2026-12-16", pinned)
+        self.assertNotIn("oracle-50league-upcoming-mi-build.yml", pinned)
+        self.assertNotIn("oracle-public-current-footystats-fixture-intelligence.yml", pinned)
+        self.assertIn("oracle-master-omi-excel.yml", pinned)
+        self.assertIn('"reuse_locked_snapshot":"true"', pinned)
 
     def test_no_workflow_path_can_silently_reset_to_default_500(self):
         self.assertNotIn("default: 500", self.source)
