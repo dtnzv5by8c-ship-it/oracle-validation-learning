@@ -26,9 +26,21 @@ class TestOMIRebuild(unittest.TestCase):
                 "Pending Retrieval",
                 "Unexplained Blank",
                 "Valid Decision Status",
+                "Actual Home Goals",
+                "Actual Results Source",
+                "Unexpected Actual Pending",
             ])
-            ws.append(["FIX-1", 1, 1, "UNAVAILABLE: no sample", "PENDING: provider pull", "present", "NO_BET: model not eligible"])
-            ws.append(["FIX-2", 0, "UNAVAILABLE: no source", "UNAVAILABLE: no sample", "valid", None, "NO_BET: model not eligible"])
+            ws.append([
+                "FIX-1", 1, 1, "UNAVAILABLE: no sample", "PENDING: provider pull",
+                "present", "NO_BET: model not eligible", "PENDING: FIXTURE_NOT_COMPLETED",
+                "PENDING: FIXTURE_NOT_COMPLETED", "PENDING: provider pull",
+            ])
+            ws.append([
+                "FIX-2", 0, "UNAVAILABLE: no source", "UNAVAILABLE: no sample",
+                "valid", None, "NO_BET: model not eligible",
+                "PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED",
+                "PENDING: VERIFIED_FINAL_RESULT_SOURCE_NOT_RECEIVED", "valid",
+            ])
             wb.save(source)
 
             result = build(source, output)
@@ -60,6 +72,25 @@ class TestOMIRebuild(unittest.TestCase):
             self.assertEqual(statuses["Pending Retrieval"], "PENDING_RETRIEVAL")
             self.assertEqual(statuses["Unexplained Blank"], "INCOMPLETE")
             self.assertEqual(statuses["Valid Decision Status"], "COMPLETE")
+            # Exact approved actual-results lifecycle statuses are expected
+            # post-match pending states, not provider retrieval failures.
+            self.assertEqual(statuses["Actual Home Goals"], "COMPLETE_WITH_EXCEPTIONS")
+            self.assertEqual(statuses["Actual Results Source"], "COMPLETE_WITH_EXCEPTIONS")
+            # A generic pending provider pull remains a hard QA blocker even
+            # when it appears under an actual-results-looking heading.
+            self.assertEqual(statuses["Unexpected Actual Pending"], "PENDING_RETRIEVAL")
+
+            actual_home_row = next(
+                row for row in range(2, qa.max_row + 1)
+                if qa.cell(row, 2).value == "Actual Home Goals"
+            )
+            self.assertEqual(qa.cell(actual_home_row, 5).value, 0)   # usable coverage stays 0%
+            self.assertEqual(qa.cell(actual_home_row, 7).value, 0)   # no retrieval debt
+            self.assertEqual(qa.cell(actual_home_row, 8).value, 0)   # no unexplained blanks
+            self.assertEqual(qa.cell(actual_home_row, 9).value, 0)
+            self.assertEqual(qa.cell(actual_home_row, 10).value, 100) # fully accounted
+            self.assertEqual(qa.cell(actual_home_row, 11).value, "COMPLETE_WITH_EXCEPTIONS")
+            self.assertEqual(qa.cell(actual_home_row, 13).value, 2)  # expected pending count
 
             complete_numeric_row = next(
                 row for row in range(2, qa.max_row + 1)
