@@ -44,6 +44,12 @@ def _side_inputs(
     kickoff: datetime,
 ) -> tuple[dict[str, Any] | None, str]:
     """Validate Last-5 and side-specific venue inputs with exact sample lineage."""
+    if (
+        _text(team_state.get("source_provider")) != "FootyStats"
+        or _text(team_state.get("source_scope")) != "FootyStats league-matches exact team IDs"
+    ):
+        return None, "UNAVAILABLE: TEAM_STATE_PROVIDER_OR_SOURCE_SCOPE_NOT_VERIFIED"
+
     prefix = f"{side}_"
     n5 = _integer(team_state.get(prefix + "last5_n"))
     form = _text(team_state.get(prefix + "last5_form"))
