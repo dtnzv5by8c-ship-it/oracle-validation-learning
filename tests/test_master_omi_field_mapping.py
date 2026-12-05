@@ -183,6 +183,29 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"], 4.25)
         self.assertEqual(fields["FootyStats Evidence Label"], "DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
 
+    def test_legacy_2y_league_goal_aliases_share_exact_provider_source_values(self):
+        intel = dict(
+            self.intel,
+            league_2y_home_avg="1.42",
+            league_2y_away_avg="1.18",
+            league_2y_total_avg="2.60",
+            league_2y_sample_n="534",
+            goal_context_history_source="DIRECT_PROVIDER_2Y_MATCH_HISTORY",
+            goal_context_window_start_utc="2024-12-04T00:00:00+00:00",
+            goal_context_window_end_utc="2026-12-03T23:59:59+00:00",
+        )
+        fields = current_summary_fields(self.fixture, intel, self.team)
+        pairs = (
+            ("FootyStats League Avg Home Goals (2Y)", "League Avg Home Goals (2Y Available)", 1.42),
+            ("FootyStats League Avg Away Goals (2Y)", "League Avg Away Goals (2Y Available)", 1.18),
+            ("FootyStats League Avg Total Goals (2Y)", "League Avg Total Goals (2Y Available)", 2.60),
+            ("FootyStats League Sample N (2Y)", "League Sample N (2Y Available)", 534),
+        )
+        for source_heading, legacy_heading, expected in pairs:
+            with self.subTest(legacy_heading=legacy_heading):
+                self.assertAlmostEqual(float(fields[source_heading]), expected)
+                self.assertAlmostEqual(float(fields[legacy_heading]), expected)
+
     def test_empirical_provider_metrics_accept_retrieval_before_future_max_time(self):
         intel = dict(self.intel)
         intel.update(self._direct_metric("fs_home_avg_goals", 2.95, 101, "seasonAVG_overall"))
