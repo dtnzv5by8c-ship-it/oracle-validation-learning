@@ -1,0 +1,55 @@
+# Master OMI Operator Runbook — Dates Only
+
+Status: ACTIVE
+Repository: `dtnzv5by8c-ship-it/oracle-validation-learning`
+Workflow: `Oracle Master OMI — One-Click Public Pipeline`
+
+## Operator input
+
+The operator enters only:
+- `report_start_date` (YYYY-MM-DD, UTC)
+- `report_end_date` (YYYY-MM-DD, UTC)
+
+The reporting period must be inclusive, ordered, and no longer than 15 calendar dates.
+
+No API request budget or snapshot-reuse checkbox is exposed to the operator.
+
+## Automatic execution mode
+
+The coordinator checks the requested period against the approved pinned generation.
+
+- Exact approved period `OMI-2026-12-04_2026-12-16`: the coordinator verifies the reporting-period file and 50-league manifest, then dispatches only the exporter in pinned-snapshot requalification mode. The exporter independently verifies the nine pinned source Git blob hashes, the fixture ID set, pre-kickoff timestamps, 264-column contract, OMI REBUILD and immutable A:ET surface. No provider refresh is performed.
+- Any other period: the coordinator performs the complete 50-league producer, reconciliation, FootyStats match intelligence, recent form, H2H, V1.6 integration, risk coverage, final gate, and named Excel export sequence.
+
+For a fresh provider build, the coordinator supplies the existing hard ceiling of 500 FootyStats HTTP request attempts to the producer. The producer still counts every HTTP attempt, including retries, and fails closed when the ceiling is reached. The ceiling must not be silently raised to force a run through.
+
+## Workbook rules
+
+- The current fixture cohort is on `Market Intelligence CURRENT`.
+- The 274-column current surface is composed of the 264-column canonical contract plus 10 append-only research fields.
+- Columns A:ET (150 columns) remain immutable and are verified by direct cell-by-cell comparison.
+- `OMI REBUILD` and `OMI REBUILD QA` are mandatory output layers.
+- The current fixture set must match the requested date range and exact provider Fixture IDs. Do not present inherited historical tabs as current-window evidence.
+- Explicit `UNAVAILABLE`, `NOT_GRADED`, or `BLOCKED` statuses must retain their reason. They are not to be replaced with fabricated values or silently treated as populated usable data.
+- FootyStats empirical fields are evidence, not Oracle V1.6 calibrated probabilities.
+- Oracle V1.6 production and betting certification remain separately governed. A green Excel export is not a production-certification statement.
+
+## Release checks
+
+A report is publishable only when:
+1. The exact reporting period, 50-league scope, row count and fixture ID set reconcile.
+2. Every current intelligence row maps to the exact fixture and team IDs.
+3. All source cutoffs and retrieval timestamps are strictly pre-kickoff where the field requires it.
+4. Current data and field-level coverage summaries are generated.
+5. OMI REBUILD formulas and QA pass with explicit unavailable/exception accounting.
+6. The canonical 264-column schema and immutable A:ET direct comparison pass.
+7. The named Excel artifact is uploaded successfully.
+
+## Run #7 incident correction
+
+Run #7 failed because the operator supplied 183 attempts, which was insufficient to repeat the full provider build. The earlier 317 requests were from an existing completed generation, not a reusable remainder for a new full extraction. The interface is now dates-only; it chooses the approved same-period snapshot automatically and supplies the bounded 500-attempt ceiling for a fresh build.
+
+Last implementation commits:
+- `cedde7def6fb1aa019f930dd3d0ed697ef1a75f6` — dates-only coordinator and automatic pinned snapshot selection
+- `e5f705edfca2130e4e608196e9ea09251f50b024` — budget-contract tests for the dates-only operator interface
+- `7ba9154567867ef5f8e956bcdb5aa18cb407b9a1` — orchestration regression tests updated for the two execution branches
