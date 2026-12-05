@@ -356,38 +356,85 @@ if (
     or potential_cache_manifest.get("source_path")!="oracle_upcoming_50/footystats_market_intelligence.csv"
     or potential_cache_manifest.get("source_git_blob_sha")!="59e5a254337d350056c8134c67c3f66398f86b10"
     or potential_cache_manifest.get("cache_git_blob_sha")!=potential_cache_git_blob
-    or potential_cache_manifest.get("source_rolling_spine_sha256")!="8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63"
-    or potential_cache_manifest.get("source_fixture_id_set_sha256")!="2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3"
+    or not isinstance(potential_cache_manifest.get("source_generations"),list)
 ):
     die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_PROVENANCE_INVALID",
         cache_git_blob=potential_cache_git_blob,
         expected_cache_git_blob=potential_cache_manifest.get("cache_git_blob_sha"))
 potential_cache_rows=read_csv(POTENTIAL_CACHE)
 potential_cache_ids=[str(r.get("fixture_id") or "").strip() for r in potential_cache_rows]
+potential_source_generations=potential_cache_manifest.get("source_generations") or []
+potential_generation_keys={
+    (
+        str(item.get("source_rolling_spine_sha256") or ""),
+        str(item.get("source_fixture_id_set_sha256") or ""),
+        str(item.get("source_report_period_id") or ""),
+    )
+    for item in potential_source_generations
+}
+root_generation=next((
+    item for item in potential_source_generations
+    if item.get("source_commit")=="f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6"
+    and item.get("source_git_blob_sha")=="59e5a254337d350056c8134c67c3f66398f86b10"
+),None)
+potential_cache_keys=[
+    (
+        str(r.get("fixture_id") or "").strip(),
+        str(r.get("fs_match_potential_home_id") or "").strip(),
+        str(r.get("fs_match_potential_away_id") or "").strip(),
+        str(r.get("fs_match_potential_season_id") or "").strip(),
+        str(r.get("fs_match_potential_kickoff_utc") or "").strip(),
+    )
+    for r in potential_cache_rows
+]
 if (
     len(potential_cache_rows)!=int(potential_cache_manifest.get("cache_rows") or 0)
-    or len(potential_cache_rows)!=565
-    or any(not fid for fid in potential_cache_ids)
-    or len(potential_cache_ids)!=len(set(potential_cache_ids))
-    or hashlib.sha256("\n".join(sorted(potential_cache_ids)).encode()).hexdigest()
-        !=potential_cache_manifest.get("source_fixture_id_set_sha256")
+    or not potential_cache_rows
+    or any(not key[0] or not all(key[1:]) for key in potential_cache_keys)
+    or len(potential_cache_keys)!=len(set(potential_cache_keys))
+    or root_generation is None
 ):
     die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_FIXTURE_SET_INVALID",
-        cache_rows=len(potential_cache_rows), cache_unique_ids=len(set(potential_cache_ids)))
-potential_cache_by_id={str(r["fixture_id"]).strip():r for r in potential_cache_rows}
-for cache_row in potential_cache_rows:
+        cache_rows=len(potential_cache_rows), cache_unique_identities=len(set(potential_cache_keys)))
+root_generation_key=(
+    str(root_generation.get("source_rolling_spine_sha256") or ""),
+    str(root_generation.get("source_fixture_id_set_sha256") or ""),
+    str(root_generation.get("source_report_period_id") or ""),
+)
+root_generation_rows=[
+    row for row in potential_cache_rows
     if (
-        cache_row.get("fs_match_potential_spine_sha256")!=potential_cache_manifest.get("source_rolling_spine_sha256")
-        or cache_row.get("fs_match_potential_fixture_id_set_sha256")!=potential_cache_manifest.get("source_fixture_id_set_sha256")
-        or cache_row.get("fs_match_potential_report_period_id")!=potential_cache_manifest.get("source_report_period_id")
-    ):
+        str(row.get("fs_match_potential_spine_sha256") or ""),
+        str(row.get("fs_match_potential_fixture_id_set_sha256") or ""),
+        str(row.get("fs_match_potential_report_period_id") or ""),
+    )==root_generation_key
+]
+root_generation_ids=[str(row.get("fixture_id") or "").strip() for row in root_generation_rows]
+if (
+    len(root_generation_rows)!=int(root_generation.get("source_rows") or 0)
+    or len(root_generation_ids)!=len(set(root_generation_ids))
+    or hashlib.sha256("\n".join(sorted(root_generation_ids)).encode()).hexdigest()!=root_generation_key[1]
+):
+    die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_ROOT_SOURCE_GENERATION_INVALID")
+for cache_row in potential_cache_rows:
+    row_generation=(
+        str(cache_row.get("fs_match_potential_spine_sha256") or ""),
+        str(cache_row.get("fs_match_potential_fixture_id_set_sha256") or ""),
+        str(cache_row.get("fs_match_potential_report_period_id") or ""),
+    )
+    if row_generation not in potential_generation_keys:
         die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_ROW_LINEAGE_INVALID",
-            fixture_id=cache_row.get("fixture_id"))
+            fixture_id=cache_row.get("fixture_id"), source_generation=row_generation)
+potential_cache_by_identity={key:row for key,row in zip(potential_cache_keys,potential_cache_rows)}
+potential_cache_by_fixture={}
+for cache_row in potential_cache_rows:
+    potential_cache_by_fixture.setdefault(str(cache_row.get("fixture_id") or "").strip(),[]).append(cache_row)
 
 potential_cache_audit={
     "cache_rows":len(potential_cache_rows),
     "current_rows_found":0,
     "current_generation_source_rows":0,
+    "cache_rows_with_fixture_id_only":0,
     "exact_identity_and_pit_revalidated":0,
     "provider_unavailable":0,
     "current_fixture_identity_mismatch":0,
@@ -406,10 +453,26 @@ potential_copy_fields=(
 )
 for current_fixture in spine:
     fid=str(current_fixture.get("fixture_id") or "").strip()
-    cached=potential_cache_by_id.get(fid)
+    cache_key=(
+        fid,
+        str(current_fixture.get("provider_home_id") or "").strip(),
+        str(current_fixture.get("provider_away_id") or "").strip(),
+        str(current_fixture.get("league_season_id") or "").strip(),
+        str(current_fixture.get("kickoff_utc") or "").strip(),
+    )
+    cached=potential_cache_by_identity.get(cache_key)
     current_row=intel_by[fid]
     if cached is None:
-        potential_cache_audit["not_in_cache"]+=1
+        prior_rows=potential_cache_by_fixture.get(fid,[])
+        if prior_rows:
+            potential_cache_audit["cache_rows_with_fixture_id_only"]+=1
+            current_row["fs_match_potential_revalidation_spine_sha256"]=spine_sha256
+            current_row["fs_match_potential_revalidation_fixture_id_set_sha256"]=fixture_id_set_sha256
+            current_row["fs_match_potential_revalidation_report_period_id"]=manifest.get("report_period_id")
+            current_row["fs_match_potential_revalidation_status"]="BLOCKED_CURRENT_FIXTURE_IDENTITY_MISMATCH"
+            potential_cache_audit["current_fixture_identity_mismatch"]+=1
+        else:
+            potential_cache_audit["not_in_cache"]+=1
         continue
     potential_cache_audit["current_rows_found"]+=1
     # Prefer a fresh provider capture already materialised in the current MI
@@ -448,17 +511,9 @@ for current_fixture in spine:
     current_row["fs_match_potential_revalidation_spine_sha256"]=spine_sha256
     current_row["fs_match_potential_revalidation_fixture_id_set_sha256"]=fixture_id_set_sha256
     current_row["fs_match_potential_revalidation_report_period_id"]=manifest.get("report_period_id")
-    cache_identity_ok=all(
-        str(cached.get(source_key) or "").strip()==str(current_fixture.get(fixture_key) or "").strip()
-        for source_key,fixture_key in (
-            ("fs_match_potential_match_id","fixture_id"),
-            ("fs_match_potential_home_id","provider_home_id"),
-            ("fs_match_potential_away_id","provider_away_id"),
-            ("fs_match_potential_season_id","league_season_id"),
-            ("fs_match_potential_kickoff_utc","kickoff_utc"),
-            ("home_team","home_team"),
-            ("away_team","away_team"),
-        )
+    cache_identity_ok=(
+        str(cached.get("home_team") or "").strip()==str(current_fixture.get("home_team") or "").strip()
+        and str(cached.get("away_team") or "").strip()==str(current_fixture.get("away_team") or "").strip()
     )
     try:
         captured=datetime.fromisoformat(
