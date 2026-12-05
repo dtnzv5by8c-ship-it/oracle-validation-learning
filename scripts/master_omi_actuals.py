@@ -110,3 +110,38 @@ def verified_actuals_by_fixture(
             "_actuals_retrieved_utc": retrieved.isoformat(),
         }
     return admitted
+
+def pending_actuals_fields(
+    fixture: Mapping[str, object],
+    now_utc: datetime | None = None,
+) -> dict[str, object]:
+    """Return explicit pending states for results not yet verified.
+
+    Actuals are post-match observations, never pre-match model inputs. A fixture
+    without a verified final score is pending, not unavailable pre-match evidence.
+    """
+    now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    kickoff = _utc(fixture.get("kickoff_utc"), f"{_norm(fixture.get('fixture_id'))}.kickoff_utc")
+    if kickoff > now:
+        value = "PENDING: FIXTURE_NOT_COMPLETED"
+        settlement = "AWAITING_FIXTURE_COMPLETION"
+        source = "PENDING: FIXTURE_NOT_COMPLETED"
+        review = "PENDING: WAITING_FOR_FINAL_RESULT"
+    else:
+        value = "PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED"
+        settlement = "AWAITING_VERIFIED_FINAL_RESULT"
+        source = "PENDING: VERIFIED_FINAL_RESULT_SOURCE_NOT_RECEIVED"
+        review = "PENDING: VERIFIED_FINAL_RESULT_AND_SETTLEMENT_JOIN"
+    return {
+        "Actual Home Goals": value,
+        "Actual Away Goals": value,
+        "Actual Total Goals": value,
+        "Actual Match Result": value,
+        "Actual BTTS": value,
+        "Actual Over 1.5": value,
+        "Actual Over 2.5": value,
+        "Actual Under 4.5": value,
+        "Actual Settlement Status": settlement,
+        "Actual Results Source": source,
+        "Actuals / Research Review Status": review,
+    }
