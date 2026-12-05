@@ -572,11 +572,11 @@ def footystats_goal_context_qa_row(
 
 
 def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
-    """Map empirical same-league history and point-in-time baselines to OMI headings.
+    """Map exact-ID empirical same-league baselines and descriptive consensus.
 
-    Every rate is calculated from exact provider league-match IDs strictly before
-    the target kickoff. Research-only consensus fields remain unavailable until a
-    governed formula is locked.
+    Consensus/spread/range use the approved median/max-minus-min/descriptive
+    envelope across admitted 2Y, latest-season and prior-year-same-month baselines.
+    They are descriptive history summaries, not probabilities or forecasts.
     """
     def v(key: str) -> Any:
         value=intelligence.get(key)
@@ -689,17 +689,9 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
 
     # Context data completeness is descriptive; it never confers production or
     # betting eligibility and does not turn research-only metrics into signals.
-    if history_ok:
-        output["FootyStats Evidence Label"]="DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY"
-    else:
-        output["FootyStats Evidence Label"]="UNAVAILABLE: HISTORICAL_MATCH_SAMPLE_MISSING"
-    output["FootyStats Goal Signal"]="UNAVAILABLE: RESEARCH_ONLY_SIGNAL_FORMULA_NOT_LOCKED"
-    output["FootyStats Signal Quality"]="UNAVAILABLE: RESEARCH_ONLY_QUALITY_RULE_NOT_LOCKED"
-    output["FootyStats Historical Goal Consensus"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Consensus Spread"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Consensus Strength"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Potential Total Goals Research Range"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Goal Evidence Quality"]="UNAVAILABLE: RESEARCH_ONLY_QA_RULE_NOT_LOCKED"
+    # Keep unavailable model signals separate from descriptive empirical
+    # historical context. Evidence quality is a provenance/completeness label,
+    # not a probability or confidence score.
     return output
 
 
