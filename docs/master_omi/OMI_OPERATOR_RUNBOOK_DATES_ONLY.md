@@ -80,3 +80,9 @@ All eight P1/P2/P3 decisions are recorded in docs/master_omi/P1_P2_P3_APPROVED_D
 - GV:GX market-implied 1X2 is separate from FootyStats and Oracle probabilities; use inverse decimal odds normalised to remove overround and preserve source timestamp.
 - Goal/xG forecasts stay research-only and derive from one joint scoreline matrix; OOS validation and an independent admission gate are required before any six-field values are released.
 - Do not reset/overrun the previous 500-call FootyStats request ceiling; no private repository; no A:ET changes.
+
+## Run 85 index and evidence-risk reporting rules — 5 Dec 2026
+
+The current builder now restores AA:AC and AG:AJ from the recovered Run 85 Definitions sheet. The index methods, sample thresholds and six-check evidence-risk percentage are documented in docs/master_omi/P2_RUN85_INDEX_RISK_RECOVERY_2026-12-05.md. Indices are descriptive 0–100 values; evidence risk is a source-completeness classification, never an outcome probability.
+
+Every export must include Evidence Risk QA with exact Fixture IDs, source IDs, sample N, denominator, cutoffs, retrieval times, H2H status and failed checks. Verify all 533 rows. The successful CI run validates code/tests, not the previously published workbook; a new N4 replacement artifact is still required.
