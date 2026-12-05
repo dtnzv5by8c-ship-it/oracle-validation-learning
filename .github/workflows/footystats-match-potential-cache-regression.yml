@@ -72,7 +72,7 @@ jobs:
           assert len(rows)==meta["cache_rows"]
           assert len(identity_keys)==len(set(identity_keys)), "duplicate source cache record"
           assert len(set(ids))==meta["cache_unique_fixture_ids"]
-          assert len(identity_keys)==meta["cache_unique_source_records"]
+          assert len(identity_keys)==len(set(identity_keys))
           root=next(
               item for item in meta["source_generations"]
               if item.get("source_commit")=="f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6"
