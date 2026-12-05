@@ -1,0 +1,111 @@
+# Master OMI Screenshot-Led Field Remediation — 5 December 2026
+
+**Current cohort:** `OMI-2026-12-04_2026-12-16`  
+**Fixture spine:** 533 exact IDs across the 50-governed-league universe  
+**Repository boundary:** `dtnzv5by8c-ship-it/oracle-validation-learning` only  
+**Implementation status:** Research branch / draft PR; not merged and not yet present in a rebuilt workbook  
+**Provider usage:** No API requests; no new FootyStats credits/spend
+
+## 1. User review scope
+
+The latest screenshots highlight these current-sheet groups:
+- `JI:JN` — six research scoreline fields
+- `HU:IE` — historical goal consensus, spread, strength, potential range, evidence quality, goal/signal labels and source status
+- `CZ:DH` — league goal environment and goal-research rates/lambdas/signal
+- `BN:CB` — goal model/source/block reason, research rates/lambdas, historical accuracy, setup and evidence gate
+- `GV:HI` — provider 1X2/risk, xG-for values, combined/fixture xG audits, temporal provenance, use and betting status
+
+The headings were checked against `docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json`; the screenshot crops alone were not used as the source of column semantics.
+
+## 2. Implemented source-backed historical-goal calculation
+
+Root cause on the current builder path: `footystats_goal_context_fields()` existed in the field mapper but the current workbook builder did not call it. In addition, the mapper's former final lines would have overwritten computed consensus fields with generic unavailable labels. Both issues have been addressed in this research branch.
+
+### Approved formula
+
+For each fixture, admit each of the following baseline types independently:
+1. Rolling two-year same-league average total goals per match.
+2. Latest-season same-league average total goals per match.
+3. Prior-year same-calendar-month same-league average total goals per match.
+
+An input is admitted only when its numeric value is finite/non-negative, sample N is a positive integer, the exact match-ID list contains exactly N unique IDs, the source is the governed FootyStats league-matches source, the target fixture/team/season identity is validated by the builder, the history window is valid and not beyond kickoff, the provider max-time is strictly before kickoff, and actual retrieval is strictly before kickoff.
+
+Outputs:
+- Historical Goal Consensus = median of the admitted baseline-type averages. For two types, median is the arithmetic midpoint.
+- Historical Consensus Spread = maximum admitted baseline minus minimum admitted baseline; requires at least two baseline types.
+- Potential Total Goals Research Range = descriptive minimum-to-maximum baseline envelope; requires at least two baseline types. It is not a forecast interval or a prediction.
+- Historical Goal Evidence Quality = text audit of admitted baseline count, each sample N, exact source-ID/PIT pass and observed ID overlap between baseline definitions. It is not a probability, numeric confidence or statistical confidence.
+- Historical Consensus Strength remains `UNAVAILABLE: CONSENSUS_STRENGTH_SCALE_NOT_APPROVED`.
+- Goal Signal remains unavailable pending an approved threshold; Signal Quality remains unavailable pending an approved scoring rule.
+
+Distinct baseline definitions are not necessarily statistically independent. Their match-ID overlap is explicitly measured and disclosed in the evidence-quality label.
+
+### Exact 533-row source audit (offline, no provider calls)
+
+Source file: `oracle_upcoming_50/footystats_market_intelligence.csv`, blob SHA `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`.
+
+| Baseline | Exact source-backed coverage | Sample N range | Median sample N |
+|---|---:|---:|---:|
+| Two-year league baseline | 533/533 | 322–1,117 | 606 |
+| Latest-season league baseline | 533/533 | 30–531 | 129 |
+| Prior-year same-month baseline | 514/533 | 1–72 | 27 |
+
+Resulting cohort coverage: 514 fixtures with 3/3 baseline types; 19 fixtures with 2/3; no fixture had fewer than two valid baseline types. The 19 missing same-month observations remain unavailable and are not zero-filled or replaced with another month.
+
+### Workbook implementation
+
+The builder now calls `footystats_goal_context_fields(irow)` and generates a separate `Historical Goal Consensus QA` worksheet. That sheet records, per exact Fixture ID, all three baseline averages, sample Ns, source Fixture ID lists, admitted baseline types/count, consensus, spread, descriptive range, quality label, window start/end, provider max-time and actual retrieval. The sheet is classified as CURRENT RESEARCH QA in Data Currency & Coverage. The build status manifest also receives per-cohort coverage counts.
+
+Regression tests: `tests/test_footystats_goal_consensus.py` covers full 3/3 coverage, partial 2/3 coverage, exact source-ID cardinality, duplicate/invalid source IDs, post-kickoff retrieval rejection and retention of provenance. No V1.6 or canonical A:ET write.
+
+## 3. Other circled ranges — field policy and current action
+
+| Range / headings | Action | Reason / gate |
+|---|---|---|
+| `JI:JN` | Remain explicit unavailable | Current exact-generation approved scoreline sidecar and independent result-source trust gate are absent. All six must derive from one normalized joint scoreline matrix; no values may be guessed or borrowed from old runs. |
+| `HU/HV/HX/HY` | Source-backed values now implemented | Median, max-minus-min spread, descriptive baseline envelope and provenance/coverage label as specified in Section 2. |
+| `HW` | Remain unavailable | No approved strength scale or thresholds; do not invent a score. |
+| `HZ/IA` | Remain unavailable | Goal Signal threshold and Signal Quality rule are not approved. |
+| `IB:IE` | Keep explicit source/provenance labels | Must describe exact FootyStats history identity, cutoff, join and data quality; no unsupported generic status or fabricated metrics. |
+| `CZ` | Existing point-in-time quartile method remains | Current audit found 515/533 fixtures pass the minimum of 10 distinct eligible league-season baselines; 18 early-kickoff fixtures correctly remain unavailable because the eligible reference population is below 10. No artificial backfill. |
+| `DA:DH` | Remain unavailable with a clear scoreline-model blocker | These research rates/lambdas/signal cannot be populated from empirical league percentages and mislabeled as forecast output. No admitted joint scoreline sidecar. |
+| `BN` / `BX` / `BY` | Model ID/source remain unavailable; block reason is now explicit | No approved current-cohort scoreline model/sidecar. BY now propagates the concrete JI:JN admission reason instead of the old generic “no locked reason”. |
+| `BO:BW` | Remain unavailable | Forecast probabilities, lambdas and research sample references need the same coherent, admitted current-cohort model output. |
+| `BZ` / `CA` / `CB` | Remain not graded / blocked | No certified exact-cohort V1.6 prediction ledger and settlement validation. Research data does not establish historical accuracy or A+ eligibility. |
+| `GV:GX` | Remain unavailable under provider Win/Draw/Away labels | Team-season W/D/L rates are not fixture probabilities. Eligible odds are handled separately on the Market-Implied 1X2 worksheet; never copy those values into provider probability labels. |
+| `GY:GZ` | Remain unavailable | Provider prediction-risk field units, direction and meaning are not independently verified. Never substitute AG:AH evidence-risk values. |
+| `HA:HB` | Map direct provider team-season xG-for averages | Exact `xg_for_avg_overall` source key, home/away provider Team ID, metric status, non-negative value and strict pre-kickoff timestamps are enforced. The mapper also validates xG-against direct fields as a provenance quality check. |
+| `HC:HF` | Remain unavailable | No verified fixture-level combined xG source. Team-season xG-for/against is not match-level xG. No fixture lambda or combined xG may be manufactured from averages. |
+| `HG` / `HH` / `HI` | Preserve provenance / restricted-use statuses | Team-season xG may be temporally verified while remaining research-only and betting-ineligible. |
+
+### xG source audit
+
+The same 533-row source blob has 533/533 direct numeric values on each of:
+- Home xG For AVG
+- Away xG For AVG
+- Home xG Against AVG
+- Away xG Against AVG
+
+All four fields have `DIRECT_PROVIDER` status, exact matching provider Team ID, expected key (`xg_for_avg_overall` or `xg_against_avg_overall`), non-negative numeric value, cutoff before kickoff and actual retrieval before kickoff. The builder now calls the provider xG mapper and the mapper enforces the exact source keys. Only HA/HB populate from xG-for; HC:HF remain explicitly quarantined as not fixture-level xG.
+
+## 4. Upstream / downstream controls
+
+- Existing CURRENT schema/column positions remain unchanged; no insert/delete/rename/reorder.
+- Protected canonical `Market Intelligence` worksheet A:ET remains byte/surface guarded by existing workflow.
+- Current report cohort remains exact 533 IDs / 50 governed leagues.
+- OMI REBUILD / QA and Data Currency & Coverage remain part of export.
+- No new API requests, paid calls, provider refresh or request-budget reset.
+- Oracle V1.6 code, probabilities, thresholds, certification and betting eligibility unchanged.
+- Historical empirical goal context is not an outcome probability, bet selection, or V1.6 prediction.
+
+## 5. Validation / release status
+
+The work is on branch `research/omi-screenshot-field-remediation-20261205` from main `20b45024532a165217b8747d06befb84f11f43dc`. A draft PR is to be opened after the current test suite is complete. The isolated workflow `.github/workflows/master-omi-historical-goal-consensus-tests.yml` compiles the mapper/builder/data-currency modules and runs the new consensus tests plus existing field-mapping and goal-context regressions.
+
+Do not merge or claim the screenshot fixes are in the report artifact until:
+1. the isolated tests pass;
+2. the existing broad regression state is recorded (the known unrelated actuals mismatch is `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`; do not weaken actuals controls to silence it);
+3. a controlled exact-cohort export is run;
+4. the exported XLSX is inspected directly for 533 rows, the new QA tab, HU/HV/HX/HY values, explicit remaining unavailable fields, xG HA/HB and HC:HF semantics, Data Currency, OMI REBUILD pull-through and direct A:ET comparison.
+
+No workbook export has yet been generated from this branch.
