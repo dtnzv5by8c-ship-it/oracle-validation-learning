@@ -1115,23 +1115,50 @@ def footystats_provider_xg_fields(
     fixture: Mapping[str, Any],
     intelligence: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Expose point-in-time team-season xG averages without granting model eligibility."""
-    home_for=_field_direct_value(intelligence,fixture,"home","xg_for_avg")
-    away_for=_field_direct_value(intelligence,fixture,"away","xg_for_avg")
-    home_against=_field_direct_value(intelligence,fixture,"home","xg_against_avg")
-    away_against=_field_direct_value(intelligence,fixture,"away","xg_against_avg")
-    all_direct=all(x is not None for x in (home_for,away_for,home_against,away_against))
-    status="VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT" if all_direct else "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG"
+    """Expose provider team-season xG averages after exact field-key and PIT checks.
+
+    HA:HB use xG-for averages only. xG-against is an additional provenance
+    quality check, not substituted into the xG-for fields. No fixture xG is
+    calculated from team-season averages.
+    """
+    expected_keys = {
+        ("home", "xg_for_avg"): "xg_for_avg_overall",
+        ("away", "xg_for_avg"): "xg_for_avg_overall",
+        ("home", "xg_against_avg"): "xg_against_avg_overall",
+        ("away", "xg_against_avg"): "xg_against_avg_overall",
+    }
+
+    def direct(side: str, metric: str) -> float | None:
+        field = f"fs_{side}_{metric}"
+        if _text(intelligence.get(field + "_source_key")) != expected_keys[(side, metric)]:
+            return None
+        return _field_direct_value(intelligence, fixture, side, metric)
+
+    home_for = direct("home", "xg_for_avg")
+    away_for = direct("away", "xg_for_avg")
+    home_against = direct("home", "xg_against_avg")
+    away_against = direct("away", "xg_against_avg")
+    all_direct = all(x is not None for x in (home_for, away_for, home_against, away_against))
+    status = (
+        "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT"
+        if all_direct else "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG"
+    )
     return {
-        "FootyStats Home xG For AVG (Provider)":home_for if home_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
-        "FootyStats Away xG For AVG (Provider)":away_for if away_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
-        "FootyStats Total xG AVG (Provider)":"UNAVAILABLE: NO VERIFIED FIXTURE-LEVEL COMBINED XG FIELD",
-        "FootyStats Pre-Match Home xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats Pre-Match Away xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats Pre-Match Total xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats xG Temporal Provenance Status":status,
-        "FootyStats xG Prediction Use Status":"RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6",
-        "FootyStats xG Betting Eligibility":"NO",
+        "FootyStats Home xG For AVG (Provider)": (
+            home_for if home_for is not None
+            else "UNAVAILABLE: PROVIDER_HOME_XG_FOR_SOURCE_IDENTITY_KEY_OR_CUTOFF_FAILED"
+        ),
+        "FootyStats Away xG For AVG (Provider)": (
+            away_for if away_for is not None
+            else "UNAVAILABLE: PROVIDER_AWAY_XG_FOR_SOURCE_IDENTITY_KEY_OR_CUTOFF_FAILED"
+        ),
+        "FootyStats Total xG AVG (Provider)": "UNAVAILABLE: NO_VERIFIED_FIXTURE_LEVEL_COMBINED_XG_FIELD",
+        "FootyStats Pre-Match Home xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats Pre-Match Away xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats Pre-Match Total xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats xG Temporal Provenance Status": status,
+        "FootyStats xG Prediction Use Status": "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6",
+        "FootyStats xG Betting Eligibility": "NO",
     }
 
 
