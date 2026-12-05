@@ -773,8 +773,10 @@ def verified_empirical_btts_rate(
     """Pool the two teams' verified season BTTS rates using actual match counts.
 
     CURRENT D / BTTS Yes is an empirical historical rate, per its D1 comment.
-    Each team's BTTS percentage and matches-played denominator must independently
-    pass exact team-ID, source-key, range and pre-kickoff timestamp validation.
+    Pool each team's provider rate using that team's own season matches-played
+    denominator; do not use an unweighted mean or an Oracle V1.6 forecast.
+    Each team's rate and denominator must independently pass exact team-ID,
+    source-key, range and pre-kickoff timestamp validation.
     """
     expected_keys = {
         "fs_home_btts_pct": "seasonBTTSPercentage_overall",
