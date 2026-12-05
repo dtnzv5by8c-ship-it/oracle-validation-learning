@@ -19,8 +19,24 @@
     "exact_fixture_footystats_je_jh_cache_pull_through",
     "omi_rebuild_formula_and_qa",
     "locked_264_column_schema",
-    "immutable_a_et_surface"
+    "immutable_a_et_surface",
+    "exact_id_actuals_source_blob_pin",
+    "verified_post_kickoff_actuals_admission"
   ],
-  "completion_status": "PENDING_RETRY_AFTER_METADATA_FIX",
-  "attempt_number": 2
+  "completion_status": "PENDING_VERIFIED_ACTUALS_ADMISSION_AND_REEXPORT",
+  "attempt_number": 3,
+  "actuals_admission": {
+    "expected_verified_current_fixture_rows": 7,
+    "expected_fixture_ids": [
+      "8581489",
+      "8759778",
+      "8553306",
+      "8553277",
+      "8553111",
+      "8553317",
+      "8553207"
+    ],
+    "write_scope": "ACTUAL_RESULTS_FIELDS_ONLY",
+    "modify_prematch_features": false
+  }
 }
