@@ -6,6 +6,8 @@ on:
       - "scripts/master_omi_field_mapping.py"
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_data_currency.py"
+      - "scripts/master_omi_actuals.py"
+      - "tests/test_master_omi_actuals.py"
       - "tests/test_footystats_goal_consensus.py"
       - "tests/test_master_omi_field_mapping.py"
       - "tests/test_footystats_goal_context.py"
@@ -36,11 +38,16 @@ jobs:
           python -m py_compile \
             scripts/master_omi_field_mapping.py \
             scripts/build_master_omi_current.py \
-            scripts/master_omi_data_currency.py
+            scripts/master_omi_data_currency.py \
+            scripts/master_omi_actuals.py
 
       - name: Run historical goal consensus source / formula / chronology tests
         run: |
           python -m unittest discover -s tests -p "test_footystats_goal_consensus.py" -v
+
+      - name: Run exact-ID actuals and delayed-kickoff chronology regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_actuals.py" -v
 
       - name: Run existing mapping and goal-context regressions
         run: |
@@ -61,6 +68,10 @@ jobs:
           assert "**footystats_provider_xg_fields(fixture,intelligence)" in current_summary
           assert "footystats_goal_context_qa_row(srow, irow)" in builder
           assert 'create_sheet("Historical Goal Consensus QA")' in builder
+          assert 'create_sheet("Actuals Kickoff Reconciliation QA")' in builder
+          actuals = Path("scripts/master_omi_actuals.py").read_text()
+          assert "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED" in actuals
+          assert "provider_kickoff_utc_date" in actuals
           assert 'FootyStats Home Win % (Provider)' in builder
           assert 'FootyStats Home Prediction Risk %' in builder
           assert 'NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL' in builder
