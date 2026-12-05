@@ -92,13 +92,29 @@ def footystats_match_potential_fields(
     fixture_id=_text(fixture.get("fixture_id"))
     kickoff=_parse_utc(fixture.get("kickoff_utc"))
     retrieved=_parse_utc(intelligence.get("fs_match_potential_retrieved_utc"))
+    # The original provider capture may belong to an earlier, larger cohort.
+    # The current cohort is independently revalidated by the builder; those
+    # revalidation hashes must match this exact current fixture generation.
+    revalidation_status=_text(intelligence.get("fs_match_potential_revalidation_status"))
+    revalidation_period=(
+        _text(intelligence.get("fs_match_potential_revalidation_report_period_id"))
+        or _text(intelligence.get("fs_match_potential_report_period_id"))
+    )
+    revalidation_spine=(
+        _text(intelligence.get("fs_match_potential_revalidation_spine_sha256"))
+        or _text(intelligence.get("fs_match_potential_spine_sha256"))
+    )
+    revalidation_fixture_set=(
+        _text(intelligence.get("fs_match_potential_revalidation_fixture_id_set_sha256"))
+        or _text(intelligence.get("fs_match_potential_fixture_id_set_sha256"))
+    )
     exact_identity=(
         fixture_id
         and _text(intelligence.get("fs_match_potential_match_id"))==fixture_id
         and _text(intelligence.get("fs_match_potential_home_id"))==_text(fixture.get("provider_home_id"))
         and _text(intelligence.get("fs_match_potential_away_id"))==_text(fixture.get("provider_away_id"))
         and _text(intelligence.get("fs_match_potential_season_id"))==_text(fixture.get("league_season_id"))
-        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(fixture.get("report_period_id"))
+        and revalidation_period==_text(fixture.get("report_period_id"))
     )
     captured_pre_kickoff=bool(kickoff and retrieved and retrieved<kickoff)
     captured_kickoff=_parse_utc(intelligence.get("fs_match_potential_kickoff_utc"))
@@ -109,9 +125,10 @@ def footystats_match_potential_fields(
     except (TypeError,ValueError):
         no_home_away=1
     generation_matches=(
-        _text(intelligence.get("fs_match_potential_spine_sha256"))==_text(fixture.get("rolling_spine_sha256"))
-        and _text(intelligence.get("fs_match_potential_fixture_id_set_sha256"))==_text(fixture.get("fixture_id_set_sha256"))
-        and _text(intelligence.get("fs_match_potential_report_period_id"))==_text(fixture.get("report_period_id"))
+        revalidation_spine==_text(fixture.get("rolling_spine_sha256"))
+        and revalidation_fixture_set==_text(fixture.get("fixture_id_set_sha256"))
+        and revalidation_period==_text(fixture.get("report_period_id"))
+        and revalidation_status not in {"BLOCKED_SOURCE_GENERATION","BLOCKED_CURRENT_FIXTURE_IDENTITY_MISMATCH"}
     )
     provider_prematch=(
         _text(intelligence.get("fs_match_potential_status"))=="VERIFIED_PRE_KICKOFF"
@@ -132,9 +149,15 @@ def footystats_match_potential_fields(
         source_key_value=_text(intelligence.get(source_key+"_source_key"))
         number=_number(raw)
         if not valid_lineage:
-            if not exact_identity or not generation_matches:
-                reason="UNAVAILABLE: EXACT_MATCH_OR_GENERATION_IDENTITY_NOT_VERIFIED"
-            elif not captured_pre_kickoff or not fixture_kickoff_matches:
+            if revalidation_status=="BLOCKED_SOURCE_GENERATION":
+                reason="UNAVAILABLE: MATCH_POTENTIAL_SOURCE_GENERATION_NOT_TRUSTED"
+            elif revalidation_status=="BLOCKED_CURRENT_FIXTURE_IDENTITY_MISMATCH":
+                reason="UNAVAILABLE: CURRENT_FIXTURE_IDENTITY_DIFFERS_FROM_CACHED_MATCH"
+            elif not fixture_kickoff_matches:
+                reason="UNAVAILABLE: FIXTURE_KICKOFF_CHANGED_AFTER_FOOTYSTATS_CAPTURE"
+            elif not exact_identity or not generation_matches:
+                reason="UNAVAILABLE: EXACT_MATCH_OR_CURRENT_GENERATION_REVALIDATION_NOT_VERIFIED"
+            elif not captured_pre_kickoff:
                 reason="UNAVAILABLE: MATCH_POTENTIAL_NOT_CAPTURED_PRE_KICKOFF"
             else:
                 # Preserve the provider's recorded failure reason. Do not relabel a
