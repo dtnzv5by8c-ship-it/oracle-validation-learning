@@ -1292,6 +1292,60 @@ for cell in tadsi_qa_ws[1]:
 for col, width in {"A":34,"B":82,"C":16,"D":17,"E":19,"F":18,"G":20,"H":30,"I":82}.items():
     tadsi_qa_ws.column_dimensions[col].width = width
 
+# Separate input-provenance QA: populated/explicitly unavailable/blank are
+# distinguished for every raw sample, ID list, source and timestamp field.
+tadsi_qa_ws.append([])
+audit_header_row = tadsi_qa_ws.max_row + 1
+audit_headers = [
+    "Input Provenance Field", "Fixture Rows", "Present Rows",
+    "Explicit Unavailable Rows", "Unexplained Blank", "Row Accounting %",
+    "Usable Source Coverage %", "QA Status", "Governance",
+]
+for col, heading in enumerate(audit_headers, start=1):
+    cell = tadsi_qa_ws.cell(audit_header_row, col, heading)
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Present means a validated input value or explicit unavailable reason. Row accounting is not the same as usable source coverage.",
+        "Project Oracle",
+    )
+tadsi_qa_ws.row_dimensions[audit_header_row].height = 36
+audit_fields = [
+    "Home Last-5 Sample N", "Home Last-5 PPG", "Home Last-5 GF/M", "Home Last-5 GA/M",
+    "Home Last-5 Source Fixture IDs", "Home Last-5 Cutoff UTC",
+    "Home Venue Sample N", "Home Venue GF/M", "Home Venue GA/M",
+    "Home Venue Source Fixture IDs", "Home Venue Cutoff UTC",
+    "Away Last-5 Sample N", "Away Last-5 PPG", "Away Last-5 GF/M", "Away Last-5 GA/M",
+    "Away Last-5 Source Fixture IDs", "Away Last-5 Cutoff UTC",
+    "Away Venue Sample N", "Away Venue GF/M", "Away Venue GA/M",
+    "Away Venue Source Fixture IDs", "Away Venue Cutoff UTC",
+    "League 2Y Home Avg Goals", "League 2Y Away Avg Goals", "League 2Y Sample N",
+    "League Baseline Source Fixture IDs", "League Baseline Source",
+    "League Baseline Window Start UTC", "League Baseline Window End UTC",
+    "League Baseline Retrieval UTC",
+]
+for field in audit_fields:
+    present = unavailable = blank = 0
+    for item in team_strength_challenger_rows:
+        value = item.get(field)
+        value_text = str(value or "").strip().upper()
+        if not value_text:
+            blank += 1
+        elif value_text.startswith("UNAVAILABLE:"):
+            unavailable += 1
+        else:
+            present += 1
+    total = len(team_strength_challenger_rows)
+    accounted = present + unavailable
+    row_accounting = round(accounted / total * 100, 2) if total else 0.0
+    usable_coverage = round(present / total * 100, 2) if total else 0.0
+    status = "INCOMPLETE" if blank else "FULL_ROW_ACCOUNTING"
+    tadsi_qa_ws.append([
+        field, total, accounted, unavailable, blank, row_accounting, usable_coverage, status,
+        "Input-lineage QA only. Full row accounting does not imply predictive validation or production eligibility.",
+    ])
+tadsi_qa_ws.auto_filter.ref = f"A1:I{tadsi_qa_ws.max_row}"
+
 # Report-level audit for all six append-only JI:JN research fields. This sheet
 # distinguishes admitted numeric outputs from justified unavailable rows.
 if "Research Forecast QA" in wb.sheetnames:
