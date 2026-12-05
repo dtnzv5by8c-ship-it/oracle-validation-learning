@@ -9,6 +9,7 @@ on:
       - "scripts/footystats_match_potential_enrichment.py"
       - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - "tests/test_footystats_match_potential_cache.py"
       - "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
       - "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
       - ".github/workflows/footystats-match-potential-cache-regression.yml"
@@ -28,7 +29,9 @@ jobs:
       - name: Compile Master OMI source and mapping modules
         run: python -m py_compile scripts/master_omi_field_mapping.py scripts/build_master_omi_current.py scripts/footystats_match_potential_enrichment.py
       - name: Run exact-ID, chronology and cross-cohort regression tests
-        run: python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
+          python -m unittest discover -s tests -p "test_footystats_match_potential_cache.py" -v
       - name: Verify immutable cache provenance and Git blob integrity
         run: |
           python - <<'PY'
