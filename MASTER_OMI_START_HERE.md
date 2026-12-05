@@ -144,3 +144,17 @@ The final artifact above passed the export and integrity gates, but it is an **a
 Other independent monitor caveats: Run 47463249556 returned 50 DATA_GATED / 0 live-window fixtures; duplicate reconciliation Run 47477948685 is blocked by the old 565-vs-533 input mismatch; schedule diagnostic Run 47478921225 has 0 timestamp-bearing rows, so does not certify schedule timestamps. V1.6 remains analysis-only due missing public production engine/current exact-cohort ledger.
 
 See the detailed “Post-release freshness and scheduled-monitoring note — 5 December 2026” in `docs/master_omi/ORACLE_MEMORY_PACK.md`.
+
+
+## Latest section review — JE:JN remediation (5 December 2026)
+
+The 5 December workbook review found missing values on `Market Intelligence CURRENT`, JE:JN. Read the latest remediation section in `docs/master_omi/ORACLE_MEMORY_PACK.md` before changing these columns.
+
+- JE:JH: permanent exact-Fixture-ID, per-fixture FootyStats cache revalidation has been committed. Source audit recovered 487 rows with all four direct pre-kickoff values; 45 request failures and one changed-kickoff row remain blocked.
+- Automated regression: [Run 47517079918 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47517079918). Includes 9 mapping tests, 6 persistent-cache tests, compile and cache provenance checks.
+- JI:JN: remain unavailable until independent research source-trust approval and a current-cohort forecast sidecar are delivered. Do not fill from unrelated historical research.
+- No provider requests were made during this remediation. Preserve the existing 500-attempt approval and 183 remaining count; do not reset or exceed the ceiling.
+- The released 5 December workbook has not been rebuilt with this correction and remains stale under the 60-minute watchdog. Do not represent it as the repaired live workbook.
+- Next: fresh, budget-compliant source run; rebuild CURRENT from the persistent cache; check JE:JH row/field coverage, OMI REBUILD pull-through, A:ET immutability, workbook QA and freshness before issuing a replacement artifact.
+
+Standing instruction: continue the report audit section by section. Each defect must be corrected upstream and downstream, regression-tested, recorded here and in the Memory Pack. Avoid spreadsheet-only patches.
