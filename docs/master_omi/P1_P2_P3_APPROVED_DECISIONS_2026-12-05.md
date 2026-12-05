@@ -41,3 +41,8 @@
 - RESEARCH_FORECAST_EXTENSION_V1.md is the governing research-only scoreline specification. Its current admitted scoreline sidecar is absent; no research forecast is to be released until an independently validated model/sidecar is generated.
 - LTSS V2.1.1 documents some weights and backtest context, but not the complete raw attack/defence/overall transformations and league percentile implementation. Await Nolan's package.
 
+## Recovery update — 5 December 2026
+
+Decision 2 (recover original definitions first) has a material recovery result. The original Run 85 report workbook was located in the user's Library and its Definitions sheet inspected. This recovered the original AA:AC attack/defence/total index method and AG:AJ evidence-risk rules. The public builder and separate Evidence Risk QA worksheet now implement those recovered rules with strict source/identity/cutoff gates; full CI run 47549613634 passed. Details and source coverage are recorded in docs/master_omi/P2_RUN85_INDEX_RISK_RECOVERY_2026-12-05.md.
+
+This does not close decision 8 / IR:JD LTSS V1.1. LTSS is a distinct 50–150 rating contract; its full source transformations and league percentile conversion remain incomplete in available public documentation. Await Nolan's original LTSS package. Run 85's descriptive index and TFSI 0–100 must never be substituted into LTSS.
