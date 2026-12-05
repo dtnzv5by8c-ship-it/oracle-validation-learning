@@ -34,20 +34,20 @@ A fixture-side calculation is admitted only when:
 1. Fixture, intelligence and Team State rows have exact identical Fixture ID, home/away team names, provider home/away IDs and league-season ID.
 2. The five Last-5 form tokens are valid W/D/L values; source Fixture IDs are five unique IDs; stored points equal recomputed 3/1/0 points; PPG equals points / 5.
 3. Last-5 GF/M and GA/M are finite and non-negative. Last-5 and shared source cutoffs are strictly before kickoff.
-4. Venue sample N is between 3 and 5 inclusive; there are exactly N unique source Fixture IDs; venue GF/M and GA/M are finite/non-negative; venue cutoff is strictly before kickoff.
+4. Venue inputs are an optional enhancement. Include them only when venue sample N is between 3 and 5 inclusive, exactly N unique source Fixture IDs are present, venue GF/M and GA/M are finite/non-negative, and the venue cutoff is strictly before kickoff. If any of those checks fails, exclude the venue component and use the validated overall Last-5 GF/M and GA/M only. Record the original venue values, sample, IDs, cutoff, exclusion reason and zero venue weight in the research sheet.
 5. Same-league two-year baseline has at least 30 unique match IDs, positive home and away goal averages, an exact governed source label, a valid two-year window ending no later than kickoff and actual retrieval before kickoff.
 
-If any mandatory item fails, the relevant score is explicitly unavailable with a reason. It is never zero-filled, name-matched fuzzily, borrowed from another league, or backfilled with post-kickoff data.
+If a mandatory Last-5 or league-baseline input fails, the relevant score is explicitly unavailable with a reason. Failure of optional venue evidence reduces coverage and changes status to PARTIAL; it does not discard otherwise-valid Last-5 scoring. No value is zero-filled, name-matched fuzzily, borrowed from another league, or backfilled with post-kickoff data.
 
 ## 4. Formula — experimental V0.1
 
 For each side:
 
-`venue_weight = 0.40 × min(venue_sample_N / 5, 1)`
+`venue_weight = 0.40 × min(venue_sample_N / 5, 1)` only when the full venue admission checks pass; otherwise `venue_weight = 0`.
 
-`blended_GF/M = (0.60 × overall_Last5_GF/M + venue_weight × venue_GF/M) / (0.60 + venue_weight)`
+`blended_GF/M = (0.60 × overall_Last5_GF/M + venue_weight × venue_GF/M) / (0.60 + venue_weight)` (when venue weight is zero, this equals overall Last-5 GF/M).
 
-`blended_GA/M = (0.60 × overall_Last5_GA/M + venue_weight × venue_GA/M) / (0.60 + venue_weight)`
+`blended_GA/M = (0.60 × overall_Last5_GA/M + venue_weight × venue_GA/M) / (0.60 + venue_weight)` (when venue weight is zero, this equals overall Last-5 GA/M).
 
 Attack and defence are measured against the corresponding league home/away scoring baseline:
 
@@ -70,14 +70,14 @@ If validated blended GA/M is exactly zero, the defence score is capped at 100.
 
 Interpretation: 50 is the relevant league scoring baseline for attack/defence components. Higher defence index means lower goals conceded relative to the opponent-side league scoring baseline. Overall is a descriptive index on a 0–100 scale. The 60/40 blend and 40/40/20 composite are candidate research weights; they are not calibrated or statistically approved.
 
-Input coverage is reported separately as `60 + 40 × venue_sample_N / 5` for each side. This describes the completeness of the two team-form input blocks; it is not statistical confidence or forecast confidence.
+Input coverage is reported separately as `60 + 100 × venue_weight` for each side. It is 100% when the full 40% venue component is admitted, 60% when venue evidence is excluded, and between those values when an admitted venue sample is N=3 or N=4. This describes evidence-component availability; it is not statistical confidence or forecast confidence.
 
 ## 5. Output and QA
 
 The research worksheet records Fixture ID, date, league, fixture, the raw Last-5 and venue PPG/GF/M/GA/M inputs, exact source Fixture-ID lists and cutoffs for both teams, the two-year league baseline values/sample/source IDs/window/retrieval timestamp, version, home/away attack, defence, form and overall indices, overall difference, input coverage, status, as-of timestamp, formula note, backtest status, Oracle V1.6 use and betting eligibility. The QA worksheet separately counts populated, explicitly unavailable and blank values for both calculated indices and each raw provenance field.
 
 - `COMPLETE_RESEARCH_ONLY`: both sides pass and both venue samples are N=5.
-- `PARTIAL_RESEARCH_ONLY`: both scores are calculable, but one or both venue samples are N=3 or N=4.
+- `PARTIAL_RESEARCH_ONLY`: both scores are calculable, but one or both venue components are partial or excluded.
 - `BLOCKED_SOURCE_COVERAGE`: one or both sides or the league baseline fail admission.
 - `BLOCKED_IDENTITY` / `BLOCKED_KICKOFF`: fixture identity or kickoff cannot be verified.
 
