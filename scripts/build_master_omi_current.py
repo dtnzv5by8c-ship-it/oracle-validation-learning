@@ -734,7 +734,7 @@ for c,h in enumerate(current_headers, start=1):
         cell.comment=Comment(extension_fields[h]["description"],"Project Oracle")
         ws.column_dimensions[cell.column_letter].width=17
 
-# Keep the current-only BTTS definition distinct from the locked historical
+# Keep the current-only empirical BTTS definition distinct from the locked historical
 # Market Intelligence dictionary entry. Never repurpose the canonical D meaning.
 if "LLM Data Dictionary" in wb.sheetnames:
     dictionary_ws = wb["LLM Data Dictionary"]
