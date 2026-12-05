@@ -1335,7 +1335,7 @@ for field in audit_fields:
         value_text = str(value or "").strip().upper()
         if not value_text:
             blank += 1
-        elif value_text.startswith("UNAVAILABLE:"):
+        elif value_text.startswith(("UNAVAILABLE", "EXCLUDED:")):
             unavailable += 1
         else:
             present += 1
