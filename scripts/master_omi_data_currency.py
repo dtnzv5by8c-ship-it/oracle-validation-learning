@@ -258,7 +258,7 @@ def build_data_currency_map(
             classification, permitted = explicit
             if sheet.title == "Market Intelligence CURRENT":
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else "BLOCKED_FIXTURE_ID_SET_MISMATCH"
-            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation"} and fixture_ids:
+            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA"} and fixture_ids:
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else (
                     "PARTIAL_CURRENT_OVERLAP" if matches else "NO_CURRENT_FIXTURE_OVERLAP"
                 )
