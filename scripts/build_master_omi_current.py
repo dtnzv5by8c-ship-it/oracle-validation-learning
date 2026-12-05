@@ -1114,6 +1114,8 @@ if blocked_fields:
 # Audit and materialise the approved CZ league-relative quartile calculation.
 # Unavailable rows carry the precise pre-kickoff reference-population reason.
 goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
+league_form_summary = write_league_form_qa_sheet(wb, league_form_rows)
+team_o15_summary = write_team_o15_qa_sheet(wb, team_o15_rows)
 
 # Keep experimental 0-100 TFSI in a separate, explicitly research-only tab.
 # This prevents semantic contamination of the legacy IR:JD LTSS_V1.1 (50-150) fields.
