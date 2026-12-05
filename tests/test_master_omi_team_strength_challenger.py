@@ -89,6 +89,11 @@ class TeamStrengthChallengerTests(unittest.TestCase):
         self.assertEqual(result["Status"], "PARTIAL_RESEARCH_ONLY")
         self.assertEqual(result["Oracle V1.6 Use"], "NO")
         self.assertEqual(result["Betting Eligibility"], "NO")
+        self.assertEqual(result["Home Last-5 Sample N"], 5)
+        self.assertEqual(result["Away Venue Sample N"], 4)
+        self.assertIn("home-last-1", result["Home Last-5 Source Fixture IDs"])
+        self.assertIn("league-29", result["League Baseline Source Fixture IDs"])
+        self.assertEqual(result["League 2Y Sample N"], 30)
 
     def test_full_five_match_venue_samples_are_marked_complete(self):
         state = team_state()
