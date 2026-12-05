@@ -1,0 +1,51 @@
+{
+  "schema_version": "FOOTYSTATS_MATCH_POTENTIAL_CACHE_V1",
+  "status": "VERIFIED_HISTORICAL_SOURCE_CACHE",
+  "repository": "dtnzv5by8c-ship-it/oracle-validation-learning",
+  "cache_path": "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv",
+  "cache_rows": 565,
+  "cache_unique_fixture_ids": 565,
+  "cache_git_blob_sha": "c50c20a28aecc8201e70014d818279fa277c929c",
+  "source_repository": "dtnzv5by8c-ship-it/oracle-validation-learning",
+  "source_commit": "f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6",
+  "source_path": "oracle_upcoming_50/footystats_market_intelligence.csv",
+  "source_git_blob_sha": "59e5a254337d350056c8134c67c3f66398f86b10",
+  "source_generated_utc": "2026-12-03T16:20:59.415008+00:00",
+  "source_report_period_id": "OMI-2026-12-04_2026-12-16",
+  "source_rolling_spine_sha256": "8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63",
+  "source_fixture_id_set_sha256": "2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3",
+  "source_manifest_fixture_rows": 565,
+  "source_summary_provider_calls_made": 565,
+  "source_summary_direct_provider_values_by_field": {
+    "fs_btts_potential": 518,
+    "fs_o15_potential": 518,
+    "fs_o25_potential": 518,
+    "fs_u45_potential": 518
+  },
+  "source_summary_request_errors": 47,
+  "source_summary_explicit_unavailable_by_field": {
+    "fs_btts_potential": 47,
+    "fs_o15_potential": 47,
+    "fs_o25_potential": 47,
+    "fs_u45_potential": 47
+  },
+  "audit_against_current_spine": {
+    "current_fixture_rows": 533,
+    "found_in_cache": 533,
+    "exact_fixture_team_season_kickoff_identity": 532,
+    "pre_kickoff_capture_rows": 533,
+    "provider_verified_rows": 488,
+    "all_four_numeric_direct_fields": 487,
+    "request_failure_or_provider_unavailable_rows": 45,
+    "current_kickoff_mismatch_rows": 1
+  },
+  "governance": {
+    "values_are_original_footystats_match_details_responses": true,
+    "original_source_hashes_preserved": true,
+    "no_fuzzy_matching": true,
+    "no_post_kickoff_values_admitted": true,
+    "current_generation_must_be_revalidated_per_fixture": true,
+    "changed_fixture_identity_must_fail_closed": true,
+    "private_repository_used": false
+  }
+}
