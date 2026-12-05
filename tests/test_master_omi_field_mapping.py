@@ -1,3 +1,4 @@
+from pathlib import Path
 import unittest
 
 from scripts.master_omi_field_mapping import (
@@ -230,6 +231,52 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             with self.subTest(legacy_heading=legacy_heading):
                 self.assertAlmostEqual(float(fields[source_heading]), expected)
                 self.assertAlmostEqual(float(fields[legacy_heading]), expected)
+
+
+    def test_btts_yes_is_weighted_pooled_empirical_rate_with_verified_match_counts(self):
+        intel = dict(self.intel)
+        for side, team_id, rate, sample_n in (
+            ("home", 101, 60, 10),
+            ("away", 202, 40, 30),
+        ):
+            intel.update(self._direct_metric(
+                f"fs_{side}_btts_pct", rate, team_id, "seasonBTTSPercentage_overall"
+            ))
+            intel.update(self._direct_metric(
+                f"fs_{side}_matches_played", sample_n, team_id, "seasonMatchesPlayed_overall"
+            ))
+        fields = current_summary_fields(self.fixture, intel, self.team)
+        # Pool 6 BTTS matches from 10 with 12 from 30, rather than taking
+        # the unweighted mean of 60% and 40%.
+        self.assertAlmostEqual(fields["BTTS Yes"], 45.0)
+        self.assertAlmostEqual(fields["FootyStats Pre-Match BTTS % (Empirical)"], 50.0)
+
+    def test_btts_yes_is_withheld_if_denominator_source_key_is_not_verified(self):
+        intel = dict(self.intel)
+        for side, team_id, rate, sample_n in (
+            ("home", 101, 60, 10),
+            ("away", 202, 40, 30),
+        ):
+            intel.update(self._direct_metric(
+                f"fs_{side}_btts_pct", rate, team_id, "seasonBTTSPercentage_overall"
+            ))
+            intel.update(self._direct_metric(
+                f"fs_{side}_matches_played", sample_n, team_id, "seasonMatchesPlayed_overall"
+            ))
+        intel["fs_away_matches_played_source_key"] = "wrong_denominator"
+        fields = current_summary_fields(self.fixture, intel, self.team)
+        self.assertEqual(
+            fields["BTTS Yes"],
+            "UNAVAILABLE: EMPIRICAL_BTTS_SOURCE_KEY_NOT_VERIFIED",
+        )
+
+    def test_current_builder_uses_empirical_btts_for_d_not_v16_forecast(self):
+        builder = Path("scripts/build_master_omi_current.py").read_text(encoding="utf-8")
+        forecast = builder.split("forecast_headers = {", 1)[1].split("}", 1)[0]
+        self.assertNotIn('"BTTS Yes"', forecast)
+        self.assertNotIn('"BTTS Yes":"BTTS_raw"', builder)
+        self.assertNotIn('and h in {"BTTS Yes",', builder)
+        self.assertIn('"BTTS Yes": verified_empirical_btts_rate(fixture, intelligence)', mapContent)
 
     def test_empirical_provider_metrics_accept_retrieval_before_future_max_time(self):
         intel = dict(self.intel)
