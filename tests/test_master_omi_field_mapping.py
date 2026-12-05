@@ -207,7 +207,10 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
 
         # The distinct 2Y league benchmark still belongs in its own named field.
         self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"], 4.25)
-        self.assertEqual(fields["FootyStats Evidence Label"], "DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
+        self.assertEqual(
+            fields["FootyStats Evidence Label"],
+            "UNAVAILABLE: HISTORICAL_MATCH_SOURCE_IDENTITY_OR_CHRONOLOGY_NOT_VERIFIED",
+        )
 
     def test_legacy_2y_league_goal_aliases_share_exact_provider_source_values(self):
         intel = dict(
