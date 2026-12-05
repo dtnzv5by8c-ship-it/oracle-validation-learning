@@ -52,7 +52,7 @@ def _blocked(fixture: Mapping[str, Any], reason: str, roster_n: int = 0, valid_n
         "Fixture": _norm(fixture.get("home_team")) + " v " + _norm(fixture.get("away_team")),
         "Kickoff UTC": _norm(fixture.get("kickoff_utc")),
         "League Recent Avg Goals (Team-Form)": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
-        "League Form Sample (Teams)": valid_n,
+        "League Form Sample (Teams)": valid_n if roster_n > 0 else (reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason),
         "League Roster Size": roster_n,
         "Home Form Rank (League)": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
         "Home Form Tier": reason if reason.startswith("UNAVAILABLE:") else "UNAVAILABLE: " + reason,
