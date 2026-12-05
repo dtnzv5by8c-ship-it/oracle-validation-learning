@@ -1700,3 +1700,19 @@ This resolves the prior test failure `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMA
   - OMI 274-Column QA & Calibration V3 (read-only) at :40.
   Each prompt now includes PR #81 and the same-date delayed-kickoff rule.
 - PR #81 remains draft/unmerged. The new XLSX has not been exported or inspected from this branch. Green CI is necessary but not sufficient; still require controlled export, exact 533 fixture ID parity, 274 CURRENT columns, OMI REBUILD/QA and Data Currency checks, and direct canonical A:ET comparison before release.
+
+
+### Latest PR-head rerun — 5 December 2026 20:10 UTC
+
+The latest PR head at the time of verification was `066599a34b973261072e2b87a230a86c447ece43`. All three required checks passed again:
+- Historical Goal Consensus [47563805060](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805060): 5 consensus, 11 actuals kickoff, 22 mapping and 6 goal-context tests; compile and integration PASS.
+- Snapshot Alignment [47563805001](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805001): all steps passed (workbook-dependent source-checkout tests skipped only because no generated workbook is in the checkout).
+- Exact-ID Joins [47563804984](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563804984): 316 tests passed, one workbook-dependent skip.
+PR #81 remains draft/unmerged. This is code/CI validation, not current workbook export QA.
+
+Schedules were re-peeked at this checkpoint and all are enabled in `Africa/Johannesburg`:
+- Build V3 single writer: hourly :00, next 23:00 SAST.
+- Signal Validation V3 read-only: hourly :20.
+- 274-Column QA V3 read-only: hourly :40.
+Build V3's 22:00 run had been auto-paused after its prior failed run; the automation was re-enabled with same cadence and the updated PR #81/actuals same-date-delay rule.
+No new workbook export has been performed; direct A:ET comparison and artifact inspection remain mandatory.
