@@ -14,28 +14,28 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
 
     def test_operator_must_supply_a_numeric_hard_ceiling(self):
         self.assertIn("max_api_requests:", self.source)
-        self.assertIn('required: true\n        type: number\n        default: 500', self.source)
+        self.assertIn("required: true", self.source)
+        self.assertIn("type: number", self.source)
+        self.assertNotIn("default: 500", self.source)
         self.assertIn('raw_request_limit=inputs.get("max_api_requests")', self.source)
-        self.assertIn('raw_request_limit=500', self.source)
-        self.assertIn('isinstance(raw_request_limit,float) and raw_request_limit.is_integer()', self.source)
+        self.assertIn("max_api_requests must be explicitly supplied; no default is permitted", self.source)
+        self.assertNotIn("raw_request_limit=500", self.source)
         self.assertIn('isinstance(raw_request_limit,float) and raw_request_limit.is_integer()', self.source)
         self.assertIn('re.fullmatch(r"\\d+(?:\\.0+)?",raw_request_limit.strip())', self.source)
-        self.assertIn('max_api_requests must be a whole number', self.source)
-        self.assertIn('max_api_requests must be a whole number', self.source)
+        self.assertIn("max_api_requests must be a whole number", self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
-
 
     def test_one_click_coordinator_requires_and_passes_remaining_budget(self):
         coordinator = COORDINATOR.read_text(encoding="utf-8")
         self.assertIn("max_api_requests:", coordinator)
-        self.assertIn('required: true\\n        type: number', coordinator)
-        self.assertIn('MAX_API_REQUESTS: \${{ inputs.max_api_requests }}', coordinator)
+        self.assertIn("MAX_API_REQUESTS: ${\{ inputs.max_api_requests }}", coordinator)
         self.assertIn('"max_api_requests":str(max_api_requests)', coordinator)
         self.assertIn("A whole-number max_api_requests input is required", coordinator)
+        self.assertIn('required: true\n        type: number', coordinator)
 
     def test_no_workflow_path_can_silently_reset_to_default_500(self):
-        self.assertNotIn('default: 500', self.source)
-        self.assertIn('max_api_requests must be explicitly supplied; no default is permitted', self.source)
+        self.assertNotIn("default: 500", self.source)
+        self.assertIn("max_api_requests must be explicitly supplied; no default is permitted", self.source)
 
     def test_every_http_attempt_is_counted_before_urlopen(self):
         api = self.source[self.source.index("          def api(path,params):"):]
