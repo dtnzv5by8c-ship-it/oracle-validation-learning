@@ -1434,3 +1434,60 @@ Required direct FootyStats fields for each side: `fs_{side}_btts_pct` with exact
 ### Workbook release status — do not conflate with CI
 
 These commits and their regression suites are green, but no new Master OMI workbook export has been generated from the final D commits in this session. The uploaded `OMI_Report_05_Dec_2026_N3_QA_PASSED.xlsx` still contains the old D blocked statuses and has not been modified. To materialise the fix, run `.github/workflows/oracle-master-omi-excel.yml` with `reuse_locked_snapshot=true`; this requalifies the pinned 4–16 Dec 2026 exact 533-ID snapshot and does not spend provider credits. Sign off D in the workbook only after checking the new artifact has 533 native numeric D values, exact Fixture ID parity and downstream OMI REBUILD pull-through.
+
+
+## Permanent P1 / P2 / P3 remediation checkpoint — 5 December 2026
+
+Nolan has instructed that reporting must become seamless, that all learnings and operating rules be durable, and that the remaining P1/P2/P3 gaps be resolved by correct source/formula decisions rather than repeated one-off workbook repair. The permanent field-level decision register is:
+docs/master_omi/P1_P2_P3_FIELD_REMEDIATION_REGISTER_2026-12-05.md.
+This is the current authority for unresolved field definitions and source/method options.
+
+### Confirmed N4 baseline
+
+- N4 export: Run 47539831933, SUCCESS; parent One-Click Run 47539823113, SUCCESS.
+- Workbook: OMI Report 05 Dec 2026 N4.xlsx; Market Intelligence CURRENT has 533 rows × 274 columns; 50 leagues, 39 provider season IDs.
+- Exact current Fixture IDs: 533/533; unmatched/ambiguous: 0.
+- Exact artifact inspection: 90 entirely unavailable columns, 36 partially available columns, zero genuinely blank cells in the current 533 × 274 data block. Do not use an older QA count in place of this artifact-level audit.
+- Upstream FootyStats evidence: 41,574 field instances; 38,376 direct provider values; 3,198 explicitly unavailable; 0 unverified and 0 denominator-unavailable.
+- OMI REBUILD: 533 rows, 275 columns including key, 146,042 exact-ID formulas. QA row-accounting is not equivalent to full usable source coverage.
+- Canonical Market Intelligence sheet and protected A:ET direct-comparison gate passed.
+- Report remains ANALYSIS ONLY; no V1.6 production or betting certification.
+
+### P1 — V1.6 production blocker
+
+The public repository still lacks the original V1.6 production engine files (oracle_four_model_live_predict.py, oracle_all_markets_walk_forward_v1.py, oracle_btts_cohort_gate_v1.py). The current 164-row prediction ledger has 0 Fixture-ID overlap with the current 533-fixture cohort (statuses: WATCH 59, CONTROLLED 99, NO_BET 6). Production forecasts require the exact same-generation certification, current spine/hash/ID parity and all row-level prediction provenance. Never substitute FootyStats empirical rates, research scores or stale ledger rows.
+Preferred route: recover the original locked V1.6 code/configuration/weights/calibration/backtest package from an authorised archive and implement in the approved public repository. If unavailable, propose a separately versioned new model such as V1.7 with independent chronological OOS backtest/calibration; never relabel it V1.6. Until approval and gates pass, keep production outputs and betting eligibility blocked.
+
+### P2 — remediation categories
+
+- AA:AC: legacy attack/defence/total index formula/coefficients not recovered. Recover the legacy formula or approve a new versioned research-only index; do not guess.
+- AG:AH / AI:AJ: no approved Evidence Risk numeric formula or thresholds. Keep distinct from FootyStats risk/volatility; propose a separately approved 0–100 evidence completeness/risk score.
+- CP:CQ / CR:CU: require a complete team cohort by exact league-season, not just teams appearing in upcoming fixtures. Proposed source: full FootyStats League Teams / League Tables snapshot with a pre-kickoff max_time; calculate average recent goals, Last-5 PPG ranks and quartile tiers only after all roster/team IDs are accounted for. Cache one complete season snapshot per exact season and conservative pre-kickoff cutoff to reduce calls.
+- CZ: current low/medium/high league-goal-environment thresholds not defined. Prefer league-relative historical quartiles; require approval.
+- BO:BW / DA:DH / BN/BX/BY / JI:JN and other goal research outputs: no approved same-generation research scoreline matrix sidecar. Build a separate research-only model and derive outputs consistently from a joint scoreline probability matrix; no V1.6/betting promotion without OOS validation.
+- EE:EI / HU:IA: proposed deterministic goal consensus from verified same-league two-year/latest-season/prior-year baselines; formula and evidence thresholds need approval.
+- FW:FX: direct provider team O1.5 field is absent. Derive from exact team scorelines: team scored at least two goals / qualifying completed matches, with sample N and source Fixture IDs; proposed rolling 2-year same-league window.
+- GV:GX: team-season win/draw/loss rates are not fixture win probabilities. Proposed separate Market-Implied 1X2 fields from pre-match decimal odds (odds_ft_1, odds_ft_x, odds_ft_2), with overround removed; preserve old provider-probability semantics unless heading comments are explicitly approved to change.
+- GY:GZ: FootyStats risk is a goal/concession close-proximity/volatility-style feature, not an evidence-completeness risk and not documented here as a % field. Keep separate; validate scale before use.
+- HC:HF: team-season xG-for/against can be descriptive research inputs; the current source contract does not provide verified combined fixture xG or fixture xG audit fields. Any lambda estimate must be newly labelled research, exact-ID and pre-kickoff.
+- IR:JD: legacy LTSS V1.1 remains a 50–150 contract. TFSI V1.0 is a different 0–100 research score and must never be copied/rescaled into LTSS.
+- JE:JH: 487/533 rows have all four match potentials; 46 have explicit failure/identity reasons. Retry only failed cache IDs incrementally after a new provider budget is approved. The prior overall 500 request ceiling was exhausted; no reset/extra call is permitted.
+- H2H 116 no-sample and prior-year same-month 19 no-sample rows are valid unavailable conditions; do not fill by fuzzy/cross-league/stale substitution.
+- Positions: 22 zero position sentinels per side were rejected. Reconcile via exact point-in-time provider league-table rows/groups; zero is never a table rank.
+- Actuals: seven current-fixture results are verified; 526 rows are not complete/unverified and must be PENDING, never numeric zero.
+
+### P3 — current vs historical tabs
+
+New script scripts/master_omi_data_currency.py adds a Data Currency & Coverage worksheet to future exports. It performs exact Fixture-ID set comparison for every tab and reports row count, distinct IDs, exact overlap %, min/max dates and permitted use; it classifies tabs as CURRENT, historical, research, aggregate and metadata. It does not alter any existing tab or canonical A:ET. OMI REBUILD is explicitly a current formula mirror, not a source acquisition engine.
+
+### Implemented actuals-status correction
+
+- scripts/master_omi_actuals.py now includes pending_actuals_fields().
+- scripts/build_master_omi_current.py writes explicit PENDING: FIXTURE_NOT_COMPLETED for future fixtures and PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED for past fixtures without a verified final score.
+- This replaces the previous generic UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE in actual-result columns. Verified actual results remain exact Fixture-ID-only and never alter pre-match features.
+
+### CI / permanent regression evidence
+
+- Code commits: actuals helper 0089ade7904e3c90298f956876bdd0d070d71864; builder pending fix 956bfd758db1e54397cd15ec36cf764ff5d4379a; actuals tests 32c430423e0f3f448d2cdbfc1029435bbc79fdf5; currency map builder 71d322ce3aa5529bdd00f9e858952993e646eaa4; data map test 6f5f77fa1f8db9a6b3024e1325f1c58de0704203; export builder integration f352af2e3a3b29380aa53e7a8f0235898f0b89a3; CI wiring b1968ebd321fbc25071bbc81ee11d10b37c476ad; test expectation correction 2c6949da3d9e1bb030f3ff834455de322535653e.
+- Final Snapshot Alignment CI Run 47543432644 — SUCCESS on head 2c6949da3d9e1bb030f3ff834455de322535653e. It passed H2H, two-year goal context, pre-match Last-X, orchestration, field mapping, actuals, data-currency-map, OMI REBUILD, builder contract, OOXML, export-resume and FootyStats potential/TFSI tests. Step 8: 33 tests passed, one skipped because the workflow workbook is not in source checkout.
+- These code changes are committed and CI-tested. They have NOT yet been materialised into a new Excel artifact. Do not claim the N4 workbook already has the new pending statuses or Data Currency & Coverage sheet. Materialise them via a new dates-only One-Click run for the same pinned 4–16 December period; it auto-selects offline pinned snapshot requalification and makes no provider refresh.
