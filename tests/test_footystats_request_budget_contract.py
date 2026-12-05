@@ -4,6 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "oracle-50league-upcoming-mi-build.yml"
+COORDINATOR = ROOT / ".github" / "workflows" / "oracle-public-current-cohort-pipeline.yml"
 
 
 class FootyStatsRequestBudgetContractTests(unittest.TestCase):
@@ -22,6 +23,19 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('max_api_requests must be a whole number', self.source)
         self.assertIn('max_api_requests must be a whole number', self.source)
         self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
+
+
+    def test_one_click_coordinator_requires_and_passes_remaining_budget(self):
+        coordinator = COORDINATOR.read_text(encoding="utf-8")
+        self.assertIn("max_api_requests:", coordinator)
+        self.assertIn('required: true\\n        type: number', coordinator)
+        self.assertIn('MAX_API_REQUESTS: \${{ inputs.max_api_requests }}', coordinator)
+        self.assertIn('"max_api_requests":str(max_api_requests)', coordinator)
+        self.assertIn("A whole-number max_api_requests input is required", coordinator)
+
+    def test_no_workflow_path_can_silently_reset_to_default_500(self):
+        self.assertNotIn('default: 500', self.source)
+        self.assertIn('max_api_requests must be explicitly supplied; no default is permitted', self.source)
 
     def test_every_http_attempt_is_counted_before_urlopen(self):
         api = self.source[self.source.index("          def api(path,params):"):]
