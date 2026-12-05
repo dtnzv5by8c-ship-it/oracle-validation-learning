@@ -15,7 +15,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
@@ -167,6 +166,10 @@ def expected_values(
 
 
 def run_validation(workbook_path: Path) -> dict[str, Any]:
+    try:
+        from openpyxl import load_workbook
+    except ImportError as exc:
+        raise SystemExit("OMI_FOOTYSTATS_POTENTIAL_GATE_REQUIRES_OPENPYXL") from exc
     for path in (SPINE, CACHE, CACHE_MANIFEST, BUILD_STATUS, workbook_path):
         if not path.is_file() or path.stat().st_size == 0:
             raise SystemExit(f"OMI_FOOTYSTATS_POTENTIAL_GATE_INPUT_MISSING:{path}")
