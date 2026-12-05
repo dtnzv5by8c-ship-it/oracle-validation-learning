@@ -109,3 +109,17 @@ Do not merge or claim the screenshot fixes are in the report artifact until:
 4. the exported XLSX is inspected directly for 533 rows, the new QA tab, HU/HV/HX/HY values, explicit remaining unavailable fields, xG HA/HB and HC:HF semantics, Data Currency, OMI REBUILD pull-through and direct A:ET comparison.
 
 No workbook export has yet been generated from this branch.
+
+
+## CI recheck — PR #81 head d36f3c1 — 5 December 2026, 19:54 UTC
+
+PR #81 is open, draft, unmerged, and still targets `main`. Its latest observed head is `d36f3c145fbb69b07a8e4997f0cf7a561d90c34a`; the generated PR merge ref is `ec0d916fe3ea6caf6d65c4f1357b198beb345720`.
+
+Observed workflow results for this PR head:
+- **Master OMI Historical Goal Consensus Tests — SUCCESS** (run 47562213506). The isolated job compiled the mapper/builder/data-currency modules, passed the new consensus tests, existing mapping and goal-context regressions, and builder/sheet integration assertions.
+- **H2H Exact-ID Join Tests — FAILURE** (run 47562213427). The 313-test suite's only reported error is `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` in verified actuals admission.
+- **Oracle Locked Snapshot Alignment Tests — FAILURE** (run 47562213424). The earlier exact-ID H2H, goal-context, Last-X chronology and locked-cohort/orchestration groups pass; the combined 70-test group fails on the same actuals kickoff mismatch for Fixture ID 8558008. Later stages are skipped as a consequence.
+
+This reproduces the already-known blocker. Do **not** relax actuals identity/kickoff admission or change the source to make these suites green. Isolate and reconcile the conflicting provider kickoff evidence in the actuals source/test fixture, with provenance, before changing any admission rule. The isolated consensus workflow is green, but PR-wide release checks are not green.
+
+No export workflow was run from this branch in this check, and no rebuilt XLSX was inspected. Therefore the fixes remain source-level only; the 533-row/274-column workbook, all required worksheet outputs, exact fixture parity, comments, zero unexplained blanks and direct A:ET comparison are not yet certified. Keep PR #81 draft and unmerged. No provider/API requests, credits, V1.6 changes, canonical workbook writes or CURRENT schema changes were made.
