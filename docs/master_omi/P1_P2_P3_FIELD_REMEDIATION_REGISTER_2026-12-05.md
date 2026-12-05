@@ -128,3 +128,27 @@ Record Nolan's choices here before implementing any new custom calculation or ch
 - IR:JD: recover LTSS V1.1 source/method or approve a new version separately.
 
 No change to Oracle V1.6 production logic, thresholds, probabilities, betting eligibility or the canonical A:ET surface is authorised by this register.
+
+## Nolan's approvals locked — 5 December 2026
+
+All eight decisions were returned as A and are now recorded in the companion approval file:
+docs/master_omi/P1_P2_P3_APPROVED_DECISIONS_2026-12-05.md.
+
+The approved calculation contracts are:
+- CP:CQ / CR:CU: complete league-season roster; Last-5 PPG descending; Last-5 goal difference then GF/M then provider Team ID as deterministic tie-breaks; Q1–Q4 full-cohort quartiles; CP full-roster mean Last-5 GF/M; CQ number of roster teams with valid Last-5.
+- CZ: two-year league goals baseline across distinct league-seasons; Q1/Q3 reference distribution at an admissible common point-in-time; LOW <= Q1, MEDIUM > Q1 through Q3, HIGH > Q3.
+- FW:FX: exact Team-ID rolling two-year team-scored-at-least-two / qualifying completed team matches, with full history completeness and provenance.
+- GV:GX: separate Market-Implied 1X2 sheet using validated pre-match decimal odds and inverse-odds overround normalisation.
+- Goal/xG: separate research scoreline engine and one coherent joint probability matrix; OOS admission required.
+
+Recovery-only decisions:
+- V1.6 original engine: recover original source/configuration/weights/feature contract/calibration; no new version is approved in place of it.
+- AA:AC and AG:AJ: recover original formulae and approved risk thresholds; no new custom formula is approved.
+- IR:JD: Nolan will supply the original LTSS V1.1 method/configuration/archive. Existing documentation is partial, so remain blocked.
+
+Source limitations verified at approval:
+- current prediction ledger 164 rows; zero overlap with active 533 Fixture IDs;
+- no full league-teams roster snapshot is persisted;
+- recovered 11,304-row historical archive has no provider Team IDs and cannot be used for exact-team current joins;
+- current_matches.csv spans 2026-09-30 through 2026-12-06, so it is not a complete rolling two-year Team O1.5 history;
+- strict odds audit found 95 eligible market-implied 1X2 observations from the current persisted snapshot; other fixtures retain explicit reasons.
