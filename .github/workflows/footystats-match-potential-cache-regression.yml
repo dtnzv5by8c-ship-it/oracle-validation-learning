@@ -1,0 +1,58 @@
+name: FootyStats Match Potential Cache Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/master_omi_field_mapping.py"
+      - "scripts/build_master_omi_current.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
+      - "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
+      - ".github/workflows/footystats-match-potential-cache-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Master OMI source and mapping modules
+        run: python -m py_compile scripts/master_omi_field_mapping.py scripts/build_master_omi_current.py
+      - name: Run exact-ID, chronology and cross-cohort regression tests
+        run: python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
+      - name: Verify immutable cache provenance and Git blob integrity
+        run: |
+          python - <<'PY'
+          import csv, hashlib, json
+          from pathlib import Path
+
+          root=Path(".")
+          cache=root/"recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
+          manifest_path=root/"recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
+          meta=json.loads(manifest_path.read_text(encoding="utf-8"))
+          raw=cache.read_bytes()
+          blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\\0"+raw).hexdigest()
+          assert blob==meta["cache_git_blob_sha"], "cache Git blob SHA mismatch"
+          with cache.open(newline="",encoding="utf-8-sig") as stream:
+              rows=list(csv.DictReader(stream))
+          ids=[row["fixture_id"].strip() for row in rows]
+          assert len(rows)==meta["cache_rows"]==565
+          assert len(ids)==len(set(ids))==565
+          assert hashlib.sha256("\\n".join(sorted(ids)).encode()).hexdigest()==meta["source_fixture_id_set_sha256"]
+          for row in rows:
+              assert row["fs_match_potential_spine_sha256"]==meta["source_rolling_spine_sha256"]
+              assert row["fs_match_potential_fixture_id_set_sha256"]==meta["source_fixture_id_set_sha256"]
+              assert row["fs_match_potential_report_period_id"]==meta["source_report_period_id"]
+          audit=meta["audit_against_current_spine"]
+          assert audit["current_fixture_rows"]==533
+          assert audit["all_four_numeric_direct_fields"]==487
+          assert audit["current_kickoff_mismatch_rows"]==1
+          print(json.dumps({"status":"PASS","cache_rows":len(rows),"cache_git_blob_sha":blob,"current_exact_direct_rows":audit["all_four_numeric_direct_fields"],"blocked_kickoff_mismatches":audit["current_kickoff_mismatch_rows"]},indent=2))
+          PY
