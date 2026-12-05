@@ -173,6 +173,7 @@ jobs:
           if os.environ.get("REUSE_LOCKED_SNAPSHOT","false").strip().lower()=="true":
               from scripts.validate_master_omi_locked_snapshot import validate_locked_snapshot
               print({"snapshot_requalification": validate_locked_snapshot()})
+              age = None
           else:
               generated=datetime.fromisoformat(str(m["generated_utc"]).replace("Z","+00:00")).astimezone(timezone.utc)
               age=(datetime.now(timezone.utc)-generated).total_seconds()
@@ -189,7 +190,7 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_MANIFEST_SPINE_PARITY")
           spine_sha=hashlib.sha256(spine_path.read_bytes()).hexdigest()
           id_sha=hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
-          print({"status":"PASS","governed_leagues":50,"fixture_rows":len(ids),"season_ids_with_fixtures":m.get("season_ids_with_fixtures"),"age_seconds":round(age),"spine_sha256":spine_sha,"fixture_ids_sha256":id_sha})
+          print({"status":"PASS","governed_leagues":50,"fixture_rows":len(ids),"season_ids_with_fixtures":m.get("season_ids_with_fixtures"),"age_seconds":round(age) if age is not None else None,"freshness_mode":"LIVE_SOURCE_AGE_CHECK" if age is not None else "PINNED_HISTORICAL_PREMATCH_REQUALIFICATION","spine_sha256":spine_sha,"fixture_ids_sha256":id_sha})
           PY
 
       - name: Enforce public current-source parity
