@@ -104,6 +104,22 @@ class TeamStrengthChallengerTests(unittest.TestCase):
         self.assertEqual(result["Home Input Coverage %"], 100.0)
         self.assertEqual(result["Away Input Coverage %"], 100.0)
 
+    def test_missing_optional_venue_metrics_falls_back_to_verified_last5(self):
+        state = team_state()
+        state["away_venue_sample"] = 4
+        state["away_venue_gf_m"] = "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+        state["away_venue_ga_m"] = "UNAVAILABLE_INSUFFICIENT_SAMPLE"
+        result = team_strength_challenger_fields(fixture(), intelligence(), state)
+        self.assertIsInstance(result["Away Overall Index (0-100)"], float)
+        self.assertEqual(result["Status"], "PARTIAL_RESEARCH_ONLY")
+        self.assertEqual(result["Away Input Coverage %"], 60.0)
+        self.assertEqual(result["Away Venue Component Weight"], 0.0)
+        self.assertEqual(result["Away Venue Evidence Status"],
+                         "EXCLUDED: VENUE METRICS / SAMPLE / CUTOFF NOT FULLY VERIFIED")
+        self.assertEqual(result["Away Venue GF/M"], "UNAVAILABLE_INSUFFICIENT_SAMPLE")
+        self.assertEqual(result["Oracle V1.6 Use"], "NO")
+        self.assertEqual(result["Betting Eligibility"], "NO")
+
     def test_post_kickoff_team_or_league_source_is_rejected(self):
         state = team_state()
         state["home_last5_cutoff_utc"] = "2026-12-04T12:00:01+00:00"
