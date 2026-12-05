@@ -86,3 +86,15 @@ All eight P1/P2/P3 decisions are recorded in docs/master_omi/P1_P2_P3_APPROVED_D
 The current builder now restores AA:AC and AG:AJ from the recovered Run 85 Definitions sheet. The index methods, sample thresholds and six-check evidence-risk percentage are documented in docs/master_omi/P2_RUN85_INDEX_RISK_RECOVERY_2026-12-05.md. Indices are descriptive 0–100 values; evidence risk is a source-completeness classification, never an outcome probability.
 
 Every export must include Evidence Risk QA with exact Fixture IDs, source IDs, sample N, denominator, cutoffs, retrieval times, H2H status and failed checks. Verify all 533 rows. The successful CI run validates code/tests, not the previously published workbook; a new N4 replacement artifact is still required.
+
+## OMI REBUILD expected post-match pending rule — 5 Dec 2026
+
+The OMI REBUILD QA must distinguish expected actual-results lifecycle states from genuine missing-provider retrievals.
+
+- On the exact approved actual-result, actual-results-source and actuals/research-review headings, only the five exact lifecycle values documented in `scripts/master_omi_actuals.py::pending_actuals_fields` may be classified as `Expected Post-Match Pending`.
+- Those values are accounted for, but do not count as usable pre-match coverage.
+- The QA exposes their count separately in appended column M. QA columns A:L remain in their existing positions.
+- Any other `PENDING` value remains `PENDING_RETRIEVAL` and blocks export. Any unexplained blank remains `INCOMPLETE` and blocks export.
+- Verified actual scores are still admitted only after exact fixture identity and verified final-result provenance. Never use 0–0 placeholders or pass actual scores into pre-match inputs.
+
+The fix and reason are documented in `docs/master_omi/checkpoints/2026-12-05-omi-rebuild-expected-post-match-pending-remediation.md`. Regression run [47553050342](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47553050342) passed all 11 CI stages; one workbook-dependent test was skipped because the generated workbook was not in the source checkout. A new pinned-snapshot Excel export and independent artifact QA are still required.
