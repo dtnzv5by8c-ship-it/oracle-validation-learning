@@ -35,6 +35,8 @@ on:
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_actuals.py"
       - "scripts/master_omi_data_currency.py"
+      - "scripts/master_omi_legacy_evidence_metrics.py"
+      - "tests/test_master_omi_legacy_evidence_metrics.py"
       - "scripts/master_omi_market_implied.py"
       - "scripts/master_omi_goal_environment.py"
       - "tests/test_master_omi_market_implied.py"
@@ -74,6 +76,8 @@ on:
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_actuals.py"
       - "scripts/master_omi_data_currency.py"
+      - "scripts/master_omi_legacy_evidence_metrics.py"
+      - "tests/test_master_omi_legacy_evidence_metrics.py"
       - "scripts/master_omi_market_implied.py"
       - "scripts/master_omi_goal_environment.py"
       - "tests/test_master_omi_market_implied.py"
@@ -124,8 +128,8 @@ jobs:
       - name: Run locked cohort / orchestration regression tests
         run: python -m unittest discover -s tests -p 'test_omi_*.py' -v
 
-      - name: Run current field mapping, actuals, market odds, goal environment, currency map and OMI rebuild QA tests
-        run: python -m unittest tests/test_master_omi_field_mapping.py tests/test_master_omi_actuals.py tests/test_master_omi_market_implied.py tests/test_master_omi_goal_environment.py tests/test_master_omi_league_team_ranking.py tests/test_master_omi_team_o15.py tests/test_master_omi_data_currency.py tests/test_omi_rebuild.py -v
+      - name: Run current field mapping, actuals, market odds, goal environment, Run 85 legacy indices, currency map and OMI rebuild QA tests
+        run: python -m unittest tests/test_master_omi_field_mapping.py tests/test_master_omi_actuals.py tests/test_master_omi_market_implied.py tests/test_master_omi_goal_environment.py tests/test_master_omi_league_team_ranking.py tests/test_master_omi_team_o15.py tests/test_master_omi_data_currency.py tests/test_master_omi_legacy_evidence_metrics.py tests/test_omi_rebuild.py -v
       - name: Run Master OMI builder contract regressions
         run: python -m unittest tests/test_master_omi_exact_matching_contract.py tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py -v
 
