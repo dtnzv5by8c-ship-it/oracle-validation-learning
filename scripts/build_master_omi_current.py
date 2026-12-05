@@ -23,8 +23,9 @@ from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
-    footystats_team_intelligence_fields, footystats_goal_context_fields,
-    footystats_goal_context_qa_row, team_strength_fields,
+    footystats_team_intelligence_fields, footystats_provider_xg_fields,
+    footystats_goal_context_fields, footystats_goal_context_qa_row,
+    team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
@@ -960,6 +961,19 @@ for i,srow in enumerate(spine, start=2):
     # provider status, exact side team ID, source key, cutoff and retrieval times.
     # A global fixture PIT check alone is not sufficient to validate each field.
     row_data.update(footystats_team_intelligence_fields(srow, irow))
+    # HA:HB are provider team-season xG-for averages, not fixture xG. The
+    # mapper enforces exact team IDs, provider key/range and PIT source stamps.
+    # HC:HF remain explicitly unavailable without a fixture-linked xG source.
+    row_data.update(footystats_provider_xg_fields(srow, irow))
+    # GV:GX must not be inferred from team-season win/draw/loss rates, and
+    # GY:GZ are not evidence-risk fields. Keep these headings explicit.
+    row_data.update({
+        "FootyStats Home Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_HOME_WIN_PROBABILITY_FIELD",
+        "FootyStats Draw % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_DRAW_PROBABILITY_FIELD",
+        "FootyStats Away Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_AWAY_WIN_PROBABILITY_FIELD",
+        "FootyStats Home Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
+        "FootyStats Away Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
+    })
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
     # kickoff, and hashes bound to this exact current generation.
@@ -973,9 +987,30 @@ for i,srow in enumerate(spine, start=2):
     # JI:JN are never guessed or populated from an unrelated prediction ledger.
     # The mapper admits them only from a research-approved, exact-generation,
     # pre-kickoff scoreline sidecar. Otherwise all six cells are explicitly unavailable.
-    row_data.update(research_six_field_fields(
+    research_fields = research_six_field_fields(
         srow, manifest, spine_sha256, fixture_id_set_sha256
-    ))
+    )
+    row_data.update(research_fields)
+    scoreline_block_reason = next(
+        (
+            str(value) for value in research_fields.values()
+            if isinstance(value, str) and value.startswith("UNAVAILABLE:")
+        ),
+        "UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_SIDECAR",
+    )
+    # The remaining historical goal-model columns are also scoreline-model
+    # outputs. They must share the same admission reason, not generic blanks.
+    for heading in (
+        "Research Over 1.5 %", "Research Over 2.5 %", "Research Under 4.5 %",
+        "Research Home Over 1.5 %", "Research Away Over 1.5 %",
+        "Home Expected Goals Lambda", "Away Expected Goals Lambda",
+        "Goal Research Home/Away Sample N", "Goal Research League Prior N",
+        "Goal Research Over 1.5 %", "Goal Research Over 2.5 %",
+        "Goal Research Under 4.5 %", "Goal Research Home Over 1.5 %",
+        "Goal Research Away Over 1.5 %", "Goal Research Home λ",
+        "Goal Research Away λ", "Goal Research Signal",
+    ):
+        row_data[heading] = scoreline_block_reason
     # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
     # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
     # those legacy columns. Preserve TFSI separately in its own research worksheet.
@@ -1040,9 +1075,9 @@ for i,srow in enumerate(spine, start=2):
         if not predictions_admitted else lrow.get("A+ Setup Status","NOT_GRADED")
     )
     row_data["Goal Research Status"]="RESEARCH_ONLY_NOT_PROMOTED"
-    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
+    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL"
+    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_SAME_GENERATION_SCORELINE_SIDECAR"
+    row_data["Goal Research Block Reason"]=scoreline_block_reason
 
     kickoff_dt=parse_ts(r.get("kickoff_utc"))
     now_utc=datetime.now(timezone.utc)
