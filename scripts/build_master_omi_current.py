@@ -30,6 +30,7 @@ from scripts.master_omi_research_forecast_fields import research_six_field_field
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
 from scripts.master_omi_data_currency import build_data_currency_map
 from scripts.master_omi_market_implied import build_market_implied_sheet
+from scripts.master_omi_goal_environment import build_goal_environment_rows, write_goal_environment_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -343,6 +344,13 @@ if set(team_state_ids)!=set(spine_ids):
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 actuals_by_fixture=verified_actuals_by_fixture(spine, actual_rows)
+# Build the user-approved CZ league-relative goal-environment layer from
+# exact current FootyStats 2Y snapshots. Each reference max_time and actual
+# retrieval must be strictly before the target fixture kickoff.
+goal_environment_rows = build_goal_environment_rows(spine, intel)
+goal_environment_by_fixture = {
+    row["Fixture ID"]: row for row in goal_environment_rows
+}
 
 spine_sha256=hashlib.sha256(SPINE.read_bytes()).hexdigest()
 fixture_id_set_sha256=hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest()
@@ -794,6 +802,9 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    row_data["League Goal Environment"] = (
+        goal_environment_by_fixture[fid]["League Goal Environment"]
+    )
     spine_map={"Fixture ID":"fixture_id","Fixture Date":"date","Provider Season ID":"league_season_id",
                "Home Team ID":"provider_home_id","Away Team ID":"provider_away_id"}
     for h,src in spine_map.items():
@@ -1058,6 +1069,10 @@ if ws.max_column != len(current_headers):
     die("MASTER_OMI_BLOCKED_OUTPUT_WIDTH", expected=len(current_headers), actual=ws.max_column)
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
+
+# Audit and materialise the approved CZ league-relative quartile calculation.
+# Unavailable rows carry the precise pre-kickoff reference-population reason.
+goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
 
 # Keep experimental 0-100 TFSI in a separate, explicitly research-only tab.
 # This prevents semantic contamination of the legacy IR:JD LTSS_V1.1 (50-150) fields.
@@ -1327,6 +1342,7 @@ report_metadata = [
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
     ("Data Currency & Coverage", "See the Data Currency & Coverage tab for exact Fixture-ID overlap and explicit CURRENT / HISTORICAL / RESEARCH / METADATA classification of every worksheet."),
     ("Market-Implied 1X2", "Separate market reference worksheet. Decimal odds are admitted only by exact Fixture ID, team IDs, season, kickoff and pre-kickoff source retrieval; inverse odds are normalised to remove overround. These are not Oracle V1.6 probabilities."),
+    ("League Goal Environment QA", "CZ is assigned only by the approved point-in-time two-year league-goal quartile method. The supporting QA sheet shows eligible distinct league-season reference counts and the precise reason where the minimum 10 reference seasons are unavailable."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
@@ -1428,6 +1444,7 @@ STATUS.write_text(json.dumps({
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
     "data_currency_map":data_currency_map_summary,
     "market_implied_1x2":market_implied_summary,
+    "league_goal_environment":goal_environment_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
