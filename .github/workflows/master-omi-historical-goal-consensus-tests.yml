@@ -57,6 +57,10 @@ jobs:
           assert "footystats_goal_context_fields(irow)" in builder
           assert "footystats_goal_context_qa_row(srow, irow)" in builder
           assert 'create_sheet("Historical Goal Consensus QA")' in builder
+          assert "footystats_provider_xg_fields(srow, irow)" in builder
+          assert 'FootyStats Home Win % (Provider)' in builder
+          assert 'FootyStats Home Prediction Risk %' in builder
+          assert 'NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL' in builder
           assert "CONSENSUS_STRENGTH_SCALE_NOT_APPROVED" in mapper
           assert "GOAL_SIGNAL_THRESHOLD_NOT_APPROVED" in mapper
           assert '"Historical Goal Consensus QA"' in currency
