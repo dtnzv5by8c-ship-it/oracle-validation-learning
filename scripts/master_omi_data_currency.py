@@ -49,6 +49,10 @@ EXPLICIT_ROLES = {
         "CURRENT RESEARCH QA",
         "Fixture-ID keyed source, sample, baseline and pre-kickoff chronology audit for empirical historical-goal consensus/spread/range. Descriptive research only; not a forecast or calibrated probability.",
     ),
+    "Actuals Kickoff Reconciliation QA": (
+        "CURRENT ACTUALS QA",
+        "Exact Fixture-ID/team/league/date results admission and scheduled-vs-actual kickoff reconciliation. Same-UTC-date delayed actual kickoffs are audited separately; cross-date mismatches remain blocked.",
+    ),
     "TFSI Research": (
         "CURRENT RESEARCH ONLY",
         "Current-cohort TFSI_V1.0 descriptive scores. Not Oracle V1.6 probabilities and not betting eligible.",
@@ -270,7 +274,7 @@ def build_data_currency_map(
             classification, permitted = explicit
             if sheet.title == "Market Intelligence CURRENT":
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else "BLOCKED_FIXTURE_ID_SET_MISMATCH"
-            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA", "Historical Goal Consensus QA"} and fixture_ids:
+            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA", "Historical Goal Consensus QA", "Actuals Kickoff Reconciliation QA"} and fixture_ids:
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else (
                     "PARTIAL_CURRENT_OVERLAP" if matches else "NO_CURRENT_FIXTURE_OVERLAP"
                 )
@@ -301,6 +305,8 @@ def build_data_currency_map(
             permitted = "Research-only descriptive score. Never substitute for Oracle V1.6 production probabilities or legacy LTSS_V1.1."
         elif sheet.title == "Historical Goal Consensus QA":
             permitted = "Exact current Fixture-ID keyed descriptive historical-goal baseline audit. Validate baseline type/sample IDs and chronology. This tab is empirical context only, not a probability or production forecast."
+        elif sheet.title == "Actuals Kickoff Reconciliation QA":
+            permitted = "Current verified-actuals subset. Exact Fixture ID/team/league/date identity is required; provider actual kickoff must be on the same UTC date, and result retrieval must occur strictly after that actual kickoff. Review nonzero kickoff offsets as delayed-start provenance, not schedule alterations."
         elif sheet.title == "OMI REBUILD":
             permitted = "Exact-ID formula mirror of CURRENT. It does not repair upstream missing source values."
         elif sheet.title == "OMI REBUILD QA":
