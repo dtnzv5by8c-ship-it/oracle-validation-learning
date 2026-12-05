@@ -79,5 +79,26 @@ class VerifiedActualsTests(unittest.TestCase):
             verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
 
 
+
+    def test_locked_period_source_admits_exact_seven_current_fixture_results(self):
+        import csv
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        with (root / "data/fixtures/governed_50league_current.csv").open(newline="", encoding="utf-8-sig") as handle:
+            spine_rows = list(csv.DictReader(handle))
+        with (root / "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv").open(newline="", encoding="utf-8-sig") as handle:
+            actual_rows = list(csv.DictReader(handle))
+
+        admitted = verified_actuals_by_fixture(spine_rows, actual_rows)
+        self.assertEqual(
+            set(admitted),
+            {"8581489", "8759778", "8553306", "8553277", "8553111", "8553317", "8553207"},
+        )
+        self.assertEqual(len(admitted), 7)
+        self.assertTrue(all(row["Actual Settlement Status"] == "SETTLED" for row in admitted.values()))
+        self.assertTrue(all(row["_actuals_source_fixture_id"] == fixture_id for fixture_id, row in admitted.items()))
+
+
 if __name__ == "__main__":
     unittest.main()
