@@ -123,3 +123,26 @@ Observed workflow results for this PR head:
 This reproduces the already-known blocker. Do **not** relax actuals identity/kickoff admission or change the source to make these suites green. Isolate and reconcile the conflicting provider kickoff evidence in the actuals source/test fixture, with provenance, before changing any admission rule. The isolated consensus workflow is green, but PR-wide release checks are not green.
 
 No export workflow was run from this branch in this check, and no rebuilt XLSX was inspected. Therefore the fixes remain source-level only; the 533-row/274-column workbook, all required worksheet outputs, exact fixture parity, comments, zero unexplained blanks and direct A:ET comparison are not yet certified. Keep PR #81 draft and unmerged. No provider/API requests, credits, V1.6 changes, canonical workbook writes or CURRENT schema changes were made.
+
+
+## Automation continuation — 5 December 2026, 19:59 UTC
+
+Rechecked the approved decisions, field remediation register, research forecast contract, branch and PR #81. No provider/API requests, paid refresh, workbook export, merge or V1.6 change was made.
+
+### Latest CI evidence on PR head d36f3c1
+
+- Isolated **Master OMI Historical Goal Consensus Tests** run **47562213506**: SUCCESS. Compilation, five consensus tests, existing field mapping and goal-context regressions, and builder/sheet integration all passed.
+- **H2H Exact-ID Join Tests** run **47562213427**: FAILED in the broad 313-test suite on the single known verified-actuals exception below.
+- **Oracle Locked Snapshot Alignment Tests** run **47562213424**: earlier exact-ID H2H, goal-context, Last-X chronology and locked-cohort groups passed; the 70-test field/actuals group failed on the same exception. Later dependent stages were skipped.
+
+### Exact blocker evidence
+
+Fixture ID `8558008` is in the current spine as Manchester United v Coventry City, date 2026-12-05, kickoff `2026-12-05T15:00:00+00:00`, provider status `incomplete`. The separate verified-actuals integrity source marks the same ID complete/verified but reports provider kickoff Unix `1796488500`. The actuals admission code correctly rejects the conflict with `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`.
+
+This is a source/identity reconciliation conflict, not a consensus or screenshot-field regression. Do not change the admission tolerance, force either kickoff, or count the result as settled until the authoritative fixture kickoff is independently reconciled with provenance. The broad suite's expected-seven result set currently encounters this conflicting eighth row; repair the source/test fixture only after authoritative evidence is established, not by weakening the guard.
+
+### Release position / next action
+
+PR #81 remains draft and unmerged. The source-level historical-goal and xG changes remain unexported. The dedicated workflow is green, but the broad required regression checks are not green and no controlled workbook artifact has been generated or inspected from this branch. Therefore no screenshot repair is certified in the workbook.
+
+Next safe action: reconcile fixture 8558008's authoritative kickoff/source lineage, update the corresponding source fixture and regression expectation with explicit evidence, then rerun the broad suites. After all blocking checks pass, run the controlled pinned-snapshot export only if its freshness/data gates permit, inspect the actual XLSX for exact 533-ID parity, expected 274-column CURRENT, QA tabs/coverage, HU/HV/HX/HY and HA/HB mapping, explicit unavailable fields, OMI REBUILD pull-through, and direct A:ET immutability. No paid provider refresh is authorised by this continuation.
