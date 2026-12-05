@@ -387,11 +387,19 @@ potential_cache_keys=[
     )
     for r in potential_cache_rows
 ]
+potential_cache_record_keys=[
+    key+(
+        str(row.get("fs_match_potential_spine_sha256") or ""),
+        str(row.get("fs_match_potential_fixture_id_set_sha256") or ""),
+        str(row.get("fs_match_potential_report_period_id") or ""),
+    )
+    for key,row in zip(potential_cache_keys,potential_cache_rows)
+]
 if (
     len(potential_cache_rows)!=int(potential_cache_manifest.get("cache_rows") or 0)
     or not potential_cache_rows
     or any(not key[0] or not all(key[1:]) for key in potential_cache_keys)
-    or len(potential_cache_keys)!=len(set(potential_cache_keys))
+    or len(potential_cache_record_keys)!=len(set(potential_cache_record_keys))
     or root_generation is None
 ):
     die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_FIXTURE_SET_INVALID",
@@ -425,9 +433,10 @@ for cache_row in potential_cache_rows:
     if row_generation not in potential_generation_keys:
         die("MASTER_OMI_BLOCKED_FOOTYSTATS_MATCH_POTENTIAL_CACHE_ROW_LINEAGE_INVALID",
             fixture_id=cache_row.get("fixture_id"), source_generation=row_generation)
-potential_cache_by_identity={key:row for key,row in zip(potential_cache_keys,potential_cache_rows)}
+potential_cache_by_identity={}
 potential_cache_by_fixture={}
-for cache_row in potential_cache_rows:
+for cache_key,cache_row in zip(potential_cache_keys,potential_cache_rows):
+    potential_cache_by_identity.setdefault(cache_key,[]).append(cache_row)
     potential_cache_by_fixture.setdefault(str(cache_row.get("fixture_id") or "").strip(),[]).append(cache_row)
 
 potential_cache_audit={
@@ -460,8 +469,30 @@ for current_fixture in spine:
         str(current_fixture.get("league_season_id") or "").strip(),
         str(current_fixture.get("kickoff_utc") or "").strip(),
     )
-    cached=potential_cache_by_identity.get(cache_key)
+    cache_candidates=potential_cache_by_identity.get(cache_key,[])
     current_row=intel_by[fid]
+    cached=None
+    try:
+        current_kickoff_for_cache=datetime.fromisoformat(
+            str(current_fixture.get("kickoff_utc") or "").replace("Z","+00:00")
+        )
+        if current_kickoff_for_cache.tzinfo is not None:
+            eligible_cache_candidates=[]
+            for candidate_row in cache_candidates:
+                candidate_capture=datetime.fromisoformat(
+                    str(candidate_row.get("fs_match_potential_retrieved_utc") or "").replace("Z","+00:00")
+                )
+                if candidate_capture.tzinfo is not None and candidate_capture<current_kickoff_for_cache:
+                    eligible_cache_candidates.append(candidate_row)
+            if eligible_cache_candidates:
+                cached=max(
+                    eligible_cache_candidates,
+                    key=lambda item: datetime.fromisoformat(
+                        str(item.get("fs_match_potential_retrieved_utc") or "").replace("Z","+00:00")
+                    ),
+                )
+    except (TypeError,ValueError):
+        cached=None
     if cached is None:
         prior_rows=potential_cache_by_fixture.get(fid,[])
         if prior_rows:
