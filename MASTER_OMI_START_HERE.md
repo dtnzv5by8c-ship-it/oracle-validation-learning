@@ -239,3 +239,13 @@ Scheduled automation health confirmed:
 - 274-Column QA V3 :40 enabled (read-only).
 
 The PR remains draft/unmerged. These checks validate code and tests only; no report XLSX has been exported from the PR branch, and no direct workbook inspection/A:ET comparison has yet been completed.
+
+
+### Latest checks after handover update — 5 December 2026 20:11 UTC
+
+Current PR #81 head `e14f7924b89f347ffa2cf017da92ea97684be7aa`: all required checks passed again:
+- [47563954728 Historical Goal Consensus](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954728)
+- [47563954689 Snapshot Alignment](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954689)
+- [47563954733 Exact-ID Joins](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954733)
+
+All three hourly automations remain enabled: single-writer Build :00 (next 23:00 SAST), read-only Signal Validation :20, read-only 274-column QA :40. The 22:00 Build attempt remains failed/paused in history; schedule re-enabled. PR #81 remains draft/unmerged. No export from the branch has been produced or inspected.
