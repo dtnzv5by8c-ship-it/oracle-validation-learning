@@ -52,7 +52,12 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             "oracle-public-final-gate-audit.yml",
             "oracle-master-omi-excel.yml",
         ]
-        positions = [coordinator.index(x) for x in stages]
+        # The pinned-snapshot branch exports directly. Assert fresh-build order
+        # inside its own branch so the shorter reuse path does not confuse ordering.
+        fresh_branch = coordinator.split("          else:\n              stages=[", 1)[1].split(
+            '          print(json.dumps({\n              "report_start_date":', 1
+        )[0]
+        positions = [fresh_branch.index(x) for x in stages]
         self.assertEqual(positions, sorted(positions))
         self.assertIn('payload["inputs"]=workflow_inputs', coordinator)
         self.assertIn('"--input","-"', coordinator)
@@ -126,9 +131,12 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertNotIn("push:", exporter)
         self.assertNotIn("workflow_run:", exporter)
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        fresh_branch = coordinator.split("          else:\n              stages=[", 1)[1].split(
+            '          print(json.dumps({\n              "report_start_date":', 1
+        )[0]
         self.assertLess(
-            coordinator.index("oracle-public-final-gate-audit.yml"),
-            coordinator.index("oracle-master-omi-excel.yml")
+            fresh_branch.index("oracle-public-final-gate-audit.yml"),
+            fresh_branch.index("oracle-master-omi-excel.yml")
         )
 
     def test_date_inputs_are_required_not_silently_defaulted(self):
