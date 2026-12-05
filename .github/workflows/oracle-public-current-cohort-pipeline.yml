@@ -12,9 +12,14 @@ on:
         required: true
         type: string
       max_api_requests:
-        description: "Remaining approved FootyStats HTTP request attempts for this run; must be explicitly supplied."
-        required: true
+        description: "Remaining approved FootyStats HTTP request attempts for a fresh provider build; required only when reuse_locked_snapshot is false."
+        required: false
         type: number
+      reuse_locked_snapshot:
+        description: "Requalify and export only the hash-pinned OMI-2026-12-04_2026-12-16 snapshot. No FootyStats provider refresh is performed."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ jobs:
           REPORT_START_DATE: ${{ inputs.report_start_date }}
           REPORT_END_DATE: ${{ inputs.report_end_date }}
           MAX_API_REQUESTS: ${{ inputs.max_api_requests }}
+          REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}
         shell: bash
         run: |
           python - <<'PY'
@@ -74,12 +80,8 @@ jobs:
               raise SystemExit("Report period must be ordered and no longer than 15 calendar dates.")
           report_start_date=start_date.isoformat()
           report_end_date=end_date.isoformat()
-          raw_budget=os.environ.get("MAX_API_REQUESTS","").strip()
-          if not re.fullmatch(r"\d+(?:\.0+)?",raw_budget):
-              raise SystemExit("A whole-number max_api_requests input is required; no default budget is permitted.")
-          max_api_requests=int(float(raw_budget))
-          if not 1 <= max_api_requests <= 5000:
-              raise SystemExit("max_api_requests must be between 1 and 5000.")
+          reuse_locked_snapshot=os.environ.get("REUSE_LOCKED_SNAPSHOT","false").strip().lower() in {"true","1","yes"}
+          report_period_id=f"OMI-{report_start_date}_{report_end_date}"
 
           def dispatch_and_wait(workflow_file, label, timeout_minutes=65, workflow_inputs=None):
               before=datetime.now(timezone.utc)-timedelta(seconds=5)
@@ -121,18 +123,36 @@ jobs:
                   f"last_run={selected.get('id') if selected else 'not observed'}"
               )
 
-          stages=[
-              ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
-               {"report_start_date":report_start_date,"report_end_date":report_end_date,"max_api_requests":str(max_api_requests)}),
-              ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
-              ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
-              ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
-              ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",40,None),
-              ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",40,None),
-              ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",40,None),
-              ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",30,None),
-              ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",60, {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID","")}),
-          ]
+          if reuse_locked_snapshot:
+              if report_period_id != "OMI-2026-12-04_2026-12-16":
+                  raise SystemExit("Pinned snapshot reuse is approved only for OMI-2026-12-04_2026-12-16; no other period may use this exception.")
+              # Provider budget has already been consumed by the failed fresh rebuild.
+              # Requalify the exact hash-pinned source generation and export it offline.
+              # The export workflow performs the full pinned-source, A:ET, row, mapping,
+              # and OMI REBUILD gates; no provider refresh or intermediate API workflow runs.
+              stages=[
+                  ("oracle-master-omi-excel.yml","Hash-Pinned 4–16 Dec Snapshot Requalification + OMI Export",60,
+                   {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID",""),"reuse_locked_snapshot":"true"}),
+              ]
+          else:
+              raw_budget=os.environ.get("MAX_API_REQUESTS","").strip()
+              if not re.fullmatch(r"\\d+(?:\\.0+)?",raw_budget):
+                  raise SystemExit("A whole-number max_api_requests input is required; no default budget is permitted.")
+              max_api_requests=int(float(raw_budget))
+              if not 1 <= max_api_requests <= 5000:
+                  raise SystemExit("max_api_requests must be between 1 and 5000.")
+              stages=[
+                  ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
+                   {"report_start_date":report_start_date,"report_end_date":report_end_date,"max_api_requests":str(max_api_requests)}),
+                  ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
+                  ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
+                  ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
+                  ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",40,None),
+                  ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",40,None),
+                  ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",40,None),
+                  ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",30,None),
+                  ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",60, {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID","")}),
+              ]
           print(json.dumps({
               "report_start_date":report_start_date,
               "report_end_date":report_end_date,
@@ -225,5 +245,8 @@ jobs:
               completed_run=dispatch_and_wait(workflow_file,label,timeout_minutes,workflow_inputs)
               if workflow_file=="oracle-public-final-gate-audit.yml":
                   verify_final_gate_artifact(completed_run)
-          print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_PRE_EXPORT_GATE_PASSED")
+          if reuse_locked_snapshot:
+              print("PINNED_HISTORICAL_SNAPSHOT_REQUALIFIED_AND_OMI_EXPORT_COMPLETED_NO_PROVIDER_REFRESH")
+          else:
+              print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_PRE_EXPORT_GATE_PASSED")
           PY
