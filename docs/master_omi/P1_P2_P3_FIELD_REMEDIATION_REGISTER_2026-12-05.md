@@ -219,7 +219,7 @@ The Run 85 calculations are committed and regression-tested, but are not yet mat
 **Checkpoint:** `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`
 
 ### Implemented in source (not yet exported)
-- HU/HV/HX/HY: approved median/spread/descriptive range/provenance method now wired into current builder; fixture-keyed `Historical Goal Consensus QA` worksheet added and included in Data Currency & Coverage.
+- HU/HV/HX/HY: `current_summary_fields()` already invoked the historical-goal mapper; its legacy final overrides that wiped the computed values were removed. The builder adds a fixture-keyed `Historical Goal Consensus QA` worksheet and includes it in Data Currency & Coverage.
 - Exact source coverage: 2Y 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baselines; 19 have 2/3. No API requests.
 - HA/HB: builder now calls exact provider xG mapper and validates source keys `xg_for_avg_overall`, exact team identity and pre-kickoff capture. Current source audit 533/533 direct values for home/away xG-for and xG-against. HC:HF remain unavailable because there is no fixture-level combined xG.
 - BN:CB and DA:DH: model ID/source/block reason improved, and forecast values/lambdas remain blocked by the exact current scoreline-sidecar admission reason. BZ/CA/CB remain not graded/blocked pending V1.6 production and settlement certification.
