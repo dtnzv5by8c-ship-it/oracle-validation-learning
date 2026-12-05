@@ -45,6 +45,10 @@ EXPLICIT_ROLES = {
         "CURRENT FIELD-LEVEL QA",
         "Coverage and row-accounting diagnostics for Market Intelligence CURRENT. Read usable coverage separately from row accounting.",
     ),
+    "Historical Goal Consensus QA": (
+        "CURRENT RESEARCH QA",
+        "Fixture-ID keyed source, sample, baseline and pre-kickoff chronology audit for empirical historical-goal consensus/spread/range. Descriptive research only; not a forecast or calibrated probability.",
+    ),
     "TFSI Research": (
         "CURRENT RESEARCH ONLY",
         "Current-cohort TFSI_V1.0 descriptive scores. Not Oracle V1.6 probabilities and not betting eligible.",
@@ -266,7 +270,7 @@ def build_data_currency_map(
             classification, permitted = explicit
             if sheet.title == "Market Intelligence CURRENT":
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else "BLOCKED_FIXTURE_ID_SET_MISMATCH"
-            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA"} and fixture_ids:
+            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA", "Historical Goal Consensus QA"} and fixture_ids:
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else (
                     "PARTIAL_CURRENT_OVERLAP" if matches else "NO_CURRENT_FIXTURE_OVERLAP"
                 )
@@ -295,6 +299,8 @@ def build_data_currency_map(
             permitted = "BLOCKED: CURRENT worksheet Fixture-ID set must exactly match the governed report spine."
         elif sheet.title == "TFSI Research":
             permitted = "Research-only descriptive score. Never substitute for Oracle V1.6 production probabilities or legacy LTSS_V1.1."
+        elif sheet.title == "Historical Goal Consensus QA":
+            permitted = "Exact current Fixture-ID keyed descriptive historical-goal baseline audit. Validate baseline type/sample IDs and chronology. This tab is empirical context only, not a probability or production forecast."
         elif sheet.title == "OMI REBUILD":
             permitted = "Exact-ID formula mirror of CURRENT. It does not repair upstream missing source values."
         elif sheet.title == "OMI REBUILD QA":
