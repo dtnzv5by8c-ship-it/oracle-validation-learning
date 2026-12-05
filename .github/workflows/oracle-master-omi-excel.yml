@@ -260,7 +260,7 @@ jobs:
 
       - name: Run Market Potential and Team Strength regression gates
         working-directory: oracle
-        run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_column_contract.py -v
+        run: python -m unittest tests/test_master_omi_market_potential_and_team_strength.py tests/test_master_omi_footystats_potential_release_gate.py tests/test_master_omi_column_contract.py -v
 
       - name: Rebuild same-generation FootyStats intelligence audit from persisted data (offline)
         working-directory: oracle
@@ -271,6 +271,9 @@ jobs:
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
+      - name: Enforce exact per-fixture FootyStats match-potential pull-through
+        working-directory: oracle
+        run: PYTHONPATH=. python scripts/validate_master_omi_footystats_potential.py --workbook Master_OMI_Report_CURRENT.xlsx
 
       - name: Build permanent OMI REBUILD layer
         working-directory: oracle
