@@ -119,7 +119,7 @@ class LeagueTeamRankingTests(unittest.TestCase):
     def test_partial_roster_pagination_fails_closed(self):
         row = self.calculate(roster_meta=roster_manifest(pagination=False))[0]
         self.assertEqual(row["Status"], "BLOCKED")
-        self.assertEqual(row["Home Form Rank (League)"], "UNAVAILABLE: UNAVAILABLE: PROVIDER_PAGINATION_NOT_COMPLETE")
+        self.assertEqual(row["Home Form Rank (League)"], "UNAVAILABLE: PROVIDER_PAGINATION_NOT_COMPLETE")
 
     def test_post_kickoff_match_is_not_used_and_incomplete_team_sample_blocks_cohort(self):
         matches = match_rows()
@@ -142,13 +142,34 @@ class LeagueTeamRankingTests(unittest.TestCase):
         row = self.calculate(roster=roster, roster_meta=manifest)[0]
         self.assertEqual(row["Reason"], "UNAVAILABLE: FIXTURE_TEAMS_NOT_IN_VERIFIED_LEAGUE_ROSTER")
 
-    def test_current_fixture_without_provider_league_id_is_blocked(self):
+    def test_exact_season_manifest_resolves_provider_league_id(self):
         target = fixture()
         target.pop("provider_league_id")
         row = build_league_form_rank_rows(
             [target], roster_rows(), roster_manifest(), match_rows(), match_manifest()
         )[0]
-        self.assertEqual(row["Reason"], "UNAVAILABLE: EXACT_PROVIDER_LEAGUE_OR_SEASON_ID_MISSING")
+        self.assertEqual(row["Status"], "VERIFIED_FULL_PROVIDER_COHORT_LAST5")
+        self.assertEqual(row["Provider League ID"], "L1")
+
+    def test_ambiguous_season_to_provider_league_mapping_fails_closed(self):
+        manifests = roster_manifest() + [{
+            "provider_league_id": "L2",
+            "league_season_id": "S1",
+            "roster_snapshot_id": "R2",
+            "status": "VERIFIED_COMPLETE",
+            "pagination_complete": True,
+            "expected_team_count": "4",
+            "observed_team_count": "4",
+            "max_time_utc": "2026-12-06T08:59:59+00:00",
+            "retrieved_utc": "2026-12-06T09:00:00+00:00",
+            "source_sha256": "c" * 64,
+        }]
+        target = fixture()
+        target.pop("provider_league_id")
+        row = build_league_form_rank_rows(
+            [target], roster_rows(), manifests, match_rows(), match_manifest()
+        )[0]
+        self.assertEqual(row["Reason"], "UNAVAILABLE: PROVIDER_SEASON_TO_LEAGUE_CROSSWALK_AMBIGUOUS")
 
 
 if __name__ == "__main__":
