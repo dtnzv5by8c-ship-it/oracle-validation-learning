@@ -95,6 +95,31 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["H2H Avg Total Goals"], 2.5)
 
 
+    def test_history_source_fixture_ids_are_home_then_away_last5_ids(self):
+        team = dict(
+            self.team,
+            home_last5_source_fixture_ids="h1|h2|h3|h4|h5",
+            away_last5_source_fixture_ids="a1|a2|a3|a4|a5",
+        )
+        fields = current_summary_fields(self.fixture, self.intel, team)
+        self.assertEqual(
+            fields["History Source Fixture IDs"],
+            "h1;h2;h3;h4;h5;a1;a2;a3;a4;a5",
+        )
+
+    def test_history_source_fixture_ids_are_withheld_for_invalid_last5_cutoff(self):
+        team = dict(
+            self.team,
+            home_last5_source_fixture_ids="h1|h2|h3|h4|h5",
+            away_last5_source_fixture_ids="a1|a2|a3|a4|a5",
+            away_last5_cutoff_utc="2026-12-04T09:30:00+00:00",
+        )
+        fields = current_summary_fields(self.fixture, self.intel, team)
+        self.assertEqual(
+            fields["History Source Fixture IDs"],
+            "UNAVAILABLE: BOTH_TEAMS_REQUIRE_FIVE_VERIFIED_LAST5_FIXTURE_IDS",
+        )
+
     def test_form_ppg_is_withheld_when_last5_source_is_post_kickoff(self):
         team = dict(self.team, home_last5_cutoff_utc="2026-12-04T09:30:00+00:00")
         fields = current_summary_fields(self.fixture, self.intel, team)
