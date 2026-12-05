@@ -257,6 +257,7 @@ blocked_fields = []
 tfsi_research_rows = []
 legacy_evidence_qa_rows = []
 goal_context_qa_rows = []
+actuals_kickoff_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
 tfsi_backtest_record = next(
@@ -1082,6 +1083,19 @@ for i,srow in enumerate(spine, start=2):
         for heading,value in verified_actual.items():
             if not heading.startswith("_"):
                 row_data[heading]=value
+        actuals_kickoff_qa_rows.append({
+            "Fixture ID": fid,
+            "Fixture": f"{srow.get('home_team','')} vs {srow.get('away_team','')}",
+            "Scheduled Kickoff UTC": verified_actual.get("_actuals_scheduled_kickoff_utc"),
+            "Provider Actual Kickoff UTC": verified_actual.get("_actuals_provider_kickoff_utc"),
+            "Kickoff Offset Minutes": round(
+                float(verified_actual.get("_actuals_kickoff_offset_seconds") or 0) / 60.0, 2
+            ),
+            "Kickoff Alignment Status": verified_actual.get("_actuals_kickoff_alignment_status"),
+            "Results Retrieved UTC": verified_actual.get("_actuals_retrieved_utc"),
+            "Actual Results Source": verified_actual.get("Actual Results Source"),
+            "Actual Settlement Status": verified_actual.get("Actual Settlement Status"),
+        })
     else:
         # Actual-results fields are post-match outputs. Until a final score is
         # verified by exact Fixture ID, mark them PENDING rather than inserting
@@ -1161,6 +1175,48 @@ if ws.max_column != len(current_headers):
     die("MASTER_OMI_BLOCKED_OUTPUT_WIDTH", expected=len(current_headers), actual=ws.max_column)
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
+
+# Current-cohort actual-results kickoff reconciliation. This worksheet
+# preserves schedule vs actual kickoff evidence, including same-UTC-date delays.
+if "Actuals Kickoff Reconciliation QA" in wb.sheetnames:
+    del wb["Actuals Kickoff Reconciliation QA"]
+actuals_kickoff_ws = wb.create_sheet("Actuals Kickoff Reconciliation QA")
+actuals_kickoff_headers = [
+    "Fixture ID", "Fixture", "Scheduled Kickoff UTC", "Provider Actual Kickoff UTC",
+    "Kickoff Offset Minutes", "Kickoff Alignment Status", "Results Retrieved UTC",
+    "Actual Results Source", "Actual Settlement Status",
+]
+actuals_kickoff_ws.append(actuals_kickoff_headers)
+for item in actuals_kickoff_qa_rows:
+    actuals_kickoff_ws.append([item.get(h) for h in actuals_kickoff_headers])
+actuals_kickoff_ws.freeze_panes = "A2"
+actuals_kickoff_ws.auto_filter.ref = actuals_kickoff_ws.dimensions
+actuals_kickoff_ws.sheet_view.showGridLines = False
+actuals_kickoff_ws.row_dimensions[1].height = 38
+for cell in actuals_kickoff_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Verified actuals are joined by exact Fixture ID/team/league/date. Scheduled kickoff and actual provider kickoff can differ only within the same confirmed UTC match date. Results must be retrieved strictly after provider actual kickoff. Cross-date mismatches remain blocked.",
+        "Project Oracle",
+    )
+for col, width in {
+    "A":16, "B":42, "C":28, "D":28, "E":22, "F":42, "G":28, "H":30, "I":26,
+}.items():
+    actuals_kickoff_ws.column_dimensions[col].width = width
+
+actuals_kickoff_summary = {
+    "verified_actuals": len(actuals_kickoff_qa_rows),
+    "exact_scheduled_kickoff_matches": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "EXACT_SCHEDULED_KICKOFF_MATCH"
+    ),
+    "same_date_delayed_kickoffs": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED"
+    ),
+    "cross_utc_date_actuals_admitted": 0,
+}
 
 # Audit and materialise the approved CZ league-relative quartile calculation.
 # Unavailable rows carry the precise pre-kickoff reference-population reason.
@@ -1613,6 +1669,7 @@ STATUS.write_text(json.dumps({
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "historical_goal_consensus":goal_context_consensus_summary,
+    "actuals_kickoff_reconciliation":actuals_kickoff_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
