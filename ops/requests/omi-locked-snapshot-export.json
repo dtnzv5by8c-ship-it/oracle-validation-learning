@@ -1,0 +1,25 @@
+{
+  "request_status": "EXECUTE_ONCE",
+  "request_type": "MASTER_OMI_EXCEL_EXPORT_ONLY",
+  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "report_start_date": "2026-12-04",
+  "report_end_date": "2026-12-16",
+  "governed_leagues": 50,
+  "expected_fixture_rows": 533,
+  "expected_fixture_id_set_sha256": "bd97d8b605b599f9b0779b0b36c56310c6366055b46c22f735e1ca541d61c27b",
+  "reuse_locked_snapshot": true,
+  "provider_refresh_permitted": false,
+  "footystats_api_requests_permitted": 0,
+  "preserve_market_intelligence_a_et": true,
+  "preserve_oracle_v1_6_production_logic": true,
+  "required_export_gates": [
+    "exact_533_fixture_id_parity",
+    "pinned_source_blob_requalification",
+    "pre_kickoff_cutoff_and_retrieval_chronology",
+    "exact_fixture_footystats_je_jh_cache_pull_through",
+    "omi_rebuild_formula_and_qa",
+    "locked_264_column_schema",
+    "immutable_a_et_surface"
+  ],
+  "completion_status": "PENDING_GITHUB_ACTIONS_RESULT"
+}
