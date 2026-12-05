@@ -212,3 +212,20 @@ Independent regression result: Snapshot Alignment run 47549613634 SUCCESS on com
 ### Materialisation status
 
 The Run 85 calculations are committed and regression-tested, but are not yet materialised in the previous N4 workbook artifact. Produce a new controlled Excel export from current public main and inspect it before claiming the workbook columns are fixed. Use the dates-only One-Click workflow for 2026-12-04 through 2026-12-16; the coordinator should select the pinned snapshot path and perform no provider refresh. Verify AA:AC, AG:AJ, 533-row Evidence Risk QA, Data Currency & Coverage, OMI REBUILD, zero unexplained blanks and direct A:ET comparison.
+
+## Screenshot-led field remediation — 5 December 2026
+
+**Branch:** `research/omi-screenshot-field-remediation-20261205`  
+**Checkpoint:** `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`
+
+### Implemented in source (not yet exported)
+- HU/HV/HX/HY: approved median/spread/descriptive range/provenance method now wired into current builder; fixture-keyed `Historical Goal Consensus QA` worksheet added and included in Data Currency & Coverage.
+- Exact source coverage: 2Y 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baselines; 19 have 2/3. No API requests.
+- HA/HB: builder now calls exact provider xG mapper and validates source keys `xg_for_avg_overall`, exact team identity and pre-kickoff capture. Current source audit 533/533 direct values for home/away xG-for and xG-against. HC:HF remain unavailable because there is no fixture-level combined xG.
+- BN:CB and DA:DH: model ID/source/block reason improved, and forecast values/lambdas remain blocked by the exact current scoreline-sidecar admission reason. BZ/CA/CB remain not graded/blocked pending V1.6 production and settlement certification.
+- GV:GX and GY:GZ: explicit reasons are written; team W/D/L is not relabelled fixture win probability, provider risk is not conflated with evidence-risk.
+- JI:JN: remain blocked until a same-generation, trusted and validated joint scoreline distribution is admitted.
+- CZ: 515/533 pass existing approved point-in-time league quartile cohort; 18 remain correctly unavailable due <10 eligible distinct league-season reference baselines.
+- HW/HZ/IA stay unavailable until strength/signal/signal-quality scales are approved.
+
+This is not yet a completed workbook release. CI and direct artifact inspection are mandatory. A:ET, Oracle V1.6, current schema and betting eligibility remain unchanged.
