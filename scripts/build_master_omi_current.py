@@ -482,7 +482,11 @@ for current_fixture in spine:
                 candidate_capture=datetime.fromisoformat(
                     str(candidate_row.get("fs_match_potential_retrieved_utc") or "").replace("Z","+00:00")
                 )
-                if candidate_capture.tzinfo is not None and candidate_capture<current_kickoff_for_cache:
+                same_team_labels=(
+                    str(candidate_row.get("home_team") or "").strip()==str(current_fixture.get("home_team") or "").strip()
+                    and str(candidate_row.get("away_team") or "").strip()==str(current_fixture.get("away_team") or "").strip()
+                )
+                if candidate_capture.tzinfo is not None and candidate_capture<current_kickoff_for_cache and same_team_labels:
                     eligible_cache_candidates.append(candidate_row)
             if eligible_cache_candidates:
                 cached=max(
