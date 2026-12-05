@@ -47,7 +47,15 @@ EXPLICIT_ROLES = {
     ),
     "TFSI Research": (
         "CURRENT RESEARCH ONLY",
-        "Current-cohort TFSI_V1.0 descriptive scores. Not Oracle V1.6 probabilities and not betting eligible.",
+        "Current-cohort TFSI_V1.0 descriptive scores. Backtested research only; not calibrated 1X2 probabilities, not Oracle V1.6 and not betting eligible.",
+    ),
+    "Team Strength Challenger": (
+        "CURRENT RESEARCH ONLY",
+        "TADSI_V0.1 candidate attack/defence/form indices using exact pre-kickoff Last-5 and same-league two-year goal baselines. Not historically backtested, not LTSS, not TFSI, not Oracle V1.6 and not betting eligible.",
+    ),
+    "Team Strength Challenger QA": (
+        "CURRENT RESEARCH QA",
+        "Field-level numeric coverage and missingness summary for TADSI_V0.1. Full row accounting is not a predictive validation or promotion gate.",
     ),
     "Research Forecast QA": (
         "CURRENT RESEARCH QA",
@@ -266,7 +274,7 @@ def build_data_currency_map(
             classification, permitted = explicit
             if sheet.title == "Market Intelligence CURRENT":
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else "BLOCKED_FIXTURE_ID_SET_MISMATCH"
-            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA"} and fixture_ids:
+            elif sheet.title in {"OMI REBUILD", "OMI REBUILD QA", "TFSI Research", "Team Strength Challenger", "Team Strength Challenger QA", "Research Forecast QA", "Schedule Reconciliation", "Market-Implied 1X2", "League Goal Environment QA", "League Form Cohort QA", "Team O1.5 Derivation QA"} and fixture_ids:
                 status = "EXACT_CURRENT_FIXTURE_ID_SET" if fixture_ids == current_ids else (
                     "PARTIAL_CURRENT_OVERLAP" if matches else "NO_CURRENT_FIXTURE_OVERLAP"
                 )
@@ -294,7 +302,11 @@ def build_data_currency_map(
         if sheet.title == "Market Intelligence CURRENT" and fixture_ids != current_ids:
             permitted = "BLOCKED: CURRENT worksheet Fixture-ID set must exactly match the governed report spine."
         elif sheet.title == "TFSI Research":
-            permitted = "Research-only descriptive score. Never substitute for Oracle V1.6 production probabilities or legacy LTSS_V1.1."
+            permitted = "Backtested research-only descriptive score; decisive directional metric excludes draws and no 1X2 probability is calibrated. Never substitute for Oracle V1.6 production probabilities or legacy LTSS_V1.1."
+        elif sheet.title == "Team Strength Challenger":
+            permitted = "TADSI_V0.1 research candidate only. Not historically backtested, not LTSS_V1.1, not TFSI_V1.0, not Oracle V1.6 and not betting eligible."
+        elif sheet.title == "Team Strength Challenger QA":
+            permitted = "Field-level data completeness summary only. It does not validate predictive skill or grant production/betting eligibility."
         elif sheet.title == "OMI REBUILD":
             permitted = "Exact-ID formula mirror of CURRENT. It does not repair upstream missing source values."
         elif sheet.title == "OMI REBUILD QA":
