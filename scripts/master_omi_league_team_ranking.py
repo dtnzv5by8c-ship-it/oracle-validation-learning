@@ -230,6 +230,18 @@ def build_league_form_rank_rows(
         kickoff = _utc(fixture.get("kickoff_utc"))
         league_id = _norm(fixture.get("provider_league_id"))
         season_id = _norm(fixture.get("league_season_id"))
+        if not league_id and season_id:
+            season_provider_ids = {
+                _norm(row.get("provider_league_id"))
+                for row in roster_manifest_by.values()
+                if _norm(row.get("league_season_id")) == season_id
+                and _norm(row.get("provider_league_id"))
+            }
+            if len(season_provider_ids) == 1:
+                league_id = next(iter(season_provider_ids))
+            elif len(season_provider_ids) > 1:
+                results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_SEASON_TO_LEAGUE_CROSSWALK_AMBIGUOUS"))
+                continue
         if not fid or fid in seen_fixture_ids:
             raise ValueError("LEAGUE_FORM_BLOCKED_FIXTURE_ID_INVALID")
         seen_fixture_ids.add(fid)
