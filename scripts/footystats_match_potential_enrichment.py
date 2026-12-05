@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
 MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 MI = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
+CACHE = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
+CACHE_META = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
 OUT = ROOT / "recovery/fixtures/current/intelligence/footystats_match_potential_enrichment_summary.json"
 API_BASE = "https://api.football-data-api.com/match"
 POTENTIAL_FIELDS = {
@@ -47,12 +49,24 @@ METADATA_FIELDS = [
     "fs_match_potential_report_period_id",
     "fs_match_potential_endpoint",
 ]
+REVALIDATION_FIELDS = [
+    "fs_match_potential_revalidation_spine_sha256",
+    "fs_match_potential_revalidation_fixture_id_set_sha256",
+    "fs_match_potential_revalidation_report_period_id",
+    "fs_match_potential_revalidation_status",
+]
+IDENTITY_FIELDS = [
+    "fixture_id","date","kickoff_utc","home_team","away_team",
+    "league_season_id","league_code","provider_home_id","provider_away_id",
+]
 FIELDNAMES = (
     list(POTENTIAL_FIELDS)
     + [key + "_status" for key in POTENTIAL_FIELDS]
     + [key + "_source_key" for key in POTENTIAL_FIELDS]
     + METADATA_FIELDS
+    + REVALIDATION_FIELDS
 )
+CACHE_FIELDNAMES = IDENTITY_FIELDS + FIELDNAMES
 
 
 def norm(value):
@@ -144,22 +158,42 @@ def fetch_match_details(api_key: str, fixture_id: str):
     raise RuntimeError(last_error or "FOOTYSTATS_MATCH_DETAILS_REQUEST_FAILED")
 
 
-def same_generation_reusable(row, fixture, spine_sha, fixture_set_sha, period_id):
+def same_generation_reusable(row, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations=None):
+    """Reuse a provider capture only when this individual fixture identity is unchanged.
+
+    Cohort-wide hashes belong to the original capture and are retained as provenance.
+    They do not need to equal today's cohort hashes when the exact Fixture ID, both
+    provider team IDs, season, kickoff and strict pre-kickoff capture still match.
+    """
+    if not row:
+        return False
     kickoff = parse_utc(fixture.get("kickoff_utc"))
     retrieved = parse_utc(row.get("fs_match_potential_retrieved_utc"))
+    source_generation=(
+        norm(row.get("fs_match_potential_spine_sha256")),
+        norm(row.get("fs_match_potential_fixture_id_set_sha256")),
+        norm(row.get("fs_match_potential_report_period_id")),
+    )
     try:
         no_home_away = int(float(row.get("fs_match_potential_provider_no_home_away")))
     except (TypeError, ValueError):
         return False
-    if not (
+    identity_ok=(
         norm(row.get("fs_match_potential_match_id")) == norm(fixture.get("fixture_id"))
         and norm(row.get("fs_match_potential_home_id")) == norm(fixture.get("provider_home_id"))
         and norm(row.get("fs_match_potential_away_id")) == norm(fixture.get("provider_away_id"))
         and norm(row.get("fs_match_potential_season_id")) == norm(fixture.get("league_season_id"))
         and norm(row.get("fs_match_potential_kickoff_utc")) == norm(fixture.get("kickoff_utc"))
-        and norm(row.get("fs_match_potential_spine_sha256")) == spine_sha
-        and norm(row.get("fs_match_potential_fixture_id_set_sha256")) == fixture_set_sha
-        and norm(row.get("fs_match_potential_report_period_id")) == period_id
+        and norm(row.get("home_team")) == norm(fixture.get("home_team"))
+        and norm(row.get("away_team")) == norm(fixture.get("away_team"))
+    )
+    trusted_source=(
+        all(source_generation)
+        and (trusted_generations is None or source_generation in trusted_generations)
+    )
+    if not (
+        identity_ok
+        and trusted_source
         and norm(row.get("fs_match_potential_status")) == "VERIFIED_PRE_KICKOFF"
         and norm(row.get("fs_match_potential_provider_match_status")).lower() == "incomplete"
         and no_home_away == 0
@@ -179,6 +213,20 @@ def same_generation_reusable(row, fixture, spine_sha, fixture_set_sha, period_id
             if not 0 <= value <= 100:
                 return False
     return True
+
+
+def identity_key(row):
+    return (
+        norm(row.get("fixture_id")),
+        norm(row.get("provider_home_id") or row.get("fs_match_potential_home_id")),
+        norm(row.get("provider_away_id") or row.get("fs_match_potential_away_id")),
+        norm(row.get("league_season_id") or row.get("fs_match_potential_season_id")),
+        norm(row.get("kickoff_utc") or row.get("fs_match_potential_kickoff_utc")),
+    )
+
+
+def git_blob_sha(data: bytes) -> str:
+    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
 
 
 def classify_match_response(fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id):
@@ -282,6 +330,42 @@ def main():
 
     old_by_id = {norm(row["fixture_id"]): row for row in intelligence}
     fixture_by_id = {norm(row["fixture_id"]): row for row in spine}
+
+    if not CACHE.is_file() or not CACHE_META.is_file():
+        raise SystemExit("FAIL-CLOSED: persistent exact-ID FootyStats cache or manifest is missing")
+    cache_meta = json.loads(CACHE_META.read_text(encoding="utf-8"))
+    cache_raw = CACHE.read_bytes()
+    if git_blob_sha(cache_raw) != norm(cache_meta.get("cache_git_blob_sha")):
+        raise SystemExit("FAIL-CLOSED: persistent FootyStats cache Git blob SHA mismatch")
+    source_generations = cache_meta.get("source_generations") or []
+    trusted_generations = {
+        (
+            norm(item.get("source_rolling_spine_sha256")),
+            norm(item.get("source_fixture_id_set_sha256")),
+            norm(item.get("source_report_period_id")),
+        )
+        for item in source_generations
+    }
+    root_source = next((
+        item for item in source_generations
+        if item.get("source_commit") == "f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6"
+        and item.get("source_git_blob_sha") == "59e5a254337d350056c8134c67c3f66398f86b10"
+    ), None)
+    if root_source is None:
+        raise SystemExit("FAIL-CLOSED: pinned historical FootyStats source generation is not registered")
+    cache_rows = load_rows(CACHE)
+    cache_by_identity = {}
+    for cached_row in cache_rows:
+        generation = (
+            norm(cached_row.get("fs_match_potential_spine_sha256")),
+            norm(cached_row.get("fs_match_potential_fixture_id_set_sha256")),
+            norm(cached_row.get("fs_match_potential_report_period_id")),
+        )
+        key = identity_key(cached_row)
+        if generation not in trusted_generations or not all(key) or key in cache_by_identity:
+            raise SystemExit("FAIL-CLOSED: cache has untrusted source lineage or duplicate fixture identity")
+        cache_by_identity[key] = cached_row
+
     fields = list(intelligence[0].keys())
     for field in FIELDNAMES:
         if field not in fields:
@@ -297,7 +381,23 @@ def main():
     for index, fixture_id in enumerate(spine_ids, start=1):
         fixture = fixture_by_id[fixture_id]
         row = dict(old_by_id[fixture_id])
-        if same_generation_reusable(row, fixture, spine_sha, fixture_set_sha, period_id):
+        key = identity_key(fixture)
+        cached = cache_by_identity.get(key)
+        candidate = row if same_generation_reusable(
+            row, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations
+        ) else cached
+        reused_this_row = bool(candidate and same_generation_reusable(
+            candidate, fixture, spine_sha, fixture_set_sha, period_id, trusted_generations
+        ))
+        if reused_this_row:
+            if candidate is not row:
+                row.update(candidate)
+            row.update({
+                "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                "fs_match_potential_revalidation_report_period_id": period_id,
+                "fs_match_potential_revalidation_status": "VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+            })
             reused += 1
             for field in POTENTIAL_FIELDS:
                 if norm(row.get(field + "_status")) == "DIRECT_PROVIDER":
@@ -311,6 +411,12 @@ def main():
                     fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id
                 )
                 row.update(record)
+                row.update({
+                    "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                    "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                    "fs_match_potential_revalidation_report_period_id": period_id,
+                    "fs_match_potential_revalidation_status": "VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+                })
                 total_calls += 1
                 for field in POTENTIAL_FIELDS:
                     if norm(row.get(field + "_status")) == "DIRECT_PROVIDER":
@@ -337,6 +443,10 @@ def main():
                     "fs_match_potential_fixture_id_set_sha256": fixture_set_sha,
                     "fs_match_potential_report_period_id": period_id,
                     "fs_match_potential_endpoint": "GET /match?match_id=<exact_fixture_id>",
+                    "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                    "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                    "fs_match_potential_revalidation_report_period_id": period_id,
+                    "fs_match_potential_revalidation_status": "BLOCKED_PROVIDER_REQUEST_FAILURE",
                 })
                 for field, provider_key in POTENTIAL_FIELDS.items():
                     row[field] = "UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED"
@@ -355,9 +465,7 @@ def main():
                 f"API calls={total_calls}; reused={reused}; errors={api_errors}",
                 flush=True,
             )
-        if index < len(spine_ids) and not same_generation_reusable(
-            old_by_id[fixture_id], fixture, spine_sha, fixture_set_sha, period_id
-        ):
+        if index < len(spine_ids) and not reused_this_row:
             # Keep request volume below the documented 1,800 requests/hour plan limit.
             time.sleep(2.05)
 
@@ -367,6 +475,76 @@ def main():
         writer.writeheader()
         writer.writerows(output_rows)
     os.replace(temp_path, MI)
+
+    # Persist the full exact-identity cache independently of the rolling MI CSV.
+    # New cohort rows are upserted by Fixture ID + home/away IDs + season + kickoff;
+    # changed kickoff/team identities remain distinct records and cannot be fuzzy-reused.
+    cache_by_identity = dict(cache_by_identity)
+    for output_row in output_rows:
+        key = identity_key(output_row)
+        if all(key):
+            cache_by_identity[key] = {field: output_row.get(field, "") for field in CACHE_FIELDNAMES}
+    cache_output_rows = list(cache_by_identity.values())
+    cache_temp = CACHE.with_suffix(".match-potential-cache.tmp")
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    with cache_temp.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=CACHE_FIELDNAMES, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(cache_output_rows)
+    os.replace(cache_temp, CACHE)
+
+    # Register every original source generation referenced by a persisted cache row.
+    generation_counts = {}
+    for cache_row in cache_output_rows:
+        generation = (
+            norm(cache_row.get("fs_match_potential_spine_sha256")),
+            norm(cache_row.get("fs_match_potential_fixture_id_set_sha256")),
+            norm(cache_row.get("fs_match_potential_report_period_id")),
+        )
+        if all(generation):
+            generation_counts[generation] = generation_counts.get(generation, 0) + 1
+    registered = {
+        (
+            norm(item.get("source_rolling_spine_sha256")),
+            norm(item.get("source_fixture_id_set_sha256")),
+            norm(item.get("source_report_period_id")),
+        ): item
+        for item in source_generations
+    }
+    for generation, row_count in generation_counts.items():
+        record = registered.get(generation)
+        if record is None:
+            record = {
+                "source_commit": None,
+                "source_path": str(MI.relative_to(ROOT)),
+                "source_git_blob_sha": None,
+                "source_report_period_id": generation[2],
+                "source_rolling_spine_sha256": generation[0],
+                "source_fixture_id_set_sha256": generation[1],
+                "source_rows": row_count,
+                "producer": "scripts/footystats_match_potential_enrichment.py",
+                "generated_utc": datetime.now(timezone.utc).isoformat(),
+                "workflow_run_id": norm(os.environ.get("GITHUB_RUN_ID")),
+                "evidence_status": "STRICT_PRE_KICKOFF_MATCH_DETAILS",
+            }
+            source_generations.append(record)
+            registered[generation] = record
+        else:
+            record["source_rows"] = row_count
+    cache_meta.update({
+        "cache_rows": len(cache_output_rows),
+        "cache_unique_fixture_ids": len({identity[0] for identity in cache_by_identity}),
+        "cache_unique_identities": len(cache_output_rows),
+        "cache_git_blob_sha": git_blob_sha(CACHE.read_bytes()),
+        "source_generations": source_generations,
+        "last_cache_update_utc": datetime.now(timezone.utc).isoformat(),
+        "last_cache_update_report_period_id": period_id,
+        "last_cache_update_spine_sha256": spine_sha,
+        "last_cache_update_fixture_id_set_sha256": fixture_set_sha,
+    })
+    meta_temp = CACHE_META.with_suffix(".match-potential-cache-manifest.tmp")
+    meta_temp.write_text(json.dumps(cache_meta, indent=2) + "\n", encoding="utf-8")
+    os.replace(meta_temp, CACHE_META)
 
     generated = datetime.now(timezone.utc).isoformat()
     summary = {
@@ -382,7 +560,10 @@ def main():
         "provider": "FootyStats",
         "endpoint": "GET https://api.football-data-api.com/match?match_id=<exact_fixture_id>",
         "provider_calls_made": total_calls,
-        "same_generation_rows_reused": reused,
+        "exact_fixture_identity_cache_rows_reused": reused,
+        "api_request_rows": total_calls,
+        "persistent_cache_rows": len(cache_output_rows),
+        "trusted_source_generations": len(source_generations),
         "request_errors": api_errors,
         "direct_provider_values_by_field": direct_by_field,
         "explicit_unavailable_by_field": missing_by_field,
@@ -394,7 +575,7 @@ def main():
         "canonical_market_intelligence_changed": False,
         "governance": (
             "Exact Fixture ID, team IDs, season ID, kickoff timestamp, incomplete match status, "
-            "home/away distinction, same-generation hashes and strict pre-kickoff retrieval are required."
+            "home/away distinction, trusted original source generations, separate current-cohort revalidation hashes, and strict pre-kickoff retrieval are required."
         ),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
