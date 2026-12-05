@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/master_omi_field_mapping.py"
       - "scripts/build_master_omi_current.py"
+      - "scripts/footystats_match_potential_enrichment.py"
+      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_master_omi_market_potential_and_team_strength.py"
       - "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv"
       - "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json"
@@ -24,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Master OMI source and mapping modules
-        run: python -m py_compile scripts/master_omi_field_mapping.py scripts/build_master_omi_current.py
+        run: python -m py_compile scripts/master_omi_field_mapping.py scripts/build_master_omi_current.py scripts/footystats_match_potential_enrichment.py
       - name: Run exact-ID, chronology and cross-cohort regression tests
         run: python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
       - name: Verify immutable cache provenance and Git blob integrity
@@ -43,16 +45,73 @@ jobs:
           with cache.open(newline="",encoding="utf-8-sig") as stream:
               rows=list(csv.DictReader(stream))
           ids=[row["fixture_id"].strip() for row in rows]
-          assert len(rows)==meta["cache_rows"]==565
-          assert len(ids)==len(set(ids))==565
-          assert hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()==meta["source_fixture_id_set_sha256"]
+          identity_keys=[
+              (
+                  row["fixture_id"].strip(),
+                  row["fs_match_potential_home_id"].strip(),
+                  row["fs_match_potential_away_id"].strip(),
+                  row["fs_match_potential_season_id"].strip(),
+                  row["fs_match_potential_kickoff_utc"].strip(),
+                  row["fs_match_potential_spine_sha256"].strip(),
+                  row["fs_match_potential_fixture_id_set_sha256"].strip(),
+                  row["fs_match_potential_report_period_id"].strip(),
+              )
+              for row in rows
+          ]
+          trusted={
+              (
+                  item["source_rolling_spine_sha256"],
+                  item["source_fixture_id_set_sha256"],
+                  item["source_report_period_id"],
+              )
+              for item in meta["source_generations"]
+          }
+          assert len(rows)==meta["cache_rows"]
+          assert len(identity_keys)==len(set(identity_keys)), "duplicate source cache record"
+          assert len(set(ids))==meta["cache_unique_fixture_ids"]
+          assert len(identity_keys)==meta["cache_unique_source_records"]
+          root=next(
+              item for item in meta["source_generations"]
+              if item.get("source_commit")=="f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6"
+              and item.get("source_git_blob_sha")=="59e5a254337d350056c8134c67c3f66398f86b10"
+          )
+          root_rows=[
+              row for row in rows
+              if (
+                  row["fs_match_potential_spine_sha256"],
+                  row["fs_match_potential_fixture_id_set_sha256"],
+                  row["fs_match_potential_report_period_id"],
+              )==(
+                  root["source_rolling_spine_sha256"],
+                  root["source_fixture_id_set_sha256"],
+                  root["source_report_period_id"],
+              )
+          ]
+          root_ids=[row["fixture_id"].strip() for row in root_rows]
+          assert len(root_rows)==root["source_rows"]
+          assert len(root_ids)==len(set(root_ids))
+          assert hashlib.sha256("\n".join(sorted(root_ids)).encode()).hexdigest()==root["source_fixture_id_set_sha256"]
+          fields={
+              "fs_btts_potential":"btts_potential",
+              "fs_o15_potential":"o15_potential",
+              "fs_o25_potential":"o25_potential",
+              "fs_u45_potential":"u45_potential",
+          }
+          from datetime import datetime
           for row in rows:
-              assert row["fs_match_potential_spine_sha256"]==meta["source_rolling_spine_sha256"]
-              assert row["fs_match_potential_fixture_id_set_sha256"]==meta["source_fixture_id_set_sha256"]
-              assert row["fs_match_potential_report_period_id"]==meta["source_report_period_id"]
-          audit=meta["audit_against_current_spine"]
-          assert audit["current_fixture_rows"]==533
-          assert audit["all_four_numeric_direct_fields"]==487
-          assert audit["current_kickoff_mismatch_rows"]==1
-          print(json.dumps({"status":"PASS","cache_rows":len(rows),"cache_git_blob_sha":blob,"current_exact_direct_rows":audit["all_four_numeric_direct_fields"],"blocked_kickoff_mismatches":audit["current_kickoff_mismatch_rows"]},indent=2))
+              generation=(
+                  row["fs_match_potential_spine_sha256"],
+                  row["fs_match_potential_fixture_id_set_sha256"],
+                  row["fs_match_potential_report_period_id"],
+              )
+              assert generation in trusted, "unregistered source generation"
+              for field,source_key in fields.items():
+                  if row[field+"_status"]=="DIRECT_PROVIDER":
+                      value=float(row[field])
+                      assert row[field+"_source_key"]==source_key
+                      assert 0<=value<=100
+                      captured=datetime.fromisoformat(row["fs_match_potential_retrieved_utc"].replace("Z","+00:00"))
+                      kickoff=datetime.fromisoformat(row["fs_match_potential_kickoff_utc"].replace("Z","+00:00"))
+                      assert captured<kickoff, "post-kickoff source value"
+          print(json.dumps({"status":"PASS","cache_rows":len(rows),"unique_fixture_ids":len(set(ids)),"trusted_source_generations":len(trusted),"cache_git_blob_sha":blob},indent=2))
           PY
