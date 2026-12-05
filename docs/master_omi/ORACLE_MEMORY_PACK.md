@@ -1301,3 +1301,21 @@ The completed historical research artifact is not an approved current-cohort pre
 - JE:JH source logic and QA are now repaired in the repository. The workbook fields become populated for the 487 eligible fixture rows when the next admissible current builder/export runs. The other 46 stay explicit unavailable unless valid new provider evidence is captured.
 - JI:JN remain unavailable until the independent research admission gates pass.
 - The user is reviewing the workbook sequentially. Add every newly identified defect to this section-by-section remediation register, with cause, upstream correction, downstream mapping/formula impact, automated test, workflow result and release limitation.
+
+
+### N2 workbook review and permanent JE:JH export gate — 5 December 2026
+
+- Uploaded \`OMI Report 05 Dec 2026 N2.xlsx\` is byte-identical to the prior N1 artifact: SHA-256 \`abc04e091789ee027e299d415cab260baaaa2c8773615b244859358b4e895009\`. It is not a post-remediation export.
+- \`Market Intelligence CURRENT\`: 533 unique Fixture IDs x 274 columns A:JN, zero physically blank data cells/columns; 38 worksheets. Many fields are explicit UNAVAILABLE/BLOCKED, so no-blank QA alone does not mean usable field coverage.
+- Metadata: 50 governed leagues; 39 league-season IDs; 533/533 exact FootyStats identities and strict pre-kickoff source fixtures; 1,066 Last-3 PPG side values; 41,574 field instances audited, 38,376 direct provider values and 3,198 explicit unavailable (92.3% direct).
+- JE:JH are still unavailable on every row in this workbook, despite the updated persistent cache audit for the same 533-fixture cohort showing 487 all-four direct numeric fixture records, 45 provider failures and one changed-kickoff fixture. The code fix was committed but this binary was not rebuilt.
+- Permanent release guard added:
+  - \`scripts/validate_master_omi_footystats_potential.py\` performs offline per-fixture source-to-workbook checks for JE:JH.
+  - \`tests/test_master_omi_footystats_potential_release_gate.py\` validates exact identity, registered source lineage, pre-kickoff chronology, provider status, value range/source key and explicit unavailable handling.
+  - \`.github/workflows/oracle-master-omi-excel.yml\` now runs the regression and fails the export if eligible JE:JH cache values do not pull through exactly.
+  - \`.github/workflows/footystats-match-potential-cache-regression.yml\` adds the test to push-triggered regression CI.
+- Commits: validator \`1a3f4e1e0d1127ef06ae8f80d18ab2fbd4bdd91e\`; tests \`cdf1b222792a9278d745eddca269ca9ed3675e92\`; export gate \`ee9032e9223041ba9757dd7f7812049bbacf1ff2\`; cache regression workflow \`476b1ec3d70c70138d6812448b02290dd41a1076\`.
+- These updates do not alter Oracle V1.6, the canonical 264-column schema, A:ET, or workbook formulas, and make no provider API calls. FootyStats usage remains 317/500 with 183 remaining; no reset or increase.
+- Other blocked groups remain governed: D:T/CB no exact-cohort V1.6 prediction ledger; JI:JN no approved scoreline sidecar; AA:AC no source index; AG:AH no approved risk formula; LTSS IR:JD source/method not recovered (do not substitute TFSI 0–100); provider markets/risk/team O1.5/xG fields absent or not fixture-linked; H2H has 116 no-match rows; 22 table positions invalid/missing; current actuals not admitted.
+- Detailed ordered findings and release procedure: \`reports/master_omi/market-intelligence-current-audit-2026-12-05-n2.md\`.
+- Required next action: after the push-triggered regression CI passes, manually dispatch the existing \`Oracle Master OMI Excel Export\` workflow from current public main. The export must pass the new JE:JH gate, OMI REBUILD QA, exact fixture-ID parity, A:ET immutability and freshness before release. Do not call the N2/N1 artifact repaired.
