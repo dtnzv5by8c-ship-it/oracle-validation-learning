@@ -108,7 +108,7 @@ mandatory = {
     "Schedule Reconciliation","History Cutoff UTC",
 }
 forecast_headers = {
-    "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
+    "Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
     "Home over 1.5 goals","Away over 1.5 goals",
     "Home 1X + Over 1.5","Away X2 + Over 1.5",
     "Home 1X + Under 4.5","Away X2 + Under 4.5",
@@ -116,8 +116,10 @@ forecast_headers = {
     "Goal Line Call (O/U 2.5)","Most Likely Total-Goals Band (derived)",
 }
 numeric_headers = {
+    # CURRENT D is empirical; the following entries are Oracle market outputs.
+    "BTTS Yes",
     # Oracle market outputs (promoted only when V1.6 production certification passes).
-    "BTTS Yes","Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
+    "Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
     "Home over 1.5 goals","Away over 1.5 goals",
     "Home 1X + Over 1.5","Away X2 + Over 1.5",
     "Home 1X + Under 4.5","Away X2 + Under 4.5",
@@ -973,7 +975,7 @@ for i,srow in enumerate(spine, start=2):
     # independent same-generation V1.6 certificate and prediction provenance pass.
     if predictions_admitted:
         production_alias={
-            "BTTS Yes":"BTTS_raw","Home 1X":"DC_HOME_raw","Away X2":"DC_AWAY_raw",
+            "Home 1X":"DC_HOME_raw","Away X2":"DC_AWAY_raw",
             "Home 1X + Over 1.5":"COMBO_HOME_raw","Away X2 + Over 1.5":"COMBO_AWAY_raw",
         }
         for h,src in production_alias.items():
@@ -991,7 +993,7 @@ for i,srow in enumerate(spine, start=2):
             # An intentional NO_BET row is a valid model outcome, not a missing prediction.
             # Prediction-market fields are explicitly classified as NO_BET rather than
             # treated as unexplained blanks; all non-prediction mandatory inputs remain blocking.
-            if h in {"BTTS Yes","Home 1X","Away X2","Home 1X + Over 1.5","Away X2 + Over 1.5","M-1UP Home","M-1UP Away"} and str(lrow.get("status","")).strip()=="NO_BET":
+            if h in {"Home 1X","Away X2","Home 1X + Over 1.5","Away X2 + Over 1.5","M-1UP Home","M-1UP Away"} and str(lrow.get("status","")).strip()=="NO_BET":
                 row_data[h]="NO_BET: MODEL_NOT_ELIGIBLE"
             else:
                 row_data[h]="UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE"
