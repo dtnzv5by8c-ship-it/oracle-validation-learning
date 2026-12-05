@@ -29,6 +29,7 @@ from scripts.master_omi_field_mapping import (
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
 from scripts.master_omi_data_currency import build_data_currency_map
+from scripts.master_omi_market_implied import build_market_implied_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "runtime/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
@@ -41,6 +42,7 @@ POTENTIAL_CACHE_MANIFEST = ROOT / "recovery/fixtures/current/intelligence/footys
 TEAM_STATE = ROOT / "database/current_prematch_team_state.csv"
 TEAM_STATE_MANIFEST = ROOT / "data/current_team_state_manifest.json"
 ACTUALS = ROOT / "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"
+MARKET_MATCHES = ROOT / "database/current_matches.csv"
 V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_integration_summary.json"
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
@@ -1324,6 +1326,7 @@ report_metadata = [
     ("FootyStats evidence", f"{fs_summary.get('intelligence_rows', 0)} field instances; {fs_summary.get('direct_provider_value_rows', 0)} direct provider values; {fs_summary.get('unavailable_value_rows', 0)} explicitly unavailable; {fs_summary.get('unverified_value_rows', 0)} unverified; {fs_summary.get('denominator_unavailable_rows', 0)} denominator unavailable."),
     ("Supporting tabs", "'Market Intelligence CURRENT', 'Market Data Coverage', 'TFSI Research', 'Research Forecast QA', 'Backtest Evidence', 'TFSI League Backtest' and 'TFSI Strength Bands' are generated for this report. TFSI and JI:JN are research-only; other inherited supporting tabs retain historical snapshots and must not be read as current-window evidence."),
     ("Data Currency & Coverage", "See the Data Currency & Coverage tab for exact Fixture-ID overlap and explicit CURRENT / HISTORICAL / RESEARCH / METADATA classification of every worksheet."),
+    ("Market-Implied 1X2", "Separate market reference worksheet. Decimal odds are admitted only by exact Fixture ID, team IDs, season, kickoff and pre-kickoff source retrieval; inverse odds are normalised to remove overround. These are not Oracle V1.6 probabilities."),
 ]
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
@@ -1371,6 +1374,15 @@ if "Market Data Coverage" in wb.sheetnames:
         coverage_ws.cell(coverage_row, 5).value = counts["not_validated"]
         coverage_ws.cell(coverage_row, 6).value = round(counts["populated"] / len(spine_ids) * 100, 2) if spine_ids else 0
 
+# Add a separate, explicitly labelled market-implied 1X2 reference sheet.
+# The persisted odds source is used offline; no API call or provider refresh occurs.
+if not MARKET_MATCHES.is_file() or MARKET_MATCHES.stat().st_size == 0:
+    market_odds_rows = []
+else:
+    with MARKET_MATCHES.open(newline="", encoding="utf-8-sig") as handle:
+        market_odds_rows = list(csv.DictReader(handle))
+market_implied_summary = build_market_implied_sheet(wb, spine, market_odds_rows)
+
 # Add a visible currency/fixture-ID map so historical support tabs cannot be
 # mistaken for current-window data. This is a new worksheet only; existing source
 # tabs and the protected canonical A:ET surface are not modified.
@@ -1415,6 +1427,7 @@ STATUS.write_text(json.dumps({
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
     "data_currency_map":data_currency_map_summary,
+    "market_implied_1x2":market_implied_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
