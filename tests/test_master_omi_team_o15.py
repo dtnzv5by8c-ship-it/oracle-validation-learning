@@ -30,6 +30,9 @@ def season_map():
 def history_manifest():
     return [{
         "provider_league_id": "L1",
+        "target_fixture_id": "TARGET-1",
+        "target_kickoff_utc": "2026-12-06T10:00:00+00:00",
+        "history_snapshot_id": "H-TARGET-1",
         "status": "VERIFIED_COMPLETE_TWO_YEAR_HISTORY",
         "pagination_complete": True,
         "complete_two_year_window": True,
@@ -50,6 +53,7 @@ def history():
     for index, (hg, ag) in enumerate(zip(home_goals, away_goals), start=1):
         output.append({
             "provider_league_id": "L1",
+            "history_snapshot_id": "H-TARGET-1",
             "provider_match_id": f"M{index}",
             "kickoff_utc": f"2026-12-0{index}T12:00:00+00:00",
             "status": "complete",
