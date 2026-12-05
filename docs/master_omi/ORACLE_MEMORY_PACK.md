@@ -1249,3 +1249,55 @@ This checkpoint supersedes the 4 December stale-source / pending-export notes ab
 - V1.6 readiness [Run 47477662755](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47477662755) remains `BLOCKED_MISSING_OR_INADMISSIBLE_PUBLIC_EVIDENCE`: no public V1.6 production engine/current generation ledger accepted. Keep all reports ANALYSIS ONLY.
 - Budget governance: manifest confirms 317/500 FootyStats attempts for the completed extraction. The remaining 183 were not consumed. A fresh full 533-fixture rebuild cannot be promised under that balance; do not start a second full refresh with a reset 500 ceiling (that would exceed the single approved 500-attempt cap). Require a fresh explicit budget approval for a complete new provider retrieval plan, or a defensible lower-call refresh plan.
 - The temporary one-shot dispatch bridge was removed after its successful final dispatch. No automatic retrigger should remain from that helper file.
+
+
+## Section-by-section workbook remediation — JE:JN, 5 December 2026
+
+This section supersedes the earlier statement above that the JE:JH values must not be reused from the older 565-fixture generation. The older cohort-wide generation hash must not be copied into the current cohort, but the original provider response for an individual fixture may be reused after strict per-fixture identity and chronology revalidation.
+
+### User's standing operating instruction
+
+Review the Master OMI workbook section by section. When any defect is found, remediate the complete path **upstream and downstream**, not by changing the exported workbook alone. Preserve the canonical schema, A:ET, formulas, existing cell addresses and the Oracle V1.6 production logic. Add a regression test and QA gate for every permanent correction. Keep an ordered remediation register as the workbook review continues.
+
+### First defect: Market Intelligence CURRENT, JE:JN
+
+- **JE** FootyStats BTTS Potential %
+- **JF** FootyStats Over 1.5 Potential %
+- **JG** FootyStats Over 2.5 Potential %
+- **JH** FootyStats Under 4.5 Potential %
+- **JI:JN** six research forecast fields: predicted total goals, total-goals probability, predicted match outcome, match-outcome probability, scoring profile and scoring-profile probability.
+
+The 5 December report initially showed explicit unavailable values across all 533 fixtures. Root cause for JE:JH: enrichment reuse required the old 565-fixture cohort's complete spine hash and Fixture-ID set hash to equal the new 533-fixture cohort. A legitimate subset of exact fixture captures was therefore rejected even though the individual provider response could still be revalidated.
+
+### JE:JH evidence audit and permitted recovery
+
+- Historical provider source: public repo commit `f8700d520c00d75dcc60ddad6dd9422dd4fcdbb6`, file `oracle_upcoming_50/footystats_market_intelligence.csv`, source blob `59e5a254337d350056c8134c67c3f66398f86b10`.
+- Original source generation: 565 fixtures; source spine SHA-256 `8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63`; source Fixture-ID set SHA-256 `2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3`.
+- Persistent, immutable source cache: `recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv`; 565 source records, 565 unique fixture IDs; cache Git blob SHA `c50c20a28aecc8201e70014d818279fa277c929c`.
+- Cache provenance manifest: `recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json`; records the pinned source commit/blob, source-generation hashes, provider counts and current-cohort subset audit.
+- Exact per-fixture comparison to the current 533-fixture spine: 533 found in cache; 532 retain exact Fixture ID, home/away provider IDs, season, kickoff and team names; 533 captures are pre-kickoff; 487 fixtures have all four direct numeric provider values with valid provider source keys and exact identity; 45 original provider request failures remain unavailable; 1 fixture has a changed kickoff and must not inherit the old response. **Do not infer or fill the remaining 46.**
+- No additional FootyStats API calls were made during this remediation. Existing approved request ceiling remains 500 total attempts for this period; previous usage was 317/500, with 183 remaining. No reset or budget increase is authorized.
+
+### Permanent changes committed to public main
+
+- `scripts/footystats_match_potential_enrichment.py`: now uses a persistent cache keyed by Fixture ID, home provider ID, away provider ID, season ID and kickoff. Retains multiple source generations; only reuses records with registered original lineage, exact individual fixture identity, incomplete provider match status, home/away distinction and strict pre-kickoff capture. Current-generation revalidation hashes/status are separate from the original source hashes. Cache is persisted after each enrichment run.
+- `scripts/build_master_omi_current.py`: verifies the persistent cache Git blob and source-generation registry; revalidates against the current spine before mapping JE:JH; preserves original source hashes; separately records current spine / Fixture-ID set / period revalidation; audits row and direct-field coverage. It does not write fabricated values.
+- `scripts/master_omi_field_mapping.py`: accepts a prior-generation source only after the builder's current per-fixture revalidation; explicitly blocks kickoff or identity changes and preserves the provider's original unavailable reason.
+- `tests/test_master_omi_market_potential_and_team_strength.py`: tests cross-cohort acceptance after exact revalidation and rejection after kickoff changes.
+- `tests/test_footystats_match_potential_cache.py`: tests cross-cohort reuse, changed kickoff rejection, changed team ID rejection, post-kickoff rejection, provider failure handling and preservation of multiple source generations.
+- `.github/workflows/footystats-match-potential-cache-regression.yml`: automated compilation, unit-test, cache-Git-blob, generation registry and chronology regression gate.
+- `.github/workflows/oracle-public-current-footystats-fixture-intelligence.yml`: audit now checks immutable trusted source generation plus separate current-cohort per-fixture revalidation rather than demanding whole-cohort hash identity.
+
+**Latest cache regression:** [Run 47517079918 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47517079918). Python compilation passed; 9 existing exact-ID / mapping / team-strength tests passed; 6 new persistent-cache tests passed; cache provenance and Git blob checks passed. Research forecast contract tests, locked snapshot alignment tests and the builder's schema compilation were also green on the current changes. No live provider enrichment or final workbook export was run as part of this code remediation.
+
+### JI:JN remains a separate research admission blocker
+
+The completed historical research artifact is not an approved current-cohort prediction sidecar. It reports `RESEARCH_ONLY_NOT_PROMOTED`; its source-trust policy is draft, and it explicitly does not admit current numeric fields until independent source approval and a current exact-cohort sidecar exist. Therefore JI:JN must remain explicitly unavailable. Do not substitute TFSI, legacy LTSS, V1.6 values or any unrelated historical forecast. The research contract tests passing confirms schema/mapping behavior, not approval of forecast values.
+
+### Workbook release status after this remediation
+
+- The existing 5 December XLSX remains an as-of snapshot and is stale under the 60-minute freshness watchdog. It has **not** been re-exported with the new cache recovery code.
+- The current source generation needs to be refreshed or explicitly requalified before a new export. Any attempt to refresh remaining FootyStats rows must respect the original 500-attempt ceiling; do not spend or reset the 183 remaining attempts without a defensible, approved request plan.
+- JE:JH source logic and QA are now repaired in the repository. The workbook fields become populated for the 487 eligible fixture rows when the next admissible current builder/export runs. The other 46 stay explicit unavailable unless valid new provider evidence is captured.
+- JI:JN remain unavailable until the independent research admission gates pass.
+- The user is reviewing the workbook sequentially. Add every newly identified defect to this section-by-section remediation register, with cause, upstream correction, downstream mapping/formula impact, automated test, workflow result and release limitation.
