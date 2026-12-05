@@ -1627,3 +1627,13 @@ The remaining screenshot fields intentionally stay unavailable:
 - BZ/CA/CB remain not graded / blocked because no current exact-cohort V1.6 ledger/certificate and settlement gate passed.
 
 Latest branch: `research/omi-screenshot-field-remediation-20261205`. No merge or exported XLSX from this branch is complete. Run dedicated PR tests, inspect the resulting artifact after a controlled exact-cohort build, confirm A:ET/OMI REBUILD/Data Currency parity, and only then release. Existing unrelated actuals test mismatch `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` remains separate; do not change its admission rules.
+
+### Latest PR/CI checkpoint — screenshot-led field remediation (5 December 2026)
+
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Branch: `research/omi-screenshot-field-remediation-20261205`
+- Latest PR head at check: `a0f994998dd8cbc6e81c47476482b22bf0c7b635`.
+- Dedicated historical-goal consensus CI run [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) PASSED: 5 new consensus tests, 22 existing field-mapping tests, 6 existing goal-context tests, compilation and integration assertions.
+- Broad snapshot-alignment run [47562455215](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455215) and exact-ID run [47562455301](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455301) remain failed by the known unrelated `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`; no actuals/settlement code was changed.
+- This validation is source-code/test validation only. No new current XLSX artifact has been created from PR #81 and no artifact QA / A:ET comparison has yet been performed on these changes. PR remains draft and must not be merged before the artifact gates pass.
+- Scheduled tasks remain active, hourly, in Africa/Johannesburg: OMI Build V3 at :00, independent Signal Validation V3 at :20, read-only 274-column QA V3 at :40.
