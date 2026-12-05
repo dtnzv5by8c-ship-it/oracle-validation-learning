@@ -29,6 +29,16 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         partial.append(["100", "2026-12-04", 1])
         partial.append(["OLD-3", "2026-11-10", 2])
 
+        odds = wb.create_sheet("Market-Implied 1X2")
+        odds.append(["Fixture ID", "Status"])
+        odds.append(["100", "VERIFIED"])
+        odds.append(["200", "UNAVAILABLE"])
+
+        goal_qa = wb.create_sheet("League Goal Environment QA")
+        goal_qa.append(["Fixture ID", "Status"])
+        goal_qa.append(["100", "VERIFIED"])
+        goal_qa.append(["200", "VERIFIED"])
+
         reference = wb.create_sheet("LLM Data Dictionary")
         reference.append(["Field", "Definition"])
         reference.append(["PPG", "Points per match"])
@@ -65,6 +75,8 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         self.assertEqual(mapped["Mixed Snapshot"]["status"], "PARTIAL_CURRENT_OVERLAP")
         self.assertEqual(mapped["Mixed Snapshot"]["current_matches"], 1)
         self.assertEqual(mapped["LLM Data Dictionary"]["status"], "REFERENCE_OR_METADATA")
+        self.assertEqual(mapped["Market-Implied 1X2"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
+        self.assertEqual(mapped["League Goal Environment QA"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["min_date"], "2026-12-04")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["max_date"], "2026-12-05")
 
