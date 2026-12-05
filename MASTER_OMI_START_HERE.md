@@ -117,3 +117,22 @@ This block supersedes earlier stale-source timing and pre-backtest status notes 
 - User explicitly approved a maximum of **500 total HTTP request attempts** for the exact `OMI-2026-12-04_2026-12-16` refresh. Retries count toward the same 500 ceiling. If reached, the workflow must stop before the next request; do not auto-increase the ceiling.
 - This approval supersedes the earlier outstanding numeric-cap question. A larger cap requires a new explicit user approval.
 - The GitHub Actions integration available in this session exposes repository/file and run-inspection actions but no workflow-dispatch action. Therefore the manual workflow cannot be launched from this session; it must be started in GitHub Actions UI with `report_start_date=2026-12-04`, `report_end_date=2026-12-16`, and `max_api_requests=500`. This is an execution-interface limitation, not a request for further authorization.
+
+
+## Certified Master OMI release — 5 December 2026
+
+This is the latest controlling status and supersedes all earlier stale-source and pending-export notes in this file.
+
+- **Final report:** [OMI Report 05 Dec 2026 N1](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664/artifacts/15897957903)
+- **Final export:** [Run 47442952664 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47442952664)
+- **Period:** 4–16 December 2026 UTC inclusive; locked ID `OMI-2026-12-04_2026-12-16`.
+- **Universe:** 50 governed leagues; 533 unique fixtures; 39 league-season IDs.
+- **FootyStats use:** 317/500 approved HTTP attempts; 183 remaining. Workbook export and the offline evidence rebuild used no further API calls.
+- **Workbook:** Market Intelligence CURRENT = 533 rows x 274 columns A:JN; OMI REBUILD = 533 rows x 275 columns, 146,042 formulas; 38 worksheets in final workbook.
+- **QA:** all workflow stages passed, including REBUILD QA/pull-through, current workbook structure, exact Fixture-ID parity and direct canonical A:ET comparison. A:ET is unchanged.
+- **Classification:** ANALYSIS ONLY. The current V1.6 prediction ledger has only 164 rows versus 533 fixtures and fails exact cohort parity; no production prediction/betting release is certified.
+- **Open data limitations:** JE:JH match potentials are explicitly unavailable because exact-generation enrichment identity is not verified; JI:JN research forecasts are explicitly unavailable because the approved same-generation scoreline sidecar is absent. Do not fill these from stale runs or guessed values. Existing supporting legacy tabs remain historical snapshots unless their current-cohort lineage is separately certified.
+
+Permanent detailed record, hashes, validation counts, data limitations and corrective code changes: `docs/master_omi/ORACLE_MEMORY_PACK.md` under “Master OMI completion checkpoint — 5 December 2026”.
+
+Public repo boundary remains `dtnzv5by8c-ship-it/oracle-validation-learning` only. Keep the 264-column canonical sheet and A:ET immutable; preserve append-only JE:JN; do not change Oracle V1.6 production logic.
