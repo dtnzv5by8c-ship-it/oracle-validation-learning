@@ -326,6 +326,13 @@ ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
 actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size else []
+roster_rows=read_csv(LEAGUE_FORM_ROSTER) if LEAGUE_FORM_ROSTER.is_file() and LEAGUE_FORM_ROSTER.stat().st_size else []
+roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST) if LEAGUE_FORM_ROSTER_MANIFEST.is_file() and LEAGUE_FORM_ROSTER_MANIFEST.stat().st_size else []
+league_form_matches=read_csv(LEAGUE_FORM_MATCHES) if LEAGUE_FORM_MATCHES.is_file() and LEAGUE_FORM_MATCHES.stat().st_size else []
+league_form_match_manifests=read_csv(LEAGUE_FORM_MATCH_MANIFEST) if LEAGUE_FORM_MATCH_MANIFEST.is_file() and LEAGUE_FORM_MATCH_MANIFEST.stat().st_size else []
+team_o15_season_map=read_csv(TEAM_O15_SEASON_MAP) if TEAM_O15_SEASON_MAP.is_file() and TEAM_O15_SEASON_MAP.stat().st_size else []
+team_o15_history=read_csv(TEAM_O15_HISTORY) if TEAM_O15_HISTORY.is_file() and TEAM_O15_HISTORY.stat().st_size else []
+team_o15_history_manifests=read_csv(TEAM_O15_HISTORY_MANIFEST) if TEAM_O15_HISTORY_MANIFEST.is_file() and TEAM_O15_HISTORY_MANIFEST.stat().st_size else []
 
 from datetime import datetime, timezone
 def parse_ts(v):
