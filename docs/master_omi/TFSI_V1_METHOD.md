@@ -1,6 +1,6 @@
 # Team Form Strength Index (TFSI) V1.0
 
-**Status:** Experimental descriptive indicator; not yet historically backtested or calibrated.  
+**Status:** Chronologically backtested research-only descriptive indicator; not calibrated as a 1X2 probability and not betting eligible.  
 **Introduced:** 2 December 2026  
 **Scope:** Market Intelligence CURRENT only. This is not Oracle V1.6 production logic.
 
@@ -46,9 +46,30 @@ The worksheet is generated for the current fixture set and is explicitly researc
 
 The four FootyStats Match Details potential fields remain a separate append-only block at JE:JH. They remain provider potential indicators, not Oracle probabilities.
 
+## Completed chronological historical backtest
+
+The dedicated TFSI V1.0 chronological backtest completed on 4 December 2026. Its historical input contained 11,128 clean unique matches across 30 league codes (21 March 2025 to 20 September 2026). The model was validated on 1 June 2025 to 31 March 2026, then evaluated on the untouched holdout from 1 April to 20 September 2026.
+
+| Holdout measure | Result |
+|---|---:|
+| Holdout fixtures | 2,854 |
+| Both-team numeric TFSI pairs | 2,531 (88.68%) |
+| Decisive matches evaluated | 1,857 |
+| Draws in numeric cohort, excluded from directional accuracy | 674 |
+| TFSI decisive-direction accuracy | 60.90% |
+| Last-5 PPG baseline decisive-direction accuracy | 58.54% |
+| Directional lift | +2.37 percentage points |
+| Paired lift 95% bootstrap interval | +0.86 to +3.82 percentage points |
+| Exact paired McNemar p-value | 0.00228 |
+| Pearson correlation, score difference vs goal difference | 0.251 |
+| Spearman correlation, score difference vs goal difference | 0.246 |
+
+The result supports incremental directional discrimination over the Last-5 PPG baseline on this historical cohort. It does **not** establish calibrated probabilities. Draws were excluded from directional accuracy rather than predicted. Historical team identity used immutable match IDs and normalized same-league team labels; the archive did not retain provider Team-ID lineage. The backtest spans 30 league codes, not the full governed 50-league universe.
+
 ## Governance and validation
 
 - TFSI does not alter Oracle V1.6 probabilities, thresholds, eligibility, calibration or production decisions.
 - TFSI must not populate production/betting market columns or turn a NO BET / unavailable row into an eligible prediction.
-- TFSI V1.0 is exploratory until historical backtesting tests whether score differences discriminate match outcomes and whether calibration or league-specific scaling is required.
+- TFSI V1.0 is **BACKTESTED_RESEARCH_ONLY**. It remains uncalibrated, does not forecast draws, and is not approved for production or betting.
+- Its evidence-weight coverage is not statistical confidence, a probability, or calibration quality.
 - Any later methodology change requires a new version, documented backtest and approval. Do not silently change weights during a production report run.
