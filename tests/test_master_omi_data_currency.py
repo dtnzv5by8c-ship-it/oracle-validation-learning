@@ -39,6 +39,16 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         goal_qa.append(["100", "VERIFIED"])
         goal_qa.append(["200", "VERIFIED"])
 
+        league_form_qa = wb.create_sheet("League Form Cohort QA")
+        league_form_qa.append(["Fixture ID", "Status"])
+        league_form_qa.append(["100", "BLOCKED"])
+        league_form_qa.append(["200", "BLOCKED"])
+
+        team_o15_qa = wb.create_sheet("Team O1.5 Derivation QA")
+        team_o15_qa.append(["Fixture ID", "Status"])
+        team_o15_qa.append(["100", "BLOCKED"])
+        team_o15_qa.append(["200", "BLOCKED"])
+
         reference = wb.create_sheet("LLM Data Dictionary")
         reference.append(["Field", "Definition"])
         reference.append(["PPG", "Points per match"])
@@ -77,6 +87,8 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         self.assertEqual(mapped["LLM Data Dictionary"]["status"], "REFERENCE_OR_METADATA")
         self.assertEqual(mapped["Market-Implied 1X2"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
         self.assertEqual(mapped["League Goal Environment QA"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
+        self.assertEqual(mapped["League Form Cohort QA"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
+        self.assertEqual(mapped["Team O1.5 Derivation QA"]["status"], "EXACT_CURRENT_FIXTURE_ID_SET")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["min_date"], "2026-12-04")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["max_date"], "2026-12-05")
 
