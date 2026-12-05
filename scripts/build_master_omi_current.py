@@ -734,6 +734,44 @@ for c,h in enumerate(current_headers, start=1):
         cell.comment=Comment(extension_fields[h]["description"],"Project Oracle")
         ws.column_dimensions[cell.column_letter].width=17
 
+# Keep the current-only BTTS definition distinct from the locked historical
+# Market Intelligence dictionary entry. Never repurpose the canonical D meaning.
+if "LLM Data Dictionary" in wb.sheetnames:
+    dictionary_ws = wb["LLM Data Dictionary"]
+    btts_dictionary_entry = {
+        "A": "Market Intelligence CURRENT",
+        "B": "Current-period fixture evidence surface. Values are mapped by exact Fixture ID with field-level source and chronology checks.",
+        "C": "4",
+        "D": "BTTS Yes",
+        "E": "Pooled percentage of the qualifying historical matches recorded for the current fixture's home and away teams in which both teams scored. This is empirical evidence, not an outcome forecast.",
+        "F": "Weighted pooled rate = ((Home seasonBTTSPercentage_overall × Home seasonMatchesPlayed_overall) + (Away seasonBTTSPercentage_overall × Away seasonMatchesPlayed_overall)) ÷ (Home seasonMatchesPlayed_overall + Away seasonMatchesPlayed_overall). Both source values and denominators require DIRECT_PROVIDER status, exact side team ID, exact source key, valid numeric bounds, and cutoff and retrieval timestamps strictly before kickoff.",
+        "G": "Percentage points, 0–100; numeric.",
+        "H": "Not an Oracle V1.6 probability. The canonical historical Market Intelligence D dictionary entry remains unchanged.",
+    }
+    existing_btts_rows = [
+        row for row in range(2, dictionary_ws.max_row + 1)
+        if str(dictionary_ws.cell(row, 1).value or "").strip() == "Market Intelligence CURRENT"
+        and str(dictionary_ws.cell(row, 3).value or "").strip() == "4"
+        and str(dictionary_ws.cell(row, 4).value or "").strip() == "BTTS Yes"
+    ]
+    if len(existing_btts_rows) > 1:
+        die("MASTER_OMI_BLOCKED_DUPLICATE_CURRENT_BTTS_DICTIONARY_ENTRIES",
+            rows=existing_btts_rows)
+    if existing_btts_rows:
+        dictionary_row = existing_btts_rows[0]
+    else:
+        dictionary_row = dictionary_ws.max_row + 1
+        style_source_row = max(2, dictionary_ws.max_row)
+        for column in range(1, 9):
+            source_cell = dictionary_ws.cell(style_source_row, column)
+            target_cell = dictionary_ws.cell(dictionary_row, column)
+            if source_cell.has_style:
+                target_cell._style = copy_style(source_cell._style)
+            target_cell.number_format = source_cell.number_format
+            target_cell.alignment = copy_style(source_cell.alignment)
+    for column, letter in enumerate("ABCDEFGH", start=1):
+        dictionary_ws.cell(dictionary_row, column).value = btts_dictionary_entry[letter]
+
 base_row=locked_ws[2]
 for i,srow in enumerate(spine, start=2):
     fid=str(srow["fixture_id"]).strip()
