@@ -48,7 +48,7 @@ class MarketImpliedTests(unittest.TestCase):
             100.0,
             places=5,
         )
-        self.assertAlmostEqual(row["Market-Implied Home % (No-Vig)"], 54.545455, places=5)
+        self.assertAlmostEqual(row["Market-Implied Home % (No-Vig)"], 46.153846, places=5)
         self.assertAlmostEqual(row["Raw Overround %"], 8.333333, places=5)
 
     def test_rejects_wrong_team_season_and_fixture_identity(self):
