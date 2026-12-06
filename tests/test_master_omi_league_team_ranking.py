@@ -151,6 +151,37 @@ class LeagueTeamRankingTests(unittest.TestCase):
         self.assertEqual(row["Status"], "VERIFIED_FULL_PROVIDER_COHORT_LAST5")
         self.assertEqual(row["Provider League ID"], "L1")
 
+    def test_fixture_keyed_roster_snapshots_support_multiple_dates_in_one_season(self):
+        first = fixture()
+        second = fixture()
+        second["fixture_id"] = "TARGET-2"
+        second["date"] = "2026-12-07"
+        second["kickoff_utc"] = "2026-12-07T10:00:00+00:00"
+        second["provider_home_id"] = "1"
+        second["provider_away_id"] = "4"
+        roster = roster_rows() + [
+            {**row, "roster_snapshot_id": "R2"} for row in roster_rows()
+        ]
+        roster_meta = [
+            {**roster_manifest()[0], "target_fixture_id": "TARGET-1"},
+            {**roster_manifest()[0], "target_fixture_id": "TARGET-2", "roster_snapshot_id": "R2"},
+        ]
+        match_meta = [
+            match_manifest()[0],
+            {**match_manifest()[0], "target_fixture_id": "TARGET-2",
+             "target_kickoff_utc": second["kickoff_utc"]},
+        ]
+        rows = build_league_form_rank_rows(
+            [first, second], roster, roster_meta, match_rows(), match_meta
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([row["Status"] for row in rows], [
+            "VERIFIED_FULL_PROVIDER_COHORT_LAST5",
+            "VERIFIED_FULL_PROVIDER_COHORT_LAST5",
+        ])
+        self.assertEqual(rows[0]["Roster Snapshot ID"], "R1")
+        self.assertEqual(rows[1]["Roster Snapshot ID"], "R2")
+
     def test_missing_season_to_provider_league_crosswalk_fails_closed(self):
         target = fixture()
         target.pop("provider_league_id")
