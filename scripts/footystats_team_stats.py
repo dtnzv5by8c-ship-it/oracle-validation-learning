@@ -73,3 +73,42 @@ def get_team_stat(
         if key in conflicts:
             return None, "CONFLICT", key
     return None, "MISSING", None
+
+
+def get_team_position(
+    team: Mapping[str, Any] | None,
+) -> tuple[int | None, str, str | None]:
+    """Select an exact positive table position across documented/legacy aliases.
+
+    A zero in the top-level `table_position` field is commonly an unavailable
+    placeholder. Do not stop at that sentinel if `leaguePosition_overall`
+    contains a valid direct value. If two valid positive aliases disagree, fail
+    closed rather than choosing one.
+    """
+    valid: dict[int, str] = {}
+    invalid_seen = False
+    conflict_seen: str | None = None
+    for key in ("table_position", "leaguePosition_overall"):
+        raw, status, source_key = get_team_stat(team, key)
+        if status == "CONFLICT":
+            conflict_seen = key
+            continue
+        if status != "DIRECT":
+            continue
+        try:
+            number = float(raw)
+        except (TypeError, ValueError):
+            invalid_seen = True
+            continue
+        if not number.is_integer() or number <= 0:
+            invalid_seen = True
+            continue
+        valid[int(number)] = source_key or key
+    if conflict_seen:
+        return None, "CONFLICT", conflict_seen
+    if len(valid) > 1:
+        return None, "CONFLICT", "TABLE_POSITION_ALIASES_DISAGREE"
+    if len(valid) == 1:
+        number, key = next(iter(valid.items()))
+        return number, "DIRECT", key
+    return (None, "INVALID", "table_position") if invalid_seen else (None, "MISSING", None)
