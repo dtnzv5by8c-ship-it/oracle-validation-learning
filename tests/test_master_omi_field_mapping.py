@@ -360,7 +360,9 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "UNAVAILABLE: DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE",
         )
 
-    def test_team_prediction_risk_is_admitted_as_documented_volatility_percentage(self):
+    def test_team_prediction_risk_remains_blocked_until_provider_semantics_are_verified(self):
+        # Even an exact-team, pre-kickoff numeric value from the apparent `risk`
+        # key is not a percentage until provider unit, range and direction are proven.
         intel = dict(self.intel)
         intel.update(self._direct_metric(
             "fs_home_prediction_risk_pct", 34.5, 101, "risk"
@@ -369,8 +371,9 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "fs_away_prediction_risk_pct", 67.0, 202, "risk"
         ))
         fields = footystats_team_intelligence_fields(self.fixture, intel)
-        self.assertEqual(fields["FootyStats Home Prediction Risk %"], 34.5)
-        self.assertEqual(fields["FootyStats Away Prediction Risk %"], 67.0)
+        expected = "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+        self.assertEqual(fields["FootyStats Home Prediction Risk %"], expected)
+        self.assertEqual(fields["FootyStats Away Prediction Risk %"], expected)
 
     def test_team_prediction_risk_rejects_bad_scale_source_key_or_chronology(self):
         intel = dict(self.intel)
