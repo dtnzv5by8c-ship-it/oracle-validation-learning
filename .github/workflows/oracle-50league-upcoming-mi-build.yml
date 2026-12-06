@@ -979,6 +979,64 @@ jobs:
           team_state_manifest_path.parent.mkdir(parents=True,exist_ok=True)
           team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\n",encoding="utf-8")
 
+          # Persist the complete source snapshots already fetched above for the
+          # approved CP:CQ / CR:CU and FW:FX derived fields. This stage makes no
+          # provider calls; it serialises the same budget-counted responses.
+          from scripts.master_omi_derivation_source_builder import (
+              build_master_omi_derivation_sources, DERIVATION_CSV_HEADERS
+          )
+          derivation_artifacts=build_master_omi_derivation_sources(
+              spine_rows=spine,
+              provider_league_id_by_season=provider_league_id_by_season,
+              catalogue_retrieved_utc=catalogue_retrieved_utc,
+              catalogue_source_sha256=catalogue_source_sha256,
+              team_cache=team_cache_for_derivation,
+              matches_by_provider_season=matches_by_provider_season,
+              history_seasons_by_current=history_seasons_by_current,
+              season_matches_by_current=season_matches,
+              match_history_pagination_complete=match_history_pagination_complete,
+              history_retrieved_utc=history_retrieved_utc,
+          )
+          derivation_source_summary={}
+          for relative_path,source_rows in derivation_artifacts.items():
+              output_path=Path(relative_path)
+              output_path.parent.mkdir(parents=True,exist_ok=True)
+              fieldnames=DERIVATION_CSV_HEADERS[relative_path]
+              with output_path.open("w",encoding="utf-8",newline="") as fh:
+                  writer=csv.DictWriter(fh,fieldnames=fieldnames,extrasaction="ignore")
+                  writer.writeheader()
+                  writer.writerows(source_rows)
+              derivation_source_summary[relative_path]={
+                  "rows":len(source_rows),
+                  "sha256":hashlib.sha256(output_path.read_bytes()).hexdigest(),
+              }
+          derivation_summary={
+              "source_artifacts":derivation_source_summary,
+              "roster_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/league_form/current_roster_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE"
+              ),
+              "current_season_match_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/league_form/current_fixture_match_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE"
+              ),
+              "two_year_history_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/team_o15/two_year_history_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY"
+              ),
+              "provider_api_calls_added_by_derivation_persistence":0,
+              "provider_calls_reused":"existing league-list, league-teams and paginated league-matches responses",
+          }
+          summary["derived_field_source_artifacts"]=derivation_summary
+          summary["catalogue_retrieved_utc"]=catalogue_retrieved_utc
+          summary["catalogue_source_sha256"]=catalogue_source_sha256
+          # Rewrite both current manifests after the additional source outputs are
+          # present, keeping their generation lineage in a single locked snapshot.
+          (out/"build_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+          (Path("data/fixtures")/"governed_50league_current_manifest.json").write_text(
+              json.dumps(summary,indent=2)+"\n",encoding="utf-8"
+          )
+
       - name: Validate rolling current fixture spine persistence
         run: |
           set -euo pipefail
