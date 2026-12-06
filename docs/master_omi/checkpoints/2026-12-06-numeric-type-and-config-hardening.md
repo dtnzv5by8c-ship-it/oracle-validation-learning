@@ -91,3 +91,22 @@ The exporter has NOT yet produced a workbook from the new numeric-type changes. 
 7. Retain the workbook SHA-256, artifact ID, workflow run IDs and QA output in the release record.
 
 No new workbook is certified or released by this checkpoint.
+
+
+## Interim N1 review-copy artifact — 6 December 2026
+
+A clearly labelled local review copy has been produced from the existing N1 export so Nolan can review the numeric-cell correction without treating the old workbook as a new pipeline export.
+
+- Review file: `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED.xlsx`
+- SHA-256: `5063e4d495f1511b77ff798b27a287436e4334cee81b27ab4917c4b522602e92`
+- Source N1 export: GitHub Actions run `47617088257`, original source commit `0216be7d183aabdc676eefaeef5d1257b618108a`.
+- Report cohort: 533 fixture rows, 274 columns, period `OMI-2026-12-04_2026-12-16`.
+- Numeric contract audited: 180 numeric headings, including 32 integer headings; 63,759 native numeric cells verified and 32,714 explicit status/unavailable text cells retained.
+- Type QA: zero remaining numeric-type or identifier-type issues across the contract.
+- Four exact-join identifiers remain text for all 533 rows.
+- All 146,042 formula expressions are preserved and were compared to the original N1 workbook; full calculation has not been independently executed. Excel full recalculation on open is enabled.
+- The `Market Intelligence` worksheet XML, including its protected A:ET surface, is byte-identical to the source N1 workbook.
+- The old inherited Report Configuration was replaced in this review copy with explicit current period, source lineage, branch/PR lineage, numeric contract version, stale-source status and analysis-only status.
+- Original fixture/source snapshot was generated `2026-12-04T22:31:22.951470+00:00`; it is stale against the 60-minute live-report gate. No provider refresh or additional API calls were made.
+- This workbook is an **INTERIM REVIEW COPY ONLY**. It is not a newly generated workflow artifact, not a fresh live report, not an independently recalculated workbook, and not certified for production or betting.
+- Do not replace the canonical template or merge PR #81 on the basis of this local copy. A controlled latest-PR export and full release gates remain outstanding.
