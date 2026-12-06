@@ -1022,8 +1022,6 @@ for i,srow in enumerate(spine, start=2):
         "FootyStats Home Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_HOME_WIN_PROBABILITY_FIELD",
         "FootyStats Draw % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_DRAW_PROBABILITY_FIELD",
         "FootyStats Away Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_AWAY_WIN_PROBABILITY_FIELD",
-        "FootyStats Home Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
-        "FootyStats Away Prediction Risk %": "UNAVAILABLE: PROVIDER_PREDICTION_RISK_FIELD_SCALE_AND_DIRECTION_NOT_VERIFIED",
     })
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
