@@ -75,3 +75,17 @@ A run on `main` alone will not include draft PR #81 source changes. Ensure the s
 6. Do not merge PR #81 or release until the new workbook and all independent gates pass.
 
 No provider request, code modification, workbook modification, PR merge or production-model change was made during this continuation.
+
+ 
+## Additional API budget audit — all provider-calling stages
+
+A deeper scan of the downstream workflow files found two additional FootyStats callers that are not covered by the producer's per-run request counter:
+
+1. `.github/workflows/oracle-public-fixture-reconciliation.yml` directly calls FootyStats `todays-matches`, `league-list` and paginated `league-matches`. It has retry loops but no explicit `max_api_requests`, request-attempt counter or rolling-window accounting.
+2. `.github/workflows/oracle-public-current-footystats-fixture-intelligence.yml` invokes `scripts/footystats_match_potential_enrichment.py`, which directly calls the FootyStats Match Details endpoint and retries up to four attempts per fixture. This workflow also has no visible explicit request budget input/counter.
+
+These workflows share the `oracle-public-current-evidence-writer` concurrency group with the 50-league producer, so their execution is serialized at workflow level. Serialization does not create a rolling-hour request ledger: sequential runs/stages can still cumulatively exceed the user's 1,500/hour ceiling, and the coordinator's 500 limit is passed only to the source producer.
+
+**Hard stop:** do not dispatch the one-click full pipeline or any provider-calling child workflow until all FootyStats callers use a common rolling-60-minute budget mechanism (or an equivalent centrally enforced aggregate quota), every retry and pagination attempt is counted, the aggregate total stays at or below 1,350 attempts per rolling hour (10% reserve), and the live provider/account quota is verified. Do not assume the provider workflows are safe just because the 50-league producer test passes.
+
+The other coordinator stages appear to consume persisted files/artifacts and GitHub Actions data; the audit above explicitly identified the two additional direct FootyStats paths requiring budget instrumentation. Re-audit all provider callers before enabling calls.
