@@ -282,13 +282,38 @@ ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
 actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size else []
-roster_rows=read_csv(LEAGUE_FORM_ROSTER) if LEAGUE_FORM_ROSTER.is_file() and LEAGUE_FORM_ROSTER.stat().st_size else []
-roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST) if LEAGUE_FORM_ROSTER_MANIFEST.is_file() and LEAGUE_FORM_ROSTER_MANIFEST.stat().st_size else []
-league_form_matches=read_csv(LEAGUE_FORM_MATCHES) if LEAGUE_FORM_MATCHES.is_file() and LEAGUE_FORM_MATCHES.stat().st_size else []
-league_form_match_manifests=read_csv(LEAGUE_FORM_MATCH_MANIFEST) if LEAGUE_FORM_MATCH_MANIFEST.is_file() and LEAGUE_FORM_MATCH_MANIFEST.stat().st_size else []
-team_o15_season_map=read_csv(TEAM_O15_SEASON_MAP) if TEAM_O15_SEASON_MAP.is_file() and TEAM_O15_SEASON_MAP.stat().st_size else []
-team_o15_history=read_csv(TEAM_O15_HISTORY) if TEAM_O15_HISTORY.is_file() and TEAM_O15_HISTORY.stat().st_size else []
-team_o15_history_manifests=read_csv(TEAM_O15_HISTORY_MANIFEST) if TEAM_O15_HISTORY_MANIFEST.is_file() and TEAM_O15_HISTORY_MANIFEST.stat().st_size else []
+
+# These are required producer outputs, not optional enrichment files. Older builds
+# silently replaced absent dependencies with empty lists, which produced 533
+# explicit-but-unhelpful UNAVAILABLE cells. Fail before workbook generation when
+# any source artefact is missing; the producer now persists all seven from the
+# already-budgeted catalogue, league-teams, and league-matches responses.
+required_derivation_source_paths = [
+    LEAGUE_FORM_ROSTER,
+    LEAGUE_FORM_ROSTER_MANIFEST,
+    LEAGUE_FORM_MATCHES,
+    LEAGUE_FORM_MATCH_MANIFEST,
+    TEAM_O15_SEASON_MAP,
+    TEAM_O15_HISTORY,
+    TEAM_O15_HISTORY_MANIFEST,
+]
+missing_derivation_sources = [
+    str(path.relative_to(ROOT)) for path in required_derivation_source_paths
+    if not path.is_file() or path.stat().st_size == 0
+]
+if missing_derivation_sources:
+    die(
+        "MASTER_OMI_BLOCKED_REQUIRED_DERIVATION_SOURCE_ARTIFACTS_MISSING",
+        missing_paths=missing_derivation_sources,
+        required_outputs="Oracle 50-League producer must persist exact PIT roster, current-season match, season crosswalk, and complete two-year team scoreline artifacts.",
+    )
+roster_rows=read_csv(LEAGUE_FORM_ROSTER)
+roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST)
+league_form_matches=read_csv(LEAGUE_FORM_MATCHES)
+league_form_match_manifests=read_csv(LEAGUE_FORM_MATCH_MANIFEST)
+team_o15_season_map=read_csv(TEAM_O15_SEASON_MAP)
+team_o15_history=read_csv(TEAM_O15_HISTORY)
+team_o15_history_manifests=read_csv(TEAM_O15_HISTORY_MANIFEST)
 
 from datetime import datetime, timezone
 def parse_ts(v):
