@@ -68,3 +68,8 @@ The mirror is not a data-acquisition layer: it cannot repair missing upstream va
 ## User review status
 
 Nolan is reviewing the 6 December N1 workbook. Incorporate his section-by-section findings into the permanent upstream mapping/tests, then issue a new controlled export. This checkpoint is the resume point; do not repeat the already completed analysis from scratch.
+
+
+## Weekly execution automation boundary
+
+The report/export chain is currently operator-dispatched through the dates-only One-Click Public Pipeline after the governed runtime generation is available. The hourly `Oracle Signal & Forecast Validation V3` task is a separate read-only validation lane; it does not build or publish the weekly OMI workbook. Do not describe the OMI export as fully scheduled/autonomous. A future weekly scheduler must wait for the successful current-generation upstream runtime, pass the exact start/end dates, and then await the same exporter QA gates before publication. Do not invent or reuse next week's dates before they are approved.
