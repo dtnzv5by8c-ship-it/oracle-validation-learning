@@ -11,6 +11,14 @@ on:
       - "tests/test_master_omi_numeric_types.py"
       - "scripts/master_omi_actuals.py"
       - "tests/test_master_omi_actuals.py"
+      - "scripts/master_omi_derivation_source_builder.py"
+      - "scripts/master_omi_league_team_ranking.py"
+      - "scripts/master_omi_team_o15.py"
+      - "tests/test_master_omi_derivation_source_builder.py"
+      - "tests/test_master_omi_league_team_ranking.py"
+      - "tests/test_master_omi_team_o15.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
       - "tests/test_footystats_goal_consensus.py"
       - "tests/test_master_omi_field_mapping.py"
       - "tests/test_footystats_goal_context.py"
@@ -43,6 +51,9 @@ jobs:
             scripts/build_master_omi_current.py \
             scripts/master_omi_data_currency.py \
             scripts/master_omi_actuals.py \
+            scripts/master_omi_derivation_source_builder.py \
+            scripts/master_omi_league_team_ranking.py \
+            scripts/master_omi_team_o15.py \
             scripts/validate_master_omi_numeric_types.py
 
       - name: Run historical goal consensus source / formula / chronology tests
@@ -61,6 +72,13 @@ jobs:
       - name: Run native Excel numeric-type contract regressions
         run: |
           python -m unittest discover -s tests -p "test_master_omi_numeric_types.py" -v
+
+      - name: Run complete roster, current-season match and two-year Team O1.5 source regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_derivation_source_builder.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_league_team_ranking.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_team_o15.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
 
       - name: Enforce builder and sheet integration
         run: |
@@ -87,5 +105,17 @@ jobs:
           assert "GOAL_SIGNAL_THRESHOLD_NOT_APPROVED" in mapper
           assert '"Historical Goal Consensus QA"' in currency
           assert 'Market Intelligence CURRENT' in currency
-          print("PASS: descriptive historical-goal evidence is wired as a separate research QA layer.")
+          builder = Path("scripts/build_master_omi_current.py").read_text()
+          source_builder = Path("scripts/master_omi_derivation_source_builder.py").read_text()
+          producer = Path(".github/workflows/oracle-50league-upcoming-mi-build.yml").read_text()
+          assert "MASTER_OMI_BLOCKED_REQUIRED_DERIVATION_SOURCE_ARTIFACTS_MISSING" in builder
+          assert "MASTER_OMI_BLOCKED_NO_VERIFIED_LEAGUE_FORM_SOURCE_COVERAGE" in builder
+          assert "MASTER_OMI_BLOCKED_NO_VERIFIED_TWO_YEAR_TEAM_O15_SOURCE_COVERAGE" in builder
+          assert "build_master_omi_derivation_sources" in producer
+          assert "team_cache_for_derivation" in producer
+          assert "provider_league_id_by_season" in producer
+          assert "current_roster_manifest.csv" in producer
+          assert "two_year_scorelines.csv" in producer
+          assert "DERIVATION_CSV_HEADERS" in source_builder
+          print("PASS: historical-goal, exact roster, two-year scoreline and numeric-cell contracts are integrated.")
           PY
