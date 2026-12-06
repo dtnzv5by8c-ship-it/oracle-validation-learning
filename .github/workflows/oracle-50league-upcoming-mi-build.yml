@@ -60,7 +60,8 @@ jobs:
           import sys
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
-          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
+          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat, get_team_position
+          from scripts.footystats_league_table import extract_primary_league_table_positions
           from scripts.footystats_prematch_state import summarize_team_history
           from scripts.footystats_h2h import summarize_h2h
           from scripts.footystats_goal_context import build_goal_context
@@ -303,6 +304,8 @@ jobs:
           # in the user-selected window to include completed results from earlier days.
           team_cache={}
           team_cache_for_derivation={}
+          table_cache={}
+          table_endpoint_summary={"requests":0,"primary_tables_verified":0,"team_positions_recovered":0,"blocked_snapshots":0}
           snapshot_groups=sorted({
               (r["league_season_id"],r["date"])
               for r in spine if r.get("league_season_id") and r.get("date")
@@ -365,6 +368,43 @@ jobs:
                   "expected_team_count":expected_team_count,
                   "pagination_complete":pagination_complete,
               }
+
+              # Only query the dedicated primary-table endpoint when an exact
+              # fixture participant has an invalid/missing rank in the team feed.
+              # Never substitute aggregate all-match or ambiguous group tables.
+              byid_for_position={
+                  str(t.get("id")):t for t in teams
+                  if isinstance(t,dict) and t.get("id") is not None
+              }
+              required_team_ids={
+                  str(team_id) for match in group
+                  for team_id in (match.get("homeID"),match.get("awayID"))
+                  if str(team_id or "").strip()
+              }
+              needs_primary_table=any(
+                  get_team_position(byid_for_position.get(team_id))[1]!="DIRECT"
+                  for team_id in required_team_ids
+              )
+              if needs_primary_table:
+                  table_payload=api("league-tables",{"season_id":sid,"max_time":cut})
+                  table_retrieved_utc=datetime.now(timezone.utc).isoformat()
+                  primary_positions,table_status=extract_primary_league_table_positions(table_payload)
+                  table_cache[(sid,date_key)]={
+                      "positions":primary_positions,
+                      "status":table_status,
+                      "cut":cut,
+                      "retrieved_utc":table_retrieved_utc,
+                  }
+                  table_endpoint_summary["requests"]+=1
+                  if table_status=="VERIFIED_PRIMARY_LEAGUE_TABLE":
+                      table_endpoint_summary["primary_tables_verified"]+=1
+                  else:
+                      table_endpoint_summary["blocked_snapshots"]+=1
+                  table_endpoint_summary["team_positions_recovered"]+=sum(
+                      1 for team_id in required_team_ids
+                      if get_team_position(byid_for_position.get(team_id))[1]!="DIRECT"
+                      and team_id in primary_positions
+                  )
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
@@ -440,7 +480,30 @@ jobs:
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
-                      if t:
+                      metric_source="FootyStats league-teams"
+                      metric_cut=group_cut
+                      metric_retrieved_utc=group_retrieved_utc
+                      if code=="TABLE_POSITION" and t:
+                          raw_value,extraction_status,source_key=get_team_position(t)
+                          # A positive provider rank in the primary league table may
+                          # replace a zero/missing team-season placeholder only when
+                          # the same exact team/season/date snapshot is pre-kickoff.
+                          if extraction_status!="DIRECT":
+                              table_snapshot=table_cache.get((sid,r["date"]))
+                              if table_snapshot and table_snapshot.get("status")=="VERIFIED_PRIMARY_LEAGUE_TABLE":
+                                  table_position=table_snapshot.get("positions",{}).get(str(tid))
+                                  if table_position is not None:
+                                      raw_value,extraction_status,source_key=table_position,"DIRECT","league_table.position"
+                                      metric_source="FootyStats league-tables"
+                                      metric_cut=table_snapshot["cut"]
+                                      metric_retrieved_utc=table_snapshot["retrieved_utc"]
+                                  else:
+                                      extraction_status="MISSING"
+                                      source_key="league_table.position"
+                              else:
+                                  extraction_status="MISSING"
+                                  source_key="league_table.position"
+                      elif t:
                           raw_value,extraction_status,source_key=get_team_stat(t,*keys)
                       else:
                           raw_value,extraction_status,source_key=None,"TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT",None
@@ -451,13 +514,23 @@ jobs:
                       elif extraction_status=="TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT":
                           metric_status="PROVIDER_TEAM_ID_NOT_IN_SNAPSHOT"
                           missingness_reason="EXACT_PROVIDER_TEAM_ID_NOT_RETURNED"
+                      elif code=="TABLE_POSITION" and v is None:
+                          table_snapshot=table_cache.get((sid,r["date"]))
+                          table_status=table_snapshot.get("status") if table_snapshot else "NOT_QUERIED_NO_INVALID_TEAM_FEED_POSITIONS"
+                          missingness_reason="PRIMARY_LEAGUE_TABLE_POSITION_NOT_VERIFIED:"+str(table_status)
+                          metric_status="PROVIDER_FIELD_MISSING"
                       elif v is None:
                           metric_status="PROVIDER_FIELD_MISSING"
                           missingness_reason="DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE"
                       else:
                           metric_status="DIRECT_PROVIDER"
                           missingness_reason=""
-                      snapshot_cutoff_utc=datetime.fromtimestamp(group_cut,tz=timezone.utc).isoformat() if group_cut is not None else ""
+                      snapshot_cutoff_utc=datetime.fromtimestamp(metric_cut,tz=timezone.utc).isoformat() if metric_cut is not None else ""
+                      metric_retrieved_dt=datetime.fromisoformat(metric_retrieved_utc.replace("Z","+00:00")) if metric_retrieved_utc else None
+                      if metric_cut is None or metric_cut>=fixture_kickoff_unix or metric_retrieved_dt is None or metric_retrieved_dt.timestamp()>=fixture_kickoff_unix:
+                          v=None
+                          metric_status="UNVERIFIED"
+                          missingness_reason="SOURCE_CUTOFF_OR_RETRIEVAL_NOT_PRE_KICKOFF"
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
@@ -466,10 +539,10 @@ jobs:
                             t.get("name") or t.get("full_name") or t.get("english_name") or ""
                         ) if t else "",
                         "metric":code,"value":v if v is not None else "UNAVAILABLE",
-                        "source":"FootyStats league-teams","source_key":source_key or "",
+                        "source":metric_source,"source_key":source_key or "",
                         "snapshot_cutoff_utc":snapshot_cutoff_utc,
-                        "snapshot_retrieved_utc":group_retrieved_utc,
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if group_cut is not None and group_cut < fixture_kickoff_unix and group_retrieved_utc and datetime.fromisoformat(group_retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
+                        "snapshot_retrieved_utc":metric_retrieved_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if metric_cut is not None and metric_cut < fixture_kickoff_unix and metric_retrieved_dt is not None and metric_retrieved_dt.timestamp() < fixture_kickoff_unix else "UNVERIFIED",
                         "extraction_status":extraction_status,"status":metric_status,
                         "missingness_reason":missingness_reason,
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
@@ -914,6 +987,7 @@ jobs:
             "fixture_rows":len(spine),"unique_provider_fixture_ids":len({r["fixture_id"] for r in spine}),
             "season_ids_with_fixtures":len({r["league_season_id"] for r in spine}),
             "retrievals":retrievals,"provider":"FootyStats",
+            "league_tables_endpoint":table_endpoint_summary,
             "private_repository_used":False,"fuzzy_matching_used":False,
             "historical_fallback_used":False,"production_model_logic_changed":False,
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
