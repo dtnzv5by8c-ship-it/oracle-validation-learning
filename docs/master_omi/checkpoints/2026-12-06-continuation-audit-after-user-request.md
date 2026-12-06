@@ -153,3 +153,17 @@ After a successful producer:
 - Do not start One-Click, full provider pipeline, or the producer for the old 4–16 December period until these two scope/quota gates are settled.
 
 The live PR HEAD remained `713d2107b2cf2fd0aaf9d764967d0154bbbb00c0` with five PR checks passing at the previous audit. No provider calls, automation changes, workbook changes, PR merge or model changes were made in this recheck.
+
+
+### Historical producer artefact retrieval — 4 Dec generation
+
+The previously overlooked successful source-producer run was located and its uploaded artifact inspected:
+- Producer run 47438460464 — SUCCESS, 4 Dec 2026.
+- Artifact 15894259547, `oracle-50league-omi-rolling-current`.
+- It contains only `build_summary.json`, `footystats_market_intelligence.csv`, and `governed_50league_upcoming_fixtures.csv`.
+- Its build summary confirms the exact locked 533-fixture / 50-league / 39-season cohort, 36,330 season match rows, 533/533 Last-5 verification, and 317/500 HTTP attempts.
+- It does **not** contain the seven later-required roster, per-fixture match-history, provider season crosswalk or two-year scoreline CSVs. Therefore it cannot be used to derive the missing CP:CQ / CR:CU / FW:FX evidence locally.
+
+The subsequent producer attempt 47538947681 on 5 Dec failed at the request ceiling: it consumed exactly 183/183 additional attempts at the `league-teams` stage; later validation/persistence/upload steps were skipped and it produced no artifact. Its log contains no raw provider response payloads that can reconstruct the seven source artefacts. This confirms why the later source files are absent and why the old “183 remaining” must not be reused as a current allowance.
+
+The 4 Dec ZIP artifact was downloaded and inspected only. No provider calls or repository/data modifications resulted from this inspection.
