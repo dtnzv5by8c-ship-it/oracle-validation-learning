@@ -39,6 +39,12 @@ jobs:
       - name: Verify FootyStats request ceiling contract before provider access
         run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
 
+      - name: Run exact roster, full-history, and derivation-source regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_master_omi_derivation_source_builder.py' -v
+          python -m unittest discover -s tests -p 'test_master_omi_league_team_ranking.py' -v
+          python -m unittest discover -s tests -p 'test_master_omi_team_o15.py' -v
+
       - name: Validate provider secret
         run: test -n "${FOOTYSTATS_API_KEY:-}"
 
