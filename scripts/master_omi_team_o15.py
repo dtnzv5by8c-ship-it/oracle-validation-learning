@@ -1,8 +1,10 @@
 """Exact provider-Team-ID rolling two-year Team Over 1.5 derivation.
 
 The input scoreline archive must cover the complete two-year league window and
-must have been captured with max_time and actual retrieval strictly before the
-target fixture kickoff. No team-name joins or GF/M approximations are permitted.
+must have been captured as one complete paginated source snapshot strictly before
+the target fixture kickoff. Each historical result is separately filtered to the
+fixture's exact two-year interval and kickoff cutoff. No team-name joins or GF/M
+approximations are permitted.
 """
 from __future__ import annotations
 
@@ -147,8 +149,11 @@ def build_team_o15_rows(
             or _norm(manifest.get("target_fixture_id")) != fixture_id
             or _norm(manifest.get("provider_league_id")) != provider_league_id
             or _utc(manifest.get("target_kickoff_utc")) != kickoff
+            # The current producer captures one complete paginated history snapshot
+            # before the target fixture. Its capture timestamp need not be fabricated
+            # to kickoff-minus-one-second; every included result is independently
+            # filtered to [two_year_start, target_kickoff) below.
             or max_time is None or max_time >= kickoff
-            or (kickoff - max_time).total_seconds() > 1.0
             or retrieved is None or retrieved >= kickoff
             or window_start is None or window_start > start_required
             or window_end is None or window_end < max_time
