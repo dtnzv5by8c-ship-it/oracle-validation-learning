@@ -173,9 +173,15 @@ jobs:
           # Resolve provider league names from the FootyStats catalogue once.
           # IDs are exact provider season IDs; no team-name or country-based inference.
           catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
+          catalogue_retrieved_utc=datetime.now(timezone.utc).isoformat()
+          catalogue_source_sha256=hashlib.sha256(
+              json.dumps(catalogue,sort_keys=True,separators=(",",":"),default=str).encode("utf-8")
+          ).hexdigest()
           league_name_by_season={}
           seasons_by_exact_league={}
           season_year_by_id={}
+          provider_league_id_by_season={}
+          seasons_by_provider_league_id={}
           for competition in catalogue:
               league_name=(
                   competition.get("name")
@@ -184,6 +190,7 @@ jobs:
                   or competition.get("shortHand")
               )
               league_name=str(league_name or "").strip()
+              provider_league_id=str(competition.get("id") or competition.get("league_id") or "").strip()
               if not league_name:
                   continue
               for season_entry in competition.get("season") or []:
@@ -198,8 +205,14 @@ jobs:
                   previous=league_name_by_season.get(sid)
                   if previous and previous!=league_name:
                       raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue has conflicting league names for season ID {sid}")
+                  previous_league_id=provider_league_id_by_season.get(sid)
+                  if previous_league_id and provider_league_id and previous_league_id!=provider_league_id:
+                      raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue maps season ID {sid} to conflicting provider league IDs")
                   league_name_by_season[sid]=league_name
                   season_year_by_id[sid]=season_year
+                  if provider_league_id:
+                      provider_league_id_by_season[sid]=provider_league_id
+                      seasons_by_provider_league_id.setdefault(provider_league_id,{})[sid]=season_year
                   seasons_by_exact_league.setdefault(league_name,{})[sid]=season_year
 
           def date_of(m):
@@ -283,6 +296,7 @@ jobs:
           # same-day fixtures on a consistent table snapshot while allowing later dates
           # in the user-selected window to include completed results from earlier days.
           team_cache={}
+          team_cache_for_derivation={}
           snapshot_groups=sorted({
               (r["league_season_id"],r["date"])
               for r in spine if r.get("league_season_id") and r.get("date")
@@ -295,9 +309,54 @@ jobs:
               if not group:
                   raise SystemExit(f"FAIL-CLOSED: no provider kickoff found for snapshot group {sid}/{date_key}")
               cut=min(int(float(m["date_unix"])) for m in group)-1
-              p=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
+              first=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
+              teams=list(first.get("data") or [])
+              last_page_count=len(teams)
+              pager=first.get("pager") or {}
+              advertised_max_page=int(pager.get("max_page") or 0)
+              page=1
+              # FootyStats documents 50 teams per page. Follow the response pager
+              # when present; otherwise continue until a short/empty final page.
+              while True:
+                  if advertised_max_page and page>=advertised_max_page:
+                      break
+                  if not advertised_max_page and last_page_count<50:
+                      break
+                  page+=1
+                  next_page=api("league-teams",{
+                      "season_id":sid,"include":"stats","max_time":cut,"page":page
+                  })
+                  page_rows=list(next_page.get("data") or [])
+                  teams.extend(page_rows)
+                  last_page_count=len(page_rows)
+                  next_pager=next_page.get("pager") or {}
+                  if next_pager.get("max_page") not in (None,""):
+                      advertised_max_page=int(next_pager.get("max_page"))
+                  if not advertised_max_page and not page_rows:
+                      break
               retrieved_utc=datetime.now(timezone.utc).isoformat()
-              team_cache[(sid,date_key)]=(p.get("data") or [],cut,retrieved_utc)
+              total_hint=None
+              for source_pager in (pager, next_page.get("pager",{}) if "next_page" in locals() else {}):
+                  for key in ("total","total_count","total_records","total_items","totalItems"):
+                      if source_pager.get(key) not in (None,""):
+                          try:
+                              total_hint=int(source_pager.get(key))
+                              break
+                          except (TypeError,ValueError):
+                              pass
+                  if total_hint is not None:
+                      break
+              expected_team_count=total_hint if total_hint is not None else len(teams)
+              pagination_complete=(
+                  (page>=advertised_max_page if advertised_max_page else last_page_count<50)
+                  and expected_team_count==len(teams)
+              )
+              team_cache[(sid,date_key)]=(teams,cut,retrieved_utc)
+              team_cache_for_derivation[(sid,date_key)]={
+                  "teams":teams,"cut":cut,"retrieved_utc":retrieved_utc,
+                  "expected_team_count":expected_team_count,
+                  "pagination_complete":pagination_complete,
+              }
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
