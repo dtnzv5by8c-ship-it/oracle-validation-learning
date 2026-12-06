@@ -1725,3 +1725,38 @@ Current PR #81 head: `e14f7924b89f347ffa2cf017da92ea97684be7aa`. All three requi
 - Snapshot Alignment [47563954689](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954689): PASS.
 - Exact-ID Joins [47563954733](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954733): PASS.
 All three automations rechecked enabled with hourly cadence in Africa/Johannesburg: Build :00 next 23:00 SAST (single writer), Signal Validation :20 (read-only), 274-column QA :40 (read-only). The 22:00 Build execution remains recorded as failed/paused; schedule has been re-enabled for the 23:00 slot. PR remains draft/unmerged and there is still no XLSX export/inspection from this branch.
+
+
+## 6 December 2026 — Locked export retry: mutable post-match actuals SHA defect
+
+**Failed operator export:** [Run 47616318739](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47616318739), branch `research/omi-screenshot-field-remediation-20261205`, head `5a744db03a46e53c236985e4f378e4860c1f4ab0`.
+
+### Root cause
+
+`scripts/validate_master_omi_locked_snapshot.py` included `recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv` in `PINNED_GIT_BLOBS` with expected Git blob SHA `9862b88fd43678ecd2ba1e1b33d0220955d9dff7`. That file is a **mutable post-match actuals audit**, not a pre-match feature snapshot. It is legitimately updated as completed fixtures accrue and provider retrieval timestamps refresh.
+
+At the failed workflow checkout, that same PR-branch actuals file had Git blob SHA `875fb59da0ca7cfc6a7abc6682b9afa56270ad8f`. The source still had 565 unique fixture rows, all 533 locked-cohort Fixture IDs exactly once, no duplicates; 72 current-cohort actuals passed the strict result gate. Main's later actuals audit had 109 verified current-cohort results and 424 not-completed rows. The mismatch was a legitimate mutable post-match evolution, not a change to the pre-match snapshot.
+
+The failed step was:
+`LOCKED_SNAPSHOT_BLOCKED_SOURCE_BLOB_CHANGED:recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv`.
+
+### Permanent correction
+
+- Removed the actuals CSV from the immutable pre-match `PINNED_GIT_BLOBS` allow-list. The pin still covers the locked reporting period, 533-row/50-league fixture spine, exact Team State, FootyStats pre-match intelligence, and four-field match-potential cache.
+- Added `validate_post_match_actuals()` to the snapshot validator. This now separately requires exactly one actuals-integrity row for each of the 533 locked Fixture IDs, with no missing or duplicate cohort IDs; checks production and A:ET mutation flags remain FALSE; admits only the governed actuals lifecycle statuses; and reuses `verified_actuals_by_fixture()` to enforce exact fixture/team/league/date identity, provider-complete + verified result, confirmed same-UTC-date kickoff, valid score/total/BTTS arithmetic and retrieval strictly after the provider's actual kickoff.
+- The validator reports verified and not-completed counts separately. New post-match rows may be added only if they pass that existing strict admission gate. Actual results remain downstream-only; they never change pre-match PPG/features or Oracle V1.6.
+- Added regression tests showing the actuals source may receive a later retrieval timestamp without invalidating the immutable pre-match snapshot; duplicate/missing current-cohort IDs still fail closed; the original 72 verified actuals remain a minimum baseline while later valid exact-ID results may be added.
+- Added a full `validate_locked_snapshot()` invocation to the Oracle Locked Snapshot Alignment CI workflow so PR validation executes the same whole-snapshot requalification path as the Excel export.
+
+### CI result on latest test-only head
+
+Head `6f17ff5e97fd65a1355670e9612c1e24e769ee19`:
+- Snapshot alignment run `47616630804`: SUCCESS.
+- H2H exact-ID run `47616630810`: SUCCESS (319 tests).
+- Historical-goal consensus run `47616630814`: SUCCESS.
+
+Head `1c69f182c5584144990f1ea6e3af83e87fdc1893` adds the full live snapshot-requalification command to CI; its three runs are queued/running as of this note and must be checked before declaring the full validator verified.
+
+### Release status and operator action
+
+The failed export did not produce a workbook artifact. Do not rerun old run `47616318739` because it checks out the old commit `5a744db...`. Once the current three CI runs on head `1c69f182...` pass, rerun the workflow manually from the latest PR branch with `reuse_locked_snapshot=true` and no provider refresh. Verify the final artifact, all 533 Fixture IDs, 274 CURRENT columns, OMI REBUILD/QA and protected A:ET. Keep PR #81 draft/unmerged until the export artifact is inspected. No FootyStats API calls or credits were used.
