@@ -1826,3 +1826,41 @@ Release status remains NOT CERTIFIED:
 - If GitHub integration still has no workflow-dispatch action, operator must manually dispatch the governed source and export workflows when a fresh budget-authorised generation is available.
 
 Continue permanent root-cause rule: trace source→pagination→exact IDs→mapper→builder→workbook→independent QA→schedule; add regression and builder integration assertion; update checkpoint/memory/start-here. Never patch only an XLSX or substitute another metric.
+
+
+## Update — 6 December 2026, 12:58 SAST
+
+### Latest PR / CI state
+
+- Existing PR #81 remains OPEN, DRAFT and UNMERGED in `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- Latest PR head: `104a08d4099dbe90a56c0edd9a64a7d153afa6a8`.
+- Five latest workflow checks all completed SUCCESS: Historical Goal Consensus `47641392159`; Locked Snapshot Alignment `47641392146`; H2H Exact-ID `47641392195`; Upcoming Spine Cutoff `47641392173`; FootyStats Request Budget `47641392179`.
+- These checks validate source code and tests only. No new controlled Excel export has been produced or certified.
+
+### GY:GZ provider risk semantics
+
+- The FootyStats `risk` value must not be admitted as a percentage based only on a numeric value or an apparent 0–100 range.
+- Until provider documentation/source proves unit, valid range and direction, both GY:GZ team prediction-risk outputs are explicitly blocked with `UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED`.
+- Regression tests enforce that even exact-team, pre-kickoff values remain blocked. The workflow integration assertion now tests this at the field-mapper layer rather than expecting the labels to be hard-coded in the workbook builder.
+
+### Remaining requested field groups / controls
+
+- `JI:JN`, `BN:CB`, `DA:DH`: no admitted same-generation joint scoreline probability sidecar. Historical research/backtest code is research-only and is not a current-cohort sidecar. Do not populate numeric forecasts until exact cohort hashes, identity, chronology, source trust and research admission pass.
+- `HC:HF`: team-season xG is not fixture-level xG. Keep provider fixture-xG fields unavailable; do not relabel a derived lambda as provider xG. Any new expected-goals estimate must be a separately versioned research field.
+- `GV:GX`: no verified FootyStats fixture 1X2 probabilities. Approved route is a separate Market-Implied 1X2 worksheet using exact pre-kickoff odds; persisted source audit previously identified 95 eligible rows, not a full 533-row coverage. Do not relabel as FootyStats or Oracle probabilities.
+- H2H: 116/533 fixtures have no qualifying same-league matched history; this is a valid no-history state, not a reason for fuzzy or cross-league joins.
+- League positions: 22 values remain invalid/missing; only a valid exact point-in-time standings/table row can repair them.
+- CZ: 18 rows lack the minimum 10 distinct eligible league-season references; do not weaken the approved threshold.
+- LTSS V1.1: original 50–150 method/package is still required; TFSI 0–100 is not a substitute.
+- JE:JH: 46 blocked records (45 source request failures and one identity/kickoff mismatch). Do not retry provider requests against the exhausted 500-attempt ceiling. Incremental requests require a separately approved budget; retain the identity mismatch as blocked.
+
+### Scheduled task state at this checkpoint
+
+- Oracle OMI Build & Forecast V3: DISABLED (:00 SAST).
+- Oracle Signal & Forecast Validation V3: ENABLED (:20 SAST).
+- OMI 274-Column QA & Calibration V3: DISABLED (:40 SAST).
+- Keep build and QA paused until the corrected source branch is integrated and a current, authorized source generation/export can be controlled. Do not allow a scheduled job to reset or exceed the prior provider request budget.
+
+### Release gate remains closed
+
+The current 4–16 Dec source generation is stale and the prior 500-attempt FootyStats request ceiling is exhausted. No provider calls were made during this remediation. The interim uploaded workbook is not a new export from this PR. A future authorised source generation and controlled XLSX export must be checked for exact cohort parity, all required source artefacts, cell/formula/type integrity, REBUILD/QA, data currency/provenance and protected A:ET comparison before PR #81 can leave draft or be merged.
