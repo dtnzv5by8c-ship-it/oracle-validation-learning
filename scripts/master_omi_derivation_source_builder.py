@@ -12,6 +12,48 @@ from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping
 
 
+DERIVATION_CSV_HEADERS = {
+    "data/league_form/current_roster.csv": [
+        "roster_snapshot_id", "provider_league_id", "league_season_id",
+        "provider_team_id", "team_name", "roster_status", "source_sha256",
+    ],
+    "data/league_form/current_roster_manifest.csv": [
+        "target_fixture_id", "provider_league_id", "league_season_id",
+        "target_kickoff_utc", "roster_snapshot_id", "expected_team_count",
+        "observed_team_count", "pagination_complete", "status", "source_sha256",
+        "max_time_utc", "retrieved_utc",
+    ],
+    "data/league_form/current_fixture_match_history.csv": [
+        "provider_match_id", "kickoff_utc", "home_team_id", "away_team_id",
+        "home_goals", "away_goals", "status", "source_season_id",
+        "match_snapshot_id", "provider_league_id", "league_season_id",
+        "max_time_utc", "retrieved_utc",
+    ],
+    "data/league_form/current_fixture_match_manifest.csv": [
+        "target_fixture_id", "provider_league_id", "league_season_id",
+        "target_kickoff_utc", "match_snapshot_id", "expected_match_count",
+        "observed_match_count", "pagination_complete", "status", "source_sha256",
+        "max_time_utc", "retrieved_utc",
+    ],
+    "data/team_o15/season_league_map.csv": [
+        "provider_league_id", "league_season_id", "catalogue_retrieved_utc",
+        "source_sha256", "status",
+    ],
+    "data/team_o15/two_year_scorelines.csv": [
+        "provider_match_id", "kickoff_utc", "home_team_id", "away_team_id",
+        "home_goals", "away_goals", "status", "source_season_id",
+        "history_snapshot_id", "provider_league_id",
+    ],
+    "data/team_o15/two_year_history_manifest.csv": [
+        "target_fixture_id", "provider_league_id", "league_season_id",
+        "target_kickoff_utc", "history_snapshot_id", "status",
+        "pagination_complete", "complete_two_year_window", "expected_match_count",
+        "observed_match_count", "window_start_utc", "window_end_utc",
+        "max_time_utc", "retrieved_utc", "source_sha256",
+    ],
+}
+
+
 def _s(value: Any) -> str:
     return str(value if value is not None else "").strip()
 
