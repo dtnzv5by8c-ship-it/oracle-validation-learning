@@ -993,9 +993,10 @@ def footystats_team_intelligence_fields(
 ) -> dict[str, Any]:
     """Populate direct FootyStats team descriptive fields with field-level PIT checks.
 
-    This intentionally excludes provider match probabilities and risk percentages:
-    team-season win/draw/loss rates are not fixture win probabilities, and no
-    approved fixture-risk measure is supplied by the current provider response.
+    This excludes fixture-level win/draw/loss probabilities. The documented
+    FootyStats `risk` value is admitted separately as a team-season goal-timing
+    volatility percentage (not a fixture outcome probability and not data-quality
+    evidence risk). It must pass the same exact team-ID and pre-kickoff checks.
     """
     mapping = {
         "FootyStats Home BTTS %": ("home", "btts_pct"),
@@ -1014,6 +1015,8 @@ def footystats_team_intelligence_fields(
         "FootyStats Away Clean Sheet %": ("away", "cs_pct"),
         "FootyStats Home Failed To Score %": ("home", "fts_pct"),
         "FootyStats Away Failed To Score %": ("away", "fts_pct"),
+        "FootyStats Home Prediction Risk %": ("home", "prediction_risk_pct"),
+        "FootyStats Away Prediction Risk %": ("away", "prediction_risk_pct"),
     }
     output: dict[str, Any] = {}
     for heading, (side, metric) in mapping.items():
