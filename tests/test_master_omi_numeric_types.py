@@ -1,5 +1,9 @@
+import json
 import unittest
+from pathlib import Path
 from openpyxl import Workbook
+
+ROOT = Path(__file__).resolve().parents[1]
 
 from scripts.validate_master_omi_numeric_types import audit_current_worksheet, load_contract
 
@@ -36,6 +40,26 @@ class MasterOMINumericTypeTests(unittest.TestCase):
         self.assertIn("Research Predicted Total Goals", integer)
         self.assertTrue(integer.issubset(numeric))
         self.assertTrue(identifiers.isdisjoint(numeric))
+
+    def test_numeric_registry_matches_current_schema_and_extension(self):
+        schema = json.loads((ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
+        extension = json.loads((ROOT / "docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+        current_headers = set(schema["headers"] + extension["headers"])
+        self.assertTrue(set(self.contract["numeric_headers"]).issubset(current_headers))
+        self.assertTrue(set(self.contract["integer_headers"]).issubset(current_headers))
+        self.assertTrue(set(self.contract["text_identifier_headers"]).issubset(current_headers))
+
+    def test_builder_uses_contract_and_rebuilds_report_configuration(self):
+        builder = (ROOT / "scripts/build_master_omi_current.py").read_text()
+        self.assertIn("MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json", builder)
+        self.assertIn("excel_typed_value(h,row_data[h])", builder.replace(" ", ""))
+        self.assertIn('configuration_ws = wb["Report Configuration"]', builder)
+        self.assertIn("source_manifest_sha256", builder)
+        self.assertIn("fixture_id_set_sha256", builder)
+        self.assertIn('("protected_canonical_range", "A:ET")', builder)
+        self.assertNotIn(".github/workflows/oracle-selected50-market-intelligence-repair.yml", builder)
+        self.assertNotIn("A:CE", builder)
+        self.assertNotIn("A:CS", builder)
 
     def test_native_numeric_cells_pass_and_ids_remain_text(self):
         result = audit_current_worksheet(self.ws, self.contract)
