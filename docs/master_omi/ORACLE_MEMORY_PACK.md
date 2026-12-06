@@ -1879,3 +1879,12 @@ Read `docs/master_omi/checkpoints/2026-12-06-live-build-continuation.md` before 
 - Three V3 tasks remain enabled: Build at :00 (single-writer), Signal Validation at :20 (read-only), 274-Column QA at :40 (read-only), Africa/Johannesburg.
 - The GitHub tool integration in this session lacks workflow_dispatch. Do not simulate it. Manual Actions workflow selection is required; ensure the selected ref is the corrected PR branch, not main, when exporting from PR #81.
 - Preserve the 50-league / exact 533-fixture / 274-column report contract, protected Market Intelligence A:ET and Oracle V1.6. Keep JI:JN, BN:CB and DA:DH unavailable until same-generation trusted scoreline evidence is admitted; HC:HF, GV:GX and GY:GZ remain blocked under their current source/semantics rules.
+
+ 
+### Additional FootyStats request-budget audit — 6 Dec 2026
+
+A follow-on source scan identified two additional direct provider callers not covered by the source producer's per-run counter:
+- `.github/workflows/oracle-public-fixture-reconciliation.yml` calls FootyStats `todays-matches`, `league-list` and paginated `league-matches` with retries but no explicit max request count or rolling-hour ledger.
+- `.github/workflows/oracle-public-current-footystats-fixture-intelligence.yml` invokes `scripts/footystats_match_potential_enrichment.py`, which calls FootyStats Match Details and retries up to four attempts per fixture without a visible explicit max request count/rolling-hour ledger.
+
+They share the producer's workflow concurrency group, but serialization is not a shared rolling-hour quota. The coordinator's 500 per-run cap applies only to the first producer stage. Do not dispatch any provider-calling stage or full pipeline until all callers are governed by one shared rolling-60-minute budget (target <=1,350 including retries/pagination) and live provider/account quota is verified. This finding supplements and narrows the 6 Dec authorization: permission exists, but the execution path is not yet safe to guarantee the ceiling.
