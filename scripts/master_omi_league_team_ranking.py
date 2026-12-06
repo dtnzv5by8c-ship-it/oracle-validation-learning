@@ -284,6 +284,11 @@ def build_league_form_rank_rows(
                 else:
                     results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_PERSISTED"))
                     continue
+        # Legacy season-keyed manifests do not carry target_fixture_id. Once the
+        # exact one-to-one season→league mapping is established, reselect that
+        # season's manifest instead of leaving roster_manifest=None.
+        if roster_manifest is None and league_id:
+            roster_manifest = roster_manifest_by.get((league_id, season_id))
         match_manifest = match_manifest_by_fixture.get(fid)
         roster_ok, roster_reason = _valid_manifest(
             roster_manifest, kickoff, "roster_snapshot_id",
