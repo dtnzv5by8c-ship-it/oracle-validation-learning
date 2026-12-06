@@ -185,13 +185,14 @@ def footystats_match_potential_fields(
 
 TEAM_STRENGTH_VERSION="TFSI_V1.0"
 TEAM_STRENGTH_NOTE=(
-    "TFSI_V1.0 EXPERIMENTAL / NOT BACKTESTED: Last-5 PPG 30%; Last-3 PPG "
+    "TFSI_V1.0 BACKTESTED RESEARCH ONLY: Last-5 PPG 30%; Last-3 PPG "
     "20% (momentum overlay on Last-5); Last-5 goal-balance 20%; side-specific "
     "venue PPG 20%; same-league H2H points share 10% when N>=3 (two-year H2H "
     "source window). Overlapping inputs are intentional and are not independent. "
     "Weights are renormalised over verified pre-kickoff evidence. TEAM_SCORE_CONFIDENCE "
-    "is nominal evidence-weight coverage, not probability confidence. Descriptive "
-    "0-100 form index only; not a match-win probability or Oracle V1.6 output."
+    "is nominal evidence-weight coverage, not probability confidence. The historical "
+    "directional backtest is research evidence only and does not calibrate a match-win "
+    "probability. Descriptive 0-100 form index only; not Oracle V1.6 output."
 )
 
 
@@ -401,25 +402,183 @@ def team_strength_fields(
         "TEAM_SCORE_CONFIDENCE":conf if scores["home"] is not None and scores["away"] is not None else "UNAVAILABLE",
     }
 
-def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
-    """Map empirical same-league history and point-in-time baselines to OMI headings.
+def _historical_goal_consensus_evidence(intelligence: Mapping[str, Any]) -> dict[str, Any]:
+    """Build a transparent median/spread across distinct, verified goal baselines.
 
-    Every rate is calculated from exact provider league-match IDs strictly before
-    the target kickoff. Research-only consensus fields remain unavailable until a
-    governed formula is locked.
+    Baseline windows can overlap. This is a robust summary of distinct baseline
+    definitions, not a pooling of independent samples and not a forecast.
     """
-    def v(key: str) -> Any:
-        value=intelligence.get(key)
-        if value in (None,""):
-            return UNAVAILABLE
-        return _number(value) if isinstance(value,(int,float)) or _text(value).replace(".","",1).replace("-","",1).isdigit() else value
+    source_expected = "FootyStats league-matches exact provider league/team/match IDs"
+    fixture_id = _text(intelligence.get("fixture_id"))
+    home_id = _text(intelligence.get("provider_home_id"))
+    away_id = _text(intelligence.get("provider_away_id"))
+    season_id = _text(intelligence.get("league_season_id"))
+    home_name = _text(intelligence.get("home_team"))
+    away_name = _text(intelligence.get("away_team"))
+    source = _text(intelligence.get("goal_context_history_source"))
+    kickoff = _parse_utc(intelligence.get("kickoff_utc"))
+    window_start = _parse_utc(intelligence.get("goal_context_window_start_utc"))
+    window_end = _parse_utc(intelligence.get("goal_context_window_end_utc"))
+    max_time = _parse_utc(intelligence.get("footystats_max_time_utc"))
+    retrieved = _parse_utc(intelligence.get("footystats_matches_retrieved_utc"))
 
-    n=int(_number(intelligence.get("league_2y_sample_n")) or 0)
-    history_source=_text(intelligence.get("goal_context_history_source"))
-    history_start=_text(intelligence.get("goal_context_window_start_utc"))
-    history_end=_text(intelligence.get("goal_context_window_end_utc"))
-    history_ok=bool(n>0 and history_source and history_start and history_end)
+    metadata_ok = bool(
+        fixture_id and home_id and away_id and home_id != away_id
+        and season_id and home_name and away_name
+        and source == source_expected
+        and kickoff is not None
+        and window_start is not None and window_end is not None
+        and window_start < window_end and window_end <= kickoff
+        and max_time is not None and max_time < kickoff
+        and retrieved is not None and retrieved < kickoff
+    )
+    baselines = []
+    baseline_specs = (
+        ("TWO_YEAR", "league_2y_total_avg", "league_2y_sample_n", "league_2y_source_fixture_ids"),
+        ("LATEST_SEASON", "latest_season_league_total_avg", "latest_season_league_sample_n", "latest_season_source_fixture_ids"),
+        ("PRIOR_YEAR_SAME_MONTH", "prior_year_same_month_total_avg", "prior_year_same_month_sample_n", "prior_year_same_month_source_fixture_ids"),
+    )
+    baseline_failures = {}
+    if metadata_ok:
+        for name, value_key, n_key, ids_key in baseline_specs:
+            value = _number(intelligence.get(value_key))
+            sample = _number(intelligence.get(n_key))
+            source_ids = _sample_ids(intelligence.get(ids_key))
+            valid = bool(
+                value is not None and value >= 0
+                and sample is not None and sample > 0 and sample.is_integer()
+                and len(source_ids) == int(sample)
+                and len(set(source_ids)) == len(source_ids)
+            )
+            if valid:
+                baselines.append({
+                    "name": name,
+                    "average": float(value),
+                    "sample_n": int(sample),
+                    "source_fixture_ids": source_ids,
+                })
+            else:
+                baseline_failures[name] = "UNAVAILABLE: BASELINE_VALUE_SAMPLE_OR_SOURCE_IDS_INVALID"
+    else:
+        baseline_failures = {
+            name: "UNAVAILABLE: HISTORICAL_SOURCE_IDENTITY_OR_POINT_IN_TIME_CUTOFF_INVALID"
+            for name, *_ in baseline_specs
+        }
 
+    values = sorted(item["average"] for item in baselines)
+    count = len(baselines)
+    if count == 0:
+        consensus = "UNAVAILABLE: NO_VALID_POINT_IN_TIME_GOAL_BASELINE"
+        spread = "UNAVAILABLE: NEED_TWO_VALID_BASELINES"
+        potential_range = "UNAVAILABLE: NEED_TWO_VALID_BASELINES"
+        evidence_quality = "UNAVAILABLE: NO_VALID_POINT_IN_TIME_GOAL_BASELINE"
+    else:
+        if count % 2:
+            median_value = values[count // 2]
+        else:
+            median_value = (values[count // 2 - 1] + values[count // 2]) / 2.0
+        consensus = round(median_value, 4)
+        if count >= 2:
+            spread_value = values[-1] - values[0]
+            spread = round(spread_value, 4)
+            potential_range = (
+                f"{values[0]:.2f}-{values[-1]:.2f} goals "
+                f"(descriptive baseline envelope; {count}/3 baseline types)"
+            )
+        else:
+            spread = "UNAVAILABLE: NEED_TWO_VALID_BASELINES_FOR_SPREAD"
+            potential_range = "UNAVAILABLE: NEED_TWO_VALID_BASELINES_FOR_RANGE"
+
+        samples = {item["name"]: item["sample_n"] for item in baselines}
+        sample_detail = ";".join(
+            f"{name}_N={samples.get(name, 'N/A')}"
+            for name, *_ in baseline_specs
+        )
+        completeness = "COMPLETE" if count == 3 else "PARTIAL"
+        ids_union = set()
+        overlap = 0
+        for item in baselines:
+            current_ids = set(item["source_fixture_ids"])
+            overlap += len(ids_union.intersection(current_ids))
+            ids_union.update(current_ids)
+        overlap_label = "YES" if overlap else "NO"
+        evidence_quality = (
+            f"{completeness}_{count}_OF_3_BASELINES; {sample_detail}; "
+            f"EXACT_SOURCE_IDS=PASS; PRE_KICKOFF=PASS; "
+            f"BASELINE_WINDOW_OVERLAP={overlap_label}({overlap}); "
+            "DESCRIPTIVE_ONLY_NOT_STATISTICAL_CONFIDENCE"
+        )
+
+    valid_types = "|".join(item["name"] for item in baselines)
+    return {
+        "fixture_id": fixture_id,
+        "kickoff_utc": _text(intelligence.get("kickoff_utc")),
+        "source": source,
+        "metadata_status": "VERIFIED_EXACT_ID_PRE_KICKOFF" if metadata_ok else (
+            "BLOCKED_SOURCE_IDENTITY_OR_CHRONOLOGY"
+        ),
+        "window_start_utc": _text(intelligence.get("goal_context_window_start_utc")),
+        "window_end_utc": _text(intelligence.get("goal_context_window_end_utc")),
+        "max_time_utc": _text(intelligence.get("footystats_max_time_utc")),
+        "retrieved_utc": _text(intelligence.get("footystats_matches_retrieved_utc")),
+        "baselines": baselines,
+        "baseline_failures": baseline_failures,
+        "baseline_count": count,
+        "baseline_types": valid_types,
+        "consensus": consensus,
+        "spread": spread,
+        "potential_range": potential_range,
+        "evidence_quality": evidence_quality,
+    }
+
+
+def footystats_goal_context_qa_row(
+    fixture: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Fixture-keyed audit record for the three historical goal baselines."""
+    result = _historical_goal_consensus_evidence(intelligence)
+    baseline_by_name = {item["name"]: item for item in result["baselines"]}
+    def details(name: str, field: str) -> Any:
+        return baseline_by_name.get(name, {}).get(field, result["baseline_failures"].get(name, "UNAVAILABLE"))
+    def ids(name: str) -> str:
+        item = baseline_by_name.get(name)
+        return "|".join(item["source_fixture_ids"]) if item else result["baseline_failures"].get(name, "UNAVAILABLE")
+    return {
+        "Fixture ID": _text(fixture.get("fixture_id")),
+        "Fixture": f"{_text(fixture.get('home_team'))} vs {_text(fixture.get('away_team'))}",
+        "Kickoff UTC": result["kickoff_utc"],
+        "Source / Identity / PIT Status": result["metadata_status"],
+        "Historical Source": result["source"],
+        "2Y Avg Goals": details("TWO_YEAR", "average"),
+        "2Y Sample N": details("TWO_YEAR", "sample_n"),
+        "2Y Source Fixture IDs": ids("TWO_YEAR"),
+        "Latest Season Avg Goals": details("LATEST_SEASON", "average"),
+        "Latest Season Sample N": details("LATEST_SEASON", "sample_n"),
+        "Latest Season Source Fixture IDs": ids("LATEST_SEASON"),
+        "Prior-Year Same-Month Avg Goals": details("PRIOR_YEAR_SAME_MONTH", "average"),
+        "Prior-Year Same-Month Sample N": details("PRIOR_YEAR_SAME_MONTH", "sample_n"),
+        "Prior-Year Same-Month Source Fixture IDs": ids("PRIOR_YEAR_SAME_MONTH"),
+        "Admitted Baseline Count": result["baseline_count"],
+        "Admitted Baseline Types": result["baseline_types"],
+        "Historical Goal Consensus": result["consensus"],
+        "Historical Consensus Spread": result["spread"],
+        "Potential Total Goals Research Range": result["potential_range"],
+        "Historical Goal Evidence Quality": result["evidence_quality"],
+        "Window Start UTC": result["window_start_utc"],
+        "Window End UTC": result["window_end_utc"],
+        "Provider Max-Time UTC": result["max_time_utc"],
+        "Actual Retrieval UTC": result["retrieved_utc"],
+    }
+
+
+def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str, Any]:
+    """Map exact-ID empirical same-league baselines and descriptive consensus.
+
+    Consensus/spread/range use the approved median/max-minus-min/descriptive
+    envelope across admitted 2Y, latest-season and prior-year-same-month baselines.
+    They are descriptive history summaries, not probabilities or forecasts.
+    """
     # Keep GK:GU team-season empirical values out of this league-history mapper.
     # Those headings are owned by footystats_empirical_fields; mapping 2Y league
     # rates to the same labels silently overwrote the intended home/away means.
@@ -490,19 +649,38 @@ def footystats_goal_context_fields(intelligence: Mapping[str, Any]) -> dict[str,
             number=_number(value)
             output[heading]=number if number is not None else value
 
+    # Apply the approved historical-goal research summary only after exact
+    # fixture/team/season identity, source IDs, sample denominators and strict
+    # pre-kickoff max-time/retrieval checks pass.
+    consensus = _historical_goal_consensus_evidence(intelligence)
+    output["FootyStats Historical Goal Consensus"] = consensus["consensus"]
+    output["Historical Goal Consensus"] = consensus["consensus"]
+    output["FootyStats Historical Consensus Spread"] = consensus["spread"]
+    output["Historical Consensus Spread"] = consensus["spread"]
+    output["FootyStats Potential Total Goals Research Range"] = consensus["potential_range"]
+    output["Potential Total Goals Research Range"] = consensus["potential_range"]
+    output["FootyStats Historical Goal Evidence Quality"] = consensus["evidence_quality"]
+    output["Historical Goal Evidence Quality"] = consensus["evidence_quality"]
+
+    # No consensus-strength scale or goal-signal threshold has been approved.
+    # Keep these separate from the numeric empirical consensus and never treat
+    # them as forecast probabilities or statistical confidence.
+    output["FootyStats Historical Consensus Strength"] = "UNAVAILABLE: CONSENSUS_STRENGTH_SCALE_NOT_APPROVED"
+    output["Historical Consensus Strength"] = "UNAVAILABLE: CONSENSUS_STRENGTH_SCALE_NOT_APPROVED"
+    output["FootyStats Goal Signal"] = "UNAVAILABLE: GOAL_SIGNAL_THRESHOLD_NOT_APPROVED"
+    output["FootyStats Signal Quality"] = "UNAVAILABLE: SIGNAL_QUALITY_RULE_NOT_APPROVED"
+    output["FootyStats Evidence Label"] = (
+        f"FOOTYSTATS_EXACT_LEAGUE_MATCH_IDS; DISTINCT_BASELINES={consensus['baseline_types'] or 'NONE'}; "
+        "BASELINE_WINDOWS_MAY_OVERLAP; DESCRIPTIVE_ONLY"
+        if consensus["metadata_status"] == "VERIFIED_EXACT_ID_PRE_KICKOFF"
+        else "UNAVAILABLE: HISTORICAL_MATCH_SOURCE_IDENTITY_OR_CHRONOLOGY_NOT_VERIFIED"
+    )
+
     # Context data completeness is descriptive; it never confers production or
     # betting eligibility and does not turn research-only metrics into signals.
-    if history_ok:
-        output["FootyStats Evidence Label"]="DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY"
-    else:
-        output["FootyStats Evidence Label"]="UNAVAILABLE: HISTORICAL_MATCH_SAMPLE_MISSING"
-    output["FootyStats Goal Signal"]="UNAVAILABLE: RESEARCH_ONLY_SIGNAL_FORMULA_NOT_LOCKED"
-    output["FootyStats Signal Quality"]="UNAVAILABLE: RESEARCH_ONLY_QUALITY_RULE_NOT_LOCKED"
-    output["FootyStats Historical Goal Consensus"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Consensus Spread"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Consensus Strength"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Potential Total Goals Research Range"]="UNAVAILABLE: RESEARCH_ONLY_FORMULA_NOT_LOCKED"
-    output["FootyStats Historical Goal Evidence Quality"]="UNAVAILABLE: RESEARCH_ONLY_QA_RULE_NOT_LOCKED"
+    # Keep unavailable model signals separate from descriptive empirical
+    # historical context. Evidence quality is a provenance/completeness label,
+    # not a probability or confidence score.
     return output
 
 
@@ -815,9 +993,10 @@ def footystats_team_intelligence_fields(
 ) -> dict[str, Any]:
     """Populate direct FootyStats team descriptive fields with field-level PIT checks.
 
-    This intentionally excludes provider match probabilities and risk percentages:
-    team-season win/draw/loss rates are not fixture win probabilities, and no
-    approved fixture-risk measure is supplied by the current provider response.
+    This excludes fixture-level win/draw/loss probabilities. The provider's
+    `risk` field is not admitted as a percentage until its unit, range and direction
+    are independently verified. Keep both risk outputs explicitly unavailable;
+    do not reinterpret them as fixture probabilities or data-quality evidence risk.
     """
     mapping = {
         "FootyStats Home BTTS %": ("home", "btts_pct"),
@@ -854,6 +1033,15 @@ def footystats_team_intelligence_fields(
             output[heading] = f"UNAVAILABLE: PROVIDER_STATUS_{status}"
         else:
             output[heading] = "UNAVAILABLE: PROVIDER_FIELD_NOT_SUPPLIED"
+
+    # FootyStats `risk` has not yet passed a provider-semantics review. Do not
+    # interpret a numeric value or a 0-100-looking scale as a verified percent.
+    output["FootyStats Home Prediction Risk %"] = (
+        "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+    )
+    output["FootyStats Away Prediction Risk %"] = (
+        "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+    )
     return output
 
 
@@ -926,23 +1114,50 @@ def footystats_provider_xg_fields(
     fixture: Mapping[str, Any],
     intelligence: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Expose point-in-time team-season xG averages without granting model eligibility."""
-    home_for=_field_direct_value(intelligence,fixture,"home","xg_for_avg")
-    away_for=_field_direct_value(intelligence,fixture,"away","xg_for_avg")
-    home_against=_field_direct_value(intelligence,fixture,"home","xg_against_avg")
-    away_against=_field_direct_value(intelligence,fixture,"away","xg_against_avg")
-    all_direct=all(x is not None for x in (home_for,away_for,home_against,away_against))
-    status="VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT" if all_direct else "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG"
+    """Expose provider team-season xG averages after exact field-key and PIT checks.
+
+    HA:HB use xG-for averages only. xG-against is an additional provenance
+    quality check, not substituted into the xG-for fields. No fixture xG is
+    calculated from team-season averages.
+    """
+    expected_keys = {
+        ("home", "xg_for_avg"): "xg_for_avg_overall",
+        ("away", "xg_for_avg"): "xg_for_avg_overall",
+        ("home", "xg_against_avg"): "xg_against_avg_overall",
+        ("away", "xg_against_avg"): "xg_against_avg_overall",
+    }
+
+    def direct(side: str, metric: str) -> float | None:
+        field = f"fs_{side}_{metric}"
+        if _text(intelligence.get(field + "_source_key")) != expected_keys[(side, metric)]:
+            return None
+        return _field_direct_value(intelligence, fixture, side, metric)
+
+    home_for = direct("home", "xg_for_avg")
+    away_for = direct("away", "xg_for_avg")
+    home_against = direct("home", "xg_against_avg")
+    away_against = direct("away", "xg_against_avg")
+    all_direct = all(x is not None for x in (home_for, away_for, home_against, away_against))
+    status = (
+        "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT"
+        if all_direct else "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG"
+    )
     return {
-        "FootyStats Home xG For AVG (Provider)":home_for if home_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
-        "FootyStats Away xG For AVG (Provider)":away_for if away_for is not None else "UNAVAILABLE: PROVIDER XG FOR AVG MISSING",
-        "FootyStats Total xG AVG (Provider)":"UNAVAILABLE: NO VERIFIED FIXTURE-LEVEL COMBINED XG FIELD",
-        "FootyStats Pre-Match Home xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats Pre-Match Away xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats Pre-Match Total xG Audit":"UNAVAILABLE: TEAM-SEASON AVG IS NOT FIXTURE XG",
-        "FootyStats xG Temporal Provenance Status":status,
-        "FootyStats xG Prediction Use Status":"RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6",
-        "FootyStats xG Betting Eligibility":"NO",
+        "FootyStats Home xG For AVG (Provider)": (
+            home_for if home_for is not None
+            else "UNAVAILABLE: PROVIDER_HOME_XG_FOR_SOURCE_IDENTITY_KEY_OR_CUTOFF_FAILED"
+        ),
+        "FootyStats Away xG For AVG (Provider)": (
+            away_for if away_for is not None
+            else "UNAVAILABLE: PROVIDER_AWAY_XG_FOR_SOURCE_IDENTITY_KEY_OR_CUTOFF_FAILED"
+        ),
+        "FootyStats Total xG AVG (Provider)": "UNAVAILABLE: NO_VERIFIED_FIXTURE_LEVEL_COMBINED_XG_FIELD",
+        "FootyStats Pre-Match Home xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats Pre-Match Away xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats Pre-Match Total xG Audit": "UNAVAILABLE: TEAM_SEASON_AVG_IS_NOT_FIXTURE_XG",
+        "FootyStats xG Temporal Provenance Status": status,
+        "FootyStats xG Prediction Use Status": "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6",
+        "FootyStats xG Betting Eligibility": "NO",
     }
 
 

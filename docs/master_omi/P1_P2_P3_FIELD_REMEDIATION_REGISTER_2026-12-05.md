@@ -212,3 +212,41 @@ Independent regression result: Snapshot Alignment run 47549613634 SUCCESS on com
 ### Materialisation status
 
 The Run 85 calculations are committed and regression-tested, but are not yet materialised in the previous N4 workbook artifact. Produce a new controlled Excel export from current public main and inspect it before claiming the workbook columns are fixed. Use the dates-only One-Click workflow for 2026-12-04 through 2026-12-16; the coordinator should select the pinned snapshot path and perform no provider refresh. Verify AA:AC, AG:AJ, 533-row Evidence Risk QA, Data Currency & Coverage, OMI REBUILD, zero unexplained blanks and direct A:ET comparison.
+
+## Screenshot-led field remediation — 5 December 2026
+
+**Branch:** `research/omi-screenshot-field-remediation-20261205`  
+**Checkpoint:** `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`
+
+### Implemented in source (not yet exported)
+- HU/HV/HX/HY: `current_summary_fields()` already invoked the historical-goal mapper; its legacy final overrides that wiped the computed values were removed. The builder adds a fixture-keyed `Historical Goal Consensus QA` worksheet and includes it in Data Currency & Coverage.
+- Exact source coverage: 2Y 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baselines; 19 have 2/3. No API requests.
+- HA/HB: `current_summary_fields()` already called the provider xG mapper; exact source-key validation for `xg_for_avg_overall`, exact team identity and pre-kickoff capture is now enforced. Current source audit 533/533 direct values for home/away xG-for and xG-against. HC:HF remain unavailable because there is no fixture-level combined xG.
+- BN:CB and DA:DH: model ID/source/block reason improved, and forecast values/lambdas remain blocked by the exact current scoreline-sidecar admission reason. BZ/CA/CB remain not graded/blocked pending V1.6 production and settlement certification.
+- GV:GX and GY:GZ: explicit reasons are written; team W/D/L is not relabelled fixture win probability, provider risk is not conflated with evidence-risk.
+- JI:JN: remain blocked until a same-generation, trusted and validated joint scoreline distribution is admitted.
+- CZ: 515/533 pass existing approved point-in-time league quartile cohort; 18 remain correctly unavailable due <10 eligible distinct league-season reference baselines.
+- HW/HZ/IA stay unavailable until strength/signal/signal-quality scales are approved.
+
+This is not yet a completed workbook release. CI and direct artifact inspection are mandatory. A:ET, Oracle V1.6, current schema and betting eligibility remain unchanged.
+
+## Current PR/validation state — 5 December 2026
+
+- Screenshot-led remediation is in draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Dedicated historical-goal consensus workflow [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) passed: 5 new consensus tests, 22 existing mapping tests, 6 goal-context tests, compilation and builder integration assertions.
+- Broader alignment and exact-ID checks remain failed only on `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`. This is an existing settlement-admission issue; keep its fail-closed semantics.
+- No new workbook has been exported from this branch, no direct artifact QA has been performed, and no merge is authorised by the current evidence.
+
+
+## Actuals kickoff reconciliation — 5 December 2026
+
+Fixture 8558008 is a confirmed same-UTC-date 95-minute delayed start, not a different fixture. Sky Sports / The Independent corroborate 15:00 scheduled vs 16:35 actual kickoff. The exact-ID FootyStats row has `MATCH_DATE_CONFIRMED`, same date/team/league IDs and retrieval after actual kickoff. Code now admits same-date delay with exact identity and actual-kickoff retrieval chronology; cross-date mismatches remain blocked. Current source test enumerates 72 verified actuals in this 533-fixture cohort. A separate `Actuals Kickoff Reconciliation QA` worksheet records kickoff offset and timestamps. Re-run CI before release.
+
+## Latest all-green PR validation and actuals correction — 5 December 2026
+
+- PR #81 code branch is CI-green: historical-goal consensus [47563403091](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403091), snapshot alignment [47563403007](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403007), exact-ID joins [47563403016](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403016).
+- Dedicated test totals: 5 consensus, 11 delayed-kickoff actuals, 22 field mapping and 6 goal-context tests all passed; compile/integration assertions passed. Broad snapshot and exact-ID suites passed (one workbook-dependent skip each).
+- Actuals source contains 72 verified results in the exact 533-fixture cohort. The 8558008 same-day delayed start is admitted only on exact ID/team/league/date identity, explicit MATCH_DATE_CONFIRMED, provider UTC date matching fixture date and retrieval after actual kickoff. Cross-date mismatch and pre-actual-kickoff retrieval are explicitly rejected.
+- New supporting workbook sheet: `Actuals Kickoff Reconciliation QA`; Data Currency & Coverage classifies this as current verified-actuals QA.
+- Three hourly tasks are enabled at :00 build, :20 signal validation and :40 QA, Africa/Johannesburg. Build V3 was re-enabled after the prior scheduled attempt auto-paused on the old blocker; next run 23:00 SAST.
+- No API calls or additional credits. PR remains draft/unmerged and the report has not yet been exported/inspected from this branch. Controlled workbook export and direct A:ET comparison remain mandatory.

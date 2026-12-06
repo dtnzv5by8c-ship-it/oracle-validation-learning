@@ -268,6 +268,10 @@ jobs:
         working-directory: oracle
         run: PYTHONPATH=. python -m unittest tests/test_master_omi_field_mapping.py -v
 
+      - name: Run native Excel numeric-type contract tests
+        working-directory: oracle
+        run: PYTHONPATH=. python -m unittest tests/test_master_omi_numeric_types.py -v
+
       - name: Run variable-row overlay regression gate
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_variable_row_contract.py tests/test_master_omi_overlay_field_contract.py
@@ -293,6 +297,9 @@ jobs:
       - name: Build current Master OMI
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
+      - name: Enforce native Excel numeric types on Market Intelligence CURRENT
+        working-directory: oracle
+        run: PYTHONPATH=. python scripts/validate_master_omi_numeric_types.py --workbook Master_OMI_Report_CURRENT.xlsx
       - name: Enforce exact per-fixture FootyStats match-potential pull-through
         working-directory: oracle
         run: PYTHONPATH=. python scripts/validate_master_omi_footystats_potential.py --workbook Master_OMI_Report_CURRENT.xlsx

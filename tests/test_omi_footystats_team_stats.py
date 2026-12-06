@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
+from scripts.footystats_team_stats import flatten_team_stats, get_team_stat, get_team_position
 
 
 class FootyStatsTeamStatsTests(unittest.TestCase):
@@ -51,6 +51,42 @@ class FootyStatsTeamStatsTests(unittest.TestCase):
         self.assertEqual((value, status, key), (0, "DIRECT", "table_position"))
         value, status, key = get_team_stat(team, "seasonPPG_overall")
         self.assertEqual((value, status, key), (0, "DIRECT", "seasonPPG_overall"))
+
+    def test_position_uses_positive_alias_when_legacy_field_is_zero(self):
+        team = {
+            "id": 101,
+            "table_position": 0,
+            "stats": [{"leaguePosition_overall": 3}],
+        }
+        self.assertEqual(get_team_position(team), (3, "DIRECT", "leaguePosition_overall"))
+
+    def test_position_rejects_disagreeing_positive_aliases(self):
+        team = {
+            "id": 101,
+            "table_position": 3,
+            "stats": [{"leaguePosition_overall": 4}],
+        }
+        value, status, source_key = get_team_position(team)
+        self.assertIsNone(value)
+        self.assertEqual(status, "CONFLICT")
+        self.assertEqual(source_key, "TABLE_POSITION_ALIASES_DISAGREE")
+
+    def test_position_does_not_promote_zero_or_fractional_values(self):
+        self.assertEqual(
+            get_team_position({"table_position": 0}),
+            (None, "INVALID", "table_position"),
+        )
+        self.assertEqual(
+            get_team_position({"table_position": 2.5}),
+            (None, "INVALID", "table_position"),
+        )
+
+    def test_valid_position_survives_invalid_alias_sentinel(self):
+        team = {
+            "table_position": 5,
+            "stats": [{"leaguePosition_overall": 0}],
+        }
+        self.assertEqual(get_team_position(team), (5, "DIRECT", "table_position"))
 
     def test_named_stat_wrapper_is_supported(self):
         team = {

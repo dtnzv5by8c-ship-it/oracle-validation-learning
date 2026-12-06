@@ -207,7 +207,10 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
 
         # The distinct 2Y league benchmark still belongs in its own named field.
         self.assertAlmostEqual(fields["FootyStats League Avg Total Goals (2Y)"], 4.25)
-        self.assertEqual(fields["FootyStats Evidence Label"], "DIRECT_PROVIDER_2Y_PREMATCH_MATCH_HISTORY")
+        self.assertEqual(
+            fields["FootyStats Evidence Label"],
+            "UNAVAILABLE: HISTORICAL_MATCH_SOURCE_IDENTITY_OR_CHRONOLOGY_NOT_VERIFIED",
+        )
 
     def test_legacy_2y_league_goal_aliases_share_exact_provider_source_values(self):
         intel = dict(
@@ -357,6 +360,45 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "UNAVAILABLE: DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE",
         )
 
+    def test_team_prediction_risk_remains_blocked_until_provider_semantics_are_verified(self):
+        # Even an exact-team, pre-kickoff numeric value from the apparent `risk`
+        # key is not a percentage until provider unit, range and direction are proven.
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 34.5, 101, "risk"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 202, "risk"
+        ))
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        expected = "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+        self.assertEqual(fields["FootyStats Home Prediction Risk %"], expected)
+        self.assertEqual(fields["FootyStats Away Prediction Risk %"], expected)
+
+    def test_team_prediction_risk_rejects_bad_scale_source_key_or_chronology(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 101.0, 101, "risk"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 999, "risk"
+        ))
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home Prediction Risk %"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away Prediction Risk %"]).startswith("UNAVAILABLE:"))
+
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 34.5, 101, "wrong_risk_key"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 202, "risk"
+        ))
+        intel["fs_away_prediction_risk_pct_snapshot_retrieved_utc"] = "2026-12-04T09:30:00+00:00"
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home Prediction Risk %"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away Prediction Risk %"]).startswith("UNAVAILABLE:"))
+
     def test_team_intelligence_fields_reject_post_kickoff_and_wrong_side_id(self):
         intel = dict(self.intel)
         intel.update(self._direct_metric("fs_home_btts_pct", 47, 101, "seasonBTTSPercentage_overall"))
@@ -376,6 +418,20 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         self.assertEqual(fields["FootyStats Away xG For AVG (Provider)"], 1.70)
         self.assertEqual(fields["FootyStats xG Temporal Provenance Status"], "VERIFIED_PRE_KICKOFF_TEAM_SEASON_SNAPSHOT")
         self.assertEqual(fields["FootyStats xG Prediction Use Status"], "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
+        self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
+
+    def test_provider_xg_wrong_source_key_is_not_admitted(self):
+        intel = dict(self.intel)
+        for side, team_id, value in (("home", 101, 1.67), ("away", 202, 1.70)):
+            intel.update(self._direct_metric(f"fs_{side}_xg_for_avg", value, team_id, "incorrect_xg_key"))
+            intel.update(self._direct_metric(f"fs_{side}_xg_against_avg", value - 0.2, team_id, "xg_against_avg_overall"))
+        fields = footystats_provider_xg_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away xG For AVG (Provider)"]).startswith("UNAVAILABLE:"))
+        self.assertEqual(fields["FootyStats xG Temporal Provenance Status"],
+                         "UNAVAILABLE_OR_UNVERIFIED_PROVIDER_XG")
+        self.assertEqual(fields["FootyStats xG Prediction Use Status"],
+                         "RESEARCH_ONLY_NOT_USED_IN_ORACLE_V1_6")
         self.assertEqual(fields["FootyStats xG Betting Eligibility"], "NO")
 
     def test_league_position_rejects_zero_and_post_kickoff_metric_timestamps(self):

@@ -31,7 +31,6 @@ PINNED_GIT_BLOBS = {
     "oracle_upcoming_50/footystats_market_intelligence.csv": "8aef620b1a6b1f236d45c49eef11b7f4ffabcd95",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv": "c50c20a28aecc8201e70014d818279fa277c929c",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json": "1f643e8a9555a14b09f4c34756fbe9d3aaaa0eb9",
-    "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv": "9862b88fd43678ecd2ba1e1b33d0220955d9dff7",
 }
 
 
@@ -72,6 +71,65 @@ def _read_json(root: Path, relative: str) -> dict:
 def _read_csv(root: Path, relative: str) -> list[dict[str, str]]:
     with (root / relative).open(newline="", encoding="utf-8-sig") as handle:
         return list(csv.DictReader(handle))
+
+
+def validate_post_match_actuals(
+    spine_rows: list[dict[str, str]],
+    actual_rows: list[dict[str, str]],
+    now_utc: datetime | None = None,
+) -> dict:
+    """Validate the mutable post-match actuals lane independently of pre-match pins.
+
+    The actuals CSV is expected to evolve as fixtures finish. It is therefore not
+    part of the immutable pre-kickoff Git-blob allow-list. Exact current-cohort
+    row parity, uniqueness, governance flags and the existing post-kickoff
+    admission rules are checked on every export instead.
+    """
+    spine_ids = [str(row.get("fixture_id") or "").strip() for row in spine_rows]
+    if not spine_ids or any(not value for value in spine_ids) or len(spine_ids) != len(set(spine_ids)):
+        raise ValueError("LOCKED_SNAPSHOT_BLOCKED_ACTUALS_SPINE_IDS_INVALID")
+    cohort = set(spine_ids)
+
+    relevant = [
+        row for row in actual_rows
+        if str(row.get("provider_fixture_id") or "").strip() in cohort
+    ]
+    actual_ids = [str(row.get("provider_fixture_id") or "").strip() for row in relevant]
+    if len(actual_ids) != len(set(actual_ids)) or set(actual_ids) != cohort:
+        raise ValueError(
+            "LOCKED_SNAPSHOT_BLOCKED_ACTUALS_FIXTURE_ID_PARITY:"
+            f"spine={len(cohort)}:actual_rows={len(actual_ids)}:"
+            f"unique_actual_ids={len(set(actual_ids))}"
+        )
+
+    for row in relevant:
+        fixture_id = str(row.get("provider_fixture_id") or "").strip()
+        if str(row.get("production_model_logic_changed") or "").strip().upper() != "FALSE":
+            raise ValueError(f"LOCKED_SNAPSHOT_BLOCKED_ACTUALS_PRODUCTION_FLAG:{fixture_id}")
+        if str(row.get("master_omi_a_et_changed") or "").strip().upper() != "FALSE":
+            raise ValueError(f"LOCKED_SNAPSHOT_BLOCKED_ACTUALS_A_ET_FLAG:{fixture_id}")
+        status = str(row.get("actuals_status") or "").strip()
+        if status not in {"VERIFIED_ACTUALS", "NOT_COMPLETED"}:
+            raise ValueError(f"LOCKED_SNAPSHOT_BLOCKED_ACTUALS_STATUS:{fixture_id}:{status}")
+
+    # Reuse the existing strict exact-ID, teams/league/date, provider kickoff,
+    # source, score arithmetic and retrieval-after-actual-kickoff admission gate.
+    from scripts.master_omi_actuals import verified_actuals_by_fixture
+
+    admitted = verified_actuals_by_fixture(spine_rows, relevant, now_utc=now_utc)
+    delayed = sum(
+        1 for row in admitted.values()
+        if row.get("_actuals_kickoff_alignment_status") == "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED"
+    )
+    return {
+        "status": "PASS",
+        "mode": "MUTABLE_POST_MATCH_SOURCE_REVALIDATED",
+        "current_cohort_rows": len(relevant),
+        "verified_actuals_rows": len(admitted),
+        "not_completed_or_unverified_rows": len(relevant) - len(admitted),
+        "same_utc_date_delayed_kickoffs": delayed,
+        "content_hash_is_not_a_pre_match_snapshot_pin": True,
+    }
 
 
 def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -> dict:
@@ -129,6 +187,8 @@ def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -
     spine = _read_csv(root, "data/fixtures/governed_50league_current.csv")
     team_state = _read_csv(root, "database/current_prematch_team_state.csv")
     mi = _read_csv(root, "oracle_upcoming_50/footystats_market_intelligence.csv")
+    actuals_rows = _read_csv(root, "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv")
+    actuals_validation = validate_post_match_actuals(spine, actuals_rows)
     ids = [row.get("fixture_id", "").strip() for row in spine]
     if len(spine) != EXPECTED_ROWS or len(set(ids)) != EXPECTED_ROWS:
         raise ValueError(f"LOCKED_SNAPSHOT_BLOCKED_SPINE_ROW_COUNT:{len(spine)}")
@@ -205,6 +265,7 @@ def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -
         "direct_provider_field_instances": direct_instances,
         "explicit_unavailable_field_instances": unavailable_instances,
         "fixture_id_set_sha256": id_sha,
+        "post_match_actuals_validation": actuals_validation,
         "live_freshness_claim": False,
     }
 

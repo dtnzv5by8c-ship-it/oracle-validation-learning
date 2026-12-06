@@ -11,7 +11,7 @@ Contract:
 - missing mandatory prediction/ledger inputs remain release-blocking.
 """
 from __future__ import annotations
-import csv, json, hashlib, shutil
+import csv, json, hashlib, shutil, os
 from copy import copy as copy_style
 from pathlib import Path
 from datetime import datetime, timezone
@@ -23,7 +23,8 @@ from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
-    footystats_team_intelligence_fields, team_strength_fields,
+    footystats_team_intelligence_fields, footystats_goal_context_qa_row,
+    team_strength_fields,
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
@@ -131,100 +132,37 @@ forecast_headers = {
     "M-1UP Home","M-1UP Away","Draw Probability (derived)",
     "Goal Line Call (O/U 2.5)","Most Likely Total-Goals Band (derived)",
 }
-numeric_headers = {
-    # CURRENT D is empirical; the following entries are Oracle market outputs.
-    "BTTS Yes",
-    # Oracle market outputs (promoted only when V1.6 production certification passes).
-    "Home 1X","Away X2","Over 1.5","Over 2.5","Under 4.5",
-    "Home over 1.5 goals","Away over 1.5 goals",
-    "Home 1X + Over 1.5","Away X2 + Over 1.5",
-    "Home 1X + Under 4.5","Away X2 + Under 4.5",
-    "M-1UP Home","M-1UP Away","Draw Probability (derived)",
-    "FootyStats BTTS Potential %","FootyStats Over 1.5 Potential %",
-    "FootyStats Over 2.5 Potential %","FootyStats Under 4.5 Potential %",
-    "Research Total Goals Probability %","Research Match Outcome Probability %",
-    "Research Scoring Profile Probability %",
-    # H2H summaries and samples.
-    "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
-    "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
-    # Last-5 / venue / last-3 numeric inputs.
-    "Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
-    "Home-at-Home N","Away Last-5 N","Away Goals For Avg","Away Goals Against Avg","Away Points Per Game",
-    "Away-Away N","Home League Position","Away League Position",
-    "HOME_LAST_3_PPG","HOME_LAST_3_POINTS","HOME_LAST_3_GF","HOME_LAST_3_GA","HOME_LAST_3_SAMPLE",
-    "AWAY_LAST_3_PPG","AWAY_LAST_3_POINTS","AWAY_LAST_3_GF","AWAY_LAST_3_GA","AWAY_LAST_3_SAMPLE",
-    # FootyStats team-season / venue values.
-    "FootyStats Home Last 5 PPG","FootyStats Away Last 5 PPG",
-    "FootyStats Home Last 5 GF/M","FootyStats Away Last 5 GF/M",
-    "FootyStats Home Last 5 GA/M","FootyStats Away Last 5 GA/M",
-    "FootyStats Home Last 5 Total Goals AVG","FootyStats Away Last 5 Total Goals AVG",
-    "FootyStats Home Venue PPG","FootyStats Away Venue PPG",
-    "FootyStats Home Venue GF/M","FootyStats Away Venue GF/M",
-    "FootyStats Home Venue GA/M","FootyStats Away Venue GA/M",
-    "FootyStats Home League Position","FootyStats Away League Position",
-    "FootyStats Home BTTS %","FootyStats Away BTTS %",
-    "FootyStats Home O1.5 Match %","FootyStats Away O1.5 Match %",
-    "FootyStats Home O2.5 Match %","FootyStats Away O2.5 Match %",
-    "FootyStats Home O3.5 Match %","FootyStats Away O3.5 Match %",
-    "FootyStats Home U4.5 Match %","FootyStats Away U4.5 Match %",
-    "FootyStats Home Team O1.5 %","FootyStats Away Team O1.5 %",
-    "FootyStats Home Clean Sheet %","FootyStats Away Clean Sheet %",
-    "FootyStats Home Failed To Score %","FootyStats Away Failed To Score %",
-    "FootyStats Home Overall Sample N","FootyStats Away Overall Sample N",
-    "FootyStats Home Venue Sample N","FootyStats Away Venue Sample N",
-    "FootyStats Pre-Match Avg Goals (Empirical)","FootyStats Pre-Match BTTS % (Empirical)",
-    "FootyStats Pre-Match O0.5 %","FootyStats Pre-Match O1.5 % (Empirical)",
-    "FootyStats Pre-Match O2.5 % (Empirical)","FootyStats Pre-Match O3.5 %",
-    "FootyStats Pre-Match O4.5 %","FootyStats Pre-Match U1.5 % (Derived)",
-    "FootyStats Pre-Match U2.5 % (Derived)","FootyStats Pre-Match U3.5 %",
-    "FootyStats Pre-Match U4.5 % (Empirical)",
-    "FootyStats Home xG For AVG (Provider)","FootyStats Away xG For AVG (Provider)",
-    # Historical goal context / sample sizes / provider xG.
-    "FootyStats League Avg Home Goals (2Y)","FootyStats League Avg Away Goals (2Y)",
-    "FootyStats League Avg Total Goals (2Y)","FootyStats League Sample N (2Y)",
-    "FootyStats Pre-Fixture League Goal Avg","FootyStats Current vs 2Y Goal Environment %",
-    "FootyStats Current vs Prior-Year Same-Month %",
-    "FootyStats Latest Season League Home Avg Goals","FootyStats Latest Season League Away Avg Goals",
-    "FootyStats Latest Season League Total Avg Goals","FootyStats Latest Season League Sample N",
-    "Prior-Year Same-Month Home Avg Goals","Prior-Year Same-Month Away Avg Goals",
-    "Prior-Year Same-Month Total Goals","Prior-Year Same-Month Sample N",
-    "Pre-Fixture League Goal Avg","Current vs 2Y Goal Environment %",
-    "Current vs Prior-Year Same-Month %",
-    "Home Historical Home Scoring Avg","Home Historical Home Conceding Avg",
-    "Away Historical Away Scoring Avg","Away Historical Away Conceding Avg",
-    "Latest Season League Home Avg Goals","Latest Season League Away Avg Goals",
-    "Latest Season League Total Avg Goals","Latest Season League Sample N",
-    "Latest Season Home Team Home Scoring Avg","Latest Season Home Team Home Conceding Avg",
-    "Latest Season Away Team Away Scoring Avg","Latest Season Away Team Away Conceding Avg",
-    "Latest Season vs 2Y Goal Environment %",
-    # Actual results, risk / scoring data.
-    "Actual Home Goals","Actual Away Goals","Actual Total Goals",
-    "League Recent Avg Goals (Team-Form)","League Form Sample (Teams)",
-    "Home Form Rank (League)","Away Form Rank (League)",
-    "Home Form PPG","Away Form PPG","Form PPG Differential",
-}
-integer_headers = {
-    "H2H Sample N (2Y Available)","Home Last-5 N","Home-at-Home N","Away Last-5 N","Away-Away N",
-    "FootyStats Home Overall Sample N","FootyStats Away Overall Sample N",
-    "FootyStats Home Venue Sample N","FootyStats Away Venue Sample N",
-    "FootyStats League Sample N (2Y)","FootyStats Latest Season League Sample N",
-    "Prior-Year Same-Month Sample N","Latest Season League Sample N",
-    "HOME_LAST_3_POINTS","HOME_LAST_3_SAMPLE","AWAY_LAST_3_POINTS","AWAY_LAST_3_SAMPLE",
-    "Research Predicted Total Goals",
-    "Actual Home Goals","Actual Away Goals","Actual Total Goals","League Form Sample (Teams)",
-    "Home Form Rank (League)","Away Form Rank (League)",
-}
+NUMERIC_TYPE_CONTRACT = ROOT / "docs/master_omi/MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json"
+if not NUMERIC_TYPE_CONTRACT.is_file():
+    raise SystemExit("MASTER_OMI_BLOCKED_NUMERIC_TYPE_CONTRACT_MISSING")
+numeric_type_contract = json.loads(NUMERIC_TYPE_CONTRACT.read_text(encoding="utf-8"))
+if numeric_type_contract.get("contract_version") != "MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1":
+    raise SystemExit("MASTER_OMI_BLOCKED_NUMERIC_TYPE_CONTRACT_VERSION")
+numeric_headers = set(numeric_type_contract.get("numeric_headers", []))
+integer_headers = set(numeric_type_contract.get("integer_headers", []))
+text_identifier_headers = set(numeric_type_contract.get("text_identifier_headers", []))
+allowed_numeric_status_prefixes = tuple(
+    str(value).upper() for value in numeric_type_contract.get("allowed_status_prefixes", [])
+)
+if not numeric_headers or not integer_headers.issubset(numeric_headers):
+    raise SystemExit("MASTER_OMI_BLOCKED_NUMERIC_TYPE_CONTRACT_INVALID")
+if not text_identifier_headers.isdisjoint(numeric_headers):
+    raise SystemExit("MASTER_OMI_BLOCKED_NUMERIC_IDENTIFIER_CONTRACT_CONFLICT")
 
 def excel_typed_value(header, value):
-    """Write formula inputs as numeric/date Excel cells without coercing status text."""
+    """Return a native Excel number for numeric contract fields; preserve identifiers/status text."""
     if value is None:
-        return None
+        return "UNAVAILABLE: NUMERIC_SOURCE_VALUE_MISSING" if header in numeric_headers else None
+    if isinstance(value, bool):
+        if header in numeric_headers:
+            die("MASTER_OMI_BLOCKED_BOOLEAN_IN_NUMERIC_FIELD", header=header, value=value)
+        return value
     if isinstance(value, str):
         stripped=value.strip()
         if not stripped:
-            return None
+            return "UNAVAILABLE: NUMERIC_SOURCE_VALUE_MISSING" if header in numeric_headers else None
         upper=stripped.upper()
-        if upper.startswith(("UNAVAILABLE","NO BET","RESEARCH_ONLY","PENDING","NOT AVAILABLE")):
+        if upper.startswith(allowed_numeric_status_prefixes):
             return stripped
         if header=="Fixture Date":
             try:
@@ -235,26 +173,38 @@ def excel_typed_value(header, value):
             try:
                 numeric=float(stripped.replace(",",""))
             except ValueError:
-                # Explicit source classifications remain text; unexplained non-numeric
-                # values in a numeric field are blocked rather than silently copied.
                 die("MASTER_OMI_BLOCKED_NON_NUMERIC_VALUE_IN_NUMERIC_FIELD",
                     header=header,value=stripped)
+            import math
+            if not math.isfinite(numeric):
+                die("MASTER_OMI_BLOCKED_NON_FINITE_NUMERIC_VALUE",header=header,value=stripped)
             if header in integer_headers:
                 if not numeric.is_integer():
                     die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",
                         header=header,value=stripped)
                 return int(numeric)
             return numeric
-    elif header in integer_headers and isinstance(value,(int,float)):
-        if int(value)!=value:
-            die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",header=header,value=value)
-        return int(value)
+        if header in text_identifier_headers:
+            return stripped
+    elif header in numeric_headers and isinstance(value,(int,float)):
+        import math
+        if not math.isfinite(float(value)):
+            die("MASTER_OMI_BLOCKED_NON_FINITE_NUMERIC_VALUE",header=header,value=value)
+        if header in integer_headers:
+            if int(value)!=value:
+                die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",header=header,value=value)
+            return int(value)
+        return float(value)
+    elif header in text_identifier_headers:
+        return str(value)
     return value
 
 
 blocked_fields = []
 tfsi_research_rows = []
 legacy_evidence_qa_rows = []
+goal_context_qa_rows = []
+actuals_kickoff_qa_rows = []
 backtest_snapshot_path = ROOT / "reports/master_omi/research_backtest_snapshot.json"
 backtest_snapshot = json.loads(backtest_snapshot_path.read_text(encoding="utf-8")) if backtest_snapshot_path.is_file() else {}
 tfsi_backtest_record = next(
@@ -308,6 +258,10 @@ if (
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
 current_headers=schema["headers"]+extension["headers"]
+missing_numeric_headers=sorted((numeric_headers | text_identifier_headers)-set(current_headers))
+if missing_numeric_headers:
+    die("MASTER_OMI_BLOCKED_NUMERIC_TYPE_CONTRACT_SCHEMA_MISMATCH",
+        missing_headers=missing_numeric_headers)
 extension_fields={row["heading"]:row for row in extension.get("fields", [])}
 if set(extension_fields) != set(extension["headers"]):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_FIELD_DICTIONARY_INVALID")
@@ -328,13 +282,38 @@ ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
 actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size else []
-roster_rows=read_csv(LEAGUE_FORM_ROSTER) if LEAGUE_FORM_ROSTER.is_file() and LEAGUE_FORM_ROSTER.stat().st_size else []
-roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST) if LEAGUE_FORM_ROSTER_MANIFEST.is_file() and LEAGUE_FORM_ROSTER_MANIFEST.stat().st_size else []
-league_form_matches=read_csv(LEAGUE_FORM_MATCHES) if LEAGUE_FORM_MATCHES.is_file() and LEAGUE_FORM_MATCHES.stat().st_size else []
-league_form_match_manifests=read_csv(LEAGUE_FORM_MATCH_MANIFEST) if LEAGUE_FORM_MATCH_MANIFEST.is_file() and LEAGUE_FORM_MATCH_MANIFEST.stat().st_size else []
-team_o15_season_map=read_csv(TEAM_O15_SEASON_MAP) if TEAM_O15_SEASON_MAP.is_file() and TEAM_O15_SEASON_MAP.stat().st_size else []
-team_o15_history=read_csv(TEAM_O15_HISTORY) if TEAM_O15_HISTORY.is_file() and TEAM_O15_HISTORY.stat().st_size else []
-team_o15_history_manifests=read_csv(TEAM_O15_HISTORY_MANIFEST) if TEAM_O15_HISTORY_MANIFEST.is_file() and TEAM_O15_HISTORY_MANIFEST.stat().st_size else []
+
+# These are required producer outputs, not optional enrichment files. Older builds
+# silently replaced absent dependencies with empty lists, which produced 533
+# explicit-but-unhelpful UNAVAILABLE cells. Fail before workbook generation when
+# any source artefact is missing; the producer now persists all seven from the
+# already-budgeted catalogue, league-teams, and league-matches responses.
+required_derivation_source_paths = [
+    LEAGUE_FORM_ROSTER,
+    LEAGUE_FORM_ROSTER_MANIFEST,
+    LEAGUE_FORM_MATCHES,
+    LEAGUE_FORM_MATCH_MANIFEST,
+    TEAM_O15_SEASON_MAP,
+    TEAM_O15_HISTORY,
+    TEAM_O15_HISTORY_MANIFEST,
+]
+missing_derivation_sources = [
+    str(path.relative_to(ROOT)) for path in required_derivation_source_paths
+    if not path.is_file() or path.stat().st_size == 0
+]
+if missing_derivation_sources:
+    die(
+        "MASTER_OMI_BLOCKED_REQUIRED_DERIVATION_SOURCE_ARTIFACTS_MISSING",
+        missing_paths=missing_derivation_sources,
+        required_outputs="Oracle 50-League producer must persist exact PIT roster, current-season match, season crosswalk, and complete two-year team scoreline artifacts.",
+    )
+roster_rows=read_csv(LEAGUE_FORM_ROSTER)
+roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST)
+league_form_matches=read_csv(LEAGUE_FORM_MATCHES)
+league_form_match_manifests=read_csv(LEAGUE_FORM_MATCH_MANIFEST)
+team_o15_season_map=read_csv(TEAM_O15_SEASON_MAP)
+team_o15_history=read_csv(TEAM_O15_HISTORY)
+team_o15_history_manifests=read_csv(TEAM_O15_HISTORY_MANIFEST)
 
 from datetime import datetime, timezone
 def parse_ts(v):
@@ -360,10 +339,88 @@ if set(intel_ids)!=set(spine_ids):
 if set(team_state_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_TEAM_STATE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), team_state_rows=len(team_state_ids))
 
+# Each derived source needs exactly one fixture-keyed manifest row. This prevents
+# a partial cohort from slipping through as a blank/unavailable workbook section.
+def validate_fixture_manifest_coverage(label, rows):
+    target_ids=[str(row.get("target_fixture_id") or "").strip() for row in rows]
+    if (
+        len(target_ids)!=len(spine_ids)
+        or any(not value for value in target_ids)
+        or len(target_ids)!=len(set(target_ids))
+        or set(target_ids)!=set(spine_ids)
+    ):
+        die(
+            f"MASTER_OMI_BLOCKED_{label}_FIXTURE_MANIFEST_PARITY",
+            spine_rows=len(spine_ids),
+            manifest_rows=len(target_ids),
+            missing_fixture_ids=sorted(set(spine_ids)-set(target_ids))[:25],
+            unexpected_fixture_ids=sorted(set(target_ids)-set(spine_ids))[:25],
+        )
+
+validate_fixture_manifest_coverage("LEAGUE_FORM_ROSTER",roster_manifests)
+validate_fixture_manifest_coverage("LEAGUE_FORM_MATCH",league_form_match_manifests)
+validate_fixture_manifest_coverage("TEAM_O15_HISTORY",team_o15_history_manifests)
+
+current_season_ids={str(row.get("league_season_id") or "").strip() for row in spine}
+season_map_by_id={}
+for row in team_o15_season_map:
+    season_id=str(row.get("league_season_id") or "").strip()
+    if not season_id or season_id in season_map_by_id:
+        die("MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_DUPLICATE_OR_MISSING")
+    season_map_by_id[season_id]=row
+if current_season_ids-set(season_map_by_id):
+    die(
+        "MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_INCOMPLETE",
+        missing_season_ids=sorted(current_season_ids-set(season_map_by_id)),
+    )
+for fixture in spine:
+    season_id=str(fixture.get("league_season_id") or "").strip()
+    season_map=season_map_by_id[season_id]
+    catalogue_time=parse_ts(season_map.get("catalogue_retrieved_utc"))
+    kickoff=parse_ts(fixture.get("kickoff_utc"))
+    if (
+        str(season_map.get("status") or "").upper()!="VERIFIED_DIRECT_PROVIDER"
+        or not str(season_map.get("provider_league_id") or "").strip()
+        or not str(season_map.get("source_sha256") or "").strip()
+        or catalogue_time is None or kickoff is None or catalogue_time>=kickoff
+    ):
+        die(
+            "MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_NOT_POINT_IN_TIME_VERIFIED",
+            fixture_id=fixture.get("fixture_id"),
+            season_id=season_id,
+        )
+
 # Preserve exact row identity order from the fresh spine.
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 actuals_by_fixture=verified_actuals_by_fixture(spine, actual_rows)
+# Release requires non-zero admitted source coverage for both derived field
+# families. Partial fixture exceptions remain explicit in the QA sheets, but an
+# all-blocked cohort is not a valid OMI release.
+complete_roster_manifest_n=sum(
+    1 for row in roster_manifests if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE"
+)
+complete_league_match_manifest_n=sum(
+    1 for row in league_form_match_manifests if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE"
+)
+complete_team_o15_manifest_n=sum(
+    1 for row in team_o15_history_manifests
+    if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY"
+)
+if complete_roster_manifest_n==0 or complete_league_match_manifest_n==0:
+    die(
+        "MASTER_OMI_BLOCKED_NO_VERIFIED_LEAGUE_FORM_SOURCE_COVERAGE",
+        complete_rosters=complete_roster_manifest_n,
+        complete_current_season_matches=complete_league_match_manifest_n,
+        fixture_rows=len(spine_ids),
+    )
+if complete_team_o15_manifest_n==0:
+    die(
+        "MASTER_OMI_BLOCKED_NO_VERIFIED_TWO_YEAR_TEAM_O15_SOURCE_COVERAGE",
+        complete_two_year_history=complete_team_o15_manifest_n,
+        fixture_rows=len(spine_ids),
+    )
+
 # Approved full-cohort league form calculation. Missing complete roster or
 # per-fixture match snapshots are explicit blockers; no fixture-only ranking.
 league_form_rows = build_league_form_rank_rows(
@@ -835,6 +892,9 @@ for i,srow in enumerate(spine, start=2):
             row_data[h]=irow[src]
     ts=team_state_by[fid]
     row_data.update(current_summary_fields(srow, irow, ts))
+    # current_summary_fields already maps the source-backed historical-goal
+    # consensus. Keep a separate fixture-keyed provenance QA row.
+    goal_context_qa_rows.append(footystats_goal_context_qa_row(srow, irow))
     # Restore the Run 85 reporting-only attacking/defensive indices and
     # side-level evidence risk from its recovered Definitions sheet. This
     # calculation never feeds or changes Oracle V1.6 production probabilities.
@@ -954,6 +1014,15 @@ for i,srow in enumerate(spine, start=2):
     # provider status, exact side team ID, source key, cutoff and retrieval times.
     # A global fixture PIT check alone is not sufficient to validate each field.
     row_data.update(footystats_team_intelligence_fields(srow, irow))
+    # current_summary_fields already applies exact source-key/PIT admission
+    # for team-season xG-for; HC:HF remain unavailable as fixture xG is absent.
+    # GV:GX must not be inferred from team-season win/draw/loss rates, and
+    # GY:GZ are not evidence-risk fields. Keep these headings explicit.
+    row_data.update({
+        "FootyStats Home Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_HOME_WIN_PROBABILITY_FIELD",
+        "FootyStats Draw % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_DRAW_PROBABILITY_FIELD",
+        "FootyStats Away Win % (Provider)": "UNAVAILABLE: NO_FIXTURE_LEVEL_FOOTYSTATS_AWAY_WIN_PROBABILITY_FIELD",
+    })
     # Match-level potential is separate from team/league empirical rates. Admit it
     # only with exact fixture/team/season IDs, source and fixture timestamps before
     # kickoff, and hashes bound to this exact current generation.
@@ -967,9 +1036,30 @@ for i,srow in enumerate(spine, start=2):
     # JI:JN are never guessed or populated from an unrelated prediction ledger.
     # The mapper admits them only from a research-approved, exact-generation,
     # pre-kickoff scoreline sidecar. Otherwise all six cells are explicitly unavailable.
-    row_data.update(research_six_field_fields(
+    research_fields = research_six_field_fields(
         srow, manifest, spine_sha256, fixture_id_set_sha256
-    ))
+    )
+    row_data.update(research_fields)
+    scoreline_block_reason = next(
+        (
+            str(value) for value in research_fields.values()
+            if isinstance(value, str) and value.startswith("UNAVAILABLE:")
+        ),
+        "UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_SIDECAR",
+    )
+    # The remaining historical goal-model columns are also scoreline-model
+    # outputs. They must share the same admission reason, not generic blanks.
+    for heading in (
+        "Research Over 1.5 %", "Research Over 2.5 %", "Research Under 4.5 %",
+        "Research Home Over 1.5 %", "Research Away Over 1.5 %",
+        "Home Expected Goals Lambda", "Away Expected Goals Lambda",
+        "Goal Research Home/Away Sample N", "Goal Research League Prior N",
+        "Goal Research Over 1.5 %", "Goal Research Over 2.5 %",
+        "Goal Research Under 4.5 %", "Goal Research Home Over 1.5 %",
+        "Goal Research Away Over 1.5 %", "Goal Research Home λ",
+        "Goal Research Away λ", "Goal Research Signal",
+    ):
+        row_data[heading] = scoreline_block_reason
     # TFSI_V1.0 is a 0-100 experimental research index. The existing IR:JD
     # fields are contractually LTSS_V1.1 (50-150). Never write TFSI values into
     # those legacy columns. Preserve TFSI separately in its own research worksheet.
@@ -1034,9 +1124,9 @@ for i,srow in enumerate(spine, start=2):
         if not predictions_admitted else lrow.get("A+ Setup Status","NOT_GRADED")
     )
     row_data["Goal Research Status"]="RESEARCH_ONLY_NOT_PROMOTED"
-    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
-    row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
+    row_data["Goal Research Model ID"]="UNAVAILABLE: NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL"
+    row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_SAME_GENERATION_SCORELINE_SIDECAR"
+    row_data["Goal Research Block Reason"]=scoreline_block_reason
 
     kickoff_dt=parse_ts(r.get("kickoff_utc"))
     now_utc=datetime.now(timezone.utc)
@@ -1045,6 +1135,19 @@ for i,srow in enumerate(spine, start=2):
         for heading,value in verified_actual.items():
             if not heading.startswith("_"):
                 row_data[heading]=value
+        actuals_kickoff_qa_rows.append({
+            "Fixture ID": fid,
+            "Fixture": f"{srow.get('home_team','')} vs {srow.get('away_team','')}",
+            "Scheduled Kickoff UTC": verified_actual.get("_actuals_scheduled_kickoff_utc"),
+            "Provider Actual Kickoff UTC": verified_actual.get("_actuals_provider_kickoff_utc"),
+            "Kickoff Offset Minutes": round(
+                float(verified_actual.get("_actuals_kickoff_offset_seconds") or 0) / 60.0, 2
+            ),
+            "Kickoff Alignment Status": verified_actual.get("_actuals_kickoff_alignment_status"),
+            "Results Retrieved UTC": verified_actual.get("_actuals_retrieved_utc"),
+            "Actual Results Source": verified_actual.get("Actual Results Source"),
+            "Actual Settlement Status": verified_actual.get("Actual Settlement Status"),
+        })
     else:
         # Actual-results fields are post-match outputs. Until a final score is
         # verified by exact Fixture ID, mark them PENDING rather than inserting
@@ -1114,7 +1217,12 @@ for i,srow in enumerate(spine, start=2):
         cell.protection=copy_style(src.protection)
         if c<=len(schema["headers"]) and src.comment:
             cell.comment=src.comment
-        cell.value=excel_typed_value(h,row_data[h])
+        typed_value=excel_typed_value(h,row_data[h])
+        cell.value=typed_value
+        if h in numeric_headers and isinstance(typed_value,(int,float)) and not isinstance(typed_value,bool):
+            # A numeric value must never retain Excel's Text number format.
+            if cell.number_format == "@":
+                cell.number_format = "0" if h in integer_headers else "0.0"
 
 # Exact current row count and ID order checks.
 out_ids=[str(ws.cell(r,39).value).strip() for r in range(2,ws.max_row+1)]
@@ -1125,9 +1233,99 @@ if ws.max_column != len(current_headers):
 if blocked_fields:
     die("MASTER_OMI_BLOCKED_MANDATORY_INPUTS_MISSING", count=len(blocked_fields), examples=blocked_fields[:20])
 
+# Current-cohort actual-results kickoff reconciliation. This worksheet
+# preserves schedule vs actual kickoff evidence, including same-UTC-date delays.
+if "Actuals Kickoff Reconciliation QA" in wb.sheetnames:
+    del wb["Actuals Kickoff Reconciliation QA"]
+actuals_kickoff_ws = wb.create_sheet("Actuals Kickoff Reconciliation QA")
+actuals_kickoff_headers = [
+    "Fixture ID", "Fixture", "Scheduled Kickoff UTC", "Provider Actual Kickoff UTC",
+    "Kickoff Offset Minutes", "Kickoff Alignment Status", "Results Retrieved UTC",
+    "Actual Results Source", "Actual Settlement Status",
+]
+actuals_kickoff_ws.append(actuals_kickoff_headers)
+for item in actuals_kickoff_qa_rows:
+    actuals_kickoff_ws.append([item.get(h) for h in actuals_kickoff_headers])
+actuals_kickoff_ws.freeze_panes = "A2"
+actuals_kickoff_ws.auto_filter.ref = actuals_kickoff_ws.dimensions
+actuals_kickoff_ws.sheet_view.showGridLines = False
+actuals_kickoff_ws.row_dimensions[1].height = 38
+for cell in actuals_kickoff_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Verified actuals are joined by exact Fixture ID/team/league/date. Scheduled kickoff and actual provider kickoff can differ only within the same confirmed UTC match date. Results must be retrieved strictly after provider actual kickoff. Cross-date mismatches remain blocked.",
+        "Project Oracle",
+    )
+for col, width in {
+    "A":16, "B":42, "C":28, "D":28, "E":22, "F":42, "G":28, "H":30, "I":26,
+}.items():
+    actuals_kickoff_ws.column_dimensions[col].width = width
+
+actuals_kickoff_summary = {
+    "verified_actuals": len(actuals_kickoff_qa_rows),
+    "exact_scheduled_kickoff_matches": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "EXACT_SCHEDULED_KICKOFF_MATCH"
+    ),
+    "same_date_delayed_kickoffs": sum(
+        1 for item in actuals_kickoff_qa_rows
+        if item.get("Kickoff Alignment Status") == "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED"
+    ),
+    "cross_utc_date_actuals_admitted": 0,
+}
+
 # Audit and materialise the approved CZ league-relative quartile calculation.
 # Unavailable rows carry the precise pre-kickoff reference-population reason.
 goal_environment_summary = write_goal_environment_sheet(wb, goal_environment_rows)
+
+# Preserve field-level source, window, denominators, IDs and chronology for
+# the historical-goal consensus family. This is an auditable support tab and
+# is independent of Oracle V1.6 predictions.
+if "Historical Goal Consensus QA" in wb.sheetnames:
+    del wb["Historical Goal Consensus QA"]
+goal_context_qa_ws = wb.create_sheet("Historical Goal Consensus QA")
+goal_context_qa_headers = list(goal_context_qa_rows[0]) if goal_context_qa_rows else [
+    "Fixture ID", "Source / Identity / PIT Status", "Historical Goal Consensus",
+    "Historical Consensus Spread", "Potential Total Goals Research Range",
+]
+goal_context_qa_ws.append(goal_context_qa_headers)
+for item in goal_context_qa_rows:
+    goal_context_qa_ws.append([item.get(h) for h in goal_context_qa_headers])
+goal_context_qa_ws.freeze_panes = "A2"
+goal_context_qa_ws.auto_filter.ref = goal_context_qa_ws.dimensions
+goal_context_qa_ws.sheet_view.showGridLines = False
+goal_context_qa_ws.row_dimensions[1].height = 42
+for cell in goal_context_qa_ws[1]:
+    cell.font = Font(bold=True)
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.comment = Comment(
+        "Fixture-ID keyed QA for approved descriptive historical-goal consensus. Each input baseline is admitted only with exact source match IDs, denominator and pre-kickoff source cutoffs/retrieval. 2Y/latest/prior-year windows may overlap; do not interpret them as independent samples. Consensus is the median of available baseline-type averages, spread is maximum minus minimum and the range is descriptive, not a prediction interval. No calibrated probability or signal strength is implied.",
+        "Project Oracle",
+    )
+for column in range(1, len(goal_context_qa_headers) + 1):
+    heading = str(goal_context_qa_ws.cell(1, column).value or "")
+    width = (
+        72 if "Fixture IDs" in heading else
+        72 if heading in {"Historical Goal Evidence Quality", "Admitted Baseline Types", "Source / Identity / PIT Status"} else
+        30 if "UTC" in heading else
+        25 if "Avg Goals" in heading or "Consensus" in heading or "Spread" in heading or "Range" in heading else
+        22
+    )
+    goal_context_qa_ws.column_dimensions[goal_context_qa_ws.cell(1, column).column_letter].width = width
+
+goal_context_consensus_summary = {
+    "fixtures": len(goal_context_qa_rows),
+    "verified_source_rows": sum(1 for item in goal_context_qa_rows if item.get("Source / Identity / PIT Status") == "VERIFIED_EXACT_ID_PRE_KICKOFF"),
+    "baseline_count_3": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 3),
+    "baseline_count_2": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 2),
+    "baseline_count_1": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 1),
+    "baseline_count_0": sum(1 for item in goal_context_qa_rows if item.get("Admitted Baseline Count") == 0),
+    "consensus_is_probability": False,
+    "strength_scale_approved": False,
+    "goal_signal_threshold_approved": False,
+}
+
 league_form_summary = write_league_form_qa_sheet(wb, league_form_rows)
 team_o15_summary = write_team_o15_qa_sheet(wb, team_o15_rows)
 write_evidence_risk_qa_sheet(wb, legacy_evidence_qa_rows)
@@ -1437,6 +1635,116 @@ for col in (1, 2):
     dst_cell.alignment = copy_style(src_cell.alignment)
     dst_cell.protection = copy_style(src_cell.protection)
 
+# Regenerate Report Configuration from the live, locked run inputs.
+# Never carry forward legacy workflow names, stale column boundaries or template-era values.
+configuration_ws = wb["Report Configuration"] if "Report Configuration" in wb.sheetnames else wb.create_sheet("Report Configuration")
+for row in configuration_ws.iter_rows():
+    for cell in row:
+        cell.value = None
+
+manifest_path_sha256 = hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
+spine_file_sha256 = hashlib.sha256(SPINE.read_bytes()).hexdigest()
+intel_file_sha256 = hashlib.sha256(INTEL.read_bytes()).hexdigest()
+team_state_file_sha256 = hashlib.sha256(TEAM_STATE.read_bytes()).hexdigest()
+schema_file_sha256 = hashlib.sha256(SCHEMA.read_bytes()).hexdigest()
+extension_file_sha256 = hashlib.sha256(EXTENSION.read_bytes()).hexdigest()
+manifest_generated = str(manifest.get("generated_utc") or "")
+try:
+    manifest_generated_dt = datetime.fromisoformat(manifest_generated.replace("Z", "+00:00"))
+    if manifest_generated_dt.tzinfo is None:
+        manifest_generated_dt = manifest_generated_dt.replace(tzinfo=timezone.utc)
+    source_age_seconds = max(0, int((datetime.now(timezone.utc) - manifest_generated_dt).total_seconds()))
+    source_freshness_status = (
+        "STALE_OVER_60_MINUTES_FOR_LIVE_RELEASE"
+        if source_age_seconds > 3600 else "WITHIN_60_MINUTES_AT_BUILD"
+    )
+except (TypeError, ValueError):
+    source_age_seconds = None
+    source_freshness_status = "UNVERIFIED_GENERATION_TIMESTAMP"
+
+configuration_entries = [
+    ("report_name", "Oracle Master OMI Report"),
+    ("configuration_version", "MASTER_OMI_RUN_CONFIGURATION_V2"),
+    ("report_period_id", str(manifest.get("report_period_id") or "")),
+    ("report_start_date_utc", str(manifest.get("window_start") or start_date)),
+    ("report_end_date_utc_inclusive", str(manifest.get("window_end") or end_date)),
+    ("timezone", "UTC"),
+    ("governed_league_universe", int(manifest.get("governed_leagues") or 50)),
+    ("fixture_rows", int(len(spine_ids))),
+    ("unique_fixture_ids", int(len(set(spine_ids)))),
+    ("league_seasons_with_fixtures", int(manifest.get("season_ids_with_fixtures") or active_seasons)),
+    ("canonical_workbook", "Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"),
+    ("canonical_workbook_sha256", EXPECTED_CANONICAL_WORKBOOK_SHA256),
+    ("canonical_market_intelligence_columns", int(len(schema["headers"]))),
+    ("canonical_market_intelligence_surface", "Market Intelligence"),
+    ("protected_canonical_range", "A:ET"),
+    ("current_market_intelligence_sheet", CURRENT_SHEET),
+    ("current_market_intelligence_columns", int(len(current_headers))),
+    ("current_market_intelligence_extension", f'{extension.get("append_start_column")}:{extension.get("append_end_column")}'),
+    ("current_extension_contract_version", str(extension.get("extension_version") or "")),
+    ("schema_contract_version", str(schema.get("contract_version") or "")),
+    ("schema_contract_sha256", schema_file_sha256),
+    ("extension_contract_sha256", extension_file_sha256),
+    ("source_manifest_path", str(MANIFEST.relative_to(ROOT))),
+    ("source_manifest_sha256", manifest_path_sha256),
+    ("source_manifest_generated_utc", manifest_generated),
+    ("source_freshness_status", source_freshness_status),
+    ("source_age_seconds_at_build", source_age_seconds if source_age_seconds is not None else "UNAVAILABLE"),
+    ("current_fixture_spine_path", str(SPINE.relative_to(ROOT))),
+    ("current_fixture_spine_sha256", spine_file_sha256),
+    ("fixture_id_set_sha256", fixture_id_set_sha256),
+    ("footystats_market_intelligence_path", str(INTEL.relative_to(ROOT))),
+    ("footystats_market_intelligence_sha256", intel_file_sha256),
+    ("team_state_path", str(TEAM_STATE.relative_to(ROOT))),
+    ("team_state_sha256", team_state_file_sha256),
+    ("upstream_workflow_path", ".github/workflows/oracle-50league-upcoming-mi-build.yml"),
+    ("export_workflow_path", ".github/workflows/oracle-master-omi-excel.yml"),
+    ("execution_mode", "Operator-dispatched One-Click pipeline; hourly Signal & Forecast Validation is a separate read-only lane and does not publish this workbook."),
+    ("source_generation_mode", "Persisted governed snapshot; freshness must pass its separate gate before live release."),
+    ("provider_api_requests_used", int(manifest.get("api_requests_used") or 0)),
+    ("provider_api_request_ceiling", int(manifest.get("api_request_ceiling") or 0)),
+    ("private_repository_used", bool(manifest.get("private_repository_used", False))),
+    ("fuzzy_matching_used", bool(manifest.get("fuzzy_matching_used", False))),
+    ("historical_fallback_used", bool(manifest.get("historical_fallback_used", False))),
+    ("numeric_type_contract", str(NUMERIC_TYPE_CONTRACT.relative_to(ROOT))),
+    ("numeric_type_contract_version", str(numeric_type_contract.get("contract_version") or "")),
+    ("oracle_v1_6_status", "UNCHANGED"),
+    ("production_status", "ANALYSIS ONLY — production certification not claimed"),
+    ("betting_eligibility", "NO"),
+    ("export_workflow_run_id", os.environ.get("GITHUB_RUN_ID", "NOT_AVAILABLE")),
+    ("build_commit_sha", os.environ.get("GITHUB_SHA", "NOT_AVAILABLE")),
+    ("coordinated_pipeline_run_id", os.environ.get("COORDINATED_PIPELINE_RUN_ID", "NOT_SUPPLIED")),
+]
+configuration_ws.cell(1, 1).value = "Configuration Key"
+configuration_ws.cell(1, 2).value = "Generated Value"
+for column in (1, 2):
+    source_cell = metadata.cell(1, column)
+    target_cell = configuration_ws.cell(1, column)
+    if source_cell.has_style:
+        target_cell._style = copy_style(source_cell._style)
+    target_cell.alignment = Alignment(wrap_text=True, vertical="center")
+    target_cell.font = Font(bold=True)
+for row_num, (key, value) in enumerate(configuration_entries, start=2):
+    key_cell = configuration_ws.cell(row_num, 1)
+    value_cell = configuration_ws.cell(row_num, 2)
+    key_cell.value = key
+    value_cell.value = value
+    for cell, source_cell in (
+        (key_cell, metadata.cell(min(row_num, max(2, metadata.max_row)), 1)),
+        (value_cell, metadata.cell(min(row_num, max(2, metadata.max_row)), 2)),
+    ):
+        if source_cell.has_style:
+            cell._style = copy_style(source_cell._style)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+    if isinstance(value, int) and not isinstance(value, bool):
+        value_cell.number_format = "0"
+configuration_ws.freeze_panes = "A2"
+configuration_ws.auto_filter.ref = f"A1:B{configuration_ws.max_row}"
+configuration_ws.sheet_view.showGridLines = False
+configuration_ws.column_dimensions["A"].width = 38
+configuration_ws.column_dimensions["B"].width = 112
+configuration_ws.row_dimensions[1].height = 28
+
 # Refresh the small A:ET market coverage summary using the current surface.
 # UNAVAILABLE/NO BET are counted separately from unverified/pending/blank values.
 if "Market Data Coverage" in wb.sheetnames:
@@ -1527,6 +1835,8 @@ STATUS.write_text(json.dumps({
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
+    "historical_goal_consensus":goal_context_consensus_summary,
+    "actuals_kickoff_reconciliation":actuals_kickoff_summary,
     "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))

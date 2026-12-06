@@ -27,6 +27,7 @@ def actual():
         "away_team": "Sportivo Trinidense",
         "provider_status": "complete",
         "provider_kickoff_unix": "1796425200",
+        "provider_kickoff_utc_date": "2026-12-04",
         "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
         "actuals_status": "VERIFIED_ACTUALS",
         "home_goals_actual": "1",
@@ -51,6 +52,112 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(row["Actual Over 2.5"], "NO")
         self.assertEqual(row["Actual Under 4.5"], "YES")
         self.assertEqual(row["Actual Settlement Status"], "SETTLED")
+
+    def test_same_date_delayed_actual_kickoff_is_admitted_with_explicit_alignment_audit(self):
+        delayed_fixture = {
+            "fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "kickoff_utc": "2026-12-05T15:00:00+00:00",
+        }
+        source = {
+            "provider_fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "provider_status": "complete",
+            "provider_kickoff_unix": "1796488500",
+            "provider_kickoff_utc_date": "2026-12-05",
+            "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+            "actuals_status": "VERIFIED_ACTUALS",
+            "home_goals_actual": "3",
+            "away_goals_actual": "1",
+            "total_goals_actual": "4",
+            "btts_actual": "YES",
+            "source": "FootyStats Match Details API",
+            "retrieved_utc": "2026-12-05T18:54:10.606977+00:00",
+        }
+        result = verified_actuals_by_fixture(
+            [delayed_fixture],
+            [source],
+            now_utc=datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc),
+        )
+        row = result["8558008"]
+        self.assertEqual(row["Actual Home Goals"], 3)
+        self.assertEqual(row["Actual Away Goals"], 1)
+        self.assertEqual(row["_actuals_scheduled_kickoff_utc"], "2026-12-05T15:00:00+00:00")
+        self.assertEqual(row["_actuals_provider_kickoff_utc"], "2026-12-05T16:35:00+00:00")
+        self.assertEqual(row["_actuals_kickoff_alignment_status"], "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED")
+        self.assertEqual(row["_actuals_kickoff_offset_seconds"], 5700)
+
+    def test_same_date_status_does_not_admit_provider_kickoff_on_another_utc_date(self):
+        delayed_fixture = {
+            "fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "kickoff_utc": "2026-12-05T15:00:00+00:00",
+        }
+        source = {
+            "provider_fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "provider_status": "complete",
+            "provider_kickoff_unix": "1796574900",
+            "provider_kickoff_utc_date": "2026-12-06",
+            "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+            "actuals_status": "VERIFIED_ACTUALS",
+            "home_goals_actual": "3",
+            "away_goals_actual": "1",
+            "total_goals_actual": "4",
+            "btts_actual": "YES",
+            "source": "FootyStats Match Details API",
+            "retrieved_utc": "2026-12-06T18:54:10+00:00",
+        }
+        with self.assertRaisesRegex(ValueError, "KICKOFF_DATE_MISMATCH"):
+            verified_actuals_by_fixture(
+                [delayed_fixture], [source],
+                now_utc=datetime(2026, 12, 6, 20, 0, tzinfo=timezone.utc),
+            )
+
+    def test_result_retrieved_after_scheduled_but_before_delayed_actual_kickoff_is_rejected(self):
+        delayed_fixture = {
+            "fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "kickoff_utc": "2026-12-05T15:00:00+00:00",
+        }
+        source = {
+            "provider_fixture_id": "8558008",
+            "date": "2026-12-05",
+            "league_code": "England Premier League",
+            "home_team": "Manchester United",
+            "away_team": "Coventry City",
+            "provider_status": "complete",
+            "provider_kickoff_unix": "1796488500",
+            "provider_kickoff_utc_date": "2026-12-05",
+            "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+            "actuals_status": "VERIFIED_ACTUALS",
+            "home_goals_actual": "3",
+            "away_goals_actual": "1",
+            "total_goals_actual": "4",
+            "btts_actual": "YES",
+            "source": "FootyStats Match Details API",
+            "retrieved_utc": "2026-12-05T15:30:00+00:00",
+        }
+        with self.assertRaisesRegex(ValueError, "RETRIEVAL_CHRONOLOGY"):
+            verified_actuals_by_fixture(
+                [delayed_fixture], [source],
+                now_utc=datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc),
+            )
 
     def test_verified_rows_outside_cohort_are_ignored(self):
         row = actual()
@@ -104,7 +211,7 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(result["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
         self.assertNotEqual(result["Actual Home Goals"], 0)
 
-    def test_locked_period_source_admits_exact_seven_current_fixture_results(self):
+    def test_locked_period_source_admits_exact_verified_current_fixture_results(self):
         import csv
         from pathlib import Path
 
@@ -115,11 +222,29 @@ class VerifiedActualsTests(unittest.TestCase):
             actual_rows = list(csv.DictReader(handle))
 
         admitted = verified_actuals_by_fixture(spine_rows, actual_rows)
+        expected_baseline_ids = {
+            "8411791", "8544946", "8546633", "8547820", "8548577", "8550432",
+            "8550436", "8551484", "8551638", "8553111", "8553207", "8553277",
+            "8553306", "8553317", "8557739", "8557810", "8557952", "8558008",
+            "8558101", "8558377", "8558428", "8558436", "8558478", "8560465",
+            "8560472", "8565749", "8565823", "8566159", "8566214", "8566215",
+            "8566257", "8566265", "8566271", "8566281", "8566403", "8566405",
+            "8566567", "8568420", "8568456", "8568610", "8570313", "8570487",
+            "8572424", "8572449", "8572450", "8572485", "8572530", "8572725",
+            "8572731", "8572742", "8573946", "8574006", "8578099", "8579572",
+            "8581489", "8583457", "8583483", "8583626", "8584256", "8584262",
+            "8597334", "8614420", "8614471", "8614486", "8614487", "8620653",
+            "8620670", "8623350", "8623366", "8623373", "8623393", "8759778",
+        }
+        # The actuals ledger is append-only as additional current-cohort fixtures
+        # finish. Preserve the originally verified 72-result baseline while allowing
+        # further exact-ID rows that independently pass the same admission gate.
+        self.assertTrue(expected_baseline_ids.issubset(set(admitted)))
+        self.assertGreaterEqual(len(admitted), len(expected_baseline_ids))
         self.assertEqual(
-            set(admitted),
-            {"8581489", "8759778", "8553306", "8553277", "8553111", "8553317", "8553207"},
+            admitted["8558008"]["_actuals_kickoff_alignment_status"],
+            "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED",
         )
-        self.assertEqual(len(admitted), 7)
         self.assertTrue(all(row["Actual Settlement Status"] == "SETTLED" for row in admitted.values()))
         self.assertTrue(all(row["_actuals_source_fixture_id"] == fixture_id for fixture_id, row in admitted.items()))
 

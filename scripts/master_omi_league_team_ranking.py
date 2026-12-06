@@ -206,7 +206,20 @@ def build_league_form_rank_rows(
     spine = list(spine_rows)
     roster = list(roster_rows)
     matches = list(match_rows)
-    roster_manifest_by = _manifest_by_key(roster_manifests, "ROSTER")
+    roster_manifest_rows = list(roster_manifests)
+    roster_manifest_by = _manifest_by_key(
+        (row for row in roster_manifest_rows if not _norm(row.get("target_fixture_id"))),
+        "ROSTER",
+    )
+    roster_manifest_by_fixture: dict[str, Mapping[str, Any]] = {}
+    for row in roster_manifest_rows:
+        fixture_id = _norm(row.get("target_fixture_id"))
+        if not fixture_id:
+            continue
+        if fixture_id in roster_manifest_by_fixture:
+            raise ValueError("LEAGUE_FORM_BLOCKED_ROSTER_MANIFEST_FIXTURE_ID_INVALID")
+        roster_manifest_by_fixture[fixture_id] = row
+
     match_manifest_by_fixture: dict[str, Mapping[str, Any]] = {}
     for row in match_manifests:
         fixture_id = _norm(row.get("target_fixture_id"))
@@ -235,21 +248,6 @@ def build_league_form_rank_rows(
         kickoff = _utc(fixture.get("kickoff_utc"))
         league_id = _norm(fixture.get("provider_league_id"))
         season_id = _norm(fixture.get("league_season_id"))
-        if not league_id and season_id:
-            season_provider_ids = {
-                _norm(row.get("provider_league_id"))
-                for row in roster_manifest_by.values()
-                if _norm(row.get("league_season_id")) == season_id
-                and _norm(row.get("provider_league_id"))
-            }
-            if len(season_provider_ids) == 1:
-                league_id = next(iter(season_provider_ids))
-            elif len(season_provider_ids) > 1:
-                results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_SEASON_TO_LEAGUE_CROSSWALK_AMBIGUOUS"))
-                continue
-            else:
-                results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_PERSISTED"))
-                continue
         if not fid or fid in seen_fixture_ids:
             raise ValueError("LEAGUE_FORM_BLOCKED_FIXTURE_ID_INVALID")
         seen_fixture_ids.add(fid)
@@ -260,8 +258,37 @@ def build_league_form_rank_rows(
             results.append(_blocked(fixture, "UNAVAILABLE: EXACT_PROVIDER_SEASON_ID_MISSING"))
             continue
 
-        key = (league_id, season_id)
-        roster_manifest = roster_manifest_by.get(key)
+        # New producer manifests bind the point-in-time roster snapshot to each
+        # exact fixture. Retain legacy season-keyed manifests for older tests/data.
+        roster_manifest = roster_manifest_by_fixture.get(fid)
+        if roster_manifest is None:
+            roster_manifest = roster_manifest_by.get((league_id, season_id))
+        if not league_id:
+            if roster_manifest is not None:
+                manifest_season = _norm(roster_manifest.get("league_season_id"))
+                manifest_league = _norm(roster_manifest.get("provider_league_id"))
+                if manifest_season == season_id and manifest_league:
+                    league_id = manifest_league
+            if not league_id:
+                season_provider_ids = {
+                    _norm(row.get("provider_league_id"))
+                    for row in roster_manifest_by.values()
+                    if _norm(row.get("league_season_id")) == season_id
+                    and _norm(row.get("provider_league_id"))
+                }
+                if len(season_provider_ids) == 1:
+                    league_id = next(iter(season_provider_ids))
+                elif len(season_provider_ids) > 1:
+                    results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_SEASON_TO_LEAGUE_CROSSWALK_AMBIGUOUS"))
+                    continue
+                else:
+                    results.append(_blocked(fixture, "UNAVAILABLE: PROVIDER_LEAGUE_SEASON_CROSSWALK_NOT_PERSISTED"))
+                    continue
+        # Legacy season-keyed manifests do not carry target_fixture_id. Once the
+        # exact one-to-one season→league mapping is established, reselect that
+        # season's manifest instead of leaving roster_manifest=None.
+        if roster_manifest is None and league_id:
+            roster_manifest = roster_manifest_by.get((league_id, season_id))
         match_manifest = match_manifest_by_fixture.get(fid)
         roster_ok, roster_reason = _valid_manifest(
             roster_manifest, kickoff, "roster_snapshot_id",
@@ -273,6 +300,16 @@ def build_league_form_rank_rows(
         )
         if not roster_ok:
             results.append(_blocked(fixture, roster_reason))
+            continue
+        if (
+            _norm(roster_manifest.get("provider_league_id")) != league_id
+            or _norm(roster_manifest.get("league_season_id")) != season_id
+            or (_norm(roster_manifest.get("target_fixture_id")) and
+                _norm(roster_manifest.get("target_fixture_id")) != fid)
+            or (_norm(roster_manifest.get("target_kickoff_utc")) and
+                _utc(roster_manifest.get("target_kickoff_utc")) != kickoff)
+        ):
+            results.append(_blocked(fixture, "UNAVAILABLE: ROSTER_SNAPSHOT_FIXTURE_OR_LEAGUE_IDENTITY_MISMATCH"))
             continue
         if not match_ok:
             results.append(_blocked(fixture, match_reason))

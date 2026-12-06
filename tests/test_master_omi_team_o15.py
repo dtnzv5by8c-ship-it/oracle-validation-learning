@@ -101,6 +101,17 @@ class TeamOver15Tests(unittest.TestCase):
         row = self.calculate(manifest=manifest)[0]
         self.assertEqual(row["Team O1.5 Block Reason"], "TWO_YEAR_HISTORY_NOT_COMPLETE_OR_NOT_POINT_IN_TIME_VERIFIED")
 
+    def test_complete_batch_snapshot_can_be_captured_earlier_than_one_second_before_kickoff(self):
+        manifest = history_manifest()
+        manifest[0]["max_time_utc"] = "2026-12-06T08:00:00+00:00"
+        manifest[0]["retrieved_utc"] = "2026-12-06T08:00:05+00:00"
+        row = self.calculate(manifest=manifest)[0]
+        self.assertEqual(
+            row["Team O1.5 Derivation Status"],
+            "VALIDATED_DERIVED_TWO_YEAR_EXACT_TEAM_SCORELINES",
+        )
+        self.assertEqual(row["Home Team O1.5 Sample N"], 5)
+
     def test_source_retrieved_after_kickoff_stays_unavailable(self):
         manifest = history_manifest()
         manifest[0]["retrieved_utc"] = "2026-12-06T10:00:01+00:00"

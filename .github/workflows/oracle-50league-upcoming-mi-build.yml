@@ -39,6 +39,12 @@ jobs:
       - name: Verify FootyStats request ceiling contract before provider access
         run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
 
+      - name: Run exact roster, full-history, and derivation-source regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_master_omi_derivation_source_builder.py' -v
+          python -m unittest discover -s tests -p 'test_master_omi_league_team_ranking.py' -v
+          python -m unittest discover -s tests -p 'test_master_omi_team_o15.py' -v
+
       - name: Validate provider secret
         run: test -n "${FOOTYSTATS_API_KEY:-}"
 
@@ -54,7 +60,8 @@ jobs:
           import sys
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
-          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
+          from scripts.footystats_team_stats import flatten_team_stats, get_team_stat, get_team_position
+          from scripts.footystats_league_table import extract_primary_league_table_positions
           from scripts.footystats_prematch_state import summarize_team_history
           from scripts.footystats_h2h import summarize_h2h
           from scripts.footystats_goal_context import build_goal_context
@@ -173,9 +180,15 @@ jobs:
           # Resolve provider league names from the FootyStats catalogue once.
           # IDs are exact provider season IDs; no team-name or country-based inference.
           catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
+          catalogue_retrieved_utc=datetime.now(timezone.utc).isoformat()
+          catalogue_source_sha256=hashlib.sha256(
+              json.dumps(catalogue,sort_keys=True,separators=(",",":"),default=str).encode("utf-8")
+          ).hexdigest()
           league_name_by_season={}
           seasons_by_exact_league={}
           season_year_by_id={}
+          provider_league_id_by_season={}
+          seasons_by_provider_league_id={}
           for competition in catalogue:
               league_name=(
                   competition.get("name")
@@ -184,6 +197,7 @@ jobs:
                   or competition.get("shortHand")
               )
               league_name=str(league_name or "").strip()
+              provider_league_id=str(competition.get("id") or competition.get("league_id") or "").strip()
               if not league_name:
                   continue
               for season_entry in competition.get("season") or []:
@@ -198,8 +212,14 @@ jobs:
                   previous=league_name_by_season.get(sid)
                   if previous and previous!=league_name:
                       raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue has conflicting league names for season ID {sid}")
+                  previous_league_id=provider_league_id_by_season.get(sid)
+                  if previous_league_id and provider_league_id and previous_league_id!=provider_league_id:
+                      raise SystemExit(f"FAIL-CLOSED: FootyStats catalogue maps season ID {sid} to conflicting provider league IDs")
                   league_name_by_season[sid]=league_name
                   season_year_by_id[sid]=season_year
+                  if provider_league_id:
+                      provider_league_id_by_season[sid]=provider_league_id
+                      seasons_by_provider_league_id.setdefault(provider_league_id,{})[sid]=season_year
                   seasons_by_exact_league.setdefault(league_name,{})[sid]=season_year
 
           def date_of(m):
@@ -283,6 +303,9 @@ jobs:
           # same-day fixtures on a consistent table snapshot while allowing later dates
           # in the user-selected window to include completed results from earlier days.
           team_cache={}
+          team_cache_for_derivation={}
+          table_cache={}
+          table_endpoint_summary={"requests":0,"primary_tables_verified":0,"team_positions_recovered":0,"blocked_snapshots":0}
           snapshot_groups=sorted({
               (r["league_season_id"],r["date"])
               for r in spine if r.get("league_season_id") and r.get("date")
@@ -295,9 +318,93 @@ jobs:
               if not group:
                   raise SystemExit(f"FAIL-CLOSED: no provider kickoff found for snapshot group {sid}/{date_key}")
               cut=min(int(float(m["date_unix"])) for m in group)-1
-              p=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
+              first=api("league-teams",{"season_id":sid,"include":"stats","max_time":cut})
+              teams=list(first.get("data") or [])
+              last_page_count=len(teams)
+              pager=first.get("pager") or {}
+              last_pager=pager
+              advertised_max_page=int(pager.get("max_page") or 0)
+              page=1
+              # FootyStats documents 50 teams per page. Follow the response pager
+              # when present; otherwise continue until a short/empty final page.
+              while True:
+                  if advertised_max_page and page>=advertised_max_page:
+                      break
+                  if not advertised_max_page and last_page_count<50:
+                      break
+                  page+=1
+                  next_page=api("league-teams",{
+                      "season_id":sid,"include":"stats","max_time":cut,"page":page
+                  })
+                  page_rows=list(next_page.get("data") or [])
+                  teams.extend(page_rows)
+                  last_page_count=len(page_rows)
+                  next_pager=next_page.get("pager") or {}
+                  last_pager=next_pager
+                  if next_pager.get("max_page") not in (None,""):
+                      advertised_max_page=int(next_pager.get("max_page"))
+                  if not advertised_max_page and not page_rows:
+                      break
               retrieved_utc=datetime.now(timezone.utc).isoformat()
-              team_cache[(sid,date_key)]=(p.get("data") or [],cut,retrieved_utc)
+              total_hint=None
+              for source_pager in (pager,last_pager):
+                  for key in ("total","total_count","total_records","total_items","totalItems"):
+                      if source_pager.get(key) not in (None,""):
+                          try:
+                              total_hint=int(source_pager.get(key))
+                              break
+                          except (TypeError,ValueError):
+                              pass
+                  if total_hint is not None:
+                      break
+              expected_team_count=total_hint if total_hint is not None else len(teams)
+              pagination_complete=(
+                  (page>=advertised_max_page if advertised_max_page else last_page_count<50)
+                  and expected_team_count==len(teams)
+              )
+              team_cache[(sid,date_key)]=(teams,cut,retrieved_utc)
+              team_cache_for_derivation[(sid,date_key)]={
+                  "teams":teams,"cut":cut,"retrieved_utc":retrieved_utc,
+                  "expected_team_count":expected_team_count,
+                  "pagination_complete":pagination_complete,
+              }
+
+              # Only query the dedicated primary-table endpoint when an exact
+              # fixture participant has an invalid/missing rank in the team feed.
+              # Never substitute aggregate all-match or ambiguous group tables.
+              byid_for_position={
+                  str(t.get("id")):t for t in teams
+                  if isinstance(t,dict) and t.get("id") is not None
+              }
+              required_team_ids={
+                  str(team_id) for match in group
+                  for team_id in (match.get("homeID"),match.get("awayID"))
+                  if str(team_id or "").strip()
+              }
+              needs_primary_table=any(
+                  get_team_position(byid_for_position.get(team_id))[1]!="DIRECT"
+                  for team_id in required_team_ids
+              )
+              if needs_primary_table:
+                  table_payload=api("league-tables",{"season_id":sid,"max_time":cut})
+                  table_retrieved_utc=datetime.now(timezone.utc).isoformat()
+                  primary_positions,table_status=extract_primary_league_table_positions(table_payload)
+                  table_cache[(sid,date_key)]={
+                      "positions":primary_positions,
+                      "status":table_status,
+                      "cut":cut,
+                      "retrieved_utc":table_retrieved_utc,
+                  }
+                  table_endpoint_summary["requests"]+=1
+                  if table_status=="VERIFIED_PRIMARY_LEAGUE_TABLE":
+                      table_endpoint_summary["primary_tables_verified"]+=1
+                  else:
+                      table_endpoint_summary["blocked_snapshots"]+=1
+                  table_endpoint_summary["team_positions_recovered"]+=sum(
+                      1 for team_id in required_team_ids
+                      if get_team_position(byid_for_position.get(team_id))[1]!="DIRECT"
+                      and team_id in primary_positions
+                  )
 
           def flat(t):
               values,conflicts=flatten_team_stats(t)
@@ -352,6 +459,10 @@ jobs:
             ("MATCHES_PLAYED_HOME","seasonMatchesPlayed_home"),
             ("MATCHES_PLAYED_AWAY","seasonMatchesPlayed_away"),
             ("TABLE_POSITION","table_position","leaguePosition_overall"),
+            # FootyStats defines this as team goal-timing volatility risk, expressed
+            # as a percentage in its export schema; it is not a fixture outcome
+            # probability or data-quality evidence-risk score.
+            ("PREDICTION_RISK_PCT","risk"),
           ]
 
           intel=[]
@@ -369,7 +480,30 @@ jobs:
               for side,tid in (("HOME",r["provider_home_id"]),("AWAY",r["provider_away_id"])):
                   t=byid.get(str(tid))
                   for code,*keys in metrics:
-                      if t:
+                      metric_source="FootyStats league-teams"
+                      metric_cut=group_cut
+                      metric_retrieved_utc=group_retrieved_utc
+                      if code=="TABLE_POSITION" and t:
+                          raw_value,extraction_status,source_key=get_team_position(t)
+                          # A positive provider rank in the primary league table may
+                          # replace a zero/missing team-season placeholder only when
+                          # the same exact team/season/date snapshot is pre-kickoff.
+                          if extraction_status!="DIRECT":
+                              table_snapshot=table_cache.get((sid,r["date"]))
+                              if table_snapshot and table_snapshot.get("status")=="VERIFIED_PRIMARY_LEAGUE_TABLE":
+                                  table_position=table_snapshot.get("positions",{}).get(str(tid))
+                                  if table_position is not None:
+                                      raw_value,extraction_status,source_key=table_position,"DIRECT","league_table.position"
+                                      metric_source="FootyStats league-tables"
+                                      metric_cut=table_snapshot["cut"]
+                                      metric_retrieved_utc=table_snapshot["retrieved_utc"]
+                                  else:
+                                      extraction_status="MISSING"
+                                      source_key="league_table.position"
+                              else:
+                                  extraction_status="MISSING"
+                                  source_key="league_table.position"
+                      elif t:
                           raw_value,extraction_status,source_key=get_team_stat(t,*keys)
                       else:
                           raw_value,extraction_status,source_key=None,"TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT",None
@@ -380,13 +514,23 @@ jobs:
                       elif extraction_status=="TEAM_ID_NOT_IN_PROVIDER_SNAPSHOT":
                           metric_status="PROVIDER_TEAM_ID_NOT_IN_SNAPSHOT"
                           missingness_reason="EXACT_PROVIDER_TEAM_ID_NOT_RETURNED"
+                      elif code=="TABLE_POSITION" and v is None:
+                          table_snapshot=table_cache.get((sid,r["date"]))
+                          table_status=table_snapshot.get("status") if table_snapshot else "NOT_QUERIED_NO_INVALID_TEAM_FEED_POSITIONS"
+                          missingness_reason="PRIMARY_LEAGUE_TABLE_POSITION_NOT_VERIFIED:"+str(table_status)
+                          metric_status="PROVIDER_FIELD_MISSING"
                       elif v is None:
                           metric_status="PROVIDER_FIELD_MISSING"
                           missingness_reason="DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE"
                       else:
                           metric_status="DIRECT_PROVIDER"
                           missingness_reason=""
-                      snapshot_cutoff_utc=datetime.fromtimestamp(group_cut,tz=timezone.utc).isoformat() if group_cut is not None else ""
+                      snapshot_cutoff_utc=datetime.fromtimestamp(metric_cut,tz=timezone.utc).isoformat() if metric_cut is not None else ""
+                      metric_retrieved_dt=datetime.fromisoformat(metric_retrieved_utc.replace("Z","+00:00")) if metric_retrieved_utc else None
+                      if metric_cut is None or metric_cut>=fixture_kickoff_unix or metric_retrieved_dt is None or metric_retrieved_dt.timestamp()>=fixture_kickoff_unix:
+                          v=None
+                          metric_status="UNVERIFIED"
+                          missingness_reason="SOURCE_CUTOFF_OR_RETRIEVAL_NOT_PRE_KICKOFF"
                       intel.append({
                         "fixture_id":r["fixture_id"],"date":r["date"],"kickoff_utc":r["kickoff_utc"],
                         "home_team":r["home_team"],"away_team":r["away_team"],"league_season_id":sid,
@@ -395,10 +539,10 @@ jobs:
                             t.get("name") or t.get("full_name") or t.get("english_name") or ""
                         ) if t else "",
                         "metric":code,"value":v if v is not None else "UNAVAILABLE",
-                        "source":"FootyStats league-teams","source_key":source_key or "",
+                        "source":metric_source,"source_key":source_key or "",
                         "snapshot_cutoff_utc":snapshot_cutoff_utc,
-                        "snapshot_retrieved_utc":group_retrieved_utc,
-                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if group_cut is not None and group_cut < fixture_kickoff_unix and group_retrieved_utc and datetime.fromisoformat(group_retrieved_utc.replace("Z","+00:00")).timestamp() < fixture_kickoff_unix else "UNVERIFIED",
+                        "snapshot_retrieved_utc":metric_retrieved_utc,
+                        "pre_match_status":"VERIFIED_PRE_KICKOFF" if metric_cut is not None and metric_cut < fixture_kickoff_unix and metric_retrieved_dt is not None and metric_retrieved_dt.timestamp() < fixture_kickoff_unix else "UNVERIFIED",
                         "extraction_status":extraction_status,"status":metric_status,
                         "missingness_reason":missingness_reason,
                         "stats_conflict":json.dumps(flatten_team_stats(t)[1],sort_keys=True) if t else ""
@@ -410,8 +554,10 @@ jobs:
           history_seasons_by_current={}
           all_history_season_ids=set()
           for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
-              league_name=league_name_by_season.get(sid)
-              if not league_name:
+              provider_league_id=provider_league_id_by_season.get(sid)
+              if not provider_league_id:
+                  raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact provider-league ID in the FootyStats catalogue")
+              if not league_name_by_season.get(sid):
                   raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact FootyStats league catalogue name")
               target_dates=[
                   datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00"))
@@ -419,34 +565,58 @@ jobs:
               ]
               if not target_dates:
                   raise SystemExit(f"FAIL-CLOSED: no target kickoffs found for provider season {sid}")
-              earliest_target=min(target_dates)
-              # Include season-start years conservatively across the two-year window;
-              # each historical match is then filtered against its exact target kickoff.
               current_season_start_year=season_year_by_id.get(sid)
               if current_season_start_year is None:
                   raise SystemExit(f"FAIL-CLOSED: current season {sid} has no catalogue start year")
               min_start_year=current_season_start_year-2
               max_start_year=current_season_start_year
               eligible_seasons={
-                  hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
+                  hist_sid for hist_sid,year in seasons_by_provider_league_id.get(provider_league_id,{}).items()
                   if min_start_year<=year<=max_start_year
               }
               eligible_seasons.add(sid)
+              # Exact provider competition ID prevents similarly named leagues from
+              # different countries/tiers contaminating a two-year team history.
+              if any(provider_league_id_by_season.get(hist_sid)!=provider_league_id for hist_sid in eligible_seasons):
+                  raise SystemExit(f"FAIL-CLOSED: historical season crosswalk is not exact for provider league {provider_league_id}")
               history_seasons_by_current[sid]=sorted(eligible_seasons)
               all_history_season_ids.update(eligible_seasons)
 
           matches_by_provider_season={}
+          match_history_pagination_complete={}
           for history_sid in sorted(all_history_season_ids):
               rows=[]
               page=1
               while True:
                   p=api("league-matches",{"season_id":history_sid,"page":page,"max_per_page":1000})
-                  rows.extend(p.get("data") or [])
+                  page_rows=list(p.get("data") or [])
+                  rows.extend(page_rows)
                   pager=p.get("pager") or {}
                   mx=int(pager.get("max_page") or page)
                   if page>=mx: break
                   page+=1
               matches_by_provider_season[history_sid]=rows
+              ids=[str(m.get("id") or m.get("match_id") or m.get("fixture_id") or "").strip() for m in rows]
+              source_rows_complete=(
+                  bool(rows)
+                  and all(ids)
+                  and len(ids)==len(set(ids))
+                  and all(
+                      str(m.get("homeID") or "").strip()
+                      and str(m.get("awayID") or "").strip()
+                      and (m.get("date_unix") not in (None,"") or m.get("date") not in (None,""))
+                      and str(m.get("status") or "").strip()
+                      and (
+                          str(m.get("status") or "").strip().lower() not in {"complete","completed","finished"}
+                          or (
+                              m.get("homeGoalCount") not in (None,"")
+                              and m.get("awayGoalCount") not in (None,"")
+                          )
+                      )
+                      for m in rows
+                  )
+              )
+              match_history_pagination_complete[history_sid]=bool(source_rows_complete)
 
           # Capture completion time for the entire cross-season history download.
           # The retrieval itself must precede every target kickoff, not merely the
@@ -468,6 +638,9 @@ jobs:
                   for match in matches_by_provider_season.get(source_sid,[]):
                       match_id=str(match.get("id") or match.get("match_id") or match.get("fixture_id") or "").strip()
                       if not match_id:
+                          # Pagination/source manifest remains incomplete; never present a
+                          # partial archive as a valid Team O1.5 derivation source.
+                          match_history_pagination_complete[source_sid]=False
                           continue
                       signature=(
                           str(match.get("homeID") or ""),str(match.get("awayID") or ""),
@@ -814,6 +987,7 @@ jobs:
             "fixture_rows":len(spine),"unique_provider_fixture_ids":len({r["fixture_id"] for r in spine}),
             "season_ids_with_fixtures":len({r["league_season_id"] for r in spine}),
             "retrievals":retrievals,"provider":"FootyStats",
+            "league_tables_endpoint":table_endpoint_summary,
             "private_repository_used":False,"fuzzy_matching_used":False,
             "historical_fallback_used":False,"production_model_logic_changed":False,
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
@@ -889,6 +1063,64 @@ jobs:
           team_state_manifest_path.parent.mkdir(parents=True,exist_ok=True)
           team_state_manifest_path.write_text(json.dumps(team_state_manifest,indent=2)+"\n",encoding="utf-8")
 
+          # Persist the complete source snapshots already fetched above for the
+          # approved CP:CQ / CR:CU and FW:FX derived fields. This stage makes no
+          # provider calls; it serialises the same budget-counted responses.
+          from scripts.master_omi_derivation_source_builder import (
+              build_master_omi_derivation_sources, DERIVATION_CSV_HEADERS
+          )
+          derivation_artifacts=build_master_omi_derivation_sources(
+              spine_rows=spine,
+              provider_league_id_by_season=provider_league_id_by_season,
+              catalogue_retrieved_utc=catalogue_retrieved_utc,
+              catalogue_source_sha256=catalogue_source_sha256,
+              team_cache=team_cache_for_derivation,
+              matches_by_provider_season=matches_by_provider_season,
+              history_seasons_by_current=history_seasons_by_current,
+              season_matches_by_current=season_matches,
+              match_history_pagination_complete=match_history_pagination_complete,
+              history_retrieved_utc=history_retrieved_utc,
+          )
+          derivation_source_summary={}
+          for relative_path,source_rows in derivation_artifacts.items():
+              output_path=Path(relative_path)
+              output_path.parent.mkdir(parents=True,exist_ok=True)
+              fieldnames=DERIVATION_CSV_HEADERS[relative_path]
+              with output_path.open("w",encoding="utf-8",newline="") as fh:
+                  writer=csv.DictWriter(fh,fieldnames=fieldnames,extrasaction="ignore")
+                  writer.writeheader()
+                  writer.writerows(source_rows)
+              derivation_source_summary[relative_path]={
+                  "rows":len(source_rows),
+                  "sha256":hashlib.sha256(output_path.read_bytes()).hexdigest(),
+              }
+          derivation_summary={
+              "source_artifacts":derivation_source_summary,
+              "roster_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/league_form/current_roster_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE"
+              ),
+              "current_season_match_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/league_form/current_fixture_match_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE"
+              ),
+              "two_year_history_complete_fixture_manifests":sum(
+                  1 for row in derivation_artifacts["data/team_o15/two_year_history_manifest.csv"]
+                  if row.get("status")=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY"
+              ),
+              "provider_api_calls_added_by_derivation_persistence":0,
+              "provider_calls_reused":"existing league-list, league-teams and paginated league-matches responses",
+          }
+          summary["derived_field_source_artifacts"]=derivation_summary
+          summary["catalogue_retrieved_utc"]=catalogue_retrieved_utc
+          summary["catalogue_source_sha256"]=catalogue_source_sha256
+          # Rewrite both current manifests after the additional source outputs are
+          # present, keeping their generation lineage in a single locked snapshot.
+          (out/"build_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+          (Path("data/fixtures")/"governed_50league_current_manifest.json").write_text(
+              json.dumps(summary,indent=2)+"\n",encoding="utf-8"
+          )
+
       - name: Validate rolling current fixture spine persistence
         run: |
           set -euo pipefail
@@ -922,6 +1154,56 @@ jobs:
           print({"rows":len(rows),"unique_fixture_ids":len(set(ids)),"date_min":dates[0],"date_max":dates[-1],"locked_period":control.get("period_id")})
           PY
 
+      - name: Validate complete derived-field source artefact manifests
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          spine=list(csv.DictReader(Path("data/fixtures/governed_50league_current.csv").open(newline="",encoding="utf-8")))
+          fixture_ids=[r["fixture_id"] for r in spine]
+          expected=set(fixture_ids)
+          def read(path):
+              p=Path(path)
+              assert p.is_file() and p.stat().st_size>0, f"FAIL-CLOSED: missing derived source artefact {path}"
+              return list(csv.DictReader(p.open(newline="",encoding="utf-8")))
+          roster=read("data/league_form/current_roster.csv")
+          roster_manifest=read("data/league_form/current_roster_manifest.csv")
+          league_matches=read("data/league_form/current_fixture_match_history.csv")
+          league_match_manifest=read("data/league_form/current_fixture_match_manifest.csv")
+          season_map=read("data/team_o15/season_league_map.csv")
+          team_o15_history=read("data/team_o15/two_year_scorelines.csv")
+          team_o15_manifest=read("data/team_o15/two_year_history_manifest.csv")
+          for label,rows in (
+              ("roster manifests",roster_manifest),
+              ("current-season match manifests",league_match_manifest),
+              ("two-year history manifests",team_o15_manifest),
+          ):
+              ids=[r.get("target_fixture_id","") for r in rows]
+              assert len(ids)==len(expected) and set(ids)==expected and len(set(ids))==len(ids), (
+                  f"FAIL-CLOSED: {label} do not have exact one-row-per-Fixture-ID parity"
+              )
+          current_seasons={r["league_season_id"] for r in spine}
+          mapped={r["league_season_id"] for r in season_map if r.get("status")=="VERIFIED_DIRECT_PROVIDER"}
+          assert current_seasons.issubset(mapped), "FAIL-CLOSED: one or more current provider season IDs lack an exact league crosswalk"
+          assert all(r.get("provider_team_id") for r in roster), "FAIL-CLOSED: roster contains blank provider Team ID"
+          assert all(r.get("provider_match_id") and r.get("home_team_id") and r.get("away_team_id") for r in league_matches), "FAIL-CLOSED: current match archive contains incomplete exact-ID rows"
+          assert all(r.get("provider_match_id") and r.get("home_team_id") and r.get("away_team_id") for r in team_o15_history), "FAIL-CLOSED: two-year match archive contains incomplete exact-ID rows"
+          manifest=json.loads(Path("data/fixtures/governed_50league_current_manifest.json").read_text())
+          summary=manifest.get("derived_field_source_artifacts") or {}
+          assert len(summary.get("source_artifacts",{}))==7, "FAIL-CLOSED: derived artefact hashes missing from current manifest"
+          print({
+              "fixture_manifests":len(expected),
+              "roster_rows":len(roster),
+              "current_season_match_rows":len(league_matches),
+              "two_year_scoreline_rows":len(team_o15_history),
+              "league_form_complete":sum(r.get("status")=="VERIFIED_COMPLETE" for r in roster_manifest),
+              "league_match_complete":sum(r.get("status")=="VERIFIED_COMPLETE" for r in league_match_manifest),
+              "two_year_complete":sum(r.get("status")=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY" for r in team_o15_manifest),
+              "source_hashes":len(summary.get("source_artifacts",{})),
+          })
+          PY
+
       - name: Persist rolling current fixture and MI artifacts
         run: |
           set -euo pipefail
@@ -941,10 +1223,13 @@ jobs:
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
+          mkdir -p "$tmpdir/league_form" "$tmpdir/team_o15"
+          cp data/league_form/*.csv "$tmpdir/league_form/"
+          cp data/team_o15/*.csv "$tmpdir/team_o15/"
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50 config database
+            mkdir -p data/fixtures oracle_upcoming_50 config database data/league_form data/team_o15
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
             cp "$tmpdir/current_prematch_team_state.csv" database/current_prematch_team_state.csv
@@ -953,7 +1238,9 @@ jobs:
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            cp "$tmpdir/league_form/"*.csv data/league_form/
+            cp "$tmpdir/team_o15/"*.csv data/team_o15/
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json data/league_form/current_roster.csv data/league_form/current_roster_manifest.csv data/league_form/current_fixture_match_history.csv data/league_form/current_fixture_match_manifest.csv data/team_o15/season_league_map.csv data/team_o15/two_year_scorelines.csv data/team_o15/two_year_history_manifest.csv
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
@@ -969,11 +1256,14 @@ jobs:
           exit 1
 
 
-      - name: Upload 50-league fixture and MI evidence
+      - name: Upload 50-league fixture, MI, and derived-field source evidence
         uses: actions/upload-artifact@v4
         with:
           name: oracle-50league-omi-rolling-current
-          path: oracle_upcoming_50/
+          path: |
+            oracle_upcoming_50/
+            data/league_form/
+            data/team_o15/
           retention-days: 30
 
 # 2026-11-26 23:42 SAST: force a fresh execution after the rolling-current persistence remediation; no production logic change.

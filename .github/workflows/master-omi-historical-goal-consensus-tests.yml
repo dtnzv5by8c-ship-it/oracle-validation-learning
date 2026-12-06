@@ -1,0 +1,124 @@
+name: Master OMI Historical Goal Consensus Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/master_omi_field_mapping.py"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_data_currency.py"
+      - "scripts/validate_master_omi_numeric_types.py"
+      - "docs/master_omi/MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json"
+      - "tests/test_master_omi_numeric_types.py"
+      - "scripts/master_omi_actuals.py"
+      - "tests/test_master_omi_actuals.py"
+      - "scripts/master_omi_derivation_source_builder.py"
+      - "scripts/master_omi_league_team_ranking.py"
+      - "scripts/master_omi_team_o15.py"
+      - "tests/test_master_omi_derivation_source_builder.py"
+      - "tests/test_master_omi_league_team_ranking.py"
+      - "tests/test_master_omi_team_o15.py"
+      - "tests/test_master_omi_market_potential_and_team_strength.py"
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - "tests/test_footystats_goal_consensus.py"
+      - "tests/test_master_omi_field_mapping.py"
+      - "tests/test_footystats_goal_context.py"
+      - ".github/workflows/master-omi-historical-goal-consensus-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical-goal-consensus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install workbook test dependency
+        run: pip install openpyxl
+
+      - name: Compile field mapping, builder and data-currency QA
+        run: |
+          python -m py_compile \
+            scripts/master_omi_field_mapping.py \
+            scripts/build_master_omi_current.py \
+            scripts/master_omi_data_currency.py \
+            scripts/master_omi_actuals.py \
+            scripts/master_omi_derivation_source_builder.py \
+            scripts/master_omi_league_team_ranking.py \
+            scripts/master_omi_team_o15.py \
+            scripts/validate_master_omi_numeric_types.py
+
+      - name: Run historical goal consensus source / formula / chronology tests
+        run: |
+          python -m unittest discover -s tests -p "test_footystats_goal_consensus.py" -v
+
+      - name: Run exact-ID actuals and delayed-kickoff chronology regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_actuals.py" -v
+
+      - name: Run existing mapping and goal-context regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_field_mapping.py" -v
+          python -m unittest discover -s tests -p "test_footystats_goal_context.py" -v
+
+      - name: Run native Excel numeric-type contract regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_numeric_types.py" -v
+
+      - name: Run complete roster, current-season match and two-year Team O1.5 source regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_derivation_source_builder.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_league_team_ranking.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_team_o15.py" -v
+          python -m unittest discover -s tests -p "test_master_omi_market_potential_and_team_strength.py" -v
+
+      - name: Enforce builder and sheet integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          builder = Path("scripts/build_master_omi_current.py").read_text()
+          mapper = Path("scripts/master_omi_field_mapping.py").read_text()
+          currency = Path("scripts/master_omi_data_currency.py").read_text()
+          current_start = mapper.index("def current_summary_fields")
+          current_end = mapper.index("\n\ndef ", current_start + 1)
+          current_summary = mapper[current_start:current_end]
+          assert "**footystats_goal_context_fields(intelligence)" in current_summary
+          assert "**footystats_provider_xg_fields(fixture,intelligence)" in current_summary
+          assert "footystats_goal_context_qa_row(srow, irow)" in builder
+          assert 'create_sheet("Historical Goal Consensus QA")' in builder
+          assert 'create_sheet("Actuals Kickoff Reconciliation QA")' in builder
+          actuals = Path("scripts/master_omi_actuals.py").read_text()
+          assert "SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED" in actuals
+          assert "provider_kickoff_utc_date" in actuals
+          assert 'FootyStats Home Win % (Provider)' in builder
+          assert "footystats_team_intelligence_fields" in builder
+          assert 'FootyStats Home Prediction Risk %' in mapper
+          assert 'FootyStats Away Prediction Risk %' in mapper
+          assert "PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED" in mapper
+          assert 'NO_APPROVED_CURRENT_COHORT_SCORELINE_MODEL' in builder
+          assert "CONSENSUS_STRENGTH_SCALE_NOT_APPROVED" in mapper
+          assert "GOAL_SIGNAL_THRESHOLD_NOT_APPROVED" in mapper
+          assert '"Historical Goal Consensus QA"' in currency
+          assert 'Market Intelligence CURRENT' in currency
+          builder = Path("scripts/build_master_omi_current.py").read_text()
+          source_builder = Path("scripts/master_omi_derivation_source_builder.py").read_text()
+          producer = Path(".github/workflows/oracle-50league-upcoming-mi-build.yml").read_text()
+          assert "MASTER_OMI_BLOCKED_REQUIRED_DERIVATION_SOURCE_ARTIFACTS_MISSING" in builder
+          assert "MASTER_OMI_BLOCKED_NO_VERIFIED_LEAGUE_FORM_SOURCE_COVERAGE" in builder
+          assert "MASTER_OMI_BLOCKED_NO_VERIFIED_TWO_YEAR_TEAM_O15_SOURCE_COVERAGE" in builder
+          assert "build_master_omi_derivation_sources" in producer
+          assert "team_cache_for_derivation" in producer
+          assert "provider_league_id_by_season" in producer
+          assert "current_roster_manifest.csv" in producer
+          assert "two_year_scorelines.csv" in producer
+          assert "DERIVATION_CSV_HEADERS" in source_builder
+          print("PASS: historical-goal, exact roster, two-year scoreline and numeric-cell contracts are integrated.")
+          PY

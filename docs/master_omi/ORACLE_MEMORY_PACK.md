@@ -1599,3 +1599,292 @@ The Run 85 calculations are committed and regression-tested, but are not yet mat
 ### Next execution and governance
 
 Re-run the dates-only One-Click workflow from the latest public `main` for exactly 4–16 December 2026. The pinned-snapshot branch must select the approved generation and run only offline requalification/export; it must make no provider refresh/API request. Verify 533 exact Fixture IDs, current workbook QA, OMI REBUILD QA column M and all remaining true retrieval blockers, Evidence Risk QA, Data Currency & Coverage, direct A:ET integrity and final artifact publication. Do not suppress any real `PENDING_RETRIEVAL` or `INCOMPLETE` condition. Do not call the report certified until the newly published Excel artifact has been independently inspected. Oracle V1.6 production/betting certification remains a separate gate.
+
+---
+## 5 December 2026 — Screenshot-led field remediation (HU:IE, JI:JN, CZ:DH, BN:CB, GV:HI)
+
+Read the controlling checkpoint: `docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md`.
+
+Root cause repaired on the research branch: `current_summary_fields()` already called `footystats_goal_context_fields()`, but the mapper's legacy final overrides reset the approved consensus/spread/range/evidence values to generic unavailable strings. Those contradictory overrides are removed. The builder now writes a separate exact-fixture `Historical Goal Consensus QA` tab from the same validated source rows, classifies it as current research QA in Data Currency & Coverage, and records the fixture/baseline coverage summary in build status JSON.
+
+Approved descriptive summary:
+- Consensus = median of the admitted distinct baseline-type averages (2Y, latest season, prior-year same month); for two baselines, arithmetic midpoint.
+- Spread = max minus min, at least two baselines required.
+- Potential total-goals range = descriptive min-to-max baseline envelope, not a prediction interval.
+- Evidence quality describes valid baseline count, sample N, exact source ID/PIT status and actual source ID overlap. It is not statistical confidence.
+- Strength, goal signal and signal-quality scores remain unavailable until their scale/threshold/rule is approved.
+
+Offline audit of source blob `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`: 2Y baseline 533/533; latest-season 533/533; prior-year same-month 514/533. 514 fixtures have 3/3 baseline types; 19 have 2/3. No provider request or budget was used. All admitted sources have exact source Fixture IDs, sample N matching unique ID count, source max-time before kickoff and actual retrieval before kickoff. Baseline windows can overlap and the QA label counts overlapping source match IDs.
+
+xG repair: `current_summary_fields()` already calls `footystats_provider_xg_fields`; the mapper now enforces exact expected keys `xg_for_avg_overall` and `xg_against_avg_overall`, exact provider Team ID and field-level cutoff/retrieval. Offline source audit is 533/533 valid for each home/away xG-for and xG-against field. Only HA:HB are mapped to the team-season xG-for headings. HC:HF remain unavailable because team-season xG is not fixture-level combined xG.
+
+The remaining screenshot fields intentionally stay unavailable:
+- JI:JN and BN:BW / DA:DH: no approved same-generation joint scoreline sidecar, trust policy and calibration; do not use empirical rates as forecasts.
+- HW strength / HZ goal signal / IA signal quality: no approved scales/thresholds.
+- CZ: 515/533 verified under the minimum 10 distinct eligible league-season references; 18 earlier-kickoff rows correctly remain blocked for insufficient eligible references.
+- GV:GX fixture-level provider win/draw/away probabilities do not exist in the current response; keep separately labelled Market-Implied 1X2 data on its own worksheet.
+- GY:GZ provider prediction risk scale/direction not validated; do not substitute evidence-risk.
+- BZ/CA/CB remain not graded / blocked because no current exact-cohort V1.6 ledger/certificate and settlement gate passed.
+
+Latest branch: `research/omi-screenshot-field-remediation-20261205`. No merge or exported XLSX from this branch is complete. Run dedicated PR tests, inspect the resulting artifact after a controlled exact-cohort build, confirm A:ET/OMI REBUILD/Data Currency parity, and only then release. Existing unrelated actuals test mismatch `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` remains separate; do not change its admission rules.
+
+### Latest PR/CI checkpoint — screenshot-led field remediation (5 December 2026)
+
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Branch: `research/omi-screenshot-field-remediation-20261205`
+- Latest PR head at check: `a0f994998dd8cbc6e81c47476482b22bf0c7b635`.
+- Dedicated historical-goal consensus CI run [47562455211](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455211) PASSED: 5 new consensus tests, 22 existing field-mapping tests, 6 existing goal-context tests, compilation and integration assertions.
+- Broad snapshot-alignment run [47562455215](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455215) and exact-ID run [47562455301](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47562455301) remain failed by the known unrelated `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008`; no actuals/settlement code was changed.
+- This validation is source-code/test validation only. No new current XLSX artifact has been created from PR #81 and no artifact QA / A:ET comparison has yet been performed on these changes. PR remains draft and must not be merged before the artifact gates pass.
+- Scheduled tasks remain active, hourly, in Africa/Johannesburg: OMI Build V3 at :00, independent Signal Validation V3 at :20, read-only 274-column QA V3 at :40.
+
+
+### Automation continuation — 5 December 2026 (PR #81 CI / 8558008)
+The latest screenshot-led checkpoint was extended after rechecking PR #81 head d36f3c1. Dedicated historical-goal consensus workflow 47562213506 passed. Broad H2H Exact-ID workflow 47562213427 and Snapshot Alignment workflow 47562213424 remain blocked by the same fail-closed actuals mismatch: Fixture ID 8558008 is Manchester United v Coventry City, spine kickoff 15:00 UTC/provider status incomplete, while the verified actuals integrity row reports complete/verified and provider kickoff Unix 1796488500. Do not relax the actuals gate or settle this fixture until authoritative kickoff lineage is reconciled. PR #81 remains draft/unmerged; no export, workbook certification, provider call, spend or V1.6 change. Full run evidence and next steps are in docs/master_omi/checkpoints/2026-12-05-screenshot-led-field-remediation.md.
+
+---
+
+## 5 December 2026 — Actual-kickoff reconciliation correction (Fixture 8558008)
+
+The former exact timestamp equality between the scheduled spine kickoff and provider actual kickoff was too strict for verified matches delayed on the same UTC match date.
+
+**Source evidence for the single mismatch:**
+- Fixture ID: `8558008`, Manchester United vs Coventry City.
+- Canonical scheduled kickoff: `2026-12-05T15:00:00Z`.
+- FootyStats actual kickoff: `2026-12-05T16:35:00Z`.
+- Difference: +95 minutes.
+- Provider chronology status: `MATCH_DATE_CONFIRMED`.
+- Exact Fixture ID, competition/league, home team, away team, UTC date and source identity all agree.
+- Actual result retrieval: `2026-12-05T18:54:10.606977Z`, strictly after the actual kickoff.
+- Result: Manchester United 3–1 Coventry City.
+
+Independent match reporting confirms the 15:00 scheduled kick-off was delayed to 16:35 UTC after Manchester United's team bus was prevented from reaching Old Trafford:
+- Sky Sports report: https://www.skysports.com/football/news/13619615/man-utd-3-1-coventry-mauricio-pochettino-earns-first-win-after-fan-protests-delay-kick-off-at-old-trafford
+- Sky Sports match report: https://www.skysports.com/football/manchester-united-vs-coventry-city/report/559580
+- The Independent report: https://www.independent.co.uk/sport/football/man-utd-coventry-tv-channel-why-b3097343.html
+
+### Narrow admission rule now implemented
+- Require exact Fixture ID, date, league, home team and away team identity.
+- Require provider status COMPLETE, `actuals_status=VERIFIED_ACTUALS`, approved FootyStats Match Details source and `kickoff_chronology_status=MATCH_DATE_CONFIRMED`.
+- Require the provider actual kickoff timestamp and declared provider UTC date to equal the fixture's UTC calendar date. A different UTC date still blocks.
+- Validate result retrieval strictly after the provider's actual kickoff and no later than current time. This is stronger than comparing only against the original scheduled kickoff.
+- Record scheduled and provider actual kickoff, offset seconds, alignment status and retrieval in the verified-actuals internal record.
+- Add `Actuals Kickoff Reconciliation QA` worksheet to record each verified current actual and any nonzero offset. Cross-date mismatches remain blocked.
+- No score/result was inferred from the news articles; the actual result is admitted from the existing exact-ID FootyStats source only. The articles are corroboration of the kickoff delay.
+
+### Current source cohort test
+The current source files now contain **72** verified completed fixture results within the 533-row spine. The remaining cohort rows are not admitted as actuals. The lock test now enumerates the exact 72 IDs and asserts the single same-date delayed kickoff is explicitly classified. Added negative tests prove:
+- a provider kickoff on another UTC date is rejected;
+- a result retrieved after the scheduled time but before the delayed actual kickoff is rejected;
+- the same-day delayed kickoff case is admitted only after actual kickoff.
+
+This resolves the prior test failure `OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:8558008` without relaxing fixture identity or result chronology. Re-run the full suite; any remaining failure must be diagnosed separately.
+
+
+### Latest green validation and overnight schedule — 5 December 2026
+
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+- Latest PR head: `fb6f0220576668597aaeea0b9f9023f855d345da`; all three required PR checks are SUCCESS:
+  - Historical Goal Consensus tests [47563403091](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403091)
+  - Snapshot Alignment tests [47563403007](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403007)
+  - Exact-ID tests [47563403016](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563403016)
+- Dedicated workflow executed: 5 historical-goal consensus tests; 11 actuals identity/delayed-kickoff tests; 22 mapping tests; 6 goal-context tests; builder/mapper/data-currency Python compile and integration assertions — all passed.
+- Snapshot alignment and exact-ID suites passed in full; workbook-dependent tests are skipped only when a generated workbook is not present in the source checkout.
+- The prior actuals blocker is resolved correctly: provider actual kickoff for Fixture 8558008 was 16:35 UTC, 95 minutes after scheduled 15:00 UTC. Exact fixture/team/league/UTC-date identity and `MATCH_DATE_CONFIRMED` provenance pass; result retrieval is after the actual kickoff. Sky Sports / The Independent independently corroborate the delay. Cross-UTC-date actual kickoff mismatch remains blocked.
+- Current actuals source cohort: 72 verified actual results, all admitted on exact IDs/date/team/league and post-actual-kickoff retrieval. One same-date delayed kickoff is labelled `SAME_UTC_DATE_DELAYED_KICKOFF_CONFIRMED`; 71 match scheduled kickoff exactly. The workbook builder creates `Actuals Kickoff Reconciliation QA` to preserve scheduled vs actual kickoff, offset and result retrieval.
+- Historical-goal source coverage remains 2Y 533/533, latest-season 533/533, prior-year same-month 514/533 (514 fixtures with 3/3 baseline types, 19 with 2/3). xG-for and xG-against home/away remain 533/533 each, with HA/HB team-season xG-for only; HC:HF fixture xG unavailable.
+- No provider/API calls or credits spent. Canonical A:ET and Oracle V1.6 remain unchanged. No production/betting promotion.
+- Three existing scheduled lanes are all enabled hourly in Africa/Johannesburg:
+  - Oracle OMI Build & Forecast V3 (single writer) at :00; next 23:00 SAST after the prior scheduled attempt was recorded failed and paused, then re-enabled.
+  - Oracle Signal & Forecast Validation V3 (read-only) at :20.
+  - OMI 274-Column QA & Calibration V3 (read-only) at :40.
+  Each prompt now includes PR #81 and the same-date delayed-kickoff rule.
+- PR #81 remains draft/unmerged. The new XLSX has not been exported or inspected from this branch. Green CI is necessary but not sufficient; still require controlled export, exact 533 fixture ID parity, 274 CURRENT columns, OMI REBUILD/QA and Data Currency checks, and direct canonical A:ET comparison before release.
+
+
+### Latest PR-head rerun — 5 December 2026 20:10 UTC
+
+The latest PR head at the time of verification was `066599a34b973261072e2b87a230a86c447ece43`. All three required checks passed again:
+- Historical Goal Consensus [47563805060](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805060): 5 consensus, 11 actuals kickoff, 22 mapping and 6 goal-context tests; compile and integration PASS.
+- Snapshot Alignment [47563805001](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563805001): all steps passed (workbook-dependent source-checkout tests skipped only because no generated workbook is in the checkout).
+- Exact-ID Joins [47563804984](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563804984): 316 tests passed, one workbook-dependent skip.
+PR #81 remains draft/unmerged. This is code/CI validation, not current workbook export QA.
+
+Schedules were re-peeked at this checkpoint and all are enabled in `Africa/Johannesburg`:
+- Build V3 single writer: hourly :00, next 23:00 SAST.
+- Signal Validation V3 read-only: hourly :20.
+- 274-Column QA V3 read-only: hourly :40.
+Build V3's 22:00 run had been auto-paused after its prior failed run; the automation was re-enabled with same cadence and the updated PR #81/actuals same-date-delay rule.
+No new workbook export has been performed; direct A:ET comparison and artifact inspection remain mandatory.
+
+
+### Latest PR-head verification — 5 December 2026 20:11 UTC
+
+Current PR #81 head: `e14f7924b89f347ffa2cf017da92ea97684be7aa`. All three required GitHub Actions checks passed again on this head:
+- Historical Goal Consensus [47563954728](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954728): 5 consensus, 11 actuals kickoff, 22 field mapping and 6 goal-context tests, compilation and integration PASS.
+- Snapshot Alignment [47563954689](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954689): PASS.
+- Exact-ID Joins [47563954733](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954733): PASS.
+All three automations rechecked enabled with hourly cadence in Africa/Johannesburg: Build :00 next 23:00 SAST (single writer), Signal Validation :20 (read-only), 274-column QA :40 (read-only). The 22:00 Build execution remains recorded as failed/paused; schedule has been re-enabled for the 23:00 slot. PR remains draft/unmerged and there is still no XLSX export/inspection from this branch.
+
+
+## 6 December 2026 — Locked export retry: mutable post-match actuals SHA defect
+
+**Failed operator export:** [Run 47616318739](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47616318739), branch `research/omi-screenshot-field-remediation-20261205`, head `5a744db03a46e53c236985e4f378e4860c1f4ab0`.
+
+### Root cause
+
+`scripts/validate_master_omi_locked_snapshot.py` included `recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv` in `PINNED_GIT_BLOBS` with expected Git blob SHA `9862b88fd43678ecd2ba1e1b33d0220955d9dff7`. That file is a **mutable post-match actuals audit**, not a pre-match feature snapshot. It is legitimately updated as completed fixtures accrue and provider retrieval timestamps refresh.
+
+At the failed workflow checkout, that same PR-branch actuals file had Git blob SHA `875fb59da0ca7cfc6a7abc6682b9afa56270ad8f`. The source still had 565 unique fixture rows, all 533 locked-cohort Fixture IDs exactly once, no duplicates; 72 current-cohort actuals passed the strict result gate. Main's later actuals audit had 109 verified current-cohort results and 424 not-completed rows. The mismatch was a legitimate mutable post-match evolution, not a change to the pre-match snapshot.
+
+The failed step was:
+`LOCKED_SNAPSHOT_BLOCKED_SOURCE_BLOB_CHANGED:recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv`.
+
+### Permanent correction
+
+- Removed the actuals CSV from the immutable pre-match `PINNED_GIT_BLOBS` allow-list. The pin still covers the locked reporting period, 533-row/50-league fixture spine, exact Team State, FootyStats pre-match intelligence, and four-field match-potential cache.
+- Added `validate_post_match_actuals()` to the snapshot validator. This now separately requires exactly one actuals-integrity row for each of the 533 locked Fixture IDs, with no missing or duplicate cohort IDs; checks production and A:ET mutation flags remain FALSE; admits only the governed actuals lifecycle statuses; and reuses `verified_actuals_by_fixture()` to enforce exact fixture/team/league/date identity, provider-complete + verified result, confirmed same-UTC-date kickoff, valid score/total/BTTS arithmetic and retrieval strictly after the provider's actual kickoff.
+- The validator reports verified and not-completed counts separately. New post-match rows may be added only if they pass that existing strict admission gate. Actual results remain downstream-only; they never change pre-match PPG/features or Oracle V1.6.
+- Added regression tests showing the actuals source may receive a later retrieval timestamp without invalidating the immutable pre-match snapshot; duplicate/missing current-cohort IDs still fail closed; the original 72 verified actuals remain a minimum baseline while later valid exact-ID results may be added.
+- Added a full `validate_locked_snapshot()` invocation to the Oracle Locked Snapshot Alignment CI workflow so PR validation executes the same whole-snapshot requalification path as the Excel export.
+
+### CI result on latest test-only head
+
+Head `6f17ff5e97fd65a1355670e9612c1e24e769ee19`:
+- Snapshot alignment run `47616630804`: SUCCESS.
+- H2H exact-ID run `47616630810`: SUCCESS (319 tests).
+- Historical-goal consensus run `47616630814`: SUCCESS.
+
+Head `1c69f182c5584144990f1ea6e3af83e87fdc1893` adds the full live snapshot-requalification command to CI; its three runs are queued/running as of this note and must be checked before declaring the full validator verified.
+
+### Release status and operator action
+
+The failed export did not produce a workbook artifact. Do not rerun old run `47616318739` because it checks out the old commit `5a744db...`. Once the current three CI runs on head `1c69f182...` pass, rerun the workflow manually from the latest PR branch with `reuse_locked_snapshot=true` and no provider refresh. Verify the final artifact, all 533 Fixture IDs, 274 CURRENT columns, OMI REBUILD/QA and protected A:ET. Keep PR #81 draft/unmerged until the export artifact is inspected. No FootyStats API calls or credits were used.
+
+
+## 6 December 2026 — Numeric type and configuration hardening continuation
+
+Resume from `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hardening.md`.
+
+- Direct N1 XLSX inspection confirmed 533 `H2H N` sample-count values stored as text. The four fixture/provider/team ID keys must remain text; do not coerce identifiers.
+- New `MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json` governs 180 numeric headings, 32 integer headings and four text identifier headings.
+- Builder now reads that contract, writes native numeric cells, preserves status classifications and IDs, rejects unexplained text and fractional count values, and avoids the Text number format for numeric cells.
+- Independent validator: `scripts/validate_master_omi_numeric_types.py`. Unit tests: `tests/test_master_omi_numeric_types.py`. Export workflow runs numeric QA after build; PR CI runs the unit tests.
+- Builder regenerates `Report Configuration` from the locked reporting-period manifest, schema, extension and current-generation file hashes; the old inherited Selected-50 workflow/column-boundary values must not reappear.
+- PR #81 remains draft/unmerged. No workbook from the new code has been exported or certified yet.
+- Preserve the canonical `Market Intelligence` sheet/A:ET exactly, keep JE:JN append-only, do not change Oracle V1.6 or production/betting logic, and do not call provider APIs for this remediation.
+- The 4–16 Dec 2026 snapshot is a pinned source generation, not live-fresh as at 6 Dec; freshness remains a separately enforced release gate.
+
+
+### 6 December 2026 — Interim N1 numeric-corrected review copy
+
+- Local review artifact: `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED.xlsx`.
+- SHA-256: `5063e4d495f1511b77ff798b27a287436e4334cee81b27ab4917c4b522602e92`.
+- Derived from existing N1 export run 47617088257 (source commit 0216be7d183aabdc676eefaeef5d1257b618108a), not from latest PR exporter code.
+- Native numeric type QA: 180 numeric headings / 32 integer headings; 63,759 native numeric cells and 32,714 accepted status cells; zero remaining numeric/identifier type issues.
+- Four fixture/provider/team identifier fields remain text, all 533 rows.
+- All 146,042 formula expressions preserved; formula calculation is not independently recalculated, but full recalculation on Excel open is enabled.
+- Protected canonical `Market Intelligence` worksheet XML (including A:ET) is byte-identical to source N1.
+- Report Configuration regenerated for this review copy with correct lineage and explicit stale-source/review-only status.
+- Source snapshot generated 2026-12-04 22:31:22 UTC is stale against the 60-minute live-report gate; no provider refresh/API calls were made.
+- This is an interim review copy only, not a fresh controlled export or production/betting-certified report. Next release still requires latest-PR exporter dispatch, artifact inspection, formula calculation QA, source freshness/lifecycle reconciliation and all governed release gates.
+
+
+## 6 December 2026 — CURRENT tab unavailable root-cause remediation
+
+Read first:
+- `docs/master_omi/checkpoints/2026-12-06-current-tab-unavailable-root-cause-remediation.md`
+- `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hardening.md`
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+
+Nolan uploaded `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED(1).xlsx`, an interim copy from the older N1 export. Direct read-only OOXML audit of its `Market Intelligence CURRENT` sheet: 533 fixture rows, 274 columns. Main systemic issue: CP:CQ / CR:CU and FW:FX all 533 unavailable because the governed producer had not persisted complete point-in-time roster, current-season match, provider-season crosswalk and two-year exact Team-ID scoreline input files. Builder silently treated those seven files as optional empty lists. This is now corrected upstream in PR #81.
+
+Permanent PR changes:
+- New `scripts/master_omi_derivation_source_builder.py` plus stable seven CSV source schemas.
+- Producer workflow now captures exact provider league IDs from catalogue, paginates `league-teams`, selects historical seasons by exact provider league ID, validates complete exact Match-ID history and persists 7 fixture/source-hash/provenance artefacts from the already retrieved provider responses.
+- Producer charges all API pagination through the existing explicit request ceiling and persists all seven files with the locked current cohort; no provider call/credit used during this remediation.
+- Builder no longer accepts missing required derivation files as optional; exact one-per-Fixture-ID manifest parity, full season crosswalk, pre-kickoff provenance and nonzero verified source coverage required before export.
+- League Form calculation supports fixture-keyed roster manifests for multiple dates within a season while retaining legacy season-keyed compatibility.
+- Team O1.5 accepts a complete paginated two-year source snapshot captured earlier than kickoff-minus-one-second; individual matches remain limited to the exact rolling two-year window strictly before kickoff.
+- TFSI Research method note corrected to BACKTESTED RESEARCH ONLY; legacy LTSS remains separate/unavailable.
+
+PR latest checked head `dc579a62c5547e02cc33e592e485cb3922917065`; PR #81 remains draft/unmerged. Latest checks all pass:
+- Snapshot Alignment 47632119646
+- Historical Goal Consensus 47632119824
+- H2H Exact-ID 47632119616 (336 tests)
+- Upcoming Spine Cutoff 47632119657
+- FootyStats Request Budget 47632119655
+Dedicated suite reports 9 numeric type, 6 derivation source, 9 league ranking, 7 Team O1.5, and 9 market-potential/TFSI tests passing; mapping, goal context and actuals chronology tests pass.
+
+Other uploaded-tab unavailable groups are classified in the checkpoint. Do not invent values: V1.6 outputs need certified exact-generation predictions; JI:JN / BN:CB / DA:DH need trusted same-generation joint scoreline sidecar; provider GV:GX fixture win probabilities and GY:GZ provider risk semantics are not verified; HC:HF fixture xG is not supplied; H2H 116 rows have no same-league meetings; 22 league positions have invalid/missing provider values; 18 CZ quartiles lack 10 eligible distinct references; 19 prior-year same-month rows have no source matches; IR:JD LTSS V1.1 source/method not recovered; 46 JE:JH match-potential values remain blocked by request failures or identity mismatch. These are not the CP:CQ/FW:FX source-persistence defect.
+
+Release status remains NOT CERTIFIED:
+- User's upload is not a fresh controlled export.
+- Current locked 4–16 Dec source generation is stale and its 500-request budget is exhausted; do not refresh or call providers without separate explicit approval.
+- No workbook from the corrected branch has been exported or inspected yet.
+- PR remains draft; do not merge until authorised current-source generation, controlled export, exact 533/50/274 workbook QA, formulas, OMI REBUILD/QA and protected A:ET comparison pass.
+- If GitHub integration still has no workflow-dispatch action, operator must manually dispatch the governed source and export workflows when a fresh budget-authorised generation is available.
+
+Continue permanent root-cause rule: trace source→pagination→exact IDs→mapper→builder→workbook→independent QA→schedule; add regression and builder integration assertion; update checkpoint/memory/start-here. Never patch only an XLSX or substitute another metric.
+
+
+## Update — 6 December 2026, 12:58 SAST
+
+### Latest PR / CI state
+
+- Existing PR #81 remains OPEN, DRAFT and UNMERGED in `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- Latest PR head: `104a08d4099dbe90a56c0edd9a64a7d153afa6a8`.
+- Five latest workflow checks all completed SUCCESS: Historical Goal Consensus `47641392159`; Locked Snapshot Alignment `47641392146`; H2H Exact-ID `47641392195`; Upcoming Spine Cutoff `47641392173`; FootyStats Request Budget `47641392179`.
+- These checks validate source code and tests only. No new controlled Excel export has been produced or certified.
+
+### GY:GZ provider risk semantics
+
+- The FootyStats `risk` value must not be admitted as a percentage based only on a numeric value or an apparent 0–100 range.
+- Until provider documentation/source proves unit, valid range and direction, both GY:GZ team prediction-risk outputs are explicitly blocked with `UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED`.
+- Regression tests enforce that even exact-team, pre-kickoff values remain blocked. The workflow integration assertion now tests this at the field-mapper layer rather than expecting the labels to be hard-coded in the workbook builder.
+
+### Remaining requested field groups / controls
+
+- `JI:JN`, `BN:CB`, `DA:DH`: no admitted same-generation joint scoreline probability sidecar. Historical research/backtest code is research-only and is not a current-cohort sidecar. Do not populate numeric forecasts until exact cohort hashes, identity, chronology, source trust and research admission pass.
+- `HC:HF`: team-season xG is not fixture-level xG. Keep provider fixture-xG fields unavailable; do not relabel a derived lambda as provider xG. Any new expected-goals estimate must be a separately versioned research field.
+- `GV:GX`: no verified FootyStats fixture 1X2 probabilities. Approved route is a separate Market-Implied 1X2 worksheet using exact pre-kickoff odds; persisted source audit previously identified 95 eligible rows, not a full 533-row coverage. Do not relabel as FootyStats or Oracle probabilities.
+- H2H: 116/533 fixtures have no qualifying same-league matched history; this is a valid no-history state, not a reason for fuzzy or cross-league joins.
+- League positions: 22 values remain invalid/missing; only a valid exact point-in-time standings/table row can repair them.
+- CZ: 18 rows lack the minimum 10 distinct eligible league-season references; do not weaken the approved threshold.
+- LTSS V1.1: original 50–150 method/package is still required; TFSI 0–100 is not a substitute.
+- JE:JH: 46 blocked records (45 source request failures and one identity/kickoff mismatch). Do not retry provider requests against the exhausted 500-attempt ceiling. Incremental requests require a separately approved budget; retain the identity mismatch as blocked.
+
+### Scheduled task state at this checkpoint
+
+- Oracle OMI Build & Forecast V3: DISABLED (:00 SAST).
+- Oracle Signal & Forecast Validation V3: ENABLED (:20 SAST).
+- OMI 274-Column QA & Calibration V3: DISABLED (:40 SAST).
+- Keep build and QA paused until the corrected source branch is integrated and a current, authorized source generation/export can be controlled. Do not allow a scheduled job to reset or exceed the prior provider request budget.
+
+### Release gate remains closed
+
+The current 4–16 Dec source generation is stale and the prior 500-attempt FootyStats request ceiling is exhausted. No provider calls were made during this remediation. The interim uploaded workbook is not a new export from this PR. A future authorised source generation and controlled XLSX export must be checked for exact cohort parity, all required source artefacts, cell/formula/type integrity, REBUILD/QA, data currency/provenance and protected A:ET comparison before PR #81 can leave draft or be merged.
+
+
+## Authoritative update — 6 December 2026, live build continuation
+
+Read `docs/master_omi/checkpoints/2026-12-06-live-build-continuation.md` before the next run. This update supersedes older statements that all provider access is categorically prohibited, but does not authorise calls without verifying current account quota and a shared rolling-hour ledger.
+
+- User authorises FootyStats API use up to 1,500 HTTP attempts in any rolling 60-minute window, with a 10% safety reserve (operating target <=1,350/rolling hour). Count pagination and retries individually. Respect any lower provider/account limit; no extra cost, plan upgrade or spending-limit increase.
+- The locked 533-fixture manifest is dated 2026-12-04T22:31:22.951470Z and shows 317/500 attempts for that historic run only. It is not current rolling-hour usage or account quota evidence.
+- The source workflow enforces a per-run request ceiling but does not currently enforce a shared rolling 60-minute quota across repeated runs. The one-click coordinator still sets a 500-attempt per-run ceiling. Do not interpret either control as a rolling-hour guarantee.
+- Do not call FootyStats until account quota/remaining allowance and shared rolling-hour accounting are verified. Prefer existing cached responses and stop before any unverified quota or spend.
+- Current PR #81 code head `c2231df234833075f1a6011057ef4cd7f10d3d97` passed all five latest PR workflows: 47641542962, 47641543000, 47641542909, 47641542919, 47641542905. PR remains open/draft/unmerged. These are code tests, not XLSX certification.
+- Last inspected export remains the older N1 review artifact (run 47617088257 / artifact 15974150965; SHA-256 a89c4af04c276a19f55813dbcf5bada62a8756e229c538ad44e8c394808bdc3b). It does not include the corrected source-persistence results. No corrected-branch XLSX has yet been inspected.
+- Three V3 tasks remain enabled: Build at :00 (single-writer), Signal Validation at :20 (read-only), 274-Column QA at :40 (read-only), Africa/Johannesburg.
+- The GitHub tool integration in this session lacks workflow_dispatch. Do not simulate it. Manual Actions workflow selection is required; ensure the selected ref is the corrected PR branch, not main, when exporting from PR #81.
+- Preserve the 50-league / exact 533-fixture / 274-column report contract, protected Market Intelligence A:ET and Oracle V1.6. Keep JI:JN, BN:CB and DA:DH unavailable until same-generation trusted scoreline evidence is admitted; HC:HF, GV:GX and GY:GZ remain blocked under their current source/semantics rules.
+
+ 
+### Additional FootyStats request-budget audit — 6 Dec 2026
+
+A follow-on source scan identified two additional direct provider callers not covered by the source producer's per-run counter:
+- `.github/workflows/oracle-public-fixture-reconciliation.yml` calls FootyStats `todays-matches`, `league-list` and paginated `league-matches` with retries but no explicit max request count or rolling-hour ledger.
+- `.github/workflows/oracle-public-current-footystats-fixture-intelligence.yml` invokes `scripts/footystats_match_potential_enrichment.py`, which calls FootyStats Match Details and retries up to four attempts per fixture without a visible explicit max request count/rolling-hour ledger.
+
+They share the producer's workflow concurrency group, but serialization is not a shared rolling-hour quota. The coordinator's 500 per-run cap applies only to the first producer stage. Do not dispatch any provider-calling stage or full pipeline until all callers are governed by one shared rolling-60-minute budget (target <=1,350 including retries/pagination) and live provider/account quota is verified. This finding supplements and narrows the 6 Dec authorization: permission exists, but the execution path is not yet safe to guarantee the ceiling.
