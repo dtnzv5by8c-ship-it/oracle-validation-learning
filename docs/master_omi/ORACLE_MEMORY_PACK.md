@@ -1788,3 +1788,41 @@ Resume from `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hard
 - Report Configuration regenerated for this review copy with correct lineage and explicit stale-source/review-only status.
 - Source snapshot generated 2026-12-04 22:31:22 UTC is stale against the 60-minute live-report gate; no provider refresh/API calls were made.
 - This is an interim review copy only, not a fresh controlled export or production/betting-certified report. Next release still requires latest-PR exporter dispatch, artifact inspection, formula calculation QA, source freshness/lifecycle reconciliation and all governed release gates.
+
+
+## 6 December 2026 — CURRENT tab unavailable root-cause remediation
+
+Read first:
+- `docs/master_omi/checkpoints/2026-12-06-current-tab-unavailable-root-cause-remediation.md`
+- `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hardening.md`
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+
+Nolan uploaded `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED(1).xlsx`, an interim copy from the older N1 export. Direct read-only OOXML audit of its `Market Intelligence CURRENT` sheet: 533 fixture rows, 274 columns. Main systemic issue: CP:CQ / CR:CU and FW:FX all 533 unavailable because the governed producer had not persisted complete point-in-time roster, current-season match, provider-season crosswalk and two-year exact Team-ID scoreline input files. Builder silently treated those seven files as optional empty lists. This is now corrected upstream in PR #81.
+
+Permanent PR changes:
+- New `scripts/master_omi_derivation_source_builder.py` plus stable seven CSV source schemas.
+- Producer workflow now captures exact provider league IDs from catalogue, paginates `league-teams`, selects historical seasons by exact provider league ID, validates complete exact Match-ID history and persists 7 fixture/source-hash/provenance artefacts from the already retrieved provider responses.
+- Producer charges all API pagination through the existing explicit request ceiling and persists all seven files with the locked current cohort; no provider call/credit used during this remediation.
+- Builder no longer accepts missing required derivation files as optional; exact one-per-Fixture-ID manifest parity, full season crosswalk, pre-kickoff provenance and nonzero verified source coverage required before export.
+- League Form calculation supports fixture-keyed roster manifests for multiple dates within a season while retaining legacy season-keyed compatibility.
+- Team O1.5 accepts a complete paginated two-year source snapshot captured earlier than kickoff-minus-one-second; individual matches remain limited to the exact rolling two-year window strictly before kickoff.
+- TFSI Research method note corrected to BACKTESTED RESEARCH ONLY; legacy LTSS remains separate/unavailable.
+
+PR latest checked head `dc579a62c5547e02cc33e592e485cb3922917065`; PR #81 remains draft/unmerged. Latest checks all pass:
+- Snapshot Alignment 47632119646
+- Historical Goal Consensus 47632119824
+- H2H Exact-ID 47632119616 (336 tests)
+- Upcoming Spine Cutoff 47632119657
+- FootyStats Request Budget 47632119655
+Dedicated suite reports 9 numeric type, 6 derivation source, 9 league ranking, 7 Team O1.5, and 9 market-potential/TFSI tests passing; mapping, goal context and actuals chronology tests pass.
+
+Other uploaded-tab unavailable groups are classified in the checkpoint. Do not invent values: V1.6 outputs need certified exact-generation predictions; JI:JN / BN:CB / DA:DH need trusted same-generation joint scoreline sidecar; provider GV:GX fixture win probabilities and GY:GZ provider risk semantics are not verified; HC:HF fixture xG is not supplied; H2H 116 rows have no same-league meetings; 22 league positions have invalid/missing provider values; 18 CZ quartiles lack 10 eligible distinct references; 19 prior-year same-month rows have no source matches; IR:JD LTSS V1.1 source/method not recovered; 46 JE:JH match-potential values remain blocked by request failures or identity mismatch. These are not the CP:CQ/FW:FX source-persistence defect.
+
+Release status remains NOT CERTIFIED:
+- User's upload is not a fresh controlled export.
+- Current locked 4–16 Dec source generation is stale and its 500-request budget is exhausted; do not refresh or call providers without separate explicit approval.
+- No workbook from the corrected branch has been exported or inspected yet.
+- PR remains draft; do not merge until authorised current-source generation, controlled export, exact 533/50/274 workbook QA, formulas, OMI REBUILD/QA and protected A:ET comparison pass.
+- If GitHub integration still has no workflow-dispatch action, operator must manually dispatch the governed source and export workflows when a fresh budget-authorised generation is available.
+
+Continue permanent root-cause rule: trace source→pagination→exact IDs→mapper→builder→workbook→independent QA→schedule; add regression and builder integration assertion; update checkpoint/memory/start-here. Never patch only an XLSX or substitute another metric.
