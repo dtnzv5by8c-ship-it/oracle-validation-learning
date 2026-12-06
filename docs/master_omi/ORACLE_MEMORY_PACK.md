@@ -1774,3 +1774,17 @@ Resume from `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hard
 - PR #81 remains draft/unmerged. No workbook from the new code has been exported or certified yet.
 - Preserve the canonical `Market Intelligence` sheet/A:ET exactly, keep JE:JN append-only, do not change Oracle V1.6 or production/betting logic, and do not call provider APIs for this remediation.
 - The 4–16 Dec 2026 snapshot is a pinned source generation, not live-fresh as at 6 Dec; freshness remains a separately enforced release gate.
+
+
+### 6 December 2026 — Interim N1 numeric-corrected review copy
+
+- Local review artifact: `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED.xlsx`.
+- SHA-256: `5063e4d495f1511b77ff798b27a287436e4334cee81b27ab4917c4b522602e92`.
+- Derived from existing N1 export run 47617088257 (source commit 0216be7d183aabdc676eefaeef5d1257b618108a), not from latest PR exporter code.
+- Native numeric type QA: 180 numeric headings / 32 integer headings; 63,759 native numeric cells and 32,714 accepted status cells; zero remaining numeric/identifier type issues.
+- Four fixture/provider/team identifier fields remain text, all 533 rows.
+- All 146,042 formula expressions preserved; formula calculation is not independently recalculated, but full recalculation on Excel open is enabled.
+- Protected canonical `Market Intelligence` worksheet XML (including A:ET) is byte-identical to source N1.
+- Report Configuration regenerated for this review copy with correct lineage and explicit stale-source/review-only status.
+- Source snapshot generated 2026-12-04 22:31:22 UTC is stale against the 60-minute live-report gate; no provider refresh/API calls were made.
+- This is an interim review copy only, not a fresh controlled export or production/betting-certified report. Next release still requires latest-PR exporter dispatch, artifact inspection, formula calculation QA, source freshness/lifecycle reconciliation and all governed release gates.
