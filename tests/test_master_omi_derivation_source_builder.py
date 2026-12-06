@@ -63,7 +63,7 @@ def build(pagination=True):
                     {"id": "T-3", "name": "Team 3"},
                     {"id": "T-4", "name": "Team 4"},
                 ],
-                "cut": 1796551199,
+                "cut": 1796515199,
                 "retrieved_utc": SNAPSHOT_TIME,
                 "expected_team_count": 4,
                 "pagination_complete": pagination,
