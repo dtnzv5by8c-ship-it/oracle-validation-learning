@@ -249,3 +249,16 @@ Current PR #81 head `e14f7924b89f347ffa2cf017da92ea97684be7aa`: all required che
 - [47563954733 Exact-ID Joins](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47563954733)
 
 All three hourly automations remain enabled: single-writer Build :00 (next 23:00 SAST), read-only Signal Validation :20, read-only 274-column QA :40. The 22:00 Build attempt remains failed/paused in history; schedule re-enabled. PR #81 remains draft/unmerged. No export from the branch has been produced or inspected.
+
+
+## 6 December 2026 — Export SHA mismatch correction
+
+The 6 Dec manual Excel export run 47616318739 failed because the locked pre-match blob allow-list included `fixture_actuals_integrity.csv`, which legitimately changes as matches finish. The source's actual Git blob was `875fb59da0ca7cfc6a7abc6682b9afa56270ad8f`, versus stale pinned `9862b88fd43678ecd2ba1e1b33d0220955d9dff7`. The 533 locked fixture IDs still had exactly one matching row, and all actual rows are revalidated against the exact identity / same-UTC-date kickoff / source / score arithmetic / retrieval-after-actual-kickoff gate.
+
+Permanent fix in PR #81:
+- Remove mutable post-match actuals CSV from immutable pre-match blob pins.
+- Independently revalidate exact 533 current-cohort row coverage, uniqueness, flags and every verified result.
+- Keep all pre-match snapshot blobs pinned.
+- Add full `validate_locked_snapshot()` to snapshot-alignment CI.
+- Make actuals tests append-only: retain the original 72 verified rows as a minimum baseline, allow more exact-ID valid results.
+Latest PR #81 head is `1c69f182c5584144990f1ea6e3af83e87fdc1893`; confirm its current CI before asking for the next Excel export. Manual export workflow: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-master-omi-excel.yml (select PR branch and `reuse_locked_snapshot=true`; no provider refresh).
