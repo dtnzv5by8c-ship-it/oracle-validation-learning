@@ -1139,10 +1139,13 @@ jobs:
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
+          mkdir -p "$tmpdir/league_form" "$tmpdir/team_o15"
+          cp data/league_form/*.csv "$tmpdir/league_form/"
+          cp data/team_o15/*.csv "$tmpdir/team_o15/"
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50 config database
+            mkdir -p data/fixtures oracle_upcoming_50 config database data/league_form data/team_o15
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
             cp "$tmpdir/current_prematch_team_state.csv" database/current_prematch_team_state.csv
@@ -1151,7 +1154,9 @@ jobs:
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            cp "$tmpdir/league_form/"*.csv data/league_form/
+            cp "$tmpdir/team_o15/"*.csv data/team_o15/
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json data/league_form/current_roster.csv data/league_form/current_roster_manifest.csv data/league_form/current_fixture_match_history.csv data/league_form/current_fixture_match_manifest.csv data/team_o15/season_league_map.csv data/team_o15/two_year_scorelines.csv data/team_o15/two_year_history_manifest.csv
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
