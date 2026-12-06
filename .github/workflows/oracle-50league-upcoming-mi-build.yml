@@ -1070,6 +1070,56 @@ jobs:
           print({"rows":len(rows),"unique_fixture_ids":len(set(ids)),"date_min":dates[0],"date_max":dates[-1],"locked_period":control.get("period_id")})
           PY
 
+      - name: Validate complete derived-field source artefact manifests
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          spine=list(csv.DictReader(Path("data/fixtures/governed_50league_current.csv").open(newline="",encoding="utf-8")))
+          fixture_ids=[r["fixture_id"] for r in spine]
+          expected=set(fixture_ids)
+          def read(path):
+              p=Path(path)
+              assert p.is_file() and p.stat().st_size>0, f"FAIL-CLOSED: missing derived source artefact {path}"
+              return list(csv.DictReader(p.open(newline="",encoding="utf-8")))
+          roster=read("data/league_form/current_roster.csv")
+          roster_manifest=read("data/league_form/current_roster_manifest.csv")
+          league_matches=read("data/league_form/current_fixture_match_history.csv")
+          league_match_manifest=read("data/league_form/current_fixture_match_manifest.csv")
+          season_map=read("data/team_o15/season_league_map.csv")
+          team_o15_history=read("data/team_o15/two_year_scorelines.csv")
+          team_o15_manifest=read("data/team_o15/two_year_history_manifest.csv")
+          for label,rows in (
+              ("roster manifests",roster_manifest),
+              ("current-season match manifests",league_match_manifest),
+              ("two-year history manifests",team_o15_manifest),
+          ):
+              ids=[r.get("target_fixture_id","") for r in rows]
+              assert len(ids)==len(expected) and set(ids)==expected and len(set(ids))==len(ids), (
+                  f"FAIL-CLOSED: {label} do not have exact one-row-per-Fixture-ID parity"
+              )
+          current_seasons={r["league_season_id"] for r in spine}
+          mapped={r["league_season_id"] for r in season_map if r.get("status")=="VERIFIED_DIRECT_PROVIDER"}
+          assert current_seasons.issubset(mapped), "FAIL-CLOSED: one or more current provider season IDs lack an exact league crosswalk"
+          assert all(r.get("provider_team_id") for r in roster), "FAIL-CLOSED: roster contains blank provider Team ID"
+          assert all(r.get("provider_match_id") and r.get("home_team_id") and r.get("away_team_id") for r in league_matches), "FAIL-CLOSED: current match archive contains incomplete exact-ID rows"
+          assert all(r.get("provider_match_id") and r.get("home_team_id") and r.get("away_team_id") for r in team_o15_history), "FAIL-CLOSED: two-year match archive contains incomplete exact-ID rows"
+          manifest=json.loads(Path("data/fixtures/governed_50league_current_manifest.json").read_text())
+          summary=manifest.get("derived_field_source_artifacts") or {}
+          assert len(summary.get("source_artifacts",{}))==7, "FAIL-CLOSED: derived artefact hashes missing from current manifest"
+          print({
+              "fixture_manifests":len(expected),
+              "roster_rows":len(roster),
+              "current_season_match_rows":len(league_matches),
+              "two_year_scoreline_rows":len(team_o15_history),
+              "league_form_complete":sum(r.get("status")=="VERIFIED_COMPLETE" for r in roster_manifest),
+              "league_match_complete":sum(r.get("status")=="VERIFIED_COMPLETE" for r in league_match_manifest),
+              "two_year_complete":sum(r.get("status")=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY" for r in team_o15_manifest),
+              "source_hashes":len(summary.get("source_artifacts",{})),
+          })
+          PY
+
       - name: Persist rolling current fixture and MI artifacts
         run: |
           set -euo pipefail
