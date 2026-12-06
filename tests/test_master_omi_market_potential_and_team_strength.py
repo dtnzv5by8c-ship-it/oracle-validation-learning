@@ -235,6 +235,8 @@ class TeamStrengthIndexTests(unittest.TestCase):
         self.assertEqual(result["TEAM_STRENGTH_VERSION"],"TFSI_V1.0")
         self.assertEqual(result["TEAM_SCORE_STATUS"],"CALCULATED_FULL_EVIDENCE")
         self.assertEqual(result["TEAM_SCORE_CONFIDENCE"],100.0)
+        self.assertIn("BACKTESTED RESEARCH ONLY", result["TEAM_SCORE_BACKTEST_NOTE"])
+        self.assertNotIn("NOT BACKTESTED", result["TEAM_SCORE_BACKTEST_NOTE"])
 
     def test_missing_small_h2h_is_excluded_and_weights_renormalised(self):
         mi=intelligence()
