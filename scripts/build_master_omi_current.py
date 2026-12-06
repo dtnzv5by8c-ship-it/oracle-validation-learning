@@ -11,7 +11,7 @@ Contract:
 - missing mandatory prediction/ledger inputs remain release-blocking.
 """
 from __future__ import annotations
-import csv, json, hashlib, shutil
+import csv, json, hashlib, shutil, os
 from copy import copy as copy_style
 from pathlib import Path
 from datetime import datetime, timezone
@@ -258,6 +258,10 @@ if (
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
 current_headers=schema["headers"]+extension["headers"]
+missing_numeric_headers=sorted((numeric_headers | text_identifier_headers)-set(current_headers))
+if missing_numeric_headers:
+    die("MASTER_OMI_BLOCKED_NUMERIC_TYPE_CONTRACT_SCHEMA_MISMATCH",
+        missing_headers=missing_numeric_headers)
 extension_fields={row["heading"]:row for row in extension.get("fields", [])}
 if set(extension_fields) != set(extension["headers"]):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_FIELD_DICTIONARY_INVALID")
@@ -1112,7 +1116,12 @@ for i,srow in enumerate(spine, start=2):
         cell.protection=copy_style(src.protection)
         if c<=len(schema["headers"]) and src.comment:
             cell.comment=src.comment
-        cell.value=excel_typed_value(h,row_data[h])
+        typed_value=excel_typed_value(h,row_data[h])
+        cell.value=typed_value
+        if h in numeric_headers and isinstance(typed_value,(int,float)) and not isinstance(typed_value,bool):
+            # A numeric value must never retain Excel's Text number format.
+            if cell.number_format == "@":
+                cell.number_format = "0" if h in integer_headers else "0.0"
 
 # Exact current row count and ID order checks.
 out_ids=[str(ws.cell(r,39).value).strip() for r in range(2,ws.max_row+1)]
@@ -1524,6 +1533,116 @@ for col in (1, 2):
     dst_cell.number_format = src_cell.number_format
     dst_cell.alignment = copy_style(src_cell.alignment)
     dst_cell.protection = copy_style(src_cell.protection)
+
+# Regenerate Report Configuration from the live, locked run inputs.
+# Never carry forward legacy workflow names, stale column boundaries or template-era values.
+configuration_ws = wb["Report Configuration"] if "Report Configuration" in wb.sheetnames else wb.create_sheet("Report Configuration")
+for row in configuration_ws.iter_rows():
+    for cell in row:
+        cell.value = None
+
+manifest_path_sha256 = hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
+spine_file_sha256 = hashlib.sha256(SPINE.read_bytes()).hexdigest()
+intel_file_sha256 = hashlib.sha256(INTEL.read_bytes()).hexdigest()
+team_state_file_sha256 = hashlib.sha256(TEAM_STATE.read_bytes()).hexdigest()
+schema_file_sha256 = hashlib.sha256(SCHEMA.read_bytes()).hexdigest()
+extension_file_sha256 = hashlib.sha256(EXTENSION.read_bytes()).hexdigest()
+manifest_generated = str(manifest.get("generated_utc") or "")
+try:
+    manifest_generated_dt = datetime.fromisoformat(manifest_generated.replace("Z", "+00:00"))
+    if manifest_generated_dt.tzinfo is None:
+        manifest_generated_dt = manifest_generated_dt.replace(tzinfo=timezone.utc)
+    source_age_seconds = max(0, int((datetime.now(timezone.utc) - manifest_generated_dt).total_seconds()))
+    source_freshness_status = (
+        "STALE_OVER_60_MINUTES_FOR_LIVE_RELEASE"
+        if source_age_seconds > 3600 else "WITHIN_60_MINUTES_AT_BUILD"
+    )
+except (TypeError, ValueError):
+    source_age_seconds = None
+    source_freshness_status = "UNVERIFIED_GENERATION_TIMESTAMP"
+
+configuration_entries = [
+    ("report_name", "Oracle Master OMI Report"),
+    ("configuration_version", "MASTER_OMI_RUN_CONFIGURATION_V2"),
+    ("report_period_id", str(manifest.get("report_period_id") or "")),
+    ("report_start_date_utc", str(manifest.get("window_start") or start_date)),
+    ("report_end_date_utc_inclusive", str(manifest.get("window_end") or end_date)),
+    ("timezone", "UTC"),
+    ("governed_league_universe", int(manifest.get("governed_leagues") or 50)),
+    ("fixture_rows", int(len(spine_ids))),
+    ("unique_fixture_ids", int(len(set(spine_ids)))),
+    ("league_seasons_with_fixtures", int(manifest.get("season_ids_with_fixtures") or active_seasons)),
+    ("canonical_workbook", "Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"),
+    ("canonical_workbook_sha256", EXPECTED_CANONICAL_WORKBOOK_SHA256),
+    ("canonical_market_intelligence_columns", int(len(schema["headers"]))),
+    ("canonical_market_intelligence_surface", "Market Intelligence"),
+    ("protected_canonical_range", "A:ET"),
+    ("current_market_intelligence_sheet", CURRENT_SHEET),
+    ("current_market_intelligence_columns", int(len(current_headers))),
+    ("current_market_intelligence_extension", f'{extension.get("append_start_column")}:{extension.get("append_end_column")}'),
+    ("current_extension_contract_version", str(extension.get("extension_version") or "")),
+    ("schema_contract_version", str(schema.get("contract_version") or "")),
+    ("schema_contract_sha256", schema_file_sha256),
+    ("extension_contract_sha256", extension_file_sha256),
+    ("source_manifest_path", str(MANIFEST.relative_to(ROOT))),
+    ("source_manifest_sha256", manifest_path_sha256),
+    ("source_manifest_generated_utc", manifest_generated),
+    ("source_freshness_status", source_freshness_status),
+    ("source_age_seconds_at_build", source_age_seconds if source_age_seconds is not None else "UNAVAILABLE"),
+    ("current_fixture_spine_path", str(SPINE.relative_to(ROOT))),
+    ("current_fixture_spine_sha256", spine_file_sha256),
+    ("fixture_id_set_sha256", fixture_id_set_sha256),
+    ("footystats_market_intelligence_path", str(INTEL.relative_to(ROOT))),
+    ("footystats_market_intelligence_sha256", intel_file_sha256),
+    ("team_state_path", str(TEAM_STATE.relative_to(ROOT))),
+    ("team_state_sha256", team_state_file_sha256),
+    ("upstream_workflow_path", ".github/workflows/oracle-50league-upcoming-mi-build.yml"),
+    ("export_workflow_path", ".github/workflows/oracle-master-omi-excel.yml"),
+    ("execution_mode", "Operator-dispatched One-Click pipeline; hourly Signal & Forecast Validation is a separate read-only lane and does not publish this workbook."),
+    ("source_generation_mode", "Persisted governed snapshot; freshness must pass its separate gate before live release."),
+    ("provider_api_requests_used", int(manifest.get("api_requests_used") or 0)),
+    ("provider_api_request_ceiling", int(manifest.get("api_request_ceiling") or 0)),
+    ("private_repository_used", bool(manifest.get("private_repository_used", False))),
+    ("fuzzy_matching_used", bool(manifest.get("fuzzy_matching_used", False))),
+    ("historical_fallback_used", bool(manifest.get("historical_fallback_used", False))),
+    ("numeric_type_contract", str(NUMERIC_TYPE_CONTRACT.relative_to(ROOT))),
+    ("numeric_type_contract_version", str(numeric_type_contract.get("contract_version") or "")),
+    ("oracle_v1_6_status", "UNCHANGED"),
+    ("production_status", "ANALYSIS ONLY — production certification not claimed"),
+    ("betting_eligibility", "NO"),
+    ("export_workflow_run_id", os.environ.get("GITHUB_RUN_ID", "NOT_AVAILABLE")),
+    ("build_commit_sha", os.environ.get("GITHUB_SHA", "NOT_AVAILABLE")),
+    ("coordinated_pipeline_run_id", os.environ.get("COORDINATED_PIPELINE_RUN_ID", "NOT_SUPPLIED")),
+]
+configuration_ws.cell(1, 1).value = "Configuration Key"
+configuration_ws.cell(1, 2).value = "Generated Value"
+for column in (1, 2):
+    source_cell = metadata.cell(1, column)
+    target_cell = configuration_ws.cell(1, column)
+    if source_cell.has_style:
+        target_cell._style = copy_style(source_cell._style)
+    target_cell.alignment = Alignment(wrap_text=True, vertical="center")
+    target_cell.font = Font(bold=True)
+for row_num, (key, value) in enumerate(configuration_entries, start=2):
+    key_cell = configuration_ws.cell(row_num, 1)
+    value_cell = configuration_ws.cell(row_num, 2)
+    key_cell.value = key
+    value_cell.value = value
+    for cell, source_cell in (
+        (key_cell, metadata.cell(min(row_num, max(2, metadata.max_row)), 1)),
+        (value_cell, metadata.cell(min(row_num, max(2, metadata.max_row)), 2)),
+    ):
+        if source_cell.has_style:
+            cell._style = copy_style(source_cell._style)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+    if isinstance(value, int) and not isinstance(value, bool):
+        value_cell.number_format = "0"
+configuration_ws.freeze_panes = "A2"
+configuration_ws.auto_filter.ref = f"A1:B{configuration_ws.max_row}"
+configuration_ws.sheet_view.showGridLines = False
+configuration_ws.column_dimensions["A"].width = 38
+configuration_ws.column_dimensions["B"].width = 112
+configuration_ws.row_dimensions[1].height = 28
 
 # Refresh the small A:ET market coverage summary using the current surface.
 # UNAVAILABLE/NO BET are counted separately from unverified/pending/blank values.
