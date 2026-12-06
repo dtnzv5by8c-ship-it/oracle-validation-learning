@@ -360,6 +360,42 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
             "UNAVAILABLE: DOCUMENTED_PROVIDER_FIELD_NOT_PRESENT_IN_CURRENT_RESPONSE",
         )
 
+    def test_team_prediction_risk_is_admitted_as_documented_volatility_percentage(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 34.5, 101, "risk"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 202, "risk"
+        ))
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertEqual(fields["FootyStats Home Prediction Risk %"], 34.5)
+        self.assertEqual(fields["FootyStats Away Prediction Risk %"], 67.0)
+
+    def test_team_prediction_risk_rejects_bad_scale_source_key_or_chronology(self):
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 101.0, 101, "risk"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 999, "risk"
+        ))
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home Prediction Risk %"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away Prediction Risk %"]).startswith("UNAVAILABLE:"))
+
+        intel = dict(self.intel)
+        intel.update(self._direct_metric(
+            "fs_home_prediction_risk_pct", 34.5, 101, "wrong_risk_key"
+        ))
+        intel.update(self._direct_metric(
+            "fs_away_prediction_risk_pct", 67.0, 202, "risk"
+        ))
+        intel["fs_away_prediction_risk_pct_snapshot_retrieved_utc"] = "2026-12-04T09:30:00+00:00"
+        fields = footystats_team_intelligence_fields(self.fixture, intel)
+        self.assertTrue(str(fields["FootyStats Home Prediction Risk %"]).startswith("UNAVAILABLE:"))
+        self.assertTrue(str(fields["FootyStats Away Prediction Risk %"]).startswith("UNAVAILABLE:"))
+
     def test_team_intelligence_fields_reject_post_kickoff_and_wrong_side_id(self):
         intel = dict(self.intel)
         intel.update(self._direct_metric("fs_home_btts_pct", 47, 101, "seasonBTTSPercentage_overall"))
