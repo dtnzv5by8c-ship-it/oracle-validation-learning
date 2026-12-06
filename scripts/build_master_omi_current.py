@@ -339,10 +339,88 @@ if set(intel_ids)!=set(spine_ids):
 if set(team_state_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_TEAM_STATE_FIXTURE_ID_SET_MISMATCH", spine_rows=len(spine_ids), team_state_rows=len(team_state_ids))
 
+# Each derived source needs exactly one fixture-keyed manifest row. This prevents
+# a partial cohort from slipping through as a blank/unavailable workbook section.
+def validate_fixture_manifest_coverage(label, rows):
+    target_ids=[str(row.get("target_fixture_id") or "").strip() for row in rows]
+    if (
+        len(target_ids)!=len(spine_ids)
+        or any(not value for value in target_ids)
+        or len(target_ids)!=len(set(target_ids))
+        or set(target_ids)!=set(spine_ids)
+    ):
+        die(
+            f"MASTER_OMI_BLOCKED_{label}_FIXTURE_MANIFEST_PARITY",
+            spine_rows=len(spine_ids),
+            manifest_rows=len(target_ids),
+            missing_fixture_ids=sorted(set(spine_ids)-set(target_ids))[:25],
+            unexpected_fixture_ids=sorted(set(target_ids)-set(spine_ids))[:25],
+        )
+
+validate_fixture_manifest_coverage("LEAGUE_FORM_ROSTER",roster_manifests)
+validate_fixture_manifest_coverage("LEAGUE_FORM_MATCH",league_form_match_manifests)
+validate_fixture_manifest_coverage("TEAM_O15_HISTORY",team_o15_history_manifests)
+
+current_season_ids={str(row.get("league_season_id") or "").strip() for row in spine}
+season_map_by_id={}
+for row in team_o15_season_map:
+    season_id=str(row.get("league_season_id") or "").strip()
+    if not season_id or season_id in season_map_by_id:
+        die("MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_DUPLICATE_OR_MISSING")
+    season_map_by_id[season_id]=row
+if current_season_ids-set(season_map_by_id):
+    die(
+        "MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_INCOMPLETE",
+        missing_season_ids=sorted(current_season_ids-set(season_map_by_id)),
+    )
+for fixture in spine:
+    season_id=str(fixture.get("league_season_id") or "").strip()
+    season_map=season_map_by_id[season_id]
+    catalogue_time=parse_ts(season_map.get("catalogue_retrieved_utc"))
+    kickoff=parse_ts(fixture.get("kickoff_utc"))
+    if (
+        str(season_map.get("status") or "").upper()!="VERIFIED_DIRECT_PROVIDER"
+        or not str(season_map.get("provider_league_id") or "").strip()
+        or not str(season_map.get("source_sha256") or "").strip()
+        or catalogue_time is None or kickoff is None or catalogue_time>=kickoff
+    ):
+        die(
+            "MASTER_OMI_BLOCKED_TEAM_O15_SEASON_CROSSWALK_NOT_POINT_IN_TIME_VERIFIED",
+            fixture_id=fixture.get("fixture_id"),
+            season_id=season_id,
+        )
+
 # Preserve exact row identity order from the fresh spine.
 intel_by={str(r["fixture_id"]).strip():r for r in intel}
 team_state_by={str(r["fixture_id"]).strip():r for r in team_state}
 actuals_by_fixture=verified_actuals_by_fixture(spine, actual_rows)
+# Release requires non-zero admitted source coverage for both derived field
+# families. Partial fixture exceptions remain explicit in the QA sheets, but an
+# all-blocked cohort is not a valid OMI release.
+complete_roster_manifest_n=sum(
+    1 for row in roster_manifests if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE"
+)
+complete_league_match_manifest_n=sum(
+    1 for row in league_form_match_manifests if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE"
+)
+complete_team_o15_manifest_n=sum(
+    1 for row in team_o15_history_manifests
+    if str(row.get("status") or "").upper()=="VERIFIED_COMPLETE_TWO_YEAR_HISTORY"
+)
+if complete_roster_manifest_n==0 or complete_league_match_manifest_n==0:
+    die(
+        "MASTER_OMI_BLOCKED_NO_VERIFIED_LEAGUE_FORM_SOURCE_COVERAGE",
+        complete_rosters=complete_roster_manifest_n,
+        complete_current_season_matches=complete_league_match_manifest_n,
+        fixture_rows=len(spine_ids),
+    )
+if complete_team_o15_manifest_n==0:
+    die(
+        "MASTER_OMI_BLOCKED_NO_VERIFIED_TWO_YEAR_TEAM_O15_SOURCE_COVERAGE",
+        complete_two_year_history=complete_team_o15_manifest_n,
+        fixture_rows=len(spine_ids),
+    )
+
 # Approved full-cohort league form calculation. Missing complete roster or
 # per-fixture match snapshots are explicit blockers; no fixture-only ranking.
 league_form_rows = build_league_form_rank_rows(
