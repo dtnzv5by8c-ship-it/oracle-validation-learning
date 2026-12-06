@@ -1760,3 +1760,17 @@ Head `1c69f182c5584144990f1ea6e3af83e87fdc1893` adds the full live snapshot-requ
 ### Release status and operator action
 
 The failed export did not produce a workbook artifact. Do not rerun old run `47616318739` because it checks out the old commit `5a744db...`. Once the current three CI runs on head `1c69f182...` pass, rerun the workflow manually from the latest PR branch with `reuse_locked_snapshot=true` and no provider refresh. Verify the final artifact, all 533 Fixture IDs, 274 CURRENT columns, OMI REBUILD/QA and protected A:ET. Keep PR #81 draft/unmerged until the export artifact is inspected. No FootyStats API calls or credits were used.
+
+
+## 6 December 2026 — Numeric type and configuration hardening continuation
+
+Resume from `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hardening.md`.
+
+- Direct N1 XLSX inspection confirmed 533 `H2H N` sample-count values stored as text. The four fixture/provider/team ID keys must remain text; do not coerce identifiers.
+- New `MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json` governs 180 numeric headings, 32 integer headings and four text identifier headings.
+- Builder now reads that contract, writes native numeric cells, preserves status classifications and IDs, rejects unexplained text and fractional count values, and avoids the Text number format for numeric cells.
+- Independent validator: `scripts/validate_master_omi_numeric_types.py`. Unit tests: `tests/test_master_omi_numeric_types.py`. Export workflow runs numeric QA after build; PR CI runs the unit tests.
+- Builder regenerates `Report Configuration` from the locked reporting-period manifest, schema, extension and current-generation file hashes; the old inherited Selected-50 workflow/column-boundary values must not reappear.
+- PR #81 remains draft/unmerged. No workbook from the new code has been exported or certified yet.
+- Preserve the canonical `Market Intelligence` sheet/A:ET exactly, keep JE:JN append-only, do not change Oracle V1.6 or production/betting logic, and do not call provider APIs for this remediation.
+- The 4–16 Dec 2026 snapshot is a pinned source generation, not live-fresh as at 6 Dec; freshness remains a separately enforced release gate.
