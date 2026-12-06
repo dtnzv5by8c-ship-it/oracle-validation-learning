@@ -1178,11 +1178,14 @@ jobs:
           exit 1
 
 
-      - name: Upload 50-league fixture and MI evidence
+      - name: Upload 50-league fixture, MI, and derived-field source evidence
         uses: actions/upload-artifact@v4
         with:
           name: oracle-50league-omi-rolling-current
-          path: oracle_upcoming_50/
+          path: |
+            oracle_upcoming_50/
+            data/league_form/
+            data/team_o15/
           retention-days: 30
 
 # 2026-11-26 23:42 SAST: force a fresh execution after the rolling-current persistence remediation; no production logic change.
