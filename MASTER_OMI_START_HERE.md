@@ -271,3 +271,27 @@ Read next: `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-harde
 The N1 workbook was directly inspected and exposed 533 `H2H N` cells stored as text. Four identifier fields (Fixture ID, Provider Season ID, Home Team ID, Away Team ID) are intentionally text and must remain text. A versioned numeric contract, native-cell builder enforcement, independent workbook validator, regression tests and workflow QA gate have been added to draft PR #81. The builder also regenerates `Report Configuration` from the exact manifest/schema/source hashes rather than retaining stale inherited workflow and column metadata.
 
 **No newly exported workbook has yet been inspected from these changes.** Keep PR #81 draft/unmerged until CI, current-HEAD export, numeric type QA, formula recalculation, Report Configuration QA, OMI REBUILD pull-through and A:ET comparison all pass. The exact 4–16 Dec cohort is still a pinned historical snapshot; do not treat it as live-fresh or refresh provider data without the separate approved budget/workflow dispatch. Preserve A:ET and Oracle V1.6.
+
+
+---
+
+## 6 December 2026 — CURRENT-tab unavailable root cause and permanent fix
+
+Read before any further OMI changes:
+- `docs/master_omi/checkpoints/2026-12-06-current-tab-unavailable-root-cause-remediation.md`
+- `docs/master_omi/ORACLE_MEMORY_PACK.md` latest 6 December section
+- Draft PR #81: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81
+
+The uploaded N1-derived interim review copy showed CP:CQ / CR:CU and FW:FX unavailable for all 533 fixtures. Root cause was upstream: the 50-league producer already retrieved catalogue, full-season team responses and paginated league-match results but did not persist the seven exact source artefacts required by the approved calculations; the workbook builder silently defaulted to empty lists.
+
+PR #81 now:
+- persists full point-in-time roster, current-season match, exact provider season→league crosswalk and two-year exact-Team-ID scoreline files/manifests;
+- validates pagination, exact fixture/team/match IDs, source hashes, target kickoff chronology and full fixture-manifest parity;
+- makes the workbook builder fail closed when required source files are missing or all rows are blocked;
+- has regression tests for source artefact persistence, complete roster and Team O1.5 calculations, multiple per-date snapshots, legacy manifest compatibility, numeric types and TFSI note governance.
+
+Latest checked head: `dc579a62c5547e02cc33e592e485cb3922917065`. All five required checks passed: Snapshot Alignment 47632119646, Historical Goal Consensus 47632119824, H2H Exact-ID 47632119616, Upcoming Spine Cutoff 47632119657, FootyStats Request Budget 47632119655. PR remains draft/unmerged.
+
+Important: this is source-code/CI remediation, not yet a regenerated workbook. The uploaded workbook is an interim review copy, and the 4–16 Dec source generation is stale with its 500-request budget exhausted. Do not dispatch provider refresh or spend credits. A future budget-authorised current source generation must run the producer and export; then inspect its actual XLSX for 533 fixture-ID parity, 50 leagues, 274 columns, full field QA, formulas, OMI REBUILD/QA and protected A:ET comparison. Do not mark PR complete before that artifact inspection.
+
+Other unavailable groups remain deliberately blocked for their documented reasons; do not fill them using proxy metrics or fabricated scores. The detailed per-group audit and release limitations are in the checkpoint above.
