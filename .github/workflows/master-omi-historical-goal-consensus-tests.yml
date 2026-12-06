@@ -6,6 +6,9 @@ on:
       - "scripts/master_omi_field_mapping.py"
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_data_currency.py"
+      - "scripts/validate_master_omi_numeric_types.py"
+      - "docs/master_omi/MASTER_OMI_NUMERIC_TYPE_CONTRACT_V1.json"
+      - "tests/test_master_omi_numeric_types.py"
       - "scripts/master_omi_actuals.py"
       - "tests/test_master_omi_actuals.py"
       - "tests/test_footystats_goal_consensus.py"
@@ -39,7 +42,8 @@ jobs:
             scripts/master_omi_field_mapping.py \
             scripts/build_master_omi_current.py \
             scripts/master_omi_data_currency.py \
-            scripts/master_omi_actuals.py
+            scripts/master_omi_actuals.py \
+            scripts/validate_master_omi_numeric_types.py
 
       - name: Run historical goal consensus source / formula / chronology tests
         run: |
@@ -53,6 +57,10 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_master_omi_field_mapping.py" -v
           python -m unittest discover -s tests -p "test_footystats_goal_context.py" -v
+
+      - name: Run native Excel numeric-type contract regressions
+        run: |
+          python -m unittest discover -s tests -p "test_master_omi_numeric_types.py" -v
 
       - name: Enforce builder and sheet integration
         run: |
