@@ -313,6 +313,7 @@ jobs:
               teams=list(first.get("data") or [])
               last_page_count=len(teams)
               pager=first.get("pager") or {}
+              last_pager=pager
               advertised_max_page=int(pager.get("max_page") or 0)
               page=1
               # FootyStats documents 50 teams per page. Follow the response pager
@@ -330,13 +331,14 @@ jobs:
                   teams.extend(page_rows)
                   last_page_count=len(page_rows)
                   next_pager=next_page.get("pager") or {}
+                  last_pager=next_pager
                   if next_pager.get("max_page") not in (None,""):
                       advertised_max_page=int(next_pager.get("max_page"))
                   if not advertised_max_page and not page_rows:
                       break
               retrieved_utc=datetime.now(timezone.utc).isoformat()
               total_hint=None
-              for source_pager in (pager, next_page.get("pager",{}) if "next_page" in locals() else {}):
+              for source_pager in (pager,last_pager):
                   for key in ("total","total_count","total_records","total_items","totalItems"):
                       if source_pager.get(key) not in (None,""):
                           try:
@@ -469,8 +471,10 @@ jobs:
           history_seasons_by_current={}
           all_history_season_ids=set()
           for sid in sorted({r["league_season_id"] for r in spine if r["league_season_id"]}):
-              league_name=league_name_by_season.get(sid)
-              if not league_name:
+              provider_league_id=provider_league_id_by_season.get(sid)
+              if not provider_league_id:
+                  raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact provider-league ID in the FootyStats catalogue")
+              if not league_name_by_season.get(sid):
                   raise SystemExit(f"FAIL-CLOSED: current season ID {sid} has no exact FootyStats league catalogue name")
               target_dates=[
                   datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00"))
@@ -478,34 +482,58 @@ jobs:
               ]
               if not target_dates:
                   raise SystemExit(f"FAIL-CLOSED: no target kickoffs found for provider season {sid}")
-              earliest_target=min(target_dates)
-              # Include season-start years conservatively across the two-year window;
-              # each historical match is then filtered against its exact target kickoff.
               current_season_start_year=season_year_by_id.get(sid)
               if current_season_start_year is None:
                   raise SystemExit(f"FAIL-CLOSED: current season {sid} has no catalogue start year")
               min_start_year=current_season_start_year-2
               max_start_year=current_season_start_year
               eligible_seasons={
-                  hist_sid for hist_sid,year in seasons_by_exact_league.get(league_name,{}).items()
+                  hist_sid for hist_sid,year in seasons_by_provider_league_id.get(provider_league_id,{}).items()
                   if min_start_year<=year<=max_start_year
               }
               eligible_seasons.add(sid)
+              # Exact provider competition ID prevents similarly named leagues from
+              # different countries/tiers contaminating a two-year team history.
+              if any(provider_league_id_by_season.get(hist_sid)!=provider_league_id for hist_sid in eligible_seasons):
+                  raise SystemExit(f"FAIL-CLOSED: historical season crosswalk is not exact for provider league {provider_league_id}")
               history_seasons_by_current[sid]=sorted(eligible_seasons)
               all_history_season_ids.update(eligible_seasons)
 
           matches_by_provider_season={}
+          match_history_pagination_complete={}
           for history_sid in sorted(all_history_season_ids):
               rows=[]
               page=1
               while True:
                   p=api("league-matches",{"season_id":history_sid,"page":page,"max_per_page":1000})
-                  rows.extend(p.get("data") or [])
+                  page_rows=list(p.get("data") or [])
+                  rows.extend(page_rows)
                   pager=p.get("pager") or {}
                   mx=int(pager.get("max_page") or page)
                   if page>=mx: break
                   page+=1
               matches_by_provider_season[history_sid]=rows
+              ids=[str(m.get("id") or m.get("match_id") or m.get("fixture_id") or "").strip() for m in rows]
+              source_rows_complete=(
+                  bool(rows)
+                  and all(ids)
+                  and len(ids)==len(set(ids))
+                  and all(
+                      str(m.get("homeID") or "").strip()
+                      and str(m.get("awayID") or "").strip()
+                      and (m.get("date_unix") not in (None,"") or m.get("date") not in (None,""))
+                      and str(m.get("status") or "").strip()
+                      and (
+                          str(m.get("status") or "").strip().lower() not in {"complete","completed","finished"}
+                          or (
+                              m.get("homeGoalCount") not in (None,"")
+                              and m.get("awayGoalCount") not in (None,"")
+                          )
+                      )
+                      for m in rows
+                  )
+              )
+              match_history_pagination_complete[history_sid]=bool(source_rows_complete)
 
           # Capture completion time for the entire cross-season history download.
           # The retrieval itself must precede every target kickoff, not merely the
@@ -527,6 +555,9 @@ jobs:
                   for match in matches_by_provider_season.get(source_sid,[]):
                       match_id=str(match.get("id") or match.get("match_id") or match.get("fixture_id") or "").strip()
                       if not match_id:
+                          # Pagination/source manifest remains incomplete; never present a
+                          # partial archive as a valid Team O1.5 derivation source.
+                          match_history_pagination_complete[source_sid]=False
                           continue
                       signature=(
                           str(match.get("homeID") or ""),str(match.get("awayID") or ""),
