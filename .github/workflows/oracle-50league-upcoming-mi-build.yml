@@ -419,6 +419,10 @@ jobs:
             ("MATCHES_PLAYED_HOME","seasonMatchesPlayed_home"),
             ("MATCHES_PLAYED_AWAY","seasonMatchesPlayed_away"),
             ("TABLE_POSITION","table_position","leaguePosition_overall"),
+            # FootyStats defines this as team goal-timing volatility risk, expressed
+            # as a percentage in its export schema; it is not a fixture outcome
+            # probability or data-quality evidence-risk score.
+            ("PREDICTION_RISK_PCT","risk"),
           ]
 
           intel=[]
