@@ -110,3 +110,46 @@ Do not enable or trigger a writer/provider lane without explicit approval and qu
 - Existing N1 artifact was downloaded and inspected only; it was not altered.
 
 This checkpoint is the latest continuation point. It supersedes earlier assumptions where they conflict with these directly rechecked live repository, artifact and automation states.
+
+
+## 7 December-window execution review — manual run safety and user expedite options
+
+Rechecked after the user asked what can be run to expedite.
+
+### Manual producer is not safe to dispatch blindly for the original 4–16 Dec cohort
+
+The corrected PR-branch workflow `.github/workflows/oracle-50league-upcoming-mi-build.yml` does expose a controlled `workflow_dispatch` with:
+- `report_start_date`
+- `report_end_date`
+- `max_api_requests`
+
+It has a total per-run attempt ceiling; every HTTP attempt/retry increments before the call and the workflow stops before an over-budget request. It serialises with the other public current-evidence writer workflows using concurrency group `oracle-public-current-evidence-writer`. Its producer code now builds and persists all seven required derived-source CSV artefacts from responses already fetched by the same counted run; derivation persistence itself makes zero additional provider requests.
+
+However, before persistence the producer applies `filter_future_spine(spine, now)`. Therefore a new dispatch for the already locked `2026-12-04` through `2026-12-16` period will exclude fixtures whose kickoffs have already passed and can shrink/redefine the locked 533-ID fixture set. It is not an acceptable automatic way to regenerate the original exact 533-fixture cohort. Do not dispatch that workflow against the same period until the cohort/date-scope conflict is resolved.
+
+### One-click / pinned-snapshot route is also not the missing-field fix
+
+The dates-only One-Click coordinator on main selects the exact old pinned generation for this report ID and dispatches only the main-branch exporter with `reuse_locked_snapshot=true`. That route makes zero provider calls, but:
+- it runs from `main`, not corrected PR #81 source;
+- the PR's builder, numeric type contract and seven-source-artifact changes are not on main;
+- pinned snapshot validator intentionally locks eight source Git blobs and the exact original 317/500 manifest; a different generation is not eligible for that pinned exception;
+- the prior saved generation is old and was captured before the missing derivation artefacts were persisted.
+Do not dispatch One-Click and mistake the result for the corrected release.
+
+### Safe execution design once scope is decided
+
+For a genuinely new upcoming-only cohort, the user must explicitly choose/approve a new exact date range (rather than silently changing the locked 4–16 Dec cohort). Before provider access, confirm the live FootyStats plan/API per-window quota from the provider dashboard; no API key should be shared. One producer-only run can be capped at the lower of the verified provider allowance and the user's <=1,350-attempt operating cap. Do not run the full coordinator until all downstream direct provider callers share a common rolling-hour guard.
+
+After a successful producer:
+1. Confirm the resulting manifest's period ID, exact fixture ID count/set, 50-league governance flags, hashes, and seven completeness manifests.
+2. Bring the fresh generated source artefacts from main into the corrected PR branch by a reviewed branch update; do not merge PR #81 into main as a shortcut.
+3. Dispatch the exporter from the corrected PR branch with live freshness mode (not the old pinned-snapshot exception) while the new source generation is within the 90-minute freshness window. The exporter workflow contains no FootyStats key or FootyStats API endpoint reference; it consumes repository source files and builds/QA-checks the workbook.
+4. Inspect the actual XLSX artifact, numeric types, configuration hashes, formula pull-through, OMI REBUILD/QA, exact fixture set, chronology, and protected A:ET comparison. Keep production/betting status separate.
+
+### What the user can do now to expedite safely
+
+- Confirm whether the requested deliverable must retain the original 533 fixtures for 4–16 December, or whether the intended report is now upcoming-only from a newly approved date.
+- Provide a screenshot/text of the FootyStats account plan's current API request/rate allowance and remaining usable quota (redact API key/token/account secrets). The user previously approved <=1,500 attempts in a rolling hour and <=1,350 operating target, but that does not prove account/plan quota.
+- Do not start One-Click, full provider pipeline, or the producer for the old 4–16 December period until these two scope/quota gates are settled.
+
+The live PR HEAD remained `713d2107b2cf2fd0aaf9d764967d0154bbbb00c0` with five PR checks passing at the previous audit. No provider calls, automation changes, workbook changes, PR merge or model changes were made in this recheck.
