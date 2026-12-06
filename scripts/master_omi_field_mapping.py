@@ -993,10 +993,10 @@ def footystats_team_intelligence_fields(
 ) -> dict[str, Any]:
     """Populate direct FootyStats team descriptive fields with field-level PIT checks.
 
-    This excludes fixture-level win/draw/loss probabilities. The documented
-    FootyStats `risk` value is admitted separately as a team-season goal-timing
-    volatility percentage (not a fixture outcome probability and not data-quality
-    evidence risk). It must pass the same exact team-ID and pre-kickoff checks.
+    This excludes fixture-level win/draw/loss probabilities. The provider's
+    `risk` field is not admitted as a percentage until its unit, range and direction
+    are independently verified. Keep both risk outputs explicitly unavailable;
+    do not reinterpret them as fixture probabilities or data-quality evidence risk.
     """
     mapping = {
         "FootyStats Home BTTS %": ("home", "btts_pct"),
@@ -1015,8 +1015,6 @@ def footystats_team_intelligence_fields(
         "FootyStats Away Clean Sheet %": ("away", "cs_pct"),
         "FootyStats Home Failed To Score %": ("home", "fts_pct"),
         "FootyStats Away Failed To Score %": ("away", "fts_pct"),
-        "FootyStats Home Prediction Risk %": ("home", "prediction_risk_pct"),
-        "FootyStats Away Prediction Risk %": ("away", "prediction_risk_pct"),
     }
     output: dict[str, Any] = {}
     for heading, (side, metric) in mapping.items():
@@ -1035,6 +1033,15 @@ def footystats_team_intelligence_fields(
             output[heading] = f"UNAVAILABLE: PROVIDER_STATUS_{status}"
         else:
             output[heading] = "UNAVAILABLE: PROVIDER_FIELD_NOT_SUPPLIED"
+
+    # FootyStats `risk` has not yet passed a provider-semantics review. Do not
+    # interpret a numeric value or a 0-100-looking scale as a verified percent.
+    output["FootyStats Home Prediction Risk %"] = (
+        "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+    )
+    output["FootyStats Away Prediction Risk %"] = (
+        "UNAVAILABLE: PROVIDER_RISK_UNIT_RANGE_AND_DIRECTION_NOT_VERIFIED"
+    )
     return output
 
 
