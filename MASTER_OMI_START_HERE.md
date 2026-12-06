@@ -349,3 +349,12 @@ Three V3 automations remain enabled at :00 (single writer build), :20 (read-only
 ### FootyStats 1,500/hour limit — pipeline audit update (6 Dec 2026)
 
 Do not start the provider pipeline yet. The source producer counts attempts against a per-run limit, but the downstream fixture reconciliation workflow calls FootyStats endpoints without an explicit request cap, and the match-potential enrichment workflow calls Match Details with retry logic but no visible aggregate budget. They share a concurrency group, but that does not enforce a shared rolling 60-minute quota across sequential stages/runs. Add a common rolling-hour budget mechanism across every provider caller and verify account quota before API calls. Apply the 10% reserve: no more than 1,350 requests in any rolling 60-minute window.
+
+
+## Latest continuation — 6 Dec 2026 (after One-Click Run #11)
+
+Read first: `docs/master_omi/checkpoints/2026-12-06-export-run-11-and-actuals-ledger-requalification.md` and the matching 6-Dec entry at the end of `docs/master_omi/ORACLE_MEMORY_PACK.md`.
+
+Current working PR remains #81, draft/unmerged, branch `research/omi-screenshot-field-remediation-20261205`. Latest branch head after actuals-ledger and checkpoint/memory updates: `05793608e69c815d6b9116b103e0dc5d7fc16dd3`.
+
+The 6-Dec One-Click run #11 failed before workbook creation because the mutable post-match actuals CSV was incorrectly treated as an immutable pre-match blob pin on main. PR #81 has the correct separate actuals-ledger validation and now carries a refreshed exact 533-fixture ledger: 117 verified actuals, 416 not completed, zero missing; 117 passed exact identity/result chronology preflight. The seven League Form / Team O1.5 source artefacts remain absent; do not export until they are generated and validated. Provider calls remain blocked until aggregate rolling-hour quota controls and live account allowance are verified. Preserve 50 leagues, 533 IDs, 274 CURRENT columns, A:ET and Oracle V1.6.
