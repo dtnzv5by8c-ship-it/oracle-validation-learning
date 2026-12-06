@@ -333,3 +333,14 @@ Other unavailable groups remain deliberately blocked for their documented reason
 ### Release gate remains closed
 
 The current 4–16 Dec source generation is stale and the prior 500-attempt FootyStats request ceiling is exhausted. No provider calls were made during this remediation. The interim uploaded workbook is not a new export from this PR. A future authorised source generation and controlled XLSX export must be checked for exact cohort parity, all required source artefacts, cell/formula/type integrity, REBUILD/QA, data currency/provenance and protected A:ET comparison before PR #81 can leave draft or be merged.
+
+
+## Latest continuation — 6 December 2026: live CI and FootyStats request budget
+
+Read `docs/master_omi/checkpoints/2026-12-06-live-build-continuation.md` and the latest section of `docs/master_omi/ORACLE_MEMORY_PACK.md`.
+
+PR #81 code head `c2231df234833075f1a6011057ef4cd7f10d3d97` passed all five latest PR checks (47641542962, 47641543000, 47641542909, 47641542919, 47641542905). PR remains draft/unmerged. This is not workbook release certification. The last exported N1 workbook is an older review artifact and not a corrected-branch build.
+
+Nolan now authorises FootyStats API use up to 1,500 request attempts per rolling 60 minutes, with a 10% safety reserve (operating target <=1,350/hour). Count every page and retry. Respect lower provider/account quotas; no extra spend or plan upgrade. The existing source workflow only counts per-run requests and the coordinator retains a 500-attempt per-run cap; neither proves rolling-hour compliance. The old manifest's 317/500 is historic, not current quota or hour usage. Do not call the provider until a shared rolling-hour guard/accounting and current provider allowance are verified.
+
+Three V3 automations remain enabled at :00 (single writer build), :20 (read-only signal validation), and :40 (read-only 274-column QA), Africa/Johannesburg. GitHub workflow-dispatch is not exposed by the connected tool; use GitHub Actions manually when the source/quota gates are met, and select the corrected PR branch rather than main for a corrected export. Preserve A:ET and Oracle V1.6.
