@@ -262,3 +262,12 @@ Permanent fix in PR #81:
 - Add full `validate_locked_snapshot()` to snapshot-alignment CI.
 - Make actuals tests append-only: retain the original 72 verified rows as a minimum baseline, allow more exact-ID valid results.
 Latest PR #81 head is `1c69f182c5584144990f1ea6e3af83e87fdc1893`; confirm its current CI before asking for the next Excel export. Manual export workflow: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-master-omi-excel.yml (select PR branch and `reuse_locked_snapshot=true`; no provider refresh).
+
+
+## 6 December 2026 — Latest numeric type / configuration continuation
+
+Read next: `docs/master_omi/checkpoints/2026-12-06-numeric-type-and-config-hardening.md`.
+
+The N1 workbook was directly inspected and exposed 533 `H2H N` cells stored as text. Four identifier fields (Fixture ID, Provider Season ID, Home Team ID, Away Team ID) are intentionally text and must remain text. A versioned numeric contract, native-cell builder enforcement, independent workbook validator, regression tests and workflow QA gate have been added to draft PR #81. The builder also regenerates `Report Configuration` from the exact manifest/schema/source hashes rather than retaining stale inherited workflow and column metadata.
+
+**No newly exported workbook has yet been inspected from these changes.** Keep PR #81 draft/unmerged until CI, current-HEAD export, numeric type QA, formula recalculation, Report Configuration QA, OMI REBUILD pull-through and A:ET comparison all pass. The exact 4–16 Dec cohort is still a pinned historical snapshot; do not treat it as live-fresh or refresh provider data without the separate approved budget/workflow dispatch. Preserve A:ET and Oracle V1.6.
