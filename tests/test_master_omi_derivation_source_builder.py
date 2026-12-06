@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from scripts.master_omi_derivation_source_builder import build_master_omi_derivation_sources
 
@@ -121,6 +122,21 @@ class DerivationSourceBuilderTests(unittest.TestCase):
         map_row = artifacts["data/team_o15/season_league_map.csv"][0]
         self.assertEqual(map_row["status"], "VERIFIED_DIRECT_PROVIDER")
         self.assertEqual(map_row["provider_league_id"], "L-1")
+
+    def test_workbook_builder_requires_all_seven_derivation_sources_and_exact_gates(self):
+        builder = Path("scripts/build_master_omi_current.py").read_text(encoding="utf-8")
+        self.assertIn("MASTER_OMI_BLOCKED_REQUIRED_DERIVATION_SOURCE_ARTIFACTS_MISSING", builder)
+        self.assertIn("validate_fixture_manifest_coverage(\"LEAGUE_FORM_ROSTER\"", builder)
+        self.assertIn("validate_fixture_manifest_coverage(\"LEAGUE_FORM_MATCH\"", builder)
+        self.assertIn("validate_fixture_manifest_coverage(\"TEAM_O15_HISTORY\"", builder)
+        self.assertIn("MASTER_OMI_BLOCKED_NO_VERIFIED_LEAGUE_FORM_SOURCE_COVERAGE", builder)
+        self.assertIn("MASTER_OMI_BLOCKED_NO_VERIFIED_TWO_YEAR_TEAM_O15_SOURCE_COVERAGE", builder)
+        for required in (
+            "LEAGUE_FORM_ROSTER", "LEAGUE_FORM_ROSTER_MANIFEST",
+            "LEAGUE_FORM_MATCHES", "LEAGUE_FORM_MATCH_MANIFEST",
+            "TEAM_O15_SEASON_MAP", "TEAM_O15_HISTORY", "TEAM_O15_HISTORY_MANIFEST",
+        ):
+            self.assertIn(required, builder)
 
     def test_all_outputs_have_fixture_bound_roster_and_history_manifests(self):
         artifacts = build()
