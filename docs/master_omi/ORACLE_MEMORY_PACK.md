@@ -1864,3 +1864,18 @@ Continue permanent root-cause rule: trace source→pagination→exact IDs→mapp
 ### Release gate remains closed
 
 The current 4–16 Dec source generation is stale and the prior 500-attempt FootyStats request ceiling is exhausted. No provider calls were made during this remediation. The interim uploaded workbook is not a new export from this PR. A future authorised source generation and controlled XLSX export must be checked for exact cohort parity, all required source artefacts, cell/formula/type integrity, REBUILD/QA, data currency/provenance and protected A:ET comparison before PR #81 can leave draft or be merged.
+
+
+## Authoritative update — 6 December 2026, live build continuation
+
+Read `docs/master_omi/checkpoints/2026-12-06-live-build-continuation.md` before the next run. This update supersedes older statements that all provider access is categorically prohibited, but does not authorise calls without verifying current account quota and a shared rolling-hour ledger.
+
+- User authorises FootyStats API use up to 1,500 HTTP attempts in any rolling 60-minute window, with a 10% safety reserve (operating target <=1,350/rolling hour). Count pagination and retries individually. Respect any lower provider/account limit; no extra cost, plan upgrade or spending-limit increase.
+- The locked 533-fixture manifest is dated 2026-12-04T22:31:22.951470Z and shows 317/500 attempts for that historic run only. It is not current rolling-hour usage or account quota evidence.
+- The source workflow enforces a per-run request ceiling but does not currently enforce a shared rolling 60-minute quota across repeated runs. The one-click coordinator still sets a 500-attempt per-run ceiling. Do not interpret either control as a rolling-hour guarantee.
+- Do not call FootyStats until account quota/remaining allowance and shared rolling-hour accounting are verified. Prefer existing cached responses and stop before any unverified quota or spend.
+- Current PR #81 code head `c2231df234833075f1a6011057ef4cd7f10d3d97` passed all five latest PR workflows: 47641542962, 47641543000, 47641542909, 47641542919, 47641542905. PR remains open/draft/unmerged. These are code tests, not XLSX certification.
+- Last inspected export remains the older N1 review artifact (run 47617088257 / artifact 15974150965; SHA-256 a89c4af04c276a19f55813dbcf5bada62a8756e229c538ad44e8c394808bdc3b). It does not include the corrected source-persistence results. No corrected-branch XLSX has yet been inspected.
+- Three V3 tasks remain enabled: Build at :00 (single-writer), Signal Validation at :20 (read-only), 274-Column QA at :40 (read-only), Africa/Johannesburg.
+- The GitHub tool integration in this session lacks workflow_dispatch. Do not simulate it. Manual Actions workflow selection is required; ensure the selected ref is the corrected PR branch, not main, when exporting from PR #81.
+- Preserve the 50-league / exact 533-fixture / 274-column report contract, protected Market Intelligence A:ET and Oracle V1.6. Keep JI:JN, BN:CB and DA:DH unavailable until same-generation trusted scoreline evidence is admitted; HC:HF, GV:GX and GY:GZ remain blocked under their current source/semantics rules.
