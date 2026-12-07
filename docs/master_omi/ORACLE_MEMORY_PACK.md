@@ -1933,3 +1933,22 @@ The same scheduled cycle's `Oracle Public V1.6 Integration Readiness` workflow r
 
 ### Automation status correction
 At 06:23 SAST, the three intended tasks were checked. Build & Forecast V3 and Artifact QA V3 were found paused despite the prior status message; both were resumed successfully. Signal & Forecast Validation V3 was already active. All three now report active, spaced hourly at :00 / :20 / :40 Africa/Johannesburg. The Build task's recorded last run remains 3-Dec and QA's 16-Nov; activation does not mean either has already executed a fresh run. Next scheduled times observed: QA 06:40, Build 07:00, Validation 07:20 SAST.
+
+
+## 7 December 2026 — Library and live-source recovery audit
+
+Detailed checkpoint: `docs/master_omi/checkpoints/2026-12-07-library-and-live-source-recovery-audit.md`.
+
+Key verified outcomes:
+- Public main current fixture spine and FootyStats MI each contain 533 unique records and exact 533/533 Fixture-ID parity for OMI-2026-12-04_2026-12-16. Their source generation is 2026-12-04T22:31:22.951470Z and is stale against the 60-minute export freshness gate.
+- The 565-row reconciliation / MI artefacts are a separate legacy generation and must not be reconciled into the locked 533 cohort.
+- Library asset OMI_Market_Intelligence_2026-12-04_to_2026-12-16_Run100.csv is a separate 561-row, 834-column data snapshot. It offers verified Last-3/Last-5 form, overall PPG, GF/M, GA/M and team-season xG for its own rows, but must not be merged into the 533 cohort without exact Fixture-ID, ordered team IDs, season and kickoff parity.
+- Run100's exact team O1.5 provider fields are PROVIDER_FIELD_MISSING on all 561 rows. Its separate seasonOver15Percentage_overall field is a full-match Over 1.5 indicator and is not a valid substitute for Team O1.5.
+- PR #81 still lacks all seven required League Form / Team O1.5 source artifacts. The roster-name mapping workbook does not provide verified exact Team-ID or provider League-ID crosswalks.
+- Locked 533-fixture actuals ledger: 205 verified, 328 not completed, zero missing; 532 dates confirmed and one review row not admitted.
+- Independent Signal Validation identified V0.4 challenger identity defects: no canonical Provider Fixture ID merge key, no explicit cross-variant source-hash equality test, and no provider Fixture-ID provenance in its output. Keep V0.4 experimental and block JI:JN admission.
+- No current controlled XLSX artifact exists for independent artifact certification. V1.6 readiness success is not workbook release.
+- The 1,500-request rolling-hour user ceiling remains, with a 1,350/hour operating maximum. A shared guard across all direct FootyStats callers and live account allowance are not yet verified. The available GitHub integration has no workflow-dispatch action. No provider requests or credits were used during this audit.
+- Current automation observations: Build V3 enabled at :00 SAST; Signal Validation V3 enabled at :20; Artifact QA V3 disabled at :40 after a read-only no-artifact check. Do not mark a build or QA lane complete without a new controlled XLSX.
+
+Continue from the linked checkpoint. Preserve the 50-league universe, exact 533 fixture cohort, PR #81 draft/unmerged state, canonical workbook, protected A:ET, Oracle V1.6, and fail-closed rules.
