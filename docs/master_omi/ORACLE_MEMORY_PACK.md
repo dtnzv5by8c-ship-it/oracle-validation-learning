@@ -1901,3 +1901,14 @@ PR #81 branch actuals ledger has been refreshed from the latest already-persiste
 Seven required League Form / Team O1.5 source artefacts remain absent from the PR branch (current roster + manifest, per-fixture match history + manifest, season→league map, two-year scorelines + manifest). The builder correctly fails closed until these are produced. The successful 4-Dec artifact did not contain them; failed producer retry 47538947681 exhausted 183/183 attempts before persistence/upload, with no response archive to reconstruct offline. Do not run the workbook export yet or fabricate those fields.
 
 Nolan's 1,500-request/rolling-hour permission remains subject to 10% reserve (max operating target 1,350), provider/account plan and aggregate workflow usage. The repo still lacks a proven shared rolling-hour ledger across all FootyStats callers; the producer's per-run counter alone is not sufficient. No provider calls, export, merge or Oracle V1.6/A:ET changes were made in this continuation. Continue from the checkpoint above.
+
+
+## 7 December 2026 — Latest persisted actuals refresh (no provider calls)
+
+The main-branch actuals audit advanced to generated UTC `2026-12-07T00:38:27.025309+00:00`. Its 565-row source ledger was filtered to the exact locked 533-fixture spine on the PR branch. New PR branch commits:
+- CSV: `2aac6fd404daee05aeeea255fae8e26f1ae381d1`
+- Summary: `05c301ce700c81e21d28dc8a9e54cbc4d17b4698`
+
+Current exact-cohort counts: 533/533 unique IDs; 205 `VERIFIED_ACTUALS`; 328 `NOT_COMPLETED`; zero `ACTUALS_MISSING`. Chronology: 532 `MATCH_DATE_CONFIRMED`; one `DATE_DIFFERENCE_REQUIRES_REVIEW` (not completed, therefore not admitted as an actual result). All 205 verified actuals passed exact fixture/team/league/date identity, approved provider source, provider complete status, provider actual kickoff UTC date, post-kickoff retrieval, total-goals arithmetic and BTTS consistency. Latest row retrieval timestamp: `2026-12-07T00:38:27.020365+00:00`. No API calls were made; the update reused already persisted main-branch data.
+
+This actuals update does not resolve the seven missing League Form / Team O1.5 derivation artefacts. Those seven files remain absent; workbook export remains blocked until they are produced under safe aggregate provider budget controls. PR #81 remains draft/unmerged. Recheck live PR head and CI after these data-only commits; prior PR CI results do not certify these newer commits or an XLSX.
