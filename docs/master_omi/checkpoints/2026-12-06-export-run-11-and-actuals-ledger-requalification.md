@@ -87,3 +87,14 @@ Therefore:
 - Run #11 was correctly blocked by a mutable-actuals blob being treated as a pinned pre-match source.
 - PR #81 already contains the safe validator correction; the branch actuals ledger is now current to the latest persisted audit and exact 533 cohort.
 - The final workbook remains **not built** because the seven required League Form / Team O1.5 source artefacts are still absent and the provider budget controls must be made safe before refreshing them.
+
+
+## 7 December 2026 — Latest persisted actuals refresh (no provider calls)
+
+The main-branch actuals audit advanced to generated UTC `2026-12-07T00:38:27.025309+00:00`. Its 565-row source ledger was filtered to the exact locked 533-fixture spine on the PR branch. New PR branch commits:
+- CSV: `2aac6fd404daee05aeeea255fae8e26f1ae381d1`
+- Summary: `05c301ce700c81e21d28dc8a9e54cbc4d17b4698`
+
+Current exact-cohort counts: 533/533 unique IDs; 205 `VERIFIED_ACTUALS`; 328 `NOT_COMPLETED`; zero `ACTUALS_MISSING`. Chronology: 532 `MATCH_DATE_CONFIRMED`; one `DATE_DIFFERENCE_REQUIRES_REVIEW` (not completed, therefore not admitted as an actual result). All 205 verified actuals passed exact fixture/team/league/date identity, approved provider source, provider complete status, provider actual kickoff UTC date, post-kickoff retrieval, total-goals arithmetic and BTTS consistency. Latest row retrieval timestamp: `2026-12-07T00:38:27.020365+00:00`. No API calls were made; the update reused already persisted main-branch data.
+
+This actuals update does not resolve the seven missing League Form / Team O1.5 derivation artefacts. Those seven files remain absent; workbook export remains blocked until they are produced under safe aggregate provider budget controls. PR #81 remains draft/unmerged. Recheck live PR head and CI after these data-only commits; prior PR CI results do not certify these newer commits or an XLSX.
