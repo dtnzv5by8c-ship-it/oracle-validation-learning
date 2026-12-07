@@ -1912,3 +1912,24 @@ The main-branch actuals audit advanced to generated UTC `2026-12-07T00:38:27.025
 Current exact-cohort counts: 533/533 unique IDs; 205 `VERIFIED_ACTUALS`; 328 `NOT_COMPLETED`; zero `ACTUALS_MISSING`. Chronology: 532 `MATCH_DATE_CONFIRMED`; one `DATE_DIFFERENCE_REQUIRES_REVIEW` (not completed, therefore not admitted as an actual result). All 205 verified actuals passed exact fixture/team/league/date identity, approved provider source, provider complete status, provider actual kickoff UTC date, post-kickoff retrieval, total-goals arithmetic and BTTS consistency. Latest row retrieval timestamp: `2026-12-07T00:38:27.020365+00:00`. No API calls were made; the update reused already persisted main-branch data.
 
 This actuals update does not resolve the seven missing League Form / Team O1.5 derivation artefacts. Those seven files remain absent; workbook export remains blocked until they are produced under safe aggregate provider budget controls. PR #81 remains draft/unmerged. Recheck live PR head and CI after these data-only commits; prior PR CI results do not certify these newer commits or an XLSX.
+
+
+## 7 December 2026 — 06:23 SAST live status
+
+### Latest actuals ledger
+The persisted main audit is generated at `2026-12-07T00:38:27.025309Z`. PR branch exact 533-ID ledger has been refreshed from that already persisted data (no provider calls): commits `2aac6fd404daee05aeeea255fae8e26f1ae381d1` and `05c301ce700c81e21d28dc8a9e54cbc4d17b4698`. It now has 205 verified actuals, 328 not completed, zero missing; 532 match-date-confirmed and one date-review row (not completed). All 205 verified actuals passed exact identity and result chronology/arithmetic preflight. Latest retrieval: `2026-12-07T00:38:27.020365Z`.
+
+### Latest scheduled workflow failure
+Main commit `b2843a4d03bc772efa08eb47279a771157565d4f` ran scheduled workflow `Oracle Public Provider Duplicate Reconciliation` (run `47742262461`) and it failed at `Classify provider duplicate excess from persisted evidence` with `BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH`. This is a correct fail-closed stop: persisted reconciliation CSV/summary and provider-intelligence summary still describe the legacy 565-fixture generation from source generated `2026-12-03T15:59:44.722528Z`, while the canonical locked spine and manifest describe 533 fixtures generated `2026-12-04T22:31:22.951470Z`. Do not filter/rename this legacy evidence and pretend it is current. A new exact-generation reconciliation source is required, subject to provider budget controls.
+
+The same scheduled cycle's `Oracle Public V1.6 Integration Readiness` workflow run `47742088188` succeeded. This is readiness evidence only, not workbook certification.
+
+### Current release blockers
+- PR #81 remains open, draft and unmerged; latest branch head after the 7-Dec actuals and checkpoint updates: `9b7c83e23d689c82d56e9f3a18779a852fdec909`. No PR CI runs/statuses are recorded for this latest data/checkpoint head; earlier CI results must not be applied to it.
+- The seven League Form / Team O1.5 source artefacts remain absent from PR branch; do not export until present and validated.
+- The 565-row persisted reconciliation / provider MI artefacts are stale-generation evidence and cannot be silently requalified against the 533 locked spine.
+- Provider refresh remains blocked until all direct FootyStats callers have a shared rolling-hour budget and live account quota is verified; user cap 1,500/hour, operational ceiling 1,350/hour, lower plan quota takes precedence.
+- No new workbook has been exported. No changes to A:ET or Oracle V1.6.
+
+### Automation status correction
+At 06:23 SAST, the three intended tasks were checked. Build & Forecast V3 and Artifact QA V3 were found paused despite the prior status message; both were resumed successfully. Signal & Forecast Validation V3 was already active. All three now report active, spaced hourly at :00 / :20 / :40 Africa/Johannesburg. The Build task's recorded last run remains 3-Dec and QA's 16-Nov; activation does not mean either has already executed a fresh run. Next scheduled times observed: QA 06:40, Build 07:00, Validation 07:20 SAST.
