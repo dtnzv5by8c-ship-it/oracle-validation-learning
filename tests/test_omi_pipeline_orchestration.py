@@ -211,10 +211,14 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("raise SystemExit(0)", blocked)
         self.assertIn("No provider-backed child workflow or Excel export was dispatched.", blocked)
 
-    def test_coordinator_never_dispatches_private_current_data_workflow(self):
+    def test_live_pinned_period_never_uses_historical_snapshot_reuse(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
-        self.assertNotIn("oracle-public-current-data.yml", coordinator)
-        self.assertNotIn("oracle-football-data", coordinator)
+        self.assertIn(
+            "if report_period_id==PINNED_SNAPSHOT_PERIOD and not live_period_requires_fresh_build:",
+            coordinator
+        )
+        self.assertIn("The pinned 4–16 Dec snapshot is a historical pre-match archive", coordinator)
+
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertNotIn("oracle-public-current-data.yml", coordinator)
