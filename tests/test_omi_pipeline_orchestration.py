@@ -219,6 +219,26 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         )
         self.assertIn("The pinned 4–16 Dec snapshot is a historical pre-match archive", coordinator)
 
+    def test_every_direct_footystats_workflow_requires_shared_budget_release_switch(self):
+        guarded_workflows = (
+            "oracle-public-fixture-reconciliation.yml",
+            "oracle-public-fixture-actuals-integrity.yml",
+            "oracle-public-schedule-difference-diagnostic.yml",
+            "footystats-selected50-catalogue-resolver.yml",
+            "oracle-public-selected50-current-gap-probe.yml",
+            "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-footystats-market-intelligence.yml",
+            "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-footystats-form-rebuild.yml",
+        )
+        for name in guarded_workflows:
+            workflow = self.read(name)
+            self.assertIn(
+                "if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}",
+                workflow,
+                name,
+            )
+
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertNotIn("oracle-public-current-data.yml", coordinator)
