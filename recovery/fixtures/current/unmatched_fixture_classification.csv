@@ -1,4 +1,2 @@
 classification,count,decision,detail
-EXACT_MATCHED_GOVERNED_FIXTURES,565,PASS,One exact provider Fixture ID per governed fixture; no unmatched governed fixture.
-PROVIDER_DUPLICATE_EXCESS_ROWS,64,AGGREGATE_COUNTED_RAW_LINEAGE_NOT_PERSISTED,Raw provider row count minus unique provider Fixture IDs. Producer identity note records duplicate rows as identical; raw duplicate payload/row IDs are not retained in this persisted ledger.
-UNMATCHED_GOVERNED_FIXTURES,0,PASS,Governed fixtures without exact provider Fixture ID.
+SOURCE_COHORT_OR_SCHEMA_GATE,,BLOCKED,BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH

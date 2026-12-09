@@ -82,8 +82,66 @@ jobs:
               encoded=str(item.get("content") or "").replace("\\n","")
               return json.loads(base64.b64decode(encoded).decode("utf-8"))
 
+          def stop_blocked(status, reasons):
+              # A blocked readiness decision is an expected business outcome, not
+              # a broken workflow. Persist the reason and stop before any child run.
+              report={
+                  "status":status,
+                  "report_period_id":report_period_id,
+                  "report_start_date":report_start_date,
+                  "report_end_date":report_end_date,
+                  "provider_workflows_dispatched":False,
+                  "xlsx_export_dispatched":False,
+                  "reasons":reasons,
+                  "generated_utc":datetime.now(timezone.utc).isoformat(),
+              }
+              print(json.dumps(report,indent=2,sort_keys=True))
+              summary_path=os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary_path:
+                  with open(summary_path,"a",encoding="utf-8") as summary:
+                      summary.write("## Project Oracle — release preflight blocked\n\n")
+                      summary.write("**Decision:** `"+status+"`\n\n")
+                      for reason in reasons:
+                          summary.write("- "+str(reason)+"\n")
+                      summary.write("\nNo provider-backed child workflow or Excel export was dispatched.\n")
+              raise SystemExit(0)
+
+          # Active/current reporting periods must always use a fresh producer run.
+          # The pinned 4–16 Dec snapshot is a historical pre-match archive, not a
+          # current refresh. Never let its hash-pinned export bypass live-source QA.
+          live_period_requires_fresh_build = report_end_date >= datetime.now(timezone.utc).date().isoformat()
+          if live_period_requires_fresh_build:
+              try:
+                  budget_guard=repo_json("config/footystats_shared_rolling_budget.json")
+              except Exception:
+                  budget_guard={}
+              guard_ready=(
+                  budget_guard.get("status")=="ACTIVE"
+                  and budget_guard.get("limit_attempts_per_rolling_60_minutes")==1500
+                  and budget_guard.get("operating_target_attempts_per_rolling_60_minutes")==1350
+                  and budget_guard.get("reserve_attempts")==150
+                  and budget_guard.get("race_safe") is True
+                  and budget_guard.get("all_provider_callers_guarded") is True
+                  and budget_guard.get("contract_tests_passed") is True
+                  and budget_guard.get("ledger_as_of_utc")
+                  and isinstance(budget_guard.get("attempts_in_rolling_60_minutes"),int)
+                  and 0 <= budget_guard.get("attempts_in_rolling_60_minutes") <= 1350
+                  and isinstance(budget_guard.get("safe_attempts_remaining"),int)
+                  and budget_guard.get("safe_attempts_remaining") >= 0
+              )
+              if not guard_ready:
+                  stop_blocked(
+                      "BLOCKED_SHARED_FOOTYSTATS_BUDGET_GUARD_NOT_ACTIVE",
+                      [
+                          "No verified race-safe shared rolling-60-minute FootyStats budget guard is present.",
+                          "A per-workflow request counter is not an aggregate guard across concurrent workflows.",
+                          "Required controls: 1,500 hard rolling-hour limit, 1,350 operating target, 150 reserve, every provider caller guarded, serialized reservations, a fresh usage ledger, and passing contract tests.",
+                          "No provider call or export was started; do not bypass this block by dispatching a child workflow directly.",
+                      ],
+                  )
+
           reuse_locked_snapshot=False
-          if report_period_id==PINNED_SNAPSHOT_PERIOD:
+          if report_period_id==PINNED_SNAPSHOT_PERIOD and not live_period_requires_fresh_build:
               locked_period=repo_json("config/master_omi_reporting_period.json")
               locked_manifest=repo_json("data/fixtures/governed_50league_current_manifest.json")
               if (

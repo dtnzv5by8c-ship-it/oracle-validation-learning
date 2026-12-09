@@ -78,6 +78,29 @@ class VerifiedActualsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RETRIEVAL_CHRONOLOGY"):
             verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
 
+    def test_same_day_provider_reschedule_is_admitted_by_exact_fixture_identity(self):
+        target = dict(fixture(), kickoff_utc="2026-12-04T15:00:00+00:00")
+        source = actual()
+        provider_kickoff = datetime(2026, 12, 4, 16, 35, tzinfo=timezone.utc)
+        source["provider_kickoff_unix"] = str(int(provider_kickoff.timestamp()))
+        source["retrieved_utc"] = "2026-12-04T18:00:00+00:00"
+        result = verified_actuals_by_fixture([target], [source], now_utc=NOW)
+        self.assertIn("8581489", result)
+        self.assertEqual(
+            result["8581489"]["_actuals_provider_kickoff_utc"],
+            "2026-12-04T16:35:00+00:00",
+        )
+
+    def test_provider_reschedule_to_another_utc_date_is_rejected(self):
+        target = dict(fixture(), kickoff_utc="2026-12-04T23:00:00+00:00")
+        source = actual()
+        provider_kickoff = datetime(2026, 12, 5, 0, 5, tzinfo=timezone.utc)
+        source["provider_kickoff_unix"] = str(int(provider_kickoff.timestamp()))
+        source["retrieved_utc"] = "2026-12-05T01:00:00+00:00"
+        with self.assertRaisesRegex(ValueError, "PROVIDER_KICKOFF_DATE_MISMATCH"):
+            verified_actuals_by_fixture([target], [source], now_utc=NOW)
+
+
 
 
     def test_unsettled_future_fixture_actual_columns_are_pending_not_unavailable(self):
@@ -104,7 +127,7 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(result["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
         self.assertNotEqual(result["Actual Home Goals"], 0)
 
-    def test_locked_period_source_admits_exact_seven_current_fixture_results(self):
+    def test_locked_period_source_admits_verified_results_and_same_day_reschedules(self):
         import csv
         from pathlib import Path
 
@@ -115,13 +138,12 @@ class VerifiedActualsTests(unittest.TestCase):
             actual_rows = list(csv.DictReader(handle))
 
         admitted = verified_actuals_by_fixture(spine_rows, actual_rows)
-        self.assertEqual(
-            set(admitted),
-            {"8581489", "8759778", "8553306", "8553277", "8553111", "8553317", "8553207"},
-        )
-        self.assertEqual(len(admitted), 7)
+        self.assertGreaterEqual(len(admitted), 200)
+        self.assertIn("8558008", admitted)
+        self.assertIn("8767819", admitted)
         self.assertTrue(all(row["Actual Settlement Status"] == "SETTLED" for row in admitted.values()))
         self.assertTrue(all(row["_actuals_source_fixture_id"] == fixture_id for fixture_id, row in admitted.items()))
+        self.assertTrue(all(row["_actuals_provider_kickoff_utc"] for row in admitted.values()))
 
 
 if __name__ == "__main__":

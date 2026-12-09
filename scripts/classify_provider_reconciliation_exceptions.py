@@ -35,7 +35,7 @@ def fixture_hash(ids):
     return hashlib.sha256("\n".join(sorted(ids)).encode("utf-8")).hexdigest()
 
 
-def main():
+def classify_from_persisted_evidence():
     recon=read_csv(RECON)
     recon_meta=read_json(RECON_META)
     provider_meta=read_json(PROVIDER_META)
@@ -142,6 +142,102 @@ def main():
         w.writeheader();w.writerows(classifications)
     (OUT/"unmatched_fixture_classification_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(summary,indent=2))
+
+
+def _safe_rows(path):
+    try:
+        return read_csv(path)
+    except Exception:
+        return []
+
+
+def build_blocked_summary(reason, reconciliation_ids=(), spine_ids=(), source_meta=None):
+    """Create a durable BLOCKED result without converting bad input into a CI crash."""
+    reconciliation_ids=[str(x).strip() for x in reconciliation_ids if str(x).strip()]
+    spine_ids=[str(x).strip() for x in spine_ids if str(x).strip()]
+    rec_set=set(reconciliation_ids)
+    spine_set=set(spine_ids)
+    meta=source_meta or {}
+    block_code=str(reason).split(":",1)[0]
+    return {
+        "status":"BLOCKED",
+        "decision":"BLOCKED",
+        "block_code":block_code,
+        "block_reason":str(reason),
+        "generated_from_persisted_evidence_only":True,
+        "provider_api_calls":0,
+        "report_period_id":meta.get("report_period_id"),
+        "reconciliation_fixture_rows":len(reconciliation_ids),
+        "governed_spine_fixture_rows":len(spine_ids),
+        "reconciliation_ids_not_in_spine":len(rec_set-spine_set),
+        "spine_ids_not_in_reconciliation":len(spine_set-rec_set),
+        "reconciliation_source_generated_utc":meta.get("reconciliation_source_generated_utc"),
+        "fixture_manifest_generated_utc":meta.get("fixture_manifest_generated_utc"),
+        "duplicate_excess_rows":None,
+        "duplicate_lineage":"NOT_CLASSIFIED_WHILE_SOURCE_COHORT_IS_BLOCKED",
+        "private_repository_used":False,
+        "historical_fallback_used":False,
+        "fuzzy_matching_used":False,
+        "production_model_logic_changed":False,
+        "master_omi_a_et_changed":False,
+        "next_action":"Regenerate reconciliation and intelligence from the exact locked 50-league fixture ID set. Do not silently subset a 565-row source to 533 or infer raw duplicate lineage.",
+    }
+
+
+def write_blocked_artifacts(summary):
+    OUT.mkdir(parents=True,exist_ok=True)
+    detail=str(summary.get("block_reason") or "Unknown reconciliation gate failure")
+    row={
+        "classification":"SOURCE_COHORT_OR_SCHEMA_GATE",
+        "count":"",
+        "decision":"BLOCKED",
+        "detail":detail,
+    }
+    with (OUT/"unmatched_fixture_classification.csv").open("w",newline="",encoding="utf-8") as handle:
+        writer=csv.DictWriter(handle,fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+    (OUT/"unmatched_fixture_classification_summary.json").write_text(
+        json.dumps(summary,indent=2,sort_keys=True)+"\n",encoding="utf-8"
+    )
+
+
+def main():
+    try:
+        classify_from_persisted_evidence()
+    except SystemExit as exc:
+        reason=str(exc) or "BLOCKED_CLASSIFICATION_EXIT"
+        recon_rows=_safe_rows(RECON)
+        spine_rows=_safe_rows(SPINE)
+        recon_ids=[r.get("fixture_id","") for r in recon_rows]
+        spine_ids=[r.get("fixture_id","") for r in spine_rows]
+        recon_meta={}
+        manifest={}
+        try:
+            recon_meta=read_json(RECON_META)
+        except Exception:
+            pass
+        try:
+            manifest=read_json(MANIFEST)
+        except Exception:
+            pass
+        summary=build_blocked_summary(
+            reason,
+            recon_ids,
+            spine_ids,
+            {
+                "report_period_id":manifest.get("report_period_id") or recon_meta.get("report_period_id"),
+                "reconciliation_source_generated_utc":recon_meta.get("source_generated_utc"),
+                "fixture_manifest_generated_utc":manifest.get("generated_utc"),
+            },
+        )
+        write_blocked_artifacts(summary)
+        print(json.dumps(summary,indent=2,sort_keys=True))
+    except Exception as exc:
+        reason=f"UNEXPECTED_CLASSIFICATION_ERROR:{type(exc).__name__}:{exc}"
+        summary=build_blocked_summary(reason)
+        write_blocked_artifacts(summary)
+        print(json.dumps(summary,indent=2,sort_keys=True))
 
 
 if __name__=="__main__":

@@ -187,6 +187,58 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("'production_ready':bool(v16.get('production_certification',False)) if vf else False", gate)
         self.assertIn("'final_release_certified':False", gate)
 
+    def test_live_period_fails_closed_without_shared_rolling_hour_budget_guard(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertIn("live_period_requires_fresh_build", coordinator)
+        self.assertIn('config/footystats_shared_rolling_budget.json', coordinator)
+        self.assertIn('"status")=="ACTIVE"', coordinator)
+        self.assertIn('"limit_attempts_per_rolling_60_minutes")==1500', coordinator)
+        self.assertIn('"operating_target_attempts_per_rolling_60_minutes")==1350', coordinator)
+        self.assertIn('"reserve_attempts")==150', coordinator)
+        self.assertIn('"race_safe") is True', coordinator)
+        self.assertIn('"all_provider_callers_guarded") is True', coordinator)
+        self.assertIn('"contract_tests_passed") is True', coordinator)
+        self.assertIn("BLOCKED_SHARED_FOOTYSTATS_BUDGET_GUARD_NOT_ACTIVE", coordinator)
+        self.assertIn("provider_workflows_dispatched", coordinator)
+        self.assertIn("xlsx_export_dispatched", coordinator)
+        self.assertIn("raise SystemExit(0)", coordinator)
+
+    def test_blocked_preflight_never_dispatches_provider_or_excel_children(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        blocked = coordinator.split("def stop_blocked(status, reasons):", 1)[1].split(
+            "reuse_locked_snapshot=False", 1
+        )[0]
+        self.assertIn("raise SystemExit(0)", blocked)
+        self.assertIn("No provider-backed child workflow or Excel export was dispatched.", blocked)
+
+    def test_live_pinned_period_never_uses_historical_snapshot_reuse(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertIn(
+            "if report_period_id==PINNED_SNAPSHOT_PERIOD and not live_period_requires_fresh_build:",
+            coordinator
+        )
+        self.assertIn("The pinned 4–16 Dec snapshot is a historical pre-match archive", coordinator)
+
+    def test_every_direct_footystats_workflow_requires_shared_budget_release_switch(self):
+        guarded_workflows = (
+            "oracle-public-fixture-reconciliation.yml",
+            "oracle-public-fixture-actuals-integrity.yml",
+            "oracle-public-schedule-difference-diagnostic.yml",
+            "footystats-selected50-catalogue-resolver.yml",
+            "oracle-public-selected50-current-gap-probe.yml",
+            "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-footystats-market-intelligence.yml",
+            "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-footystats-form-rebuild.yml",
+        )
+        for name in guarded_workflows:
+            workflow = self.read(name)
+            self.assertIn(
+                "if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}",
+                workflow,
+                name,
+            )
+
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertNotIn("oracle-public-current-data.yml", coordinator)

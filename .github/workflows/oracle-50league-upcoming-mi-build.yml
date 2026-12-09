@@ -26,6 +26,8 @@ concurrency:
 
 jobs:
   build:
+    # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
+    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
