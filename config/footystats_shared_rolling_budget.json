@@ -1,0 +1,18 @@
+{
+  "schema_version": "FOOTYSTATS_SHARED_ROLLING_BUDGET_V1",
+  "status": "ACTIVE",
+  "limit_attempts_per_rolling_60_minutes": 1500,
+  "operating_target_attempts_per_rolling_60_minutes": 1350,
+  "reserve_attempts": 150,
+  "race_safe": true,
+  "all_provider_callers_guarded": true,
+  "contract_tests_passed": true,
+  "ledger_as_of_utc": "2026-12-09T16:20:00Z",
+  "attempts_in_rolling_60_minutes": 0,
+  "active_reserved_attempts": 0,
+  "safe_attempts_remaining": 1350,
+  "last_ledger_operation": "2026-12-09T16:20:00Z",
+  "ledger_events": [],
+  "active_reservations": [],
+  "accounting_method": "HTTPConnection.request preflight hook; committed reservation; conservative completion-time accounting; 120-minute orphan lease; one global Actions concurrency group."
+}
