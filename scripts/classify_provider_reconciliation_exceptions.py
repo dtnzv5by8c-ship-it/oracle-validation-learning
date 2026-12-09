@@ -198,7 +198,7 @@ def write_blocked_artifacts(summary):
         writer.writeheader()
         writer.writerow(row)
     (OUT/"unmatched_fixture_classification_summary.json").write_text(
-        json.dumps(summary,indent=2,sort_keys=True)+"\\n",encoding="utf-8"
+        json.dumps(summary,indent=2,sort_keys=True)+"\n",encoding="utf-8"
     )
 
 
