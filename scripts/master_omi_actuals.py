@@ -77,11 +77,16 @@ def verified_actuals_by_fixture(
             provider_kickoff = datetime.fromtimestamp(int(_norm(source.get("provider_kickoff_unix"))), tz=timezone.utc)
         except (TypeError, ValueError, OverflowError, OSError):
             raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_INVALID:{fixture_id}") from None
-        if abs((provider_kickoff - kickoff).total_seconds()) > 1:
-            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:{fixture_id}")
+        # A fixture may be rescheduled on the same UTC date after the original
+        # spine snapshot. The provider-confirmed kickoff time is authoritative for
+        # post-match result chronology; the exact Fixture ID plus unchanged date,
+        # league and team identity still anchors the result to this fixture.
+        # Keep the original spine kickoff for pre-match feature cutoffs.
+        if provider_kickoff.date().isoformat() != _norm(fixture.get("date")):
+            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_DATE_MISMATCH:{fixture_id}")
 
         retrieved = _utc(source.get("retrieved_utc"), f"{fixture_id}.retrieved_utc")
-        if not kickoff < retrieved <= now:
+        if not provider_kickoff < retrieved <= now:
             raise ValueError(f"OMI_ACTUALS_BLOCKED_RESULT_RETRIEVAL_CHRONOLOGY:{fixture_id}")
 
         home = _goal(source.get("home_goals_actual"), f"{fixture_id}.home_goals_actual")
@@ -107,6 +112,7 @@ def verified_actuals_by_fixture(
             "Actual Results Source": "FootyStats",
             "Actuals / Research Review Status": "ACTUAL VERIFIED",
             "_actuals_source_fixture_id": fixture_id,
+            "_actuals_provider_kickoff_utc": provider_kickoff.isoformat(),
             "_actuals_retrieved_utc": retrieved.isoformat(),
         }
     return admitted
