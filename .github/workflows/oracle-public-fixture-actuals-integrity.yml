@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   audit:
+    # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
+    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
