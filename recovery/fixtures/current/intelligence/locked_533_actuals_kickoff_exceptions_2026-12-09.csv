@@ -1,0 +1,6 @@
+fixture_id,league_code,home_team,away_team,spine_date,spine_kickoff_utc,provider_kickoff_utc_date,provider_kickoff_unix,kickoff_chronology_status,actuals_status
+8603976,Greece Super League,Olympiakos Piraeus,AEK Athens,2026-12-05,2026-12-05T18:00:00+00:00,2026-12-23,1798048800,DATE_DIFFERENCE_REQUIRES_REVIEW,NOT_COMPLETED
+8551531,Serbia SuperLiga,Radnički Kragujevac,Partizan,2026-12-06,2026-12-06T12:00:00+00:00,2026-12-10,1796904000,DATE_DIFFERENCE_REQUIRES_REVIEW,NOT_COMPLETED
+8714486,Ecuador Primera Categoría Serie A,Delfin SC,Técnico Universitario,2026-12-13,2026-12-13T00:00:00+00:00,2026-12-12,1797111000,DATE_DIFFERENCE_REQUIRES_REVIEW,NOT_COMPLETED
+8714474,Ecuador Primera Categoría Serie A,Mushuc Runa SC,Deportivo Cuenca,2026-12-13,2026-12-13T00:00:00+00:00,2026-12-11,1797021000,DATE_DIFFERENCE_REQUIRES_REVIEW,NOT_COMPLETED
+8714477,Ecuador Primera Categoría Serie A,Orense SC,Manta FC,2026-12-13,2026-12-13T00:00:00+00:00,2026-12-12,1797111000,DATE_DIFFERENCE_REQUIRES_REVIEW,NOT_COMPLETED
