@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   rebuild:
+    # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
+    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
     runs-on: ubuntu-latest
     env:
       REPO: dtnzv5by8c-ship-it/oracle-validation-learning
