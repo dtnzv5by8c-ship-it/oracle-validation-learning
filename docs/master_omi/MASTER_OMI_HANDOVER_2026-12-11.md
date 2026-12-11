@@ -433,3 +433,36 @@ This entry records a fresh live-state check. No provider workflow, child produce
 - Fixed this run: refreshed the live main/config/manifest/spine/workflow/PR/run/artifact checks and appended this evidence checkpoint. No code, production logic, workbook or provider state was changed.
 - Remaining blockers unchanged: shared ledger and reservation; date-parameterized 50-league validator; 533-vs-565 reconciliation/lifecycle; seven source artefacts/two complete seasons; canonical binary/passphrase check; current analysis-only XLSX build and independent QA; authentic V1.6 engine/ledger for production.
 - Exact next action: implement and regression-test the atomic shared rolling-hour budget ledger and full-run reservation on a controlled PR, while independently repairing the validator to accept the locked config dates. Keep provider calls disabled until every caller is guarded and the reservation is certified. User action still required only for the safe secret-presence workflow dispatch on main (tick `confirm_safe_check`); no secret values should be shared.
+
+
+## 16. Safe secret diagnostic — final result and GUI workaround (11 December 2026, 19:29 SAST)
+
+This section supersedes earlier instructions stating that the user still needs to run the secret diagnostic manually.
+
+### Root cause and correction history
+
+1. User's screenshots showed the GitHub Actions workflow page with the green Run workflow button but no dropdown/form and zero workflow runs. The YAML was present on the default `main` branch and GitHub reported the workflow active. This indicates a non-responsive GitHub web UI, not a missing `workflow_dispatch` trigger. GitHub's current documentation confirms manual runs are supported through the Actions UI, GitHub CLI or REST API; recent GitHub Community discussion dated 10 December 2026 describes the same unresponsive Run workflow dropdown.
+2. Added a restricted `push` trigger for the exact path `.github/ORACLE_SAFE_SECRET_CHECK_TRIGGER` to bypass the UI. The manual workflow_dispatch path remains available with explicit `confirm_safe_check=true`.
+3. First fallback run `48836574573` failed because the workflow did not check out the repository before looking for the marker file. This was a workflow implementation defect, not a secret/configuration failure.
+4. Added `actions/checkout@v4` and reran using the marker path. The second run completed successfully.
+
+### Verified successful result
+
+- [Successful run #48836676716](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48836676716)
+- Event: `push` on `main`.
+- Head commit: `38b4abfb3b694f08bd5edd7b3c3d1f017af06def`.
+- Run conclusion: `success`.
+- Job: `verify-secret-presence`, completed successfully.
+- `FOOTYSTATS_API_KEY`: **PRESENT** (environment variable non-empty).
+- `MASTER_OMI_CANONICAL_PASSPHRASE`: **PRESENT** (environment variable non-empty).
+- `provider_api_calls=0`; `quota_used=0`; `secret_values_printed=false`.
+- Secret values were masked by GitHub and were not exposed in output.
+
+This proves both repository secrets are configured and non-empty. It does not prove the API key is currently valid at FootyStats or reveal remaining account quota.
+
+### Current operator action
+
+**No further manual workflow action is required for secret presence.** The button/UI issue has been bypassed. A future re-check can be triggered safely by changing the content of `.github/ORACLE_SAFE_SECRET_CHECK_TRIGGER` while retaining the exact first line `RUN_SAFE_SECRET_CHECK=1`; the push trigger is restricted to that marker path on `main`. Do not run any provider refresh as part of this check.
+
+The main outstanding work is unchanged: implement/certify the shared atomic FootyStats budget ledger and full-run reservation; correct the November date-window validator; rebuild the exact current 533-fixture source/MI generation; recover or honestly mark the seven derivation inputs and season histories; reconcile workbook hashes; then deliver and independently QA the analysis-only XLSX. V1.6 production recovery remains separate.
+
