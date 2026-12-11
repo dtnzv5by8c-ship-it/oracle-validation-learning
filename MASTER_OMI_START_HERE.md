@@ -268,3 +268,11 @@ Read Section 26 of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` before co
 ## API allowance clarification — 11 December 2026, 23:27 SAST
 
 The locked 4–16 Dec manifest records 317 of the previously approved 500 cumulative period attempts used; only 183 remain. This is separate from the 1,500-attempt rolling-hour limit. Never reset to a fresh 500. A 183-attempt refresh may be insufficient and must stop before the first provider request if it cannot complete within that amount. An increase requires Nolan's explicit aggregate approval. The shared controller must enforce both period allowance and rolling-hour limits. See handover Section 27.
+
+
+## Latest continuation checkpoint — 11 December 2026, 23:55 SAST
+- Live `main` HEAD at the checkpoint: `baf65e01fa858864ffbbb9cd939e5640993e66b2`.
+- Locked target remains `OMI-2026-12-04_2026-12-16`, 4–16 Dec UTC inclusive, 50 leagues, 533 exact Fixture IDs.
+- Current manifest remains stale (generated 4 Dec 22:31:22 UTC; 317/500 cumulative attempts used, at most 183 remaining). Watchdog Run 48870080996 made the actual decision `EXPLICIT_REFRESH_REQUIRED`; provider calls remain zero.
+- No fresh controlled XLSX exists; independent QA remains `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`. V1.6 remains unavailable/blocked.
+- Re-enabled the intended independent read-only Artifact QA V3 :40 schedule after live registry inspection found it paused. See Section 28 of the living handover for full hashes, PR/run states, safety controls and next action.
