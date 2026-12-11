@@ -62,7 +62,13 @@ A valid recovery package needs original provider match/fixture IDs, provider sea
 
 ## Secret-presence check
 
-A safe manual diagnostic is available at `.github/workflows/oracle-secrets-presence-check.yml`. GitHub reports the workflow as active. It now requires the boolean input `confirm_safe_check=true` (tick the checkbox) before checking whether `FOOTYSTATS_API_KEY` and `MASTER_OMI_CANONICAL_PASSPHRASE` are non-empty. It prints PRESENT/MISSING only, never secret values, and makes zero provider API calls / uses zero FootyStats quota. The user must refresh the workflow page, click **Run workflow**, select `main`, tick `confirm_safe_check`, and click **Run workflow** in the dropdown. Never expose secret values. This check does not prove the API key is valid or that the account has quota remaining.
+The secret diagnostic has been run successfully via the restricted marker-path push trigger. [Successful run #48836676716](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48836676716) confirms:
+- `FOOTYSTATS_API_KEY`: PRESENT
+- `MASTER_OMI_CANONICAL_PASSPHRASE`: PRESENT
+- Zero provider API calls and zero quota used.
+- No secret values printed.
+
+No user action is currently required for secret presence. The GitHub Actions Run workflow dropdown was non-responsive in the user's browser; a path-restricted push trigger was added as a safe bypass. To repeat the check, update `.github/ORACLE_SAFE_SECRET_CHECK_TRIGGER` on `main`, preserving the first line `RUN_SAFE_SECRET_CHECK=1`. The `workflow_dispatch` path remains available with `confirm_safe_check=true`. This presence check does not prove the API key is accepted by FootyStats or reveal remaining quota.
 
 ## Manual workflow dispatch rules
 
