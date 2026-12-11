@@ -596,3 +596,42 @@ These schedules improve continuous execution and independent checking; they do n
 - Follow-up to Section 21: auxiliary branch `fix/oracle-50-league-validator-workflow-window-20261211-v2` test-label correction completed CI successfully: [Run 48842796717](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48842796717), commit `bbd0608324028d6cf1737f45da59025e65988ef7`. This is PR #88's auxiliary branch, not PR #85; it does not satisfy #85's exact-head CI requirement or #84's broader H2H archive-manifest blocker.
 - Live main rechecked after the Section 21 documentation commits: `74bc22df97687fa3829dacf7af3e3ae142ce6a23`. The preceding code/evidence baseline remains `cad23fa8928a097db9fedecf8e13aadd7fa626e1`; the subsequent commits are documentation-only.
 - No provider calls, source refresh, workbook export or merge occurred. The three automation states remain enabled/active as verified immediately before this checkpoint.
+
+## 23. Locked-date validator merged; shared provider serialization under review — 11 December 2026, 20:07 SAST / 18:07 UTC
+
+### 50-league date-window defect: corrected and merged
+
+The hard-coded November window has now been removed from the validator and the GitHub workflow has been updated to use the locked report-period config.
+
+- **PR #87** — [Fix 50-league validator to use the locked OMI report window](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/87) — merged to `research/oracle-50-league-readiness-audit` as `b24bd2e960f5dd108acbf45749b86f8be2ba3510`.
+- Offline validator diagnostic [Run 48842289123](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48842289123) passed. Python compile passed; all six date-window regression tests passed: locked config, exact dispatch dates, wrong cohort, half-supplied inputs, reversed period and unlocked config.
+- **PR #90** — [Wire 50-league source validation to the locked OMI date window](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/90) — merged to `main` as `41e8a380e5ff77606fa4ed6082bf97bd0393e77e`.
+- Workflow contract CI [Run 48843276744](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48843276744) passed all five checks: required manual date pair, authoritative `main` config checkout, exact date pass-through, tests before OpenFoot validation and no hard-coded 7–21 November dates.
+- Current locked config remains `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 leagues, 533 original Fixture IDs. The workflow validator still needs a real post-merge output for the locked period; its code-level tests are not a current source refresh or report release.
+- Superseded PRs #84, #85 and #88 have been closed. PR #87 and #90 are merged; no force merge was used.
+
+### FootyStats provider queue: serialization prerequisite only
+
+- **PR #91** — [Serialize all FootyStats workflows through one provider queue](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/91) — draft, not merged.
+- All nine direct FootyStats workflows have been checked on its branch for the same job-level concurrency group `oracle-footystats-global-budget`, `cancel-in-progress: false`, `queue: max`, and the existing fail-closed `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true'` condition.
+- Offline contract [Run 48843738593](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48843738593) ran 20 orchestration/queue tests; all 20 passed.
+- The branch adds a design contract at `docs/master_omi/reliability/FOOTYSTATS_GLOBAL_BUDGET_DESIGN_2026-12-11.md`. The existing old prototype uses a different 1,800/300 policy and runner-local lock, and is not valid for a shared cross-runner limit.
+- **Critical distinction:** a common concurrency queue only serializes workflows. It does not count HTTP attempts, maintain a rolling 60-minute usage ledger, reserve quota atomically, propagate/settle run reservations, or recover conservatively after runner failure. PR #91 deliberately does not claim to implement those functions.
+- PRs #86 and #89 were superseded by #91 and closed. PR #91 remains draft pending independent review; the full shared ledger/client/atomic reservation is still NOT IMPLEMENTED / NOT CERTIFIED.
+- All nine direct provider jobs remain gated OFF. No FootyStats/OpenFoot calls, paid spend, source refresh, one-click pipeline, final gate or Excel export occurred in this cycle. Do not enable the guard variable or manually dispatch a provider child.
+
+### Automation state recheck
+
+- Build V3 ran at its 20:00 SAST slot; latest output was recorded at `2026-12-11T18:03:57Z` and correctly reported the OMI release blocked. Its live registry state was subsequently found paused (`is_enabled=false`) even though its next schedule remains listed. Re-enable and recheck it; do not describe this task as active until the registry confirms.
+- Signal Validation V3 is enabled at :20 SAST. Its latest independent run remains the 19:18 SAST audit, which confirmed exact 533-ID parity of the current MI CSV with the locked spine (its source remains stale).
+- Artifact QA V3 is enabled at :40 SAST. Its latest audit at 19:41 SAST found `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`.
+- Re-enabling a schedule does not create a fresh source generation or report artifact. Each lane's next run must be independently checked for completed status and actual evidence.
+
+### Current release decision and next action
+
+- **OMI release remains BLOCKED.** Current 533-fixture source snapshot is still stale beyond the 60-minute SLA; the separate 565-row reconciliation generation still has 32 old-only IDs; the shared atomic 1,500/1,350/150 rolling-hour budget ledger and full 500-attempt pre-child reservation are not built; seven League Form / Team O1.5 source files and complete two-year seasons 16708/17326 are not recovered; no fresh controlled XLSX exists or passed independent artifact QA.
+- The validation audit did establish exact 533/533 MI CSV-to-spine membership and a fixture-ID set hash, but this is membership parity only, not freshness or semantic/source release certification. Keep the old 565 reconciliation exception separate.
+- Canonical binary verification remains PASS: safe Run 48840255313 confirmed the encrypted V2.1.2 CI workbook SHA `9a02da...` and ZIP integrity. The 14-Nov foundation (`84f557...`) and 15-Nov template (`781bf...`) are distinct assets. Direct candidate-vs-canonical A:ET cell comparison is still required on a real candidate export.
+- Authentic V1.6 engine and strict provenance-complete production ledger remain unavailable. Continue the analysis-only delivery separately; do not recreate or label a replacement as V1.6.
+- **No manual workflow is required from the user now.** Do not dispatch provider workflows, one-click pipeline, final gate, resume-export or Excel export until the shared quota ledger/reservations and exact current-data/workbook gates are independently PASS.
+- Next: complete and review PR #91 as serialization prerequisite; implement the real durable shared ledger/client/reservation with all-caller request routing and race/crash/retry/429 tests; recover source archives; produce a new exact-period generation only after budget certification; then create and independently QA the analysis-only workbook.
