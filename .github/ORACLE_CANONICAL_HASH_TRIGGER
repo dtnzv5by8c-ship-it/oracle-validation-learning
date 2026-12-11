@@ -1,0 +1,2 @@
+RUN_CANONICAL_HASH_DIAGNOSTIC=1
+Triggered by Project Oracle continuation to verify the encrypted canonical workbook hash only.
