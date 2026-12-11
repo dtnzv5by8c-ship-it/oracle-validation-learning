@@ -794,3 +794,40 @@ The 500-attempt approved allowance for this reporting-period refresh is a **cumu
 - Current pipeline code contains `APPROVED_MAX_API_REQUESTS=500` as a per-run constant. Although the provider guard presently prevents execution, this constant must be replaced by a remaining-period allowance backed by the shared controller before any future run. A successful unit test or a green queue workflow is not sufficient.
 
 **Decision:** provider access remains OFF. No API request or workflow dispatch was made in this continuation. Treat 183 as the maximum known remaining period allowance unless Nolan separately authorizes an increase.
+
+
+## 28. Live single-writer continuation — 11 December 2026, 23:55:51 SAST / 21:55:51 UTC
+
+### Repository and locked report identity
+- Repository boundary observed: `dtnzv5by8c-ship-it/oracle-validation-learning` only; prohibited private repository was not accessed.
+- Live `main` HEAD at this checkpoint: `baf65e01fa858864ffbbb9cd939e5640993e66b2` (commit 21:32:11 UTC, documenting cumulative 183-attempt allowance).
+- Locked config remains `OMI-2026-12-04_2026-12-16`, 2026-12-04 through 2026-12-16 UTC inclusive, 50 governed leagues, original 533 exact provider Fixture IDs, configured ceiling 500. Config content was reread; its current blob SHA is recorded in the preceding live fetch context if needed. No period change.
+- Current manifest blob SHA `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`; generated `2026-12-04T22:31:22.951470Z`; 533 rows / 533 unique IDs / 39 season IDs; 317/500 cumulative attempts used, maximum remaining 183. At checkpoint the manifest is approximately 7 days 23 hours old and fails the 60-minute freshness rule.
+- Current fixture spine blob SHA `03489e661c17fd55fdc6ce65c235afe139f4d071` (533 rows); current MI CSV blob SHA `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95` (raw CSV, 11,337,300 bytes; not itself the 274-column workbook). Prior exact identity parity was 533/533. This is persisted-generation identity evidence only, not freshness or workbook QA.
+- Keep the legacy 565-row generation separate: 533 shared IDs and 32 explicitly old-generation-only IDs. No silent de-duplication or substitution.
+
+### Workflow, PR and source evidence
+- No active GitHub Actions runs were present in the latest live run listing at inspection.
+- Freshness Watchdog Run [48870080996](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48870080996) completed technically SUCCESS, but its actual JSON decision is `EXPLICIT_REFRESH_REQUIRED`, reason `stale_or_past_kickoff`; at 20:33:43 UTC it measured age 597,740.6 seconds and 294 past kickoffs. Provider dispatch was `NOT_AUTOMATIC; requires explicit authorization`. No provider request was made.
+- PR #87 remains merged to the research readiness branch; PR #90 and #92 remain merged to main as previously recorded. Open PRs were rechecked. PR #31 is open/draft/non-mergeable research-only resolver work with no verified CI approval; PR #83 is an archived 533-fixture reconciliation record, not a current source generation; PR #81 remains open/draft historical field repair. None is a current controlled XLSX release. Preserve PR history; do not merge these as a substitute for missing source gates.
+- The seven exact League Form / Team O1.5 CSVs and complete two-year season histories 16708 (Uruguay) and 17326 (Australia A-League) remain unrecovered from the authorized sources in the prior exhaustive search. Partial selected-fixture fragments remain inadmissible as complete archives.
+
+### Provider safety and build decision
+- Provider/API attempts this continuation: **0**. No FootyStats/OpenFoot call, provider workflow, child dispatch, one-click pipeline, final gate or Excel export was run.
+- The merged nine-workflow queue remains serialization only. No certified durable shared atomic rolling-60-minute ledger/client/reservation/lease/recovery/settlement system exists. Keep `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE` OFF.
+- Both independent limits remain binding: 1,500 attempts per rolling 60 minutes (operating target 1,350, reserve 150), and cumulative period allowance 500 total with 317 already consumed / **183 maximum remaining**. The one-click 500 constant is not a fresh allowance. Fail preflight before any provider call if the required complete refresh cannot fit within 183.
+- No fresh controlled XLSX is available. Latest library-controlled files remain the 6 Dec N1 export and 6 Dec review copy; both are stale/old-generation review artifacts, not eligible for reissue. Independent Artifact QA at 23:39 SAST returned `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`. No workbook SHA or new QA pass exists.
+- Authentic Oracle V1.6 engine and matching provenance-complete current ledger remain UNAVAILABLE/BLOCKED. V1.6-dependent fields must remain explicitly unavailable; any future workbook is ANALYSIS ONLY / NOT PRODUCTION OR BETTING CERTIFIED unless separately certified.
+
+### Automation state correction
+- Build & Forecast V3 (:00) is enabled/active and remains the only writer. Registry currently reports its 22:00 SAST run as in progress; no overlapping GitHub producer workflow was found.
+- Signal & Forecast Validation V3 (:20) is enabled/active and read-only; latest inspected audit completed.
+- Artifact QA V3 (:40) was found paused/disabled despite the previous checkpoint saying all three schedules were active. It has now been re-enabled without changing its schedule or read-only prompt. Update result confirmed active; next run 2026-12-12 00:40 SAST. Its previous audit decision remains `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`.
+- Older duplicate QA schedules remain paused; do not activate duplicate lanes.
+
+### Work performed, status and next action
+- Re-read all three mandatory governance documents and the locked config from live main; rechecked live main, manifest and current source hashes, workflow state, open PRs, Library workbook/source evidence and automation registry.
+- Re-enabled the intended independent :40 QA lane after detecting the schedule drift.
+- Updated this handover and START HERE pointer only; no workbook, protected A:ET cells, provider quota or Oracle V1.6 logic was changed.
+- Release decision: **BLOCKED — no fresh analysis-only XLSX and no independent binary QA pass**. No user action is currently required for secret presence. A new provider allowance is not assumed.
+- Next ranked action: implement and independently certify the durable shared request ledger enforcing both rolling-hour and cumulative 183-period remaining ceilings; in parallel recover the exact missing archives and reconcile lifecycle/quarantine. Only then, if evidence-based preflight fits the 183 ceiling, authorize a single controlled source refresh and build, followed by independent XLSX QA.
