@@ -230,3 +230,9 @@ Root cause was semantic conflation: expected post-match actual-result lifecycle 
 - Build is the sole writer; validator and workbook QA are independent read-only lanes.
 - Provider jobs, API calls, one-click pipeline and Excel export remain blocked until the real shared 1,500/60-minute atomic ledger and full-run reservation pass. The three schedules do not bypass this safety gate.
 - Details and task IDs: docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md, Section 18.
+
+
+## Latest handover pointer — 11 December 2026, 20:01 SAST
+- Latest checkpoint: Section 22 of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`.
+- Auxiliary workflow-window CI correction passed Run 48842796717, but it is not PR #85 CI. PR #84 remains blocked by its H2H archive-manifest failure; PR #85 remains dependent and unverified.
+- All source, budget, workbook and V1.6 blockers from Section 21 remain unchanged.
