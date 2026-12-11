@@ -394,3 +394,42 @@ Post-update verification:
 **Exact user steps:** refresh the page (Ctrl+F5), click the green **Run workflow** button, select `main`, tick `confirm_safe_check`, then click the dropdown's green **Run workflow** button. If the form still does not open, use a private/incognito window or disable browser extensions affecting GitHub scripts, then reload the same workflow page. Do not run any provider workflow.
 
 This UI configuration change does not verify that either secret is present; only the completed workflow result can do that.
+
+
+## Scheduled single-writer checkpoint — 11 December 2026, 18:56 SAST (16:56 UTC)
+
+This entry records a fresh live-state check. No provider workflow, child producer, final gate or export was dispatched. No provider API calls or quota were used by this run.
+
+### Live repository and locked cohort
+
+- Repository boundary respected: `dtnzv5by8c-ship-it/oracle-validation-learning` only.
+- Live `main` HEAD: `515e435c06a5a3fb6e62a2876d72228501c5ea7c`, commit time 16:56:00 UTC, message: “Clarify secret-check workflow confirmation input”. This supersedes earlier checkpoint SHAs for current-main references.
+- Locked config remains `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 governed leagues, configured API request ceiling 500. Config blob: `a47a88a34513cee3abc74eb0bb9bafd797c9ba57`.
+- Current fixture manifest blob: `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`; spine blob: `03489e661c17fd55fdc6ce65c235afe139f4d071`. Manifest still records 533 rows / 533 unique provider Fixture IDs, 39 fixture-bearing season IDs, generated `2026-12-04T22:31:22.951470Z`, 317 requests under its historical per-run ceiling of 500.
+- At this checkpoint the manifest is approximately 162 hours 25 minutes old, far beyond the 60-minute freshness gate. It is not a current refresh. Its lifecycle/status fields include incomplete records; requalify all 533 locked IDs rather than assuming all are valid upcoming fixtures.
+- No new current-generation fixture-ID-set hash or fresh MI manifest was found. The old 565-row reconciliation remains mismatched by 32 out-of-scope IDs; do not subset or silently reuse it.
+
+### PR and workflow state
+
+- Open PRs rechecked: #83 draft (head `13747a05253c82c8816df3a573c30ee364d03fac`); #81 draft/dirty (head `c2ca07e9e67dd247c68dec2e1439025ff04f45f8`); #31 draft research branch, now 2,639 commits / 1,011 files per the prior live review and not a merge shortcut. Other older open PRs remain research/legacy work; no PR was merged or modified in this run.
+- Latest run on current main: [48808057589 duplicate reconciliation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48808057589), GitHub conclusion success but actual JSON decision remains `BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH` (533 locked vs 565 source). Artifact metadata: [16534029395](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48808057589/artifacts/16534029395).
+- [48807825986 V1.6 integration readiness](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48807825986) concluded technically successful, but actual decision remains `BLOCKED_MISSING_OR_INADMISSIBLE_PUBLIC_EVIDENCE`; no authentic public V1.6 engine or admissible same-generation ledger.
+- [48751288072 live fixture validation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48751288072) is not December evidence: its workflow YAML on main still hard-codes 7–21 November 2026 and it reports zero usable live-window fixtures / 50 data-gated leagues.
+- [48709871448 freshness watchdog](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48709871448) confirmed stale source and explicit refresh requirement.
+- Latest run/artifact listing shows no newer controlled XLSX release. The latest known workbook remains the stale 6 December N1 artifact; it is not the repaired live workbook and must not be certified.
+- Safe secret workflow YAML is present on main (blob `01f98820c4b8f8309463649f509ad735a28ea5ce`) with required `confirm_safe_check` boolean. No run of that diagnostic appears in the latest run list. Secret presence remains UNKNOWN; do not infer PRESENT or request secret values.
+
+### Budget, missing sources and production status
+
+- `config/footystats_shared_rolling_budget.json` is absent on live main (404). No atomic shared rolling-60-minute ledger, cross-caller reservation, or race-safe 500-attempt orchestrator reservation is certified. Historical 317/500 is a December 4 per-run count only; it is not rolling-hour availability. All provider calls remain gated OFF.
+- Seven required League Form / Team O1.5 artefacts remain absent from main: `current_roster.csv`, `current_roster_manifest.csv`, `current_fixture_match_history.csv`, `current_fixture_match_manifest.csv`, `season_league_map.csv`, `two_year_scorelines.csv`, `two_year_history_manifest.csv`.
+- Season archives 16708 (Uruguay) and 17326 (Australia A-League) remain missing as complete two-year histories. Library evidence is partial selected-fixture samples only (8 and 5 records); Run64 archive has 126 seasons but neither target. Do not use those samples as complete history.
+- The canonical foundation/decrypted CI workbook hash discrepancy remains unresolved (`84f557...` vs `9a02da...`). The passphrase-presence diagnostic has not run.
+- Analysis-only output remains the priority and does not require V1.6, but source freshness, exact 533-ID lifecycle reconciliation, complete current MI/form/H2H and workbook identity/export QA gates are not met. No current XLSX was independently QA-passed. V1.6-dependent fields remain blocked; no production/betting label is allowed.
+
+### ChatGPT task state and actions
+
+- The 11 December saved handover records all three tasks enabled at :00 / :20 / :40 SAST. Direct task-state lookup by the stored IDs returned NOT_FOUND in this run, so current live enablement and run histories could not be independently re-confirmed through the automation connector. Do not claim fresh verification; recheck from the task control surface on the next run.
+- Fixed this run: refreshed the live main/config/manifest/spine/workflow/PR/run/artifact checks and appended this evidence checkpoint. No code, production logic, workbook or provider state was changed.
+- Remaining blockers unchanged: shared ledger and reservation; date-parameterized 50-league validator; 533-vs-565 reconciliation/lifecycle; seven source artefacts/two complete seasons; canonical binary/passphrase check; current analysis-only XLSX build and independent QA; authentic V1.6 engine/ledger for production.
+- Exact next action: implement and regression-test the atomic shared rolling-hour budget ledger and full-run reservation on a controlled PR, while independently repairing the validator to accept the locked config dates. Keep provider calls disabled until every caller is guarded and the reservation is certified. User action still required only for the safe secret-presence workflow dispatch on main (tick `confirm_safe_check`); no secret values should be shared.
