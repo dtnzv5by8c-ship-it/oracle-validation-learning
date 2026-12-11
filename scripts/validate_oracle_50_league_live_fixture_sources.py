@@ -145,7 +145,7 @@ def main():
         )
     except ValueError as exc:
         report.update(status="BLOCKED_INVALID_REPORTING_WINDOW", reason_code=str(exc))
-        OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(json.dumps({"status": report["status"], "reason_code": report["reason_code"]}))
         return 2
     report.update(window)
