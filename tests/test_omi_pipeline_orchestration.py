@@ -239,6 +239,35 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
                 name,
             )
 
+    def test_all_direct_footystats_jobs_share_non_cancelling_provider_queue(self):
+        guarded_jobs = {
+            "oracle-footystats-form-rebuild.yml": "rebuild",
+            "oracle-public-fixture-actuals-integrity.yml": "audit",
+            "oracle-public-selected50-current-gap-probe.yml": "probe",
+            "footystats-selected50-catalogue-resolver.yml": "resolve",
+            "oracle-public-schedule-difference-diagnostic.yml": "diagnose",
+            "oracle-50league-upcoming-mi-build.yml": "build",
+            "oracle-public-fixture-reconciliation.yml": "reconcile",
+            "oracle-public-footystats-market-intelligence.yml": "ingest",
+            "oracle-public-current-footystats-fixture-intelligence.yml": "audit",
+        }
+        for filename, job_id in guarded_jobs.items():
+            workflow = self.read(filename)
+            self.assertIn(
+                f"  {job_id}:\n    concurrency:\n"
+                "      group: oracle-footystats-global-budget\n"
+                "      cancel-in-progress: false\n"
+                "      queue: max",
+                workflow,
+                filename,
+            )
+            self.assertIn(
+                "if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}",
+                workflow,
+                filename,
+            )
+            self.assertNotIn("cancel-in-progress: true", workflow, filename)
+
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertNotIn("oracle-public-current-data.yml", coordinator)
