@@ -8,6 +8,16 @@
 
 
 
+
+## Current verified status — 11 December 2026, 20:00 SAST
+- Locked cohort: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 leagues, 533 exact target Fixture IDs.
+- The 533-row current fixture snapshot is stale (generated 4 Dec 22:31 UTC; 60-minute freshness gate fails). Exact comparison against the old 565-row reconciliation confirms 533 shared IDs and 32 explicit old-generation-only IDs; see the living handover checkpoint for the full list.
+- PR #84 and #85 remain draft/unmerged. #84's targeted window tests passed, but its broader H2H test is blocked by a missing pinned archive ingestion manifest. #85 has no confirmed green CI on its exact head and still depends on #84.
+- Shared race-safe 1,500-attempt rolling-hour budget guard remains uncertified. Provider requests in the latest build run: zero. Do not dispatch provider refresh, one-click pipeline, final gate or Excel export.
+- No fresh controlled XLSX has passed independent QA. Previous Library N3/N4/N5 files are older snapshots/review copies. V1.6 remains UNAVAILABLE/BLOCKED; analysis-only classification only.
+- Three Project Oracle automations are enabled and active: Build :00 (single writer), Signal Validation :20 (read-only), Artifact QA :40 (read-only), Africa/Johannesburg.
+- Latest append-only checkpoint: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`, Section 21.
+
 ## Always-on continuation and current operator check
 
 - Reusable prompt: `docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`. Use at every new chat and manual continuation.
