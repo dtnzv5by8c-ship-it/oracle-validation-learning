@@ -1,0 +1,40 @@
+name: Oracle 50-League Window Contract Tests
+
+on:
+  push:
+    branches:
+      - fix/oracle-50-league-window-contract-20261211
+    paths:
+      - "scripts/validate_oracle_50_league_live_fixture_sources.py"
+      - "tests/test_oracle_50_league_window_contract.py"
+      - ".github/workflows/oracle-50-league-window-contract-tests.yml"
+  pull_request:
+    paths:
+      - "scripts/validate_oracle_50_league_live_fixture_sources.py"
+      - "tests/test_oracle_50_league_window_contract.py"
+      - ".github/workflows/oracle-50-league-window-contract-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reporting-window-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout validation branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator import dependency
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Compile validator
+        run: python -m py_compile scripts/validate_oracle_50_league_live_fixture_sources.py
+
+      - name: Run reporting-window contract tests (no provider requests)
+        run: python -m unittest discover -s tests -p "test_oracle_50_league_window_contract.py" -v
