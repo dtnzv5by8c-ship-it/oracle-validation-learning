@@ -6,7 +6,7 @@ modified. Each governed league remains represented even when its source is
 missing, stale, ambiguous, empty or otherwise unusable.
 """
 import csv, json, os, sys, time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 import requests
 
@@ -14,8 +14,55 @@ BASE = "https://openfootapi.com/v1"
 KEY = os.getenv("OPENFOOT_API_KEY", "").strip()
 REGISTRY = Path("data/prospective/oracle_50_league_fixture_source_registry.csv")
 OUT = Path("artifacts/oracle_50_league_live_fixture_source_validation.json")
-WINDOW_START = os.getenv("WINDOW_START", "2026-11-07")
-WINDOW_END = os.getenv("WINDOW_END", "2026-11-21")
+REPORT_PERIOD_CONFIG = Path(os.getenv("REPORT_PERIOD_CONFIG", "config/master_omi_reporting_period.json"))
+
+
+def resolve_reporting_window(config_path, requested_start="", requested_end=""):
+    """Resolve only the locked reporting window; never fall back to historical dates."""
+    config_path = Path(config_path)
+    if not config_path.is_file():
+        raise ValueError("REPORT_PERIOD_CONFIG_MISSING")
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("REPORT_PERIOD_CONFIG_UNREADABLE") from exc
+    if not isinstance(config, dict) or config.get("status") != "LOCKED":
+        raise ValueError("REPORT_PERIOD_CONFIG_NOT_LOCKED")
+
+    locked_start = str(config.get("report_start_date") or "").strip()
+    locked_end = str(config.get("report_end_date") or "").strip()
+    try:
+        start_date = date.fromisoformat(locked_start)
+        end_date = date.fromisoformat(locked_end)
+    except ValueError as exc:
+        raise ValueError("REPORT_PERIOD_CONFIG_DATES_INVALID") from exc
+    if end_date < start_date:
+        raise ValueError("REPORT_PERIOD_CONFIG_WINDOW_REVERSED")
+
+    requested_start = str(requested_start or "").strip()
+    requested_end = str(requested_end or "").strip()
+    if bool(requested_start) != bool(requested_end):
+        raise ValueError("DISPATCH_WINDOW_REQUIRES_BOTH_DATES")
+    if requested_start or requested_end:
+        try:
+            request_start_date = date.fromisoformat(requested_start)
+            request_end_date = date.fromisoformat(requested_end)
+        except ValueError as exc:
+            raise ValueError("DISPATCH_WINDOW_DATES_INVALID") from exc
+        if request_end_date < request_start_date:
+            raise ValueError("DISPATCH_WINDOW_REVERSED")
+        if requested_start != locked_start or requested_end != locked_end:
+            raise ValueError("DISPATCH_WINDOW_DOES_NOT_MATCH_LOCKED_REPORT_PERIOD")
+        source = "WORKFLOW_DISPATCH_INPUTS"
+    else:
+        source = "LOCKED_REPORT_PERIOD_CONFIG"
+
+    return {
+        "window_start": locked_start,
+        "window_end": locked_end,
+        "report_period_id": str(config.get("period_id") or "").strip(),
+        "window_source": source,
+    }
 
 CURRENT_SEASONS = {"2026", "2026/27", "2026-2027"}
 
@@ -84,14 +131,26 @@ def main():
     report = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "mode": "READ_ONLY_50_LEAGUE_LIVE_FIXTURE_SOURCE_VALIDATION",
-        "window_start": WINDOW_START,
-        "window_end": WINDOW_END,
         "registry": str(REGISTRY),
         "production_model_changed": False,
         "production_eligible": False,
         "betting_eligible": False,
         "leagues": [],
     }
+    try:
+        window = resolve_reporting_window(
+            REPORT_PERIOD_CONFIG,
+            os.getenv("WINDOW_START", ""),
+            os.getenv("WINDOW_END", ""),
+        )
+    except ValueError as exc:
+        report.update(status="BLOCKED_INVALID_REPORTING_WINDOW", reason_code=str(exc))
+        OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps({"status": report["status"], "reason_code": report["reason_code"]}))
+        return 2
+    report.update(window)
+    window_start = date.fromisoformat(window["window_start"])
+    window_end = date.fromisoformat(window["window_end"])
     if not KEY:
         report["status"] = "BLOCKED_NO_OPENFOOT_API_KEY"
         OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
@@ -138,8 +197,11 @@ def main():
             ko = kickoff(m)
             if not ko:
                 continue
-            date = ko[:10]
-            if WINDOW_START <= date <= WINDOW_END:
+            try:
+                fixture_date = date.fromisoformat(ko[:10])
+            except ValueError:
+                continue
+            if window_start <= fixture_date <= window_end:
                 mid, hn, an = fixture_identity(m)
                 candidates.append({"match_id": mid, "kickoff_at": ko, "home": hn, "away": an})
         seen = set()
