@@ -369,3 +369,28 @@ The build task prompt has been refreshed to prioritize a current analysis-only O
 **Manual user action remains limited to one safe check:** run the secret-presence diagnostic on `main`. No provider refresh or OMI export should be launched until the shared request ledger, exact-generation data and other gates pass.
 
 Latest verified main HEAD before this handover update: `9fbeba642c06d06786699160621d19aa42485ea8` (11 Dec 2026 16:40:02 UTC). Recheck live main before relying on this SHA in any later session.
+
+
+## 15. Safe secret-check UI remediation — 11 December 2026
+
+The user opened the diagnostic workflow page and reported that clicking to run it did not show a form. Screenshot showed the workflow page with the green **Run workflow** button and an empty run history (`0 workflow runs`). This means no dispatch was submitted.
+
+Live check confirmed the workflow exists on `main` and GitHub reports it as `active`. The workflow definition was then amended to add a required boolean input:
+- Input: `confirm_safe_check`
+- Description: confirms that the workflow only checks secret presence and makes zero provider API calls.
+- Default: `false`; the user must explicitly tick it.
+- The workflow exits unless the confirmation is `true`.
+- It still prints only PRESENT/MISSING and makes zero provider API calls / consumes zero FootyStats quota.
+
+Updated workflow: [Oracle Safe Secret Presence Check (No Provider Calls)](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-secrets-presence-check.yml)
+
+Commit: `cfc7d6db547ec5b1ff8c321f85419cd5da3fdfe6`.
+
+Post-update verification:
+- GitHub workflow API: state `active`.
+- Updated YAML present on `main`, blob SHA `01f98820c4b8f8309463649f509ad735a28ea5ce`.
+- No run exists yet. User must still dispatch it manually.
+
+**Exact user steps:** refresh the page (Ctrl+F5), click the green **Run workflow** button, select `main`, tick `confirm_safe_check`, then click the dropdown's green **Run workflow** button. If the form still does not open, use a private/incognito window or disable browser extensions affecting GitHub scripts, then reload the same workflow page. Do not run any provider workflow.
+
+This UI configuration change does not verify that either secret is present; only the completed workflow result can do that.
