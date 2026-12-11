@@ -4,6 +4,10 @@
 
 ## Latest continuation checkpoint — 11 December 2026
 
+**Current verified main HEAD:** `9fbeba642c06d06786699160621d19aa42485ea8` (recheck live before relying on it).
+
+
+
 ## Always-on continuation and current operator check
 
 - Reusable prompt: `docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`. Use it at the start of every new chat and manual continuation.
