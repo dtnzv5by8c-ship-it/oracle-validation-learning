@@ -1,0 +1,47 @@
+name: Oracle 50-League Window PR Diagnostic (No Provider Calls)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/ORACLE_50_LEAGUE_WINDOW_CONTRACT_TRIGGER"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-window-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify restricted one-time trigger marker
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .github/ORACLE_50_LEAGUE_WINDOW_CONTRACT_TRIGGER
+          grep -qx "RUN_ORACLE_50_LEAGUE_WINDOW_CONTRACT=1" .github/ORACLE_50_LEAGUE_WINDOW_CONTRACT_TRIGGER
+
+      - name: Checkout exact validator PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/oracle-50-league-window-contract-20261211-v2
+          path: candidate
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator import dependency
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Compile validator
+        working-directory: candidate
+        run: python -m py_compile scripts/validate_oracle_50_league_live_fixture_sources.py
+
+      - name: Run six locked-window regression tests (no provider requests)
+        working-directory: candidate
+        run: python -m unittest discover -s tests -p "test_oracle_50_league_window_contract.py" -v
