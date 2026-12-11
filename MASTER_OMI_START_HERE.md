@@ -212,3 +212,11 @@ Root cause was semantic conflation: expected post-match actual-result lifecycle 
 - All three Oracle schedules are now active and rechecked: Build V3 hourly :00, Signal Validation V3 :20, Artifact QA V3 :40 SAST. Build and QA were re-enabled after being found paused; no new scheduled run has completed as of this checkpoint.
 - Do not dispatch any FootyStats/API producer, one-click pipeline, final gate, resume-export or Excel export. Shared atomic 1,500-per-rolling-hour budget ledger/full-run reservation remains absent; 533-fixture snapshot remains stale; 533-vs-565 reconciliation remains blocked; seven derivation inputs and full seasons 16708/17326 remain absent; no fresh controlled XLSX has passed independent QA.
 - Latest detailed evidence and exact next actions: docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md Sections 17–20. Public repository only: dtnzv5by8c-ship-it/oracle-validation-learning.
+
+## Three-lane hourly automation — 11 December 2026
+
+- All three tasks enabled, verified in Africa/Johannesburg timezone: build :00, read-only signal validation :20, read-only artifact QA :40, each hourly.
+- Next scheduled executions at verification: 20:00, 20:20 and 20:40 SAST.
+- Build is the sole writer; validator and workbook QA are independent read-only lanes.
+- Provider jobs, API calls, one-click pipeline and Excel export remain blocked until the real shared 1,500/60-minute atomic ledger and full-run reservation pass. The three schedules do not bypass this safety gate.
+- Details and task IDs: docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md, Section 18.
