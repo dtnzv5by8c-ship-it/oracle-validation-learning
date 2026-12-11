@@ -11,6 +11,10 @@ concurrency:
 
 jobs:
   audit:
+    concurrency:
+      group: oracle-footystats-global-budget
+      cancel-in-progress: false
+      queue: max
     # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
     if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
     runs-on: ubuntu-latest
