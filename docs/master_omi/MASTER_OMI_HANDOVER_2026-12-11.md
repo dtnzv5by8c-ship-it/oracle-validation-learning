@@ -292,3 +292,63 @@ Make concrete, non-duplicative, evidence-backed progress in the current turn. Re
 Never fabricate data, use fuzzy matching, historical fallback, post-kickoff leakage, exceed the 1,500 request limit, spend additional money, change Oracle V1.6 logic/probabilities/thresholds/eligibility, or modify protected Market Intelligence A:ET. Preserve the 274-column CURRENT schema and all established JE:JH/JI:JN positions. A green workflow is not a release pass.
 
 The user expects explicit instructions, exact workflow decisions, permanent root-cause fixes, evidence links, and a clear completion state. Tell the user plainly whether they must dispatch anything; if prerequisites remain blocked, say exactly what must be fixed first. Do not claim completion until the actual new XLSX has been inspected and passes independent QA.
+
+
+## 13. User clarification and additional evidence recovery — 11 December 2026
+
+### Secret presence — safe verification added
+
+The user expects both repository secrets to exist:
+- `FOOTYSTATS_API_KEY`
+- `MASTER_OMI_CANONICAL_PASSPHRASE`
+
+GitHub's supported repository inspection does not expose secret presence through the read interface. A dedicated safe manual diagnostic has therefore been added:
+
+- Workflow: [Oracle Safe Secret Presence Check (No Provider Calls)](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-secrets-presence-check.yml)
+- File: `.github/workflows/oracle-secrets-presence-check.yml`
+- It checks only whether both variables are non-empty.
+- It outputs PRESENT/MISSING only; it never prints values.
+- It makes zero provider API calls and uses zero FootyStats quota.
+
+**User action:** run this secret-presence diagnostic once from GitHub Actions on branch `main`. Do not run a provider refresh or the OMI pipeline yet. A PASS confirms that both secret values are configured and non-empty; it does not validate that the API key is accepted or that quota remains.
+
+### Library search — two missing seasons
+
+An additional Library search found partial evidence for both season IDs:
+
+- `Oracle_Selected50_Run169_Evidence_Trace_2026-11-01.csv`: selected-fixture evidence contains 8 Uruguay season-16708 records and 5 Australia A-League season-17326 records, plus some H2H/source-ID details.
+- `Oracle_Selected50_Market_Intelligence_Reference_2026-11-01.xlsx`: also contains selected fixtures for both IDs and associated coverage summaries.
+- These records are from the 31 October–1 November selected-fixture report. They are **not** complete two-year raw season histories and cannot replace the missing source packages.
+- `Oracle_FootyStats_Archive_Feature_Audit_Run64.zip` was inspected: it contains 126 raw `matches.json` season folders, but neither provider season ID 16708 nor 17326 is present.
+- `Project_Oracle_Recovery_Pack_2026-10-30_v4.zip` is a wrapper containing the V3 recovery pack and a coverage workbook; it does not supply either missing raw season payload. Run58 archive QA is aggregated QA evidence, not the raw match history.
+
+Therefore, do not ask the user to recreate these files manually yet. Once the shared budget mechanism is certified, use the existing FootyStats credential (after the safe presence check) to request the exact missing season history under the approved request cap, or use a user-supplied original provider CSV/JSON/ZIP if already available. A usable source package must carry provider Fixture ID, provider season ID, home/away Team IDs, UTC kickoff, status, completed scores, retrieval/source timestamp and source hash. It must cover the full history required by the two-year derivations. Do not use the 8/5 selected fixture evidence as a full season archive.
+
+### V1.6 engine — production recovery versus analysis-only output
+
+The permitted public main tree does not contain the original V1.6 production engine files checked by the readiness workflow. The Library search found documents and old workflow references that name scripts such as `oracle_four_model_live_predict.py` and `oracle_all_markets_walk_forward_v1.py`, but did not recover the source code bundle or matching calibration/production build package.
+
+Do not recreate an engine from descriptions, PDFs, predictions, or research notebooks and call it V1.6. Authentic production recovery would require the approved original source/commit or deployment image, its dependencies/configuration/calibration artifacts, code hash, and a corresponding same-generation ledger with strict pre-match provenance. If those cannot be recovered, production certification remains blocked.
+
+**Important route forward:** V1.6 recovery is not a prerequisite for a separately labelled **ANALYSIS ONLY** OMI report containing fresh Market Intelligence CURRENT data. The existing V1.6 integration-v2 workflow can produce a `RESEARCH_INTEGRATION_ONLY` summary when the engine is absent, and the final gate can set `analysis_only=true` when production certification is unavailable, provided all other identity, source-generation, coverage and artifact gates pass. Keep every V1.6-dependent production prediction field unavailable. Do not label the workbook production-ready or betting eligible.
+
+### Can a current OMI report be issued now?
+
+**Not yet.** The currently persisted 533-row generation remains stale; the older 565-row reconciliation/MI source still has 32 IDs outside the locked cohort; the shared rolling-hour budget ledger is absent; and the scheduled 50-league validation still tests the wrong November dates. A fresh/current workbook cannot be certified from those files.
+
+The recommended delivery is now split into two lanes:
+1. **Priority A — current MI analysis-only report:** obtain a fresh exact-generation fixture/MI source, reconcile all 533 IDs and fixture lifecycle, pass recent-form/H2H and workbook/export gates, then generate and independently QA the XLSX with explicit unavailable reason codes. This lane does not need to wait for the original V1.6 engine.
+2. **Priority B — V1.6 production restoration:** separately recover the original approved engine and a same-generation provenance-complete ledger. Until then all production predictions and betting eligibility remain blocked.
+
+### Living handover maintenance
+
+The reusable operating prompt is now stored at:
+`docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`
+
+The single-writer **Oracle OMI Build & Forecast V3** task must maintain this handover and `MASTER_OMI_START_HERE.md` after every scheduled run and every material discovery/remediation. Each checkpoint must refresh the live HEAD, report-period/fixture manifest hashes and age, PR states, actual workflow artifact decisions, API-call and budget status, missing source coverage, V1.6 recovery status, secret diagnostic state, controlled XLSX/QA state, automation schedules, resolved/open blockers, exact next action and whether a user workflow is required. The independent validation and QA tasks remain read-only. Do not make repetitive empty commits; record a concise no-change check when appropriate.
+
+## 14. Current manual instruction
+
+Run only [the safe secret-presence diagnostic](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-secrets-presence-check.yml) on `main`. This makes zero provider requests. Do not run the provider refresh, one-click pipeline, final gate, export-resume or Excel export yet.
+
+After it finishes, report the two booleans (PRESENT/MISSING), not the secret values. The next technical work is to implement and test the shared atomic request ledger and full-run budget reservation; then correct the December date validator and rebuild the exact 533-fixture current MI generation. The first user-facing workbook target is the analysis-only current-MI report; V1.6 production recovery continues separately.
