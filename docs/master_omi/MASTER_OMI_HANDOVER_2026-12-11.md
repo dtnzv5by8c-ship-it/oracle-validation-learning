@@ -352,3 +352,20 @@ The single-writer **Oracle OMI Build & Forecast V3** task must maintain this han
 Run only [the safe secret-presence diagnostic](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-secrets-presence-check.yml) on `main`. This makes zero provider requests. Do not run the provider refresh, one-click pipeline, final gate, export-resume or Excel export yet.
 
 After it finishes, report the two booleans (PRESENT/MISSING), not the secret values. The next technical work is to implement and test the shared atomic request ledger and full-run budget reservation; then correct the December date validator and rebuild the exact 533-fixture current MI generation. The first user-facing workbook target is the analysis-only current-MI report; V1.6 production recovery continues separately.
+
+
+## 15. Recurring-task configuration refreshed — 11 December 2026
+
+The three ChatGPT task automations have been rechecked after updating their saved prompts. All three are currently enabled:
+
+| Task | Role | Verified next run (Africa/Johannesburg) | State |
+|---|---|---:|---|
+| Oracle OMI Build & Forecast V3 | Single-writer build/remediation; must maintain the living handover after every run | 19:00 | ENABLED |
+| Oracle Signal & Forecast Validation V3 | Independent read-only validation | 19:20 | ENABLED |
+| Oracle Master OMI Artifact QA V3 | Independent read-only artifact QA | 19:40 | ENABLED |
+
+The build task prompt has been refreshed to prioritize a current analysis-only OMI report with updated Market Intelligence CURRENT data, while keeping V1.6 production certification separate. It now explicitly updates this handover and `MASTER_OMI_START_HERE.md` after every scheduled run/material change. The validation and QA tasks remain read-only and now read the always-on prompt and living handover first.
+
+**Manual user action remains limited to one safe check:** run the secret-presence diagnostic on `main`. No provider refresh or OMI export should be launched until the shared request ledger, exact-generation data and other gates pass.
+
+Latest verified main HEAD before this handover update: `9fbeba642c06d06786699160621d19aa42485ea8` (11 Dec 2026 16:40:02 UTC). Recheck live main before relying on this SHA in any later session.
