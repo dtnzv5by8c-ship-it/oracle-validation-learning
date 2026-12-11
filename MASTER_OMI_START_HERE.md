@@ -194,3 +194,12 @@ Root cause was semantic conflation: expected post-match actual-result lifecycle 
 - Latest handover: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`. Read it after the always-on prompt for the full current blockers, PR/run state, source gaps and next action.
 - User action: run only the safe secret-presence check on main, select main, tick `confirm_safe_check`, and run. It makes zero provider calls and reports PRESENT/MISSING only.
 
+
+## Current continuation checkpoint — 11 December 2026
+
+- Safe diagnostic is complete: [Run 48836676716](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48836676716) confirms both FOOTYSTATS_API_KEY and MASTER_OMI_CANONICAL_PASSPHRASE are PRESENT; zero provider calls and zero quota used.
+- 50-League validator date defect is under controlled review: [PR #84](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/84) fixes the validator to load the locked report-period config and fail closed on mismatched inputs; [PR #85](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/85) wires manual inputs and scheduled config checkout, with regression tests before OpenFoot requests. Merge #84 first, then #85, only after CI checks pass.
+- Six date-window behavior scenarios were exercised locally; the committed regression test suite still requires GitHub CI confirmation.
+- No provider refresh, FootyStats request, one-click OMI pipeline, final gate or Excel export was dispatched. Do not manually dispatch these while the shared atomic rolling-hour budget ledger is absent.
+- Remaining release blockers are unchanged: stale 533-fixture generation; 533-vs-565 reconciliation mismatch; shared atomic 1,500-per-rolling-hour FootyStats ledger and full-run reservation; seven missing derivation files/two full season archives; canonical workbook hash discrepancy; and absence of a fresh, independently QA-passed analysis-only XLSX.
+- Current repair sequence and evidence are recorded in docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md, Section 17. Public repository only: dtnzv5by8c-ship-it/oracle-validation-learning.
