@@ -32,7 +32,7 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
 
     def test_window_contract_tests_run_before_provider_validation(self):
         contract_test = self.source.index("test_oracle_50_league_window_contract.py")
-        provider_validation = self.source.index("Validate OpenFoot API access")
+        provider_validation = self.source.index("Validate 50 governed league fixture sources")
         self.assertLess(contract_test, provider_validation)
 
     def test_no_stale_november_window_is_hardcoded(self):
