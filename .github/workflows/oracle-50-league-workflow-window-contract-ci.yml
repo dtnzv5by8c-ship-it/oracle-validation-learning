@@ -1,0 +1,25 @@
+name: Oracle 50-League Workflow Window Contract CI
+
+on:
+  push:
+    branches:
+      - fix/oracle-50-league-validator-workflow-window-20261211-v2
+    paths:
+      - ".github/workflows/oracle-50-league-live-fixture-source-validation.yml"
+      - "tests/test_oracle_50_league_workflow_window_contract.py"
+      - ".github/workflows/oracle-50-league-workflow-window-contract-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run workflow-window contract tests (no provider calls)
+        run: python -m unittest tests/test_oracle_50_league_workflow_window_contract.py -v
