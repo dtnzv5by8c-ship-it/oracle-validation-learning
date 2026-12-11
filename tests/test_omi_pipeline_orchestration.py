@@ -254,9 +254,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         for filename, job_id in guarded_jobs.items():
             workflow = self.read(filename)
             self.assertIn(
-                f"  {job_id}:\\n    concurrency:\\n"
-                "      group: oracle-footystats-global-budget\\n"
-                "      cancel-in-progress: false\\n"
+                f"  {job_id}:\n    concurrency:\n"
+                "      group: oracle-footystats-global-budget\n"
+                "      cancel-in-progress: false\n"
                 "      queue: max",
                 workflow,
                 filename,
