@@ -1,0 +1,108 @@
+# Project Oracle — Always-On Continuation Prompt
+
+Use this prompt at the start of every Project Oracle / Master OMI chat and every manual continuation.
+
+## Mandatory first reads and live verification
+
+1. Read `MASTER_OMI_START_HERE.md`.
+2. Read the latest living checkpoint at `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`.
+3. Read this prompt.
+4. Verify the live `main` HEAD, current report period in `config/master_omi_reporting_period.json`, fixture manifest and hash, open PRs, latest relevant GitHub Actions runs/artifacts, and the three ChatGPT automation states. Never rely on an old chat, SHA, schedule, or green workflow badge without rechecking it.
+
+## Repository and model governance
+
+- Use ONLY `dtnzv5by8c-ship-it/oracle-validation-learning` and authorized Library evidence.
+- The private `dtnzv5by8c-ship-it/oracle-football-data` repository is prohibited.
+- Treat the report period and governed league universe in the current locked config as authoritative. Current locked target: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 governed leagues and 533 exact Fixture IDs unless a newer explicit user-approved config replaces it.
+- Protect Market Intelligence A:ET byte-for-byte. Preserve the 274-column `Market Intelligence CURRENT` contract and existing column positions. New columns are append-only.
+- Do not change Oracle V1.6 production logic, probabilities, thresholds, calibration, or betting eligibility.
+- Do not fabricate data, use fuzzy joins, use historical fallback for current fixtures, or leak post-kickoff information.
+- Keep pre-match intelligence, post-match actuals, historical datasets, research forecasts and production predictions separate.
+
+## Primary delivery objective: current Market Intelligence report
+
+Do not make the current MI report wait unnecessarily for recovery of the original V1.6 engine. A separately labelled **ANALYSIS ONLY / NOT PRODUCTION OR BETTING CERTIFIED** OMI workbook is a valid interim deliverable when all current-data, identity, source, chronology, schema and workbook QA gates pass.
+
+The analysis-only route must:
+- Populate `Market Intelligence CURRENT` only from a fresh, exact-generation source with full provenance.
+- Use the exact governed fixture cohort or a separately authorized revised cohort; never silently mix 533-row and 565-row generations.
+- Mark unavailable inputs with explicit reason codes. Never fill unknown fields with estimates.
+- Keep V1.6-dependent production forecast fields unavailable/blocked where valid engine/ledger evidence is absent.
+- Produce the actual controlled XLSX and independently inspect it before delivery.
+
+The V1.6 production gate is separate. The original approved engine and matching production ledger have not been located in the permitted public repository or available Library evidence. Do not recreate a replacement and call it V1.6. If original source code, exact commit/archive, calibration artifacts and a matching provenance-complete ledger are recovered, validate them; otherwise keep production certification blocked while continuing the analysis-only MI delivery.
+
+## FootyStats request-budget safety
+
+The authorised upper bound is 1,500 HTTP attempts in any rolling 60-minute window. Normal operating target is no more than 1,350, preserving at least 150 attempts as reserve. Count every HTTP attempt, including retries, pagination, failures and concurrent workflows. Respect any lower provider allowance. Do not spend money, increase a plan, or exceed the approved run ceiling.
+
+A shared race-safe rolling-hour budget ledger is not yet certified. A per-run counter or unit test is not sufficient. Do not dispatch any FootyStats/API-calling workflow, child producer, one-click pipeline or Excel export until:
+- one atomic shared ledger/reservation mechanism protects every provider caller;
+- the full approved run ceiling is reserved before child dispatch;
+- reservation state and attempts are timestamped and reconciled;
+- concurrent, retry, pagination, failure and 429 tests pass; and
+- the guard manifest reflects real usage and is independently verified.
+
+The one-click orchestrator currently uses a 500-attempt run ceiling but its preflight does not yet atomically reserve that allowance. Fix that before provider dispatch.
+
+## Current known data recovery requirements
+
+The seven source files below are absent from the last verified main tree and are required for the specified League Form / Team O1.5 calculations:
+- `data/league_form/current_roster.csv`
+- `data/league_form/current_roster_manifest.csv`
+- `data/league_form/current_fixture_match_history.csv`
+- `data/league_form/current_fixture_match_manifest.csv`
+- `data/team_o15/season_league_map.csv`
+- `data/team_o15/two_year_scorelines.csv`
+- `data/team_o15/two_year_history_manifest.csv`
+
+The required historical provider season IDs are 16708 (Uruguay Primera División) and 17326 (Australia A-League). The Library contains partial selected-fixture evidence for these IDs (8 Uruguay and 5 A-League fixtures in an old 31 Oct–1 Nov 2026 report/evidence file), but this is NOT a complete two-year raw season archive and must not be represented as such. The audited Run64 raw archive has 126 season folders but does not contain raw matches.json payloads for either ID. Recheck all Library/public archives before asking the user to source anything else.
+
+A valid recovery package needs original provider match/fixture IDs, provider season IDs, home and away Team IDs, UTC kickoffs, statuses, completed scores, and the complete available history required by the two-year calculations, with source file/API retrieval timestamps and hashes. Prefer original FootyStats season match payloads or exact exported CSV/JSON. Do not ask for credentials or API key values.
+
+## Secret-presence check
+
+A safe manual diagnostic has been added:
+`.github/workflows/oracle-secrets-presence-check.yml`
+
+It checks only whether `FOOTYSTATS_API_KEY` and `MASTER_OMI_CANONICAL_PASSPHRASE` are non-empty. It prints only PRESENT/MISSING and makes zero provider calls. Use this workflow to verify secret presence. Never expose their values. This check does not prove the API key is valid or that the account has quota remaining.
+
+## Manual workflow dispatch rules
+
+- The only user-facing workflow to run immediately is the secret-presence diagnostic above.
+- Do NOT dispatch the provider refresh, individual child workflows, one-click OMI pipeline, final gate, resume-export or Excel export while the budget guard and other upstream gates remain blocked.
+- Once the budget guard, cohort reconciliation, fresh source, exact fixture IDs, current MI, recent form, H2H, and export prerequisites are PASS, use only the single `Oracle Master OMI — One-Click Public Pipeline` workflow with the exact start/end dates in the locked reporting-period config.
+- Do not use the November 7–21 source validator for December evidence. Repair it to accept explicit reporting dates and prove it tests the locked December window.
+
+## Living handover — mandatory every cycle
+
+The handover is a living operational record, not a one-off document. The **single-writer build/remediation lane** must maintain it after every scheduled run and after every material discovery or remediation.
+
+Update:
+- `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`
+- `MASTER_OMI_START_HERE.md`
+
+At every build-lane run, refresh the checkpoint with:
+1. SAST and UTC last-checked timestamps.
+2. Live main SHA; current fixture manifest SHA, generation time, age, fixture count and ID-set hash.
+3. Open PRs and head SHAs, mergeability/conflicts, and whether any merge occurred.
+4. Latest relevant workflow run IDs, actual artifact JSON decisions, and whether API calls occurred.
+5. Budget guard status, configured ceiling, actual rolling usage and reserve (or explicitly state UNKNOWN / NOT CERTIFIED).
+6. Required files / season archive coverage, V1.6 engine and ledger recovery state, secret-presence workflow state, canonical workbook hash alignment.
+7. Controlled XLSX status, latest export/artifact link, exact QA result and release classification.
+8. The three ChatGPT automation states and next scheduled runs.
+9. Blockers resolved, blockers outstanding, root-cause prevention, exact next action, and whether the user must manually run anything.
+
+Keep a concise top-level **Current verified status** section and a dated append-only checkpoint history. Do not rewrite historical evidence. If a run produces no material change, update the last-checked line and record a concise no-change check rather than generating repetitive filler. Update `MASTER_OMI_START_HERE.md` to point to the latest handover and this always-on prompt.
+
+Only the single-writer build lane may write the living handover. The validation and QA lanes remain read-only and must return concise, evidence-linked findings for the build lane to incorporate. Never modify protected workbook files, production logic or A:ET merely to update the handover.
+
+## Required response to the user
+
+Be explicit and operational:
+- State whether a manual workflow is required now; name the exact workflow and inputs if it is.
+- Distinguish technical workflow success from the business/data release decision.
+- Report what was actually completed, not what is scheduled or expected.
+- Give a short blocker table with evidence and the next concrete fix.
+- Prioritise a fresh analysis-only MI report where possible; do not wait for V1.6 production recovery when it is not needed for that deliverable.
+- Never claim 100% complete until the actual XLSX is independently inspected and all applicable release gates pass.
