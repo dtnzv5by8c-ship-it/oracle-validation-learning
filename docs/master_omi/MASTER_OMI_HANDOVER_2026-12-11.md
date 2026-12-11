@@ -466,3 +466,34 @@ This proves both repository secrets are configured and non-empty. It does not pr
 
 The main outstanding work is unchanged: implement/certify the shared atomic FootyStats budget ledger and full-run reservation; correct the November date-window validator; rebuild the exact current 533-fixture source/MI generation; recover or honestly mark the seven derivation inputs and season histories; reconcile workbook hashes; then deliver and independently QA the analysis-only XLSX. V1.6 production recovery remains separate.
 
+
+## 17. 50-League validator reporting-window remediation — 11 December 2026
+
+### Defect addressed
+
+The existing .github/workflows/oracle-50-league-live-fixture-source-validation.yml passed hard-coded 2026-11-07 / 2026-11-21 values to a validator whose target must follow the locked Master OMI reporting-period config. A successful run using those November dates was not valid evidence for the locked December cohort.
+
+### Remediation staged for review
+
+- **PR #84 — [Fix 50-league source validator reporting-window contract](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/84)**
+  Base: research/oracle-50-league-readiness-audit. The validator resolves the locked report window from the authoritative config; it removes the November defaults and fails closed for missing/unreadable/unlocked/invalid/reversed configuration, incomplete date pairs, or explicit dispatch dates that do not exactly match the locked report period. The output records report_period_id and whether the window came from the locked config or manual dispatch.
+
+- **PR #85 — [Wire 50-league validator workflow to locked OMI reporting dates](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/85)**
+  Base: main. The workflow adds explicit window_start / window_end inputs for manual runs and checks out the authoritative main reporting-period config for scheduled runs. It runs the six-case reporting-window regression suite before any OpenFoot source request. The old November date constants are removed.
+
+### Validation and safety state
+
+- Six resolver scenarios were exercised locally: locked-config schedule path; exact dispatch match; wrong-cohort rejection; incomplete input-pair rejection; reversed-window rejection; and unlocked-config rejection.
+- Six corresponding regression tests are committed in PR #84. GitHub Actions CI has not yet been observed for these PRs; keep both PRs draft until the changes are merged in dependency order and the test step passes.
+- PR #84 compares as 3 commits ahead / 0 behind its research-branch base. PR #85 compares as 1 commit ahead / 0 behind main. PR #85 depends on PR #84 landing in the research branch first.
+- No OpenFoot request, FootyStats request, provider refresh, one-click pipeline, final gate or Excel export was dispatched during this remediation. No FootyStats quota was consumed.
+- No workbook, Market Intelligence A:ET, CURRENT schema, or Oracle V1.6 production logic was changed.
+
+### Next action
+
+1. Review and merge PR #84 into research/oracle-50-league-readiness-audit only after its regression checks pass.
+2. Then merge PR #85 into main; it requires the validator code to be present on the checked-out research branch.
+3. Inspect the first post-merge scheduled validator output and confirm its report_period_id, window_start and window_end match the locked Master OMI config. A technically complete 50-row league board is source-validation evidence only; it is not a workbook release pass.
+4. Keep all FootyStats/API-producing and workbook-export workflows disabled until the shared atomic rolling-hour budget ledger, exact current cohort and all export gates pass.
+
+No user-side workflow dispatch is required at this point. If manually dispatching after both PRs merge, use the exact locked dates 2026-12-04 and 2026-12-16; any other window is rejected unless the authoritative report-period config has first been formally updated.
