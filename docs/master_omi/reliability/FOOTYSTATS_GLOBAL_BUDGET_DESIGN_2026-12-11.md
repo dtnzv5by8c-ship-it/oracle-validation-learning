@@ -2,7 +2,7 @@
 
 **Date:** 11 December 2026  
 **Repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only  
-**Status:** DESIGN / SERIALIZATION PREREQUISITE STAGED — **NOT ACTIVE; PROVIDER CALLS MUST REMAIN DISABLED**
+**Status:** SERIALIZATION MERGED — **SHARED LEDGER / CLIENT / RESERVATION NOT IMPLEMENTED; PROVIDER CALLS MUST REMAIN DISABLED**
 
 ## Policy
 
@@ -92,3 +92,11 @@ Do not set `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true` and do not dispatch prov
 7. an independent review confirms no provider call bypass remains.
 
 **Current decision:** serialization is staged; the ledger/client/reservation is not built or certified. Provider access remains OFF.
+
+## Serialization delivery — merged 11 December 2026
+
+- PR #92 merged to main as `4a637f873a63cb456d95de4c2c6eb0b4f8bd5903`.
+- All nine direct provider workflows now use `oracle-footystats-global-budget`, `cancel-in-progress: false`, `queue: max`, and retain the disabled `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true'` gate.
+- Offline CI Run 48844615743 passed all 20 orchestration/queue tests.
+- This satisfies only the shared-workflow serialization prerequisite. The durable ledger, client-side request interception, attempt persistence, atomic full-run reservation, child reservation propagation, settlement, leases/recovery and all-caller bypass audit described in this document remain outstanding.
+- Do not change the repository release variable to true or dispatch any provider workflow until every remaining activation requirement below is met.
