@@ -109,3 +109,12 @@ Be explicit and operational:
 - Give a short blocker table with evidence and the next concrete fix.
 - Prioritise a fresh analysis-only MI report where possible; do not wait for V1.6 production recovery when it is not needed for that deliverable.
 - Never claim 100% complete until the actual XLSX is independently inspected and all applicable release gates pass.
+
+## Latest verified additions — 11 December 2026
+
+- Safe secret diagnostic is complete: Run 48836676716 PASS; both FOOTYSTATS_API_KEY and MASTER_OMI_CANONICAL_PASSPHRASE are PRESENT; zero provider API calls and zero quota.
+- The encrypted V2.1.2 canonical CI payload is verified by no-provider Run 48840255313: decrypted whole-workbook SHA-256 `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e`; XLSX ZIP integrity PASS; plaintext deleted in the runner and not published. The 14-Nov foundation SHA `84f557...` and 15-Nov description-template SHA `781bf...` are distinct versions and were independently re-hashed from Library. Direct candidate A:ET comparison remains mandatory at workbook QA.
+- 50-league date validator remediation is staged: PR #84 (`fix/oracle-50-league-window-contract-20261211`) adds locked config resolution and six regression tests; PR #85 (`fix/oracle-50-league-validator-workflow-window-20261211`) wires explicit dates and main config checkout. Both remain draft/unmerged; merge #84 into the research base, validate, then #85 into main. Do not treat November runs as December evidence.
+- The three Project Oracle scheduled tasks are currently enabled: Build V3 :00, Signal Validation V3 :20, Artifact QA V3 :40 Africa/Johannesburg. Build and QA were re-enabled after a live state check found them paused; recheck live states and run histories on every cycle.
+- No manual diagnostic is required now. No provider refresh or export may be dispatched until the shared atomic rolling-hour budget ledger and full-run reservation are built and certified, and exact-cohort freshness/identity and workbook gates pass.
+- See the latest living checkpoint in `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`, Sections 17–20, and update the handover plus Start Here after every material build-lane run.
