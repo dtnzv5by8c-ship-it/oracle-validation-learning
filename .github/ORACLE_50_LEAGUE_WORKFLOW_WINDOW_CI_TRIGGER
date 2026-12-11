@@ -1,0 +1,2 @@
+RUN_ORACLE_50_LEAGUE_WORKFLOW_WINDOW_CI=1
+Offline workflow contract CI trigger; no provider calls.
