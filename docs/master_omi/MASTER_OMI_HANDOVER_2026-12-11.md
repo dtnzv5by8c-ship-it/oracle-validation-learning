@@ -779,3 +779,18 @@ This section supersedes earlier schedule, PR and data freshness statements where
 4. **OPEN — automation diagnostics.** Schedule registry remains active, but the Build/QA recorded failed labels need an exposed runtime exception or a clean subsequent execution before declaring the run layer healthy.
 
 No user workflow dispatch is required or safe at this checkpoint. No provider spend occurred. No changes were made to protected workbook cells or Oracle V1.6.
+
+
+## 27. Cumulative reporting-period API allowance — mandatory cap clarification — 11 December 2026, 23:27 SAST
+
+The 500-attempt approved allowance for this reporting-period refresh is a **cumulative period ceiling**, separate from the 1,500-attempt rolling-60-minute provider hard cap.
+
+- The locked current manifest `data/fixtures/governed_50league_current_manifest.json` records `api_requests_used=317` and `api_request_ceiling=500`.
+- The authorised Library / Oracle memory-pack record explicitly states 317 of 500 total attempts were already used and only **183 attempts remain** for this reporting period.
+- Never treat a new one-click dispatch as receiving a fresh 500. Do not reset this total or dispatch a child workflow with more than 183 remaining attempts.
+- A 183-attempt refresh may be insufficient. If an evidence-based preflight cannot complete the required refresh inside 183, it must stop before the first provider request. Do not spend the 183 partially and then claim a complete/current generation.
+- Any increase above the remaining 183 requires Nolan's explicit new aggregate allowance approval. “Continue to completion” does not reset or increase the previously approved provider-spend ceiling.
+- The shared budget implementation must enforce both controls independently: (1) the cumulative remaining report-period allowance, currently 183; and (2) the 1,500-attempt rolling-hour hard ceiling, with 1,350 operating target and 150 reserve. It must also reconcile any known historical consumption conservatively before declaring itself ACTIVE.
+- Current pipeline code contains `APPROVED_MAX_API_REQUESTS=500` as a per-run constant. Although the provider guard presently prevents execution, this constant must be replaced by a remaining-period allowance backed by the shared controller before any future run. A successful unit test or a green queue workflow is not sufficient.
+
+**Decision:** provider access remains OFF. No API request or workflow dispatch was made in this continuation. Treat 183 as the maximum known remaining period allowance unless Nolan separately authorizes an increase.
