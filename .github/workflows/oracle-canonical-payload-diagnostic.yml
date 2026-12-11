@@ -1,0 +1,85 @@
+name: Oracle Canonical Payload Hash Diagnostic (No Provider Calls)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/ORACLE_CANONICAL_HASH_TRIGGER"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-canonical-payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Verify one-time marker for push-triggered execution
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .github/ORACLE_CANONICAL_HASH_TRIGGER
+          grep -qx "RUN_CANONICAL_HASH_DIAGNOSTIC=1" .github/ORACLE_CANONICAL_HASH_TRIGGER
+
+      - name: Decrypt in temporary runner storage and verify SHA-256
+        env:
+          MASTER_OMI_CANONICAL_PASSPHRASE: ${{ secrets.MASTER_OMI_CANONICAL_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          CANONICAL_NAME="Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx"
+          ENCRYPTED_PATH="ci/canonical/${CANONICAL_NAME}.gpg"
+          EXPECTED_SHA="9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e"
+          WORK_DIR="${RUNNER_TEMP}/oracle-canonical-hash"
+          PLAINTEXT_PATH="${WORK_DIR}/${CANONICAL_NAME}"
+          mkdir -p "${WORK_DIR}"
+          trap 'rm -f "${PLAINTEXT_PATH}"' EXIT
+
+          if [ -z "${MASTER_OMI_CANONICAL_PASSPHRASE:-}" ]; then
+            echo "::error::CANONICAL_HASH_DIAGNOSTIC_BLOCKED_PASSPHRASE_MISSING"
+            exit 1
+          fi
+          if [ ! -s "${ENCRYPTED_PATH}" ]; then
+            echo "::error::CANONICAL_HASH_DIAGNOSTIC_BLOCKED_ENCRYPTED_PAYLOAD_MISSING"
+            exit 1
+          fi
+
+          printf '%s' "${MASTER_OMI_CANONICAL_PASSPHRASE}" |             gpg --quiet --batch --yes --pinentry-mode loopback --passphrase-fd 0               --output "${PLAINTEXT_PATH}" --decrypt "${ENCRYPTED_PATH}"
+
+          test -s "${PLAINTEXT_PATH}"
+          unzip -tqq "${PLAINTEXT_PATH}"
+          ACTUAL_SHA="$(sha256sum "${PLAINTEXT_PATH}" | awk '{print $1}')"
+          SIZE_BYTES="$(stat -c '%s' "${PLAINTEXT_PATH}")"
+
+          if [ "${ACTUAL_SHA}" != "${EXPECTED_SHA}" ]; then
+            echo "::error::CANONICAL_HASH_DIAGNOSTIC_MISMATCH expected=${EXPECTED_SHA} actual=${ACTUAL_SHA}"
+            exit 1
+          fi
+
+          {
+            echo "## Oracle canonical payload integrity"
+            echo
+            echo "- **Status:** PASS"
+            echo "- **Expected SHA-256:** `${EXPECTED_SHA}`"
+            echo "- **Verified SHA-256:** `${ACTUAL_SHA}`"
+            echo "- **Plaintext size:** ${SIZE_BYTES} bytes"
+            echo "- **ZIP integrity:** PASS"
+            echo "- **Provider API calls:** 0"
+            echo "- **FootyStats quota used:** 0"
+            echo "- **Plaintext workbook published:** NO"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          echo "canonical_sha256=${ACTUAL_SHA}"
+          echo "canonical_size_bytes=${SIZE_BYTES}"
+          echo "provider_api_calls=0"
+          echo "quota_used=0"
+          echo "plaintext_published=false"
