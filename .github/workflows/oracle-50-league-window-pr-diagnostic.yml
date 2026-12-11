@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Checkout main for trigger marker verification
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
       - name: Verify restricted one-time trigger marker
         if: ${{ github.event_name == 'push' }}
         shell: bash
