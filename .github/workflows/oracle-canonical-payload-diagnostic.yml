@@ -69,8 +69,8 @@ jobs:
             echo "## Oracle canonical payload integrity"
             echo
             echo "- **Status:** PASS"
-            echo "- **Expected SHA-256:** `${EXPECTED_SHA}`"
-            echo "- **Verified SHA-256:** `${ACTUAL_SHA}`"
+            echo "- Expected SHA-256: ${EXPECTED_SHA}"
+            echo "- Verified SHA-256: ${ACTUAL_SHA}"
             echo "- **Plaintext size:** ${SIZE_BYTES} bytes"
             echo "- **ZIP integrity:** PASS"
             echo "- **Provider API calls:** 0"
