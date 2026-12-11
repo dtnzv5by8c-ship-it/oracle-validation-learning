@@ -497,3 +497,42 @@ The existing .github/workflows/oracle-50-league-live-fixture-source-validation.y
 4. Keep all FootyStats/API-producing and workbook-export workflows disabled until the shared atomic rolling-hour budget ledger, exact current cohort and all export gates pass.
 
 No user-side workflow dispatch is required at this point. If manually dispatching after both PRs merge, use the exact locked dates 2026-12-04 and 2026-12-16; any other window is rejected unless the authoritative report-period config has first been formally updated.
+
+## 18. Canonical V2.1.2 encrypted payload hash verification — 11 December 2026, 19:48 SAST
+
+### Verified canonical versions
+
+- Library copy `Oracle_Master_OMI_Report_FINAL_14Nov2026_FOOTYSTATS_APPENDED_ET_FIXED.xlsx` was materialized and SHA-256 verified as `84f557fdc297169a47a66458ba6ea9421ae94d003f71e7b55ccc96fbcd1761f1`, exactly matching the 14 November foundation record.
+- Library copy `Oracle_Master_OMI_Report_TEMPLATE_LOCKED_WITH_HEADING_DESCRIPTIONS_15Nov2026.xlsx` was materialized and SHA-256 verified as `781bfba120751e1a5995f762729639e1cc3b7317c4e44aa42dc5c77eae152c19`, matching its separate description-complete template record.
+- The V2.1.2 canonical CI payload is a distinct version: `ci/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx.gpg`. The V2.1.2 template pointer records expected whole-workbook SHA-256 `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e` and A:ET surface hash `b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564`.
+
+### Safe CI verification
+
+- Added `.github/workflows/oracle-canonical-payload-diagnostic.yml` with manual and restricted marker-path triggers. It decrypts only into GitHub runner temporary storage, verifies XLSX ZIP integrity and exact SHA-256, deletes the plaintext on exit, and does not upload or publish the workbook.
+- Clean verification: [Run 48840255313 — SUCCESS](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48840255313). Decrypted SHA-256 exactly matched `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e`; size 4,800,304 bytes; ZIP integrity PASS; provider API calls 0; FootyStats quota used 0; plaintext published false.
+- An initial diagnostic run (48839920293) had shell-summary quoting warnings despite the exact hash gate passing. The quoting was corrected in workflow commit `15697c95a38c4969154ac6c57428a6a355ea6efc`; the clean rerun above has no `command not found` output.
+- Result: the apparent `84f557...` vs `9a02da...` mismatch is explained by different named/template versions. The 14 November foundation and 15 November description-complete template are not the V2.1.2 encrypted CI canonical. The CI canonical payload hash is now verified.
+- Scope limitation: this diagnostic did not recalculate the cell-level A:ET surface hash; it verified the exact complete encrypted canonical binary and ZIP structure. Keep the direct A:ET candidate-vs-canonical comparison in the actual workbook export QA gate.
+
+## 19. Project Oracle scheduled-task state corrected — 11 December 2026, 19:49 SAST
+
+The saved automation state was rechecked through the task control service. The earlier handover statement that all three tasks were enabled was stale: Build V3 and Artifact QA V3 were actually paused. Both have now been re-enabled and all three were rechecked active.
+
+| Task | Role | Verified next run (Africa/Johannesburg) | State |
+|---|---|---:|---|
+| Oracle OMI Build & Forecast V3 | Single-writer build/remediation and living-handover writer | 20:00 | ENABLED |
+| Oracle Signal & Forecast Validation V3 | Independent read-only validation | 20:20 | ENABLED |
+| Oracle Master OMI Artifact QA V3 | Independent read-only workbook/artifact QA | 20:40 | ENABLED |
+
+Re-enabling schedules does not mean a provider workflow has run or that the report is released. The build task remains bound by the shared-budget hard gate; validation and QA remain read-only. Latest recorded prior runs are 3 Dec for Build, 11 Dec 17:27 UTC for Signal Validation, and 16 Nov for Artifact QA. The newly enabled tasks have not yet produced a new run in this checkpoint.
+
+## 20. Current continuation decision — 11 December 2026, 19:49 SAST
+
+- Safe secret check: PASS; both required secrets present, no values exposed.
+- V2.1.2 canonical payload SHA and XLSX ZIP integrity: PASS; distinct foundation/template hashes clarified.
+- 50-league validator date defect: PR #84 and PR #85 are still draft. Six resolver behavior tests passed in a local test harness; committed GitHub CI has not yet been observed. PR #84 must land in the research base before PR #85 is merged to main.
+- Shared FootyStats rolling-hour ledger/reservation: NOT IMPLEMENTED / NOT CERTIFIED. Keep provider calls OFF; do not dispatch refresh or one-click OMI pipeline.
+- Current 533-fixture source: still stale under the 60-minute rule; old 565-row source mismatch remains unresolved.
+- Seven derivation files, complete season archives 16708 and 17326, and the fresh controlled analysis-only XLSX remain outstanding. No actual 4–16 Dec XLSX has passed independent QA.
+- No workflow, provider, spend, workbook or Oracle V1.6 production changes were made beyond the two validator draft PRs, the read-only canonical diagnostic, and task re-enablement.
+- **Manual user action now:** none. Do not dispatch any provider refresh, one-click pipeline, final gate, resume-export or Excel export. Continue offline source/budget remediation and wait for the technical gates, not a user-triggered workflow, to be ready.
