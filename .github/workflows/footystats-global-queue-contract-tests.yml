@@ -1,0 +1,46 @@
+name: FootyStats Global Provider Queue Contract Tests
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/oracle-footystats-form-rebuild.yml"
+      - ".github/workflows/oracle-public-fixture-actuals-integrity.yml"
+      - ".github/workflows/oracle-public-selected50-current-gap-probe.yml"
+      - ".github/workflows/footystats-selected50-catalogue-resolver.yml"
+      - ".github/workflows/oracle-public-schedule-difference-diagnostic.yml"
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - ".github/workflows/oracle-public-fixture-reconciliation.yml"
+      - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
+      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+      - "tests/test_omi_pipeline_orchestration.py"
+      - ".github/workflows/footystats-global-queue-contract-tests.yml"
+  push:
+    branches:
+      - fix/footystats-global-provider-serialization-20261211-v2
+    paths:
+      - ".github/workflows/oracle-footystats-form-rebuild.yml"
+      - ".github/workflows/oracle-public-fixture-actuals-integrity.yml"
+      - ".github/workflows/oracle-public-selected50-current-gap-probe.yml"
+      - ".github/workflows/footystats-selected50-catalogue-resolver.yml"
+      - ".github/workflows/oracle-public-schedule-difference-diagnostic.yml"
+      - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - ".github/workflows/oracle-public-fixture-reconciliation.yml"
+      - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
+      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+      - "tests/test_omi_pipeline_orchestration.py"
+      - ".github/workflows/footystats-global-queue-contract-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline orchestration and provider-queue contracts
+        run: python -m unittest tests/test_omi_pipeline_orchestration.py -v
