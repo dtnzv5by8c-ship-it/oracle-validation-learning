@@ -4,6 +4,13 @@
 
 ## Latest continuation checkpoint — 11 December 2026
 
+## Always-on continuation and current operator check
+
+- Reusable prompt: `docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`. Use it at the start of every new chat and manual continuation.
+- Latest handover: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`. The single-writer build lane must update it after every scheduled run and every material change.
+- Safe credential-presence check: [Oracle Safe Secret Presence Check (No Provider Calls)](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-secrets-presence-check.yml). User should run this on `main`; it checks only non-empty status and makes zero provider calls.
+- Priority delivery: a fresh analysis-only OMI workbook with updated Market Intelligence CURRENT data can proceed without V1.6 production predictions, once source, budget, identity and workbook gates pass. Do not dispatch provider workflows yet.
+
 Read `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` first. It contains the current live repository state, release blockers, exact workflow instructions, remediation order, and the ready-to-paste next-chat prompt. Do not dispatch provider workflows until its prerequisites pass.
 
 ## Canonical Master OMI
