@@ -118,3 +118,13 @@ Be explicit and operational:
 - The three Project Oracle scheduled tasks are currently enabled: Build V3 :00, Signal Validation V3 :20, Artifact QA V3 :40 Africa/Johannesburg. Build and QA were re-enabled after a live state check found them paused; recheck live states and run histories on every cycle.
 - No manual diagnostic is required now. No provider refresh or export may be dispatched until the shared atomic rolling-hour budget ledger and full-run reservation are built and certified, and exact-cohort freshness/identity and workbook gates pass.
 - See the latest living checkpoint in `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`, Sections 17–20, and update the handover plus Start Here after every material build-lane run.
+## Latest verified continuation — 11 December 2026, 20:07 SAST
+
+- Date validator PR #87 is merged to `research/oracle-50-league-readiness-audit` as `b24bd2e960f5dd108acbf45749b86f8be2ba3510`. Run 48842289123 passed Python compile and all six locked-window tests.
+- Workflow PR #90 is merged to `main` as `41e8a380e5ff77606fa4ed6082bf97bd0393e77e`. Run 48843276744 passed all five workflow contract tests. Manual start/end dates are required, scheduled runs read the authoritative main report config, and regression tests run before OpenFoot validation. Recheck the first actual December window result after merge.
+- Superseded PRs #84, #85 and #88 are closed. Do not cite them as open dependencies.
+- Shared FootyStats serialization is staged in draft PR #91. Run 48843738593 passed 20 offline tests. This does not implement request counting, atomic quota reservation, rolling-hour ledger, crash recovery or the one-click 500-attempt full reservation. PR #91 must remain distinct from actual quota-ledger completion; no provider calls are allowed.
+- Superseded queue PRs #86 and #89 are closed. Current PR #91: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/91.
+- Live automation recheck: Build V3 executed at 20:00 SAST but its task state is currently paused; Signal Validation and Artifact QA remain enabled. Re-enable Build V3 and verify via task registry. Do not conflate schedule activation with a successful build or XLSX release.
+- OMI release remains blocked by stale 533-row source, 533-vs-565 generation mismatch, missing shared atomic budget/reservation, seven source files and complete seasons 16708/17326, no fresh controlled XLSX and missing authentic V1.6 production evidence. Maintain analysis-only as the priority once all non-V1.6 gates pass.
+- No provider refresh or OMI export dispatch is authorized until the actual shared ledger/client/full-run reservation is built and certified. Update this handover and Start Here after each build-lane run.
