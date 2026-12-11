@@ -2,6 +2,10 @@
 
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
+## Latest continuation checkpoint — 11 December 2026
+
+Read `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` first. It contains the current live repository state, release blockers, exact workflow instructions, remediation order, and the ready-to-paste next-chat prompt. Do not dispatch provider workflows until its prerequisites pass.
+
 ## Canonical Master OMI
 
 - Canonical workbook foundation: `Oracle_Master_OMI_Report_FINAL_14Nov2026_FOOTYSTATS_APPENDED_ET_FIXED.xlsx`
