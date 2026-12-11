@@ -672,3 +672,41 @@ The independent Signal & Forecast Validation V3 run recorded at 19:18 SAST ident
 - The shared concurrency queue being merged is not permission to run any provider workflow. Do not set `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true` or dispatch provider, one-click, final-gate or export jobs until the actual ledger/client/reservation and all data/workbook gates pass.
 - **User action:** none now. Do not ask the user to run a provider or export workflow. Continue offline build/remediation and authorized source recovery.
 
+
+
+## 25. Single-writer continuation — 11 December 2026, 21:02 SAST / 19:02 UTC
+
+### Live source-of-truth recheck
+- Live main observed at 292baa097f998550226bab1738346f16b2622616 (commit message: Mark provider serialization merged while keeping ledger gate blocked).
+- Locked config config/master_omi_reporting_period.json is unchanged; Git blob SHA a47a88a34513cee3abc74eb0bb9bafd797c9ba57. Period remains OMI-2026-12-04_2026-12-16, 4–16 December 2026 UTC inclusive, 50 governed leagues, 533 original exact Fixture IDs, 500 maximum attempts per authorised run.
+- Current manifest: data/fixtures/governed_50league_current_manifest.json; Git blob SHA 9d7018fadc78bfb97483e8b8bc8c8bf209d6478a; generated 2026-12-04T22:31:22Z; 533 rows / 533 unique Fixture IDs. At this checkpoint its age is approximately 164.52 hours, versus the 60-minute freshness ceiling: FAIL.
+- Previously independently verified sorted exact Fixture-ID set SHA-256 remains a135d8301e52feec2747090f259f79a867915ecf2f768e7b78fcd64a338f4a3b. Current MI CSV membership is 533/533 against the locked spine. This is historical membership evidence only, not current freshness or lifecycle requalification.
+- The separate legacy 565-row generation remains 533 shared IDs plus 32 explicit old-generation-only IDs. The IDs are not duplicates and must not be silently removed or mixed into the locked 533-row cohort.
+
+### PR, CI and workflow status
+- PR #87 is merged to the research readiness branch; validator CI Run 48842289123 passed six locked-window regression tests and compile.
+- PR #90 is merged to main as 41e8a380e5ff77606fa4ed6082bf97bd0393e77e; workflow contract CI Run 48843276744 passed five tests. A real post-merge December source-validation JSON is still absent.
+- PR #92 is merged to main as 4a637f873a63cb456d95de4c2c6eb0b4f8bd5903; Run 48844615743 passed 20 offline serialization/queue tests. All nine direct FootyStats workflows share the non-cancelling queue. This is not a numerical quota ledger.
+- Current open draft PRs observed: #81 (CURRENT mapping / historical goal and xG repair; pending controlled export and QA) and #83 (archived pre-match MI reconciliation; 532/533 exact full identity/chronology matches, one fixture excluded for kickoff mismatch). Neither is a fresh controlled report release. No other open PR surfaced in the current Master OMI / budget searches; search scope is not a substitute for a complete GitHub Actions dashboard.
+- The commit-scoped push-run lookup for current main returned no associated runs. It does not prove that no independently triggered workflow is active; no producer workflow was dispatched, rerun or cancelled in this cycle.
+
+### Provider budget and source recovery
+- Provider/API requests this build cycle: 0. No provider spend, OpenFoot or FootyStats call, workflow dispatch, export or final gate was performed.
+- The merged queue remains only a serialization prerequisite. The durable shared rolling-60-minute 1,500-attempt ledger, 1,350 operating target, 150 reserve, atomic full 500-attempt pre-child reservation, per-attempt retry/page/failure accounting, reservation propagation/settlement, leases/crash recovery and race/429/retry/interruption tests remain NOT IMPLEMENTED / NOT CERTIFIED. Keep all provider paths gated OFF; do not enable FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE.
+- Repeated authorised Library search for the seven exact League Form / Team O1.5 filenames did not recover any of those files. The search returned prior coverage audits and stale OMI artefacts only; no substitute dataset admitted.
+- Complete two-year raw histories for seasons 16708 (Uruguay) and 17326 (Australia A-League) remain unavailable. Prior Library material documents only 8 and 5 selected-fixture fragments respectively; the known Run64 archive omitted both complete season payloads. These fragments are not full histories.
+- Canonical binary discrepancy remains governed by the previously verified encrypted V2.1.2 payload check; candidate workbook A:ET direct cell/type comparison remains required on a new real export.
+
+### Workbook, model and automation state
+- No new controlled analysis-only XLSX is available or independently QA-passed. Latest independent Artifact QA result (run 7da524b4-49e4-8330-836e-503b20db4621) found NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED; workbook-level inspections were correctly not run on an unchanged stale review copy.
+- 274-column CURRENT contract, formula/cached-value integrity, heading comments, provenance, supporting tabs and direct A:ET candidate equality remain unverified for a fresh current-period export. A:ET remains untouched.
+- Authentic Oracle V1.6 engine/ledger remains UNAVAILABLE / BLOCKED. All V1.6-dependent fields must stay explicitly UNAVAILABLE/BLOCKED. Any eventual workbook must be labelled ANALYSIS ONLY and not production-ready or betting-eligible.
+- Live automation registry check: Build & Forecast V3 enabled/active (single writer; its current scheduled execution was in progress at inspection); Signal & Forecast Validation V3 enabled/active (read-only; latest recorded audit completed); Artifact QA V3 was found paused and has now been re-enabled, confirmed active, next scheduled at 21:40 SAST. Its next run remains read-only. Other legacy Oracle/OMI tasks are paused/finished and are not part of the three governed lanes.
+- No user action is required. No provider workflow or manual export should be run by the user.
+
+### Completed in this cycle and next action
+- Re-read the three mandatory continuation documents and the locked config from live main.
+- Reconciled current 533-ID membership evidence against the distinct legacy 565-row set without changing the cohort.
+- Re-ran authorised Library discovery for the exact missing source filenames and target season archives; no admissible complete source recovered.
+- Re-enabled the paused independent Artifact QA V3 schedule; verified it is active.
+- Next action: implement the actual durable shared budget/atomic reservation across every provider caller and certify it independently; in parallel continue exact-source recovery and reconcile the 533/565 generation provenance. Only after all non-V1.6 gates pass may the single-writer lane create a fresh analysis-only workbook for independent binary QA. V1.6 certification remains a separate decision.
