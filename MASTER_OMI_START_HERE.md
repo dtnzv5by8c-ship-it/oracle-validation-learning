@@ -4,7 +4,7 @@
 
 ## Latest continuation checkpoint — 11 December 2026
 
-**Current verified main HEAD:** `9fbeba642c06d06786699160621d19aa42485ea8` (recheck live before relying on it).
+**Current verified main HEAD:** `515e435c06a5a3fb6e62a2876d72228501c5ea7c` (verified 11 Dec 2026 16:56 UTC; recheck live before relying on it).
 
 
 
@@ -190,3 +190,15 @@ Before the next export after failed runs 47552492156 / 47552509949, read:
 - Latest corresponding section in `docs/master_omi/ORACLE_MEMORY_PACK.md`
 
 Root cause was semantic conflation: expected post-match actual-result lifecycle values were being classified as provider retrieval debt. Public main now has a narrow allow-list for the approved actuals headings and exact lifecycle states; these are tracked in separate OMI REBUILD QA column M, not counted as usable coverage. Generic/unknown `PENDING` and unexplained blanks still block export. Regression CI [47553050342](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47553050342) passed all 11 stages, with one workbook-dependent skip. The next exact-period dates-only One-Click run must materialise and independently verify the new workbook; no provider refresh is needed or authorised for this pinned-snapshot route. Do not claim workbook certification until the new artifact is inspected.
+
+
+## Current status — 11 December 2026 18:56 SAST
+
+- Locked target remains `OMI-2026-12-04_2026-12-16`, 4–16 December UTC, 50 leagues, original 533 exact provider Fixture IDs.
+- The 533-row fixture manifest was generated 4 December and is approximately 162h 25m old; freshness gate is 60 minutes. No current analysis-only XLSX has passed independent QA.
+- 565-row reconciliation remains blocked (32 out-of-scope IDs); the live 50-league validator still hard-codes November dates and is not December evidence.
+- Shared atomic rolling-hour FootyStats ledger is absent; all provider calls remain OFF. Do not dispatch provider or export workflows.
+- Latest main: `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Latest actual decisions: duplicate reconciliation BLOCKED; V1.6 readiness BLOCKED. V1.6 recovery remains separate from the priority analysis-only report.
+- Latest handover: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`. Read it after the always-on prompt for the full current blockers, PR/run state, source gaps and next action.
+- User action: run only the safe secret-presence check on main, select main, tick `confirm_safe_check`, and run. It makes zero provider calls and reports PRESENT/MISSING only.
+
