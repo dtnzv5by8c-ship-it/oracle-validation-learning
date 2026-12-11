@@ -710,3 +710,72 @@ The independent Signal & Forecast Validation V3 run recorded at 19:18 SAST ident
 - Re-ran authorised Library discovery for the exact missing source filenames and target season archives; no admissible complete source recovered.
 - Re-enabled the paused independent Artifact QA V3 schedule; verified it is active.
 - Next action: implement the actual durable shared budget/atomic reservation across every provider caller and certify it independently; in parallel continue exact-source recovery and reconcile the 533/565 generation provenance. Only after all non-V1.6 gates pass may the single-writer lane create a fresh analysis-only workbook for independent binary QA. V1.6 certification remains a separate decision.
+
+
+## 26. Current live continuation and independent QA — 11 December 2026, 23:21 SAST / 21:21 UTC
+
+This section supersedes earlier schedule, PR and data freshness statements where they conflict with the live evidence below. It records a build/validation/QA continuation cycle; it does not claim report release.
+
+### Live repository, locked cohort and source integrity
+
+- Authorised repository only: `dtnzv5by8c-ship-it/oracle-validation-learning`.
+- Live main HEAD at the start of this cycle: `b155f18143d6a9745c118c7fc4ae64f425e5ba14` (documentation pointer update). Latest underlying code/evidence baseline referenced by the preceding build result: `292baa097f998550226bab1738346f16b2622616`.
+- Locked config SHA: `a47a88a34513cee3abc74eb0bb9bafd797c9ba57`; report ID `OMI-2026-12-04_2026-12-16`; exact UTC inclusive dates 2026-12-04 through 2026-12-16; 50 governed leagues; 533 original exact provider Fixture IDs; configured per-run ceiling 500.
+- Manifest SHA: `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`; generated `2026-12-04T22:31:22.951470Z`; 533 rows / 533 unique IDs; 39 season IDs with fixtures. At this checkpoint it is approximately 166.8 hours old; freshness ceiling is 60 minutes: FAIL.
+- Fetched the live fixture-spine CSV and current FootyStats MI CSV directly from main and independently compared exact IDs plus identity fields:
+  - Fixture spine: 533 rows / 533 unique IDs; blob SHA `03489e661c17fd55fdc6ce65c235afe139f4d071`.
+  - Current MI CSV: 533 rows / 533 unique IDs; blob SHA `8aef620b1a6b1f236d45c49eef11b7f4ffabcd95`; raw CSV has 834 columns (not the workbook's 274-column CURRENT contract).
+  - Missing IDs: 0; additional IDs: 0; kickoff, ordered home/away provider Team IDs, season IDs and league codes mismatches: 0.
+  - This proves exact membership/identity parity for the persisted generation, not freshness or valid lifecycle status.
+- Freshness watchdog [Run 48870080996](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48870080996) technically succeeded, but its actual business decision was `EXPLICIT_REFRESH_REQUIRED`, reason `stale_or_past_kickoff`, period 2026-12-04 to 2026-12-16, provider dispatch `NOT_AUTOMATIC; requires explicit authorization`. At the watchdog execution it measured age 597,740.6 seconds, 533 rows / unique IDs and 294 past kickoffs. No provider request was made.
+- Prior independent current-snapshot audit recorded 524 provider statuses incomplete and 9 suspended. Past-kickoff lifecycle must be requalified from admissible current evidence; no result status was inferred.
+- Keep the distinct legacy 565-row reconciliation separate: it shares the locked 533 IDs and contains 32 old-generation-only IDs. Do not call them duplicates, trim them or combine generations.
+
+### PRs and CI — current corrected state
+
+- PR #87 merged to research readiness branch as `b24bd2e960f5dd108acbf45749b86f8be2ba3510`; locked-window validator compile and six regression tests passed in [Run 48842289123](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48842289123).
+- PR #90 merged to main as `41e8a380e5ff77606fa4ed6082bf97bd0393e77e`; five workflow-window contract tests passed in [Run 48843276744](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48843276744). The previous November hard-coded date window was removed. A real current December source-validation result remains unproven.
+- PR #92 merged to main as `4a637f873a63cb456d95de4c2c6eb0b4f8bd5903`; 20 provider queue tests passed in [Run 48844615743](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48844615743). Nine provider callers are serialized through a non-cancelling queue. This is not a shared numerical quota ledger.
+- Current open drafts include [PR #81](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81) (historical goal/xG remediation; dirty/not mergeable in the live PR metadata) and [PR #83](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/83) (archived pre-match cache reconciliation; 532/533 full-identity/chronology matches, one kickoff mismatch). Neither is a fresh current-source generation or a controlled workbook release.
+- Superseded PRs #84/#85 and prior queue PRs are not current dependencies; treat #87/#90/#92 as the current merged remediations.
+
+### Provider safety and source recovery
+
+- Provider/API attempts during this continuation: 0. No FootyStats/OpenFoot call, provider dispatch, one-click dispatch, final gate or export was performed.
+- The shared FootyStats workflow queue is merged, but the durable shared rolling-60-minute 1,500-attempt ledger, 1,350 operating target, 150 reserve, per-attempt accounting, atomic full-run reservation, child reservation propagation/settlement and crash/recovery/race/retry/pagination/429 tests remain NOT IMPLEMENTED / NOT CERTIFIED. Keep `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE` OFF. Do not run provider or export workflows.
+- An exhaustive paged authorized Library search (15 pages / up to 375 search results) did not recover any of the seven exact files:
+  `data/league_form/current_roster.csv`,
+  `data/league_form/current_roster_manifest.csv`,
+  `data/league_form/current_fixture_match_history.csv`,
+  `data/league_form/current_fixture_match_manifest.csv`,
+  `data/team_o15/season_league_map.csv`,
+  `data/team_o15/two_year_scorelines.csv`,
+  `data/team_o15/two_year_history_manifest.csv`.
+- The same search did not recover the complete two-year FootyStats match-history payloads for season 16708 (Uruguay Primera División) or 17326 (Australia A-League). Previously surfaced selected-fixture fragments and the Oct 30 coverage workbook are not complete archives and are not admissible replacements.
+- Preserve source-unavailable reasons; do not fabricate, approximate or infer missing historical inputs.
+
+### Controlled workbook and release QA
+
+- The latest workflow artifact available for the relevant Master OMI export remains [Run 47617088257](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/47617088257), artifact `15974150965`, “OMI Report 06 Dec 2026 N1”, created 2026-12-06 06:20 UTC, ZIP SHA-256 `a6576e5577365bf94ca93ccf56eab2b78ccf4875dadaf29c19a9b9fdace5bebe`. No newer current-controlled XLSX was located in the authorized Library title search.
+- The Dec 6 numeric-types-fixed workbook is a review copy derived from an older N1 export, not a new controlled export. Do not reissue it as current.
+- Independent Artifact QA result remains `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`. Workbook-level A:ET equality, 274-column CURRENT, formulas/cached values, types, heading comments, provenance and supporting tabs cannot be certified without a new controlled XLSX. Do not mark QA PASS.
+- The canonical encrypted V2.1.2 payload diagnostic remains passed (Run 48840255313) with decrypted SHA `9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e` and ZIP integrity PASS. The 14-Nov foundation and 15-Nov description-complete template are distinct binaries; direct A:ET comparison against a new candidate remains mandatory.
+- Authentic Oracle V1.6 production engine and provenance-complete same-generation ledger remain UNAVAILABLE / BLOCKED. An eventual valid non-V1.6 export may be ANALYSIS ONLY; no production/betting certification.
+
+### Automation health and run interpretation
+
+- Live registry check confirms all three schedules enabled/active in Africa/Johannesburg:
+  - Build & Forecast V3: hourly :00, next 2026-12-12 00:00 SAST; single writer.
+  - Signal & Forecast Validation V3: hourly :20, next 2026-12-12 00:20 SAST; read-only.
+  - Master OMI Artifact QA V3: hourly :40, next 2026-12-11 23:40 SAST; read-only.
+- Last inspected registry run records: Build scheduled 21:00 SAST and QA scheduled 21:40 SAST carry `recorded_status=failed`; their returned result text is a remediation / QA audit rather than an actionable stack trace. Signal's 23:20 SAST audit is recorded completed. The automation registry does not expose a definitive exception explaining the Build/QA failed labels. Do not describe all three latest executions as successful merely because the schedules are active.
+- Manual run-now continuation was initiated for each lane. The Builder continuation performed the live repository/source checks above; Signal validation independently reconfirmed 533/533 exact MI/spine membership and stale source; QA found no new controlled XLSX and correctly retained the release block. These are audit/remediation outcomes, not a workbook release.
+
+### Decision and next ranked actions
+
+1. **BLOCKED — fresh current source generation / lifecycle requalification.** Resolve only after a certified shared quota ledger is integrated at every FootyStats caller and the full approved run ceiling is atomically reserved. Until then, no provider call or source refresh.
+2. **OPEN — recover exact historical inputs.** Continue searches for the seven files and full season archives 16708/17326; record source hash, provider IDs and retrieval/cutoff timestamps if recovered.
+3. **OPEN — controlled analysis-only workbook.** Once all non-V1.6 source, identity, chronology, Team State, Recent Form, H2H and data-coverage gates pass, create a fresh controlled XLSX and immediately run independent binary QA. A:ET stays immutable; V1.6 remains a separate certification gate.
+4. **OPEN — automation diagnostics.** Schedule registry remains active, but the Build/QA recorded failed labels need an exposed runtime exception or a clean subsequent execution before declaring the run layer healthy.
+
+No user workflow dispatch is required or safe at this checkpoint. No provider spend occurred. No changes were made to protected workbook cells or Oracle V1.6.
