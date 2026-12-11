@@ -62,10 +62,7 @@ A valid recovery package needs original provider match/fixture IDs, provider sea
 
 ## Secret-presence check
 
-A safe manual diagnostic has been added:
-`.github/workflows/oracle-secrets-presence-check.yml`
-
-It checks only whether `FOOTYSTATS_API_KEY` and `MASTER_OMI_CANONICAL_PASSPHRASE` are non-empty. It prints only PRESENT/MISSING and makes zero provider calls. Use this workflow to verify secret presence. Never expose their values. This check does not prove the API key is valid or that the account has quota remaining.
+A safe manual diagnostic is available at `.github/workflows/oracle-secrets-presence-check.yml`. GitHub reports the workflow as active. It now requires the boolean input `confirm_safe_check=true` (tick the checkbox) before checking whether `FOOTYSTATS_API_KEY` and `MASTER_OMI_CANONICAL_PASSPHRASE` are non-empty. It prints PRESENT/MISSING only, never secret values, and makes zero provider API calls / uses zero FootyStats quota. The user must refresh the workflow page, click **Run workflow**, select `main`, tick `confirm_safe_check`, and click **Run workflow** in the dropdown. Never expose secret values. This check does not prove the API key is valid or that the account has quota remaining.
 
 ## Manual workflow dispatch rules
 
