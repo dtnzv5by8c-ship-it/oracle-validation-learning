@@ -2,6 +2,15 @@ name: Oracle 50-League Live Fixture Source Validation
 
 on:
   workflow_dispatch:
+    inputs:
+      window_start:
+        description: "Start date; must match the locked Master OMI report period."
+        required: true
+        type: string
+      window_end:
+        description: "End date; must match the locked Master OMI report period."
+        required: true
+        type: string
   schedule:
     - cron: "7 * * * *"
 
@@ -18,6 +27,12 @@ jobs:
         with:
           ref: research/oracle-50-league-readiness-audit
 
+      - name: Checkout authoritative locked report-period config
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: control-plane
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -26,11 +41,19 @@ jobs:
       - name: Install dependency
         run: python -m pip install --upgrade pip requests
 
+      - name: Test locked reporting-window contract before provider requests
+        env:
+          REPORT_PERIOD_CONFIG: control-plane/config/master_omi_reporting_period.json
+          WINDOW_START: ${{ inputs.window_start || '' }}
+          WINDOW_END: ${{ inputs.window_end || '' }}
+        run: python -m unittest discover -s tests -p 'test_oracle_50_league_window_contract.py' -v
+
       - name: Validate 50 governed league fixture sources
         env:
           OPENFOOT_API_KEY: ${{ secrets.OPENFOOT_API_KEY }}
-          WINDOW_START: "2026-11-07"
-          WINDOW_END: "2026-11-21"
+          REPORT_PERIOD_CONFIG: control-plane/config/master_omi_reporting_period.json
+          WINDOW_START: ${{ inputs.window_start || '' }}
+          WINDOW_END: ${{ inputs.window_end || '' }}
         run: python scripts/validate_oracle_50_league_live_fixture_sources.py
 
       - name: Reconcile governed 50-league validation board
