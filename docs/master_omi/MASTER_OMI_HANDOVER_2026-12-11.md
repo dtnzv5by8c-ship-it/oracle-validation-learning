@@ -1,0 +1,293 @@
+# Project Oracle / Master OMI — Continuation Handover
+**Checkpoint date:** 11 December 2026  
+**Last live verification:** 11 December 2026, approximately 18:22 SAST (16:22 UTC)  
+**Status:** BLOCKED — not release-ready  
+**Authoritative repository:** \`dtnzv5by8c-ship-it/oracle-validation-learning\`
+
+> This checkpoint supersedes older conversational status summaries where they conflict with the live repository and evidence listed here. Start by rechecking live GitHub state; do not assume any recorded SHA remains current.
+
+## 1. Objective and immutable governance
+
+Complete the controlled Master OMI report for:
+
+- **Report ID:** \`OMI-2026-12-04_2026-12-16\`
+- **Exact reporting window:** 4 December 2026 through 16 December 2026 inclusive, UTC.
+- **Governed universe:** 50 leagues.
+- **Locked original fixture cohort:** 533 unique exact provider Fixture IDs.
+
+Use only the public repository \`dtnzv5by8c-ship-it/oracle-validation-learning\`. The private repository \`dtnzv5by8c-ship-it/oracle-football-data\` is prohibited and must not be accessed, used, dispatched, or referenced as a data dependency.
+
+Canonical workbook foundation:
+\`Oracle_Master_OMI_Report_FINAL_14Nov2026_FOOTYSTATS_APPENDED_ET_FIXED.xlsx\`
+
+Documented foundation SHA-256:
+\`84f557fdc297169a47a66458ba6ea9421ae94d003f71e7b55ccc96fbcd1761f1\`
+
+Hard controls:
+1. The original Market Intelligence **A:ET** range is immutable. No insert, delete, rename, reorder, formula rewrite, or value rewrite in this range.
+2. Preserve all existing worksheets, formulas, positions, headings, named ranges and cell references. The current output contract has a 274-column \`Market Intelligence CURRENT\` sheet; maintain its established positions and schema. Existing JE:JH fields and JI:JN research fields must not move. Any future new fields must be appended beyond the currently contracted columns.
+3. No change to Oracle V1.6 production logic, probabilities, calibration, thresholds, or betting eligibility.
+4. No fabricated values, fuzzy fixture/team joins, historical fallback for current fixtures, or post-kickoff feature leakage.
+5. Keep current pre-match features, post-match actuals, historical archives and experimental research data in clearly separate lanes.
+6. No paid upgrade, spend increase or quota-limit increase.
+
+## 2. Current repository checkpoint
+
+- **Main HEAD:** \`bbda35c17259563a4636b70fbe8d64e4d85bd89c\`
+- Latest main commit: 9 December 2026 — “Record merged Project Oracle safety gates and post-merge verification”.
+- The repository had newer branch activity on 11 December, but main did not advance in the latest commit query. A branch push is not an integrated production baseline.
+
+### Open pull requests
+
+| PR | Current live state at checkpoint | Required handling |
+|---|---|---|
+| [#81 — historical goal and xG remediation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81) | Open, draft, **dirty / not mergeable**; head \`c2ca07e9e67dd247c68dec2e1439025ff04f45f8\`; 42 files, 5,508 additions, 787 deletions | Do not merge or force-push. Resolve conflicts against current main, inspect every affected source/build file, run focused regression tests, then revalidate the full report contract. |
+| [#83 — archived 533-fixture pre-match MI reconciliation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/83) | Open, draft, clean / mergeable; head \`13747a05253c82c8816df3a573c30ee364d03fac\`; six files, 1,319 additions | Evidence-only audit package. It is useful for reconciliation and exclusion evidence, but it is not a current provider refresh or controlled XLSX. Review before any merge; do not misrepresent it as production data. |
+| [#31 — selected-50 dynamic identity resolver](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/31) | Open, draft, **dirty**; 2,639 commits / 1,011 files; research branch updated 11 December | Treat as a large stale research branch, not the current production build. Do not merge as a shortcut. |
+
+No PR was merged as part of this handover.
+
+## 3. Locked cohort and source freshness — current hard block
+
+Current source files:
+- \`data/fixtures/governed_50league_current.csv\`
+- \`data/fixtures/governed_50league_current_manifest.json\`
+
+Manifest blob SHA:
+\`9d7018fadc78bfb97483e8b8bc8c8bf209d6478a\`
+
+Manifest facts:
+- Report period is locked to 4–16 December 2026 UTC.
+- 50 governed leagues.
+- 533 rows / 533 unique provider Fixture IDs.
+- 39 league-season IDs with fixtures.
+- Generated \`2026-12-04T22:31:22.951470Z\`.
+- Initial generation used 317 API requests under a per-run ceiling of 500.
+- It is a historical pre-match snapshot, not fresh current source.
+
+At the 11 December 2026 03:59:38 UTC watchdog run, the snapshot was approximately 149.47 hours old and 270 scheduled kickoffs had passed. At the time of this checkpoint it is approximately 161.85 hours old. The configured source freshness gate is 60 minutes.
+
+Latest relevant workflows:
+- [Freshness watchdog Run 48709871448](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48709871448): source stale, 270 past kickoffs at audit time, \`EXPLICIT_REFRESH_REQUIRED\`; no provider refresh was launched.
+- [50-League live fixture validation Run 48751288072](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48751288072): technically completed, but its workflow has hard-coded \`WINDOW_START=2026-11-07\` and \`WINDOW_END=2026-11-21\`, not the locked December window. It reported 50 data-gated leagues and zero fixtures. This run is not December source evidence and must not be treated as a refresh.
+
+A refresh must not blindly discard past-kickoff IDs. Requalify the full 533-ID cohort and classify completed, not-started, postponed, suspended and exceptional fixtures using exact provider Fixture IDs, team IDs, season IDs and UTC chronology. Preserve out-of-scope and quarantined exceptions separately.
+
+## 4. Latest 11 December evidence artifacts
+
+### 4.1 Provider duplicate reconciliation
+
+[Run 48808057589](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48808057589) — technical conclusion success, but its actual JSON decision is **BLOCKED**.
+
+Artifact summary:
+- Block code: \`BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH\`.
+- Locked spine: 533 IDs.
+- Reconciliation source: 565 rows.
+- 32 reconciliation IDs are outside the locked spine; no locked spine IDs are missing.
+- Older reconciliation/MI source generated \`2026-12-03T15:59:44.722528Z\`.
+- Generated from persisted evidence only; zero provider API calls.
+- No fuzzy matching or historical fallback used.
+- Duplicate row lineage was not classified because the source cohort is mismatched.
+
+Next action: rebuild reconciliation and dependent MI from the exact locked 533-ID generation (or formally approve a new governed cohort if lifecycle evidence proves it necessary). Do not silently subset 565 to 533 and do not invent duplicate identities.
+
+### 4.2 V1.6 integration readiness
+
+[Run 48807825986](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48807825986) — technical conclusion success, but actual artifact status is **BLOCKED_MISSING_OR_INADMISSIBLE_PUBLIC_EVIDENCE**.
+
+Key facts:
+- \`public_v1_6_engine_present=false\`.
+- \`v1_6_ledger_source=true\`, but strict pre-match provenance is false.
+- Exact fixture rows and governed rows are both reported as 565, not the locked 533 cohort.
+- Production evidence is not admissible.
+- No Oracle V1.6 production logic change and no A:ET change.
+
+Next action: locate and validate the authentic, approved V1.6 production engine and a current ledger generated by that engine with complete source-manifest, model-code, calibration, prediction timestamp, cutoff, and exact fixture provenance. If the authentic production engine/ledger cannot be recovered, remain fail-closed. Do not invent a substitute V1.6 engine or use research forecasts as production.
+
+### 4.3 Historical cache reconciliation in PR #83
+
+The PR #83 offline audit reports:
+- 533/533 target IDs found in the old FootyStats fixture-intelligence cache.
+- 532/533 exact fixture + home/away Team IDs + season + kickoff matches; one kickoff mismatch.
+- For the 532 exact records, cached 39 metric slots exist; 36 are direct provider metrics and three Team O1.5 metric values are explicitly unavailable.
+- The cache is stale (generated 3 December) and is not admissible as a new current snapshot.
+- Actuals source contains 565 rows; 533 target IDs found, 32 out-of-scope rows excluded, 243 verified actuals, 290 not completed, and five kickoff-date exceptions quarantined.
+- The actuals source lacks provider Team IDs and season IDs; do not claim complete team/season identity parity.
+
+Use this evidence for diagnosis and exact exception management only. Do not present it as a live refresh.
+
+## 5. Missing source evidence
+
+The following seven files are absent from current main and required to populate the relevant League Form / Team O1.5 fields:
+1. \`data/league_form/current_roster.csv\`
+2. \`data/league_form/current_roster_manifest.csv\`
+3. \`data/league_form/current_fixture_match_history.csv\`
+4. \`data/league_form/current_fixture_match_manifest.csv\`
+5. \`data/team_o15/season_league_map.csv\`
+6. \`data/team_o15/two_year_scorelines.csv\`
+7. \`data/team_o15/two_year_history_manifest.csv\`
+
+They support the missing derivations for CP:CQ, CR:CU and FW:FX. The builders require exact provider Team IDs, season identities, exact fixture IDs, complete roster/history coverage, strict pre-kickoff chronology, manifests and source hashes. Do not substitute names, approximate GF/M, or synthetic scorelines.
+
+Two provider season archives remain missing from the available combined raw archive:
+- \`16708\` — Uruguay Primera División.
+- \`17326\` — Australia A-League.
+
+The previously audited archive set covered 37 of the 39 target fixture-bearing seasons. Recover these two exact season payloads from an authorized archive or Library dataset. If unavailable, retain explicit source-unavailable reason codes and show coverage gaps.
+
+## 6. FootyStats quota guard — do not dispatch provider calls yet
+
+User-approved operating constraint:
+- Absolute maximum: **1,500 HTTP attempts in any rolling 60-minute window**.
+- Normal operating target: **1,350**.
+- Protected reserve: **150**.
+- Count every request attempt, pagination call, retry and concurrent workflow across every caller. Respect any lower live provider allowance. No additional paid spend or upgrades.
+
+Current main does **not** contain:
+\`config/footystats_shared_rolling_budget.json\`
+
+The repository variable \`FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE\` is a build gate. The single FootyStats producer workflow \`.github/workflows/oracle-50league-upcoming-mi-build.yml\` only runs when that variable is true, and its workflow inputs require the exact report start/end dates and an explicit numeric \`max_api_requests\`. A per-run counter or a passing unit test is not a shared cross-workflow rolling-hour ledger.
+
+The \`FootyStats Request Budget Contract\` workflow is test-only; it does not prove that a race-safe shared ledger protects every provider caller. The old \`footystats-global-budgeted-endpoint-preflight.yml\` is explicitly retired and must not be used as a live API caller.
+
+Required remediation before provider access:
+1. Implement one atomic/race-safe shared rolling 60-minute ledger and reservation lock used by every direct FootyStats caller, child workflow, pagination and retry.
+2. Track every actual HTTP attempt and persist timestamped accounting.
+3. Enforce 1,500 hard cap, 1,350 operational ceiling and 150 reserve. Refuse provider execution if usage or remaining safe capacity cannot be proved.
+4. Add concurrency/race, retry, pagination, failure and 429 contract tests.
+5. Verify all provider-calling workflows are guarded. Only after this, set \`FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true\` and publish a valid ACTIVE guard manifest based on real ledger data. Never set the variable merely to bypass a failed gate.
+
+## 7. Workbook export prerequisites
+
+No new controlled Master OMI XLSX is available for release QA. The latest controlled workbook export previously identified was the 6 December artifact, based on stale source data. Older review files are not release-ready.
+
+The previous review copy showed serious defects:
+- 5,760 protected A:ET cell-value differences.
+- 528 Excel data-type differences.
+- Approximately 146,042 OMI REBUILD formulas without verified cached values.
+- Missing or incomplete required source fields.
+These findings make the interim workbook unsafe to release; do not repeat deep QA on an unchanged file.
+
+Important unresolved canonical payload mismatch:
+- Memory pack foundation SHA-256: \`84f557fdc297169a47a66458ba6ea9421ae94d003f71e7b55ccc96fbcd1761f1\`.
+- Excel export workflow expects the decrypted encrypted CI workbook SHA-256: \`9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e\`.
+- The export requires repository secret \`MASTER_OMI_CANONICAL_PASSPHRASE\` and encrypted payload \`ci/canonical/Oracle_Master_OMI_CANONICAL_v2_Last3PPG_LTSS_V1_H2H_FootyStats_LOCKED.xlsx.gpg\`.
+
+Reconcile the two workbook hashes and prove the decrypted binary's protected A:ET identity and sheet contract before export. Never expose or write the secret value into GitHub, chat, logs or this file. Confirm only that the secret exists.
+
+Final export QA must inspect the downloaded XLSX itself:
+- Exact report period, 50 leagues, exact fixture ID count/set/hash and source generation.
+- 274-column CURRENT sheet and expected worksheets/heading comments.
+- Direct A:ET cell-by-cell comparison to the approved canonical foundation, including values, formulas and relevant metadata.
+- Existing JE:JH and JI:JN positions and reason codes.
+- CP:CQ / CR:CU / FW:FX source lineage and coverage.
+- Formula count, Excel cached values/recalculation, native numeric types, text identifiers, errors and unexplained blanks.
+- OMI REBUILD, QA, TFSI, historical backtest and data coverage evidence.
+- Pre-match/post-match separation and no future leakage.
+- Filename, export run ID, commit SHA, exact exceptions and SHA-256.
+- Release decision must remain blocked unless every required gate passes.
+
+The Excel export workflow is \`.github/workflows/oracle-master-omi-excel.yml\`; it is not a safe workaround for missing upstream sources. The export-resume workflow requires a successful final-gate run and matching live artifact. Neither should be dispatched now.
+
+## 8. Explicit operator instruction — should a workflow be run now?
+
+**No. Do not manually dispatch a provider refresh, the one-click pipeline, an individual child producer, the final gate, or the Excel export at this point.**
+
+Why:
+- The source snapshot is stale by more than six days.
+- The duplicate audit still has a 533-versus-565 cohort mismatch.
+- The shared rolling-hour request ledger/config is absent.
+- The 50-league validation workflow currently tests a November date range and returned zero fixtures.
+- V1.6 production engine and admissible ledger evidence are missing.
+- Seven derivation files and two season archives are absent.
+- The canonical workbook binary hash still needs reconciliation.
+
+The intended single operator entry point after all preconditions pass is:
+**Oracle Master OMI — One-Click Public Pipeline**  
+Workflow file: \`.github/workflows/oracle-public-current-cohort-pipeline.yml\`
+
+When, and only when, the shared budget guard and all upstream prerequisites have been independently verified, dispatch that one orchestrator with:
+- \`report_start_date = 2026-12-04\`
+- \`report_end_date = 2026-12-16\`
+
+Do not dispatch child workflows individually and do not replace the exact date window with rolling dates. The orchestrator is designed to preflight the shared budget guard and stop before child workflows when it is absent. The current pipeline also has a fixed per-run request ceiling of 500; confirm the live remaining safe budget before any future provider run.
+
+Safe but limited diagnostic:
+- \`FootyStats Request Budget Contract\` is a unit-test workflow and makes no provider calls. It may be used to run the unit tests after the shared-ledger implementation changes, but a green result alone does not certify the global guard.
+- V1.6 readiness and duplicate reconciliation are read-only diagnostics, but they currently report the blockers above. Re-running them without changing the underlying source artifacts will not resolve those blockers.
+
+## 9. ChatGPT task automations
+
+The three existing ChatGPT automations had been paused/disabled. They were re-enabled on 11 December 2026 and verified enabled:
+
+| Task | Schedule, Africa/Johannesburg | Role |
+|---|---|---|
+| Oracle OMI Build & Forecast V3 | Hourly at :00; next 19:00 SAST | Single-writer build/remediation; must remain offline until shared budget guard is certified |
+| Oracle Signal & Forecast Validation V3 | Hourly at :20; next 19:20 SAST | Independent, read-only validation |
+| Oracle Master OMI Artifact QA V3 | Hourly at :40; next 18:40 SAST | Independent, read-only workbook/artifact QA |
+
+Re-enabling the tasks does not itself dispatch a FootyStats provider workflow. Their status and latest outputs must be rechecked in the next chat; a scheduled task may still fail or return BLOCKED. Never equate task completion or a green GitHub workflow with report certification.
+
+## 10. What the user can do to expedite
+
+1. In GitHub repository Settings → Secrets and variables → Actions, confirm that \`FOOTYSTATS_API_KEY\` and \`MASTER_OMI_CANONICAL_PASSPHRASE\` exist. Do not paste their values into chat.
+2. Check whether authorized raw source archives for provider seasons \`16708\` (Uruguay) and \`17326\` (Australia A-League) are available in the user's Library or local archive.
+3. Check whether the authentic Oracle V1.6 production engine and a matching provenance-complete production ledger are available outside the prohibited private repository. Do not share keys or credentials.
+4. If those datasets/engine files exist, upload them to the current chat or Library so the exact evidence can be inspected. Do not resend an old workbook unless it has been updated after the documented source repairs.
+
+No user-side workflow dispatch is needed now.
+
+## 11. Ordered completion plan for the next chat
+
+Work in this order. Do not restart the project or redesign Oracle.
+
+1. Recheck live main, all relevant PR heads, latest Actions runs/artifacts, scheduled workflows, current manifest hashes and the three automation states.
+2. Recover source evidence from public repo artifacts and authorized Library data. Validate exact IDs, Team IDs, season IDs, cutoff timestamps and source hashes.
+3. Reconcile the locked 533 IDs with the 565-row legacy source. Keep all 32 out-of-scope IDs excluded and quarantine the documented kickoff exceptions. Requalify fixture lifecycle without silently dropping completed/past IDs.
+4. Repair the November hard-coded validation dates so validation uses explicit date inputs and the exact December reporting window. Prove the test's output reflects the 4–16 December cohort.
+5. Resolve PR #81 conflicts safely and run focused regression tests. Review PR #83 as evidence-only material. Do not merge the large dirty PR #31.
+6. Build and test the single race-safe shared rolling-hour FootyStats ledger. Verify every caller, retries, pagination and concurrency before enabling the producer.
+7. Recover the seven missing derivation artefacts and the two absent season archives, or expose genuine missingness with traceable reason codes. No synthetic substitutes.
+8. Recover and verify authentic V1.6 engine/ledger provenance; if unavailable, keep production certification blocked and clearly separate analysis-only reporting.
+9. Reconcile the encrypted canonical workbook hash against the approved workbook foundation; confirm the export secret exists without disclosing its value.
+10. After all gates pass, dispatch only the one-click public pipeline using exact start/end dates. Let it run the governed sequence; do not dispatch individual provider children.
+11. Inspect the actual generated XLSX and independently certify every workbook/schema/provenance/formula gate. Publish final SHA-256 and evidence only after real inspection.
+12. Update this checkpoint with each resolved blocker and its permanent root-cause prevention. Final status must be PASS only when a fresh, controlled XLSX passes independent QA.
+
+## 12. Key links
+
+- [Public repository](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning)
+- [Current main history](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/commits/main)
+- [PR #81 — source remediation](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/81)
+- [PR #83 — 533-fixture archived evidence](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/83)
+- [Latest duplicate reconciliation — Run 48808057589](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48808057589)
+- [Latest V1.6 readiness — Run 48807825986](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48807825986)
+- [50-league source validation — Run 48751288072](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48751288072)
+- [Freshness watchdog — Run 48709871448](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48709871448)
+- [One-click public pipeline workflow](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-public-current-cohort-pipeline.yml)
+- [FootyStats request budget contract workflow](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/footystats-request-budget-contract-tests.yml)
+- [Master OMI Excel export workflow](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-master-omi-excel.yml)
+
+---
+
+# Ready-to-paste next-chat prompt
+
+You are continuing Project Oracle / Master OMI. Read and follow the latest checkpoint first:
+
+\`docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md\`
+
+Use only \`dtnzv5by8c-ship-it/oracle-validation-learning\`. The private \`oracle-football-data\` repository is prohibited.
+
+Your objective is to complete and independently certify \`OMI-2026-12-04_2026-12-16\`, for the exact UTC window 4–16 December 2026 inclusive and the 50-league universe. The locked cohort has 533 exact Fixture IDs. Do not replace the report window with rolling dates or silently change the cohort.
+
+Start by rechecking live main, PR #81/#83/#31, workflow runs and artifacts, the source manifest, the three scheduled ChatGPT task states, and the current checkpoint. Do not assume any old SHA or status remains current.
+
+The latest known blockers are: stale 533-row source manifest; 565-row old reconciliation/MI source with 32 IDs outside the locked cohort; PR #81 dirty/conflicted; seven missing League Form/Team O1.5 source files; missing provider season archives 16708 (Uruguay) and 17326 (Australia); missing shared race-safe 1,500-per-rolling-hour FootyStats budget ledger/config (1,350 normal target + 150 reserve); authentic public V1.6 engine absent and strict pre-match ledger provenance unproven; no fresh controlled XLSX; and a discrepancy between the documented workbook foundation hash 84f557... and the decrypted CI workbook hash expected by the export workflow, 9a02da....
+
+Do not dispatch any provider workflow, the one-click pipeline, final gate or Excel export yet. The latest 11 December duplicate artifact is actually BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH, and the latest V1.6 readiness artifact is BLOCKED_MISSING_OR_INADMISSIBLE_PUBLIC_EVIDENCE. The scheduled source-validation workflow tests 7–21 November instead of the target December dates and returned zero fixtures; fix that date-window defect before relying on it.
+
+Make concrete, non-duplicative, evidence-backed progress in the current turn. Recover exact source packages from permitted public artifacts and authorized Library files first; resolve PR #81 conflicts; rebuild exact 533-ID cohort reconciliation; implement/test a shared atomic rolling-hour budget ledger across every FootyStats caller; recover the seven derivation datasets and the two missing seasons; recover authentic V1.6 evidence; reconcile the canonical workbook binary; then run the one-click pipeline only after every preflight passes. If any exact evidence cannot be recovered, keep the field explicitly unavailable and preserve fail-closed status.
+
+Never fabricate data, use fuzzy matching, historical fallback, post-kickoff leakage, exceed the 1,500 request limit, spend additional money, change Oracle V1.6 logic/probabilities/thresholds/eligibility, or modify protected Market Intelligence A:ET. Preserve the 274-column CURRENT schema and all established JE:JH/JI:JN positions. A green workflow is not a release pass.
+
+The user expects explicit instructions, exact workflow decisions, permanent root-cause fixes, evidence links, and a clear completion state. Tell the user plainly whether they must dispatch anything; if prerequisites remain blocked, say exactly what must be fixed first. Do not claim completion until the actual new XLSX has been inspected and passes independent QA.
