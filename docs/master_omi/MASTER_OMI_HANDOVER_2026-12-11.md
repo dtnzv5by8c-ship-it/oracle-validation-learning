@@ -156,6 +156,7 @@ Required remediation before provider access:
 3. Enforce 1,500 hard cap, 1,350 operational ceiling and 150 reserve. Refuse provider execution if usage or remaining safe capacity cannot be proved.
 4. Add concurrency/race, retry, pagination, failure and 429 contract tests.
 5. Verify all provider-calling workflows are guarded. Only after this, set \`FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true\` and publish a valid ACTIVE guard manifest based on real ledger data. Never set the variable merely to bypass a failed gate.
+6. Repair the one-click orchestrator's budget preflight: it currently hardcodes a 500-attempt run ceiling but only checks `safe_attempts_remaining >= 0`. Before any provider child dispatch, acquire an atomic full-run reservation of 500 (or a lower explicit run ceiling) through the shared ledger while preserving the 150-attempt reserve; propagate the reservation ID to children and settle it against actual HTTP attempts. Fail closed if that reservation is unavailable.
 
 ## 7. Workbook export prerequisites
 
@@ -210,7 +211,7 @@ When, and only when, the shared budget guard and all upstream prerequisites have
 - \`report_start_date = 2026-12-04\`
 - \`report_end_date = 2026-12-16\`
 
-Do not dispatch child workflows individually and do not replace the exact date window with rolling dates. The orchestrator is designed to preflight the shared budget guard and stop before child workflows when it is absent. The current pipeline also has a fixed per-run request ceiling of 500; confirm the live remaining safe budget before any future provider run.
+Do not dispatch child workflows individually and do not replace the exact date window with rolling dates. The orchestrator is designed to preflight the shared budget guard and stop before child workflows when it is absent. The current pipeline has a fixed per-run request ceiling of 500, but its current preflight only checks `safe_attempts_remaining >= 0` rather than reserving the full 500. This must be repaired as described in Section 6 before provider dispatch; require atomic full-run reservation and preserve the 150-attempt reserve.
 
 Safe but limited diagnostic:
 - \`FootyStats Request Budget Contract\` is a unit-test workflow and makes no provider calls. It may be used to run the unit tests after the shared-ledger implementation changes, but a green result alone does not certify the global guard.
