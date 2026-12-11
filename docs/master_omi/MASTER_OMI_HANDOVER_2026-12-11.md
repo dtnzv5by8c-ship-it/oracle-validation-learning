@@ -536,3 +536,27 @@ Re-enabling schedules does not mean a provider workflow has run or that the repo
 - Seven derivation files, complete season archives 16708 and 17326, and the fresh controlled analysis-only XLSX remain outstanding. No actual 4–16 Dec XLSX has passed independent QA.
 - No workflow, provider, spend, workbook or Oracle V1.6 production changes were made beyond the two validator draft PRs, the read-only canonical diagnostic, and task re-enablement.
 - **Manual user action now:** none. Do not dispatch any provider refresh, one-click pipeline, final gate, resume-export or Excel export. Continue offline source/budget remediation and wait for the technical gates, not a user-triggered workflow, to be ready.
+
+## 18. Three-lane hourly automation restored — 11 December 2026
+
+All three Project Oracle tasks were updated and independently re-read from the Automations registry. They are enabled and use Africa/Johannesburg timezone with an hourly RRULE staggered at 20-minute intervals:
+
+| Lane | Task | State | Hourly slot | Next scheduled run (SAST) |
+|---|---|---|---|---|
+| Single writer | Oracle OMI Build & Forecast V3 | ENABLED | :00 | 20:00 |
+| Independent validation | Oracle Signal & Forecast Validation V3 | ENABLED | :20 | 20:20 |
+| Artifact QA | Oracle Master OMI Artifact QA V3 | ENABLED | :40 | 20:40 |
+
+Task IDs:
+- Build: Automation_6aa2d1acda8c819189ebefc3238db39f
+- Signal validation: Automation_a28a323f81f0819184d0c1facf5474c5
+- Artifact QA: 6af78f88b3948191b916dcae39ecece8
+
+Prompt controls refreshed:
+- Build lane is the only writer. It must make safe, non-duplicative progress, handle PR #84 then PR #85 in dependency order only after CI passes, update this handover and START HERE after material build runs, and deliver the analysis-only OMI workbook without waiting for V1.6 recovery.
+- Signal lane is read-only; it independently checks repository state, source identity/chronology/freshness, CI, PRs and actual gate artifacts. It may not dispatch workflows or alter files.
+- Artifact QA lane is read-only; it independently inspects a newly produced actual XLSX and returns NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED as an expected completed audit when no new workbook exists.
+
+Provider protection remains unchanged: no FootyStats/OpenFoot/API calls, provider workflows, one-click pipeline, final gate or Excel export until the shared race-safe 1,500-attempt rolling-hour ledger/reservation is implemented and independently certified (1,350 operating target; 150 reserve; all retries/pages/concurrent callers counted; full run reservation acquired before dispatch).
+
+These schedules improve continuous execution and independent checking; they do not themselves certify the report. The report remains blocked until a fresh same-generation 533-ID analysis-only XLSX passes independent workbook QA. V1.6 production/betting certification remains a separate gate.
