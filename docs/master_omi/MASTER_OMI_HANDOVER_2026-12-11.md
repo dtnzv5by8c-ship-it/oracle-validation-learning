@@ -635,3 +635,40 @@ The hard-coded November window has now been removed from the validator and the G
 - Authentic V1.6 engine and strict provenance-complete production ledger remain unavailable. Continue the analysis-only delivery separately; do not recreate or label a replacement as V1.6.
 - **No manual workflow is required from the user now.** Do not dispatch provider workflows, one-click pipeline, final gate, resume-export or Excel export until the shared quota ledger/reservations and exact current-data/workbook gates are independently PASS.
 - Next: complete and review PR #91 as serialization prerequisite; implement the real durable shared ledger/client/reservation with all-caller request routing and race/crash/retry/429 tests; recover source archives; produce a new exact-period generation only after budget certification; then create and independently QA the analysis-only workbook.
+
+## 24. Shared provider queue merged; exact CURRENT MI membership clarified — 11 December 2026, 20:12 SAST / 18:12 UTC
+
+### Provider workflow serialization: merged, quota ledger still outstanding
+
+- PR #92 — [Serialize all FootyStats workflows through one provider queue](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/92) — merged to `main` as `4a637f873a63cb456d95de4c2c6eb0b4f8bd5903`.
+- CI [Run 48844615743](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48844615743) passed the offline orchestration and provider-queue contract; all 20 tests passed.
+- Direct inspection of all nine workflow files on the merged branch confirmed the same `oracle-footystats-global-budget` group, `queue: max`, `cancel-in-progress: false`, and continued fail-closed variable guard.
+- PRs #86, #89 and #91 were superseded and closed. PR #92 is merged.
+- The common queue is a serialization control only. It does not create a durable rolling-60-minute usage ledger, count request attempts, provide atomic quota reservations, settle actuals, handle runner-crash lease recovery, or reserve the full 500-attempt one-click run. No quota gate has been activated; all provider jobs remain OFF.
+
+### Independent validation finding: current MI is 533/533 exact IDs
+
+The independent Signal & Forecast Validation V3 run recorded at 19:18 SAST identified a material distinction that corrects the earlier 533-versus-565 narrative:
+
+- Governed fixture spine: 533 rows, 533 unique Fixture IDs; sorted unique ID set SHA-256 `a135d8301e52feec2747090f259f79a867915ecf2f768e7b78fcd64a338f4a3b`.
+- Current FootyStats Market Intelligence CSV: 533 rows and 533 exact Fixture IDs; zero missing or additional IDs; its sorted unique ID set hash matches the spine exactly.
+- This is exact membership parity for the **current MI CSV**, not proof of source freshness or semantic validity for all fields.
+- The separate legacy 565-row reconciliation generation is a different file; it contains all 533 target IDs plus 32 old-generation-only IDs. Those 32 IDs remain explicitly out-of-scope in that legacy file. Do not treat the legacy mismatch as a mismatch in the current MI CSV.
+- The locked 533-row manifest and current MI snapshot were generated/retrieved on 4 December 2026. At the 11 December validation time the source was approximately 162.78 hours old, far beyond the 60-minute freshness gate.
+- The independent audit counted 276 past scheduled kickoffs; provider statuses were 524 incomplete and nine suspended. It did not infer that past-kickoff fixtures had completed results.
+- Last-5 form status was recorded as `VERIFIED_PRE_KICKOFF` for 533/533. H2H was verified pre-kickoff for 417/533; 116/533 were explicitly unavailable. The auditor inspected 41,574 source retrieval timestamp cells; no missing or at/after-kickoff timestamps were reported.
+- These are useful provenance and membership results from the existing snapshot, but they do not make the snapshot fresh or create an approved current source generation. Actual results/settlement remain a separate post-match lane.
+
+### Build automation state corrected again
+
+- Build & Forecast V3 was re-enabled after the 20:00 SAST single-writer run had completed and the live registry showed it paused. Current registry check now reports it enabled, with next run at 21:00 SAST.
+- Signal Validation V3 and Artifact QA V3 remain enabled at :20 and :40 SAST. All three tasks are currently enabled; their latest recorded runs still need to be distinguished from their next scheduled run.
+- Build prompt has been updated with the merged validator, the merged queue prerequisite and explicit instruction that queue serialization is not the quota ledger.
+
+### Current release gates
+
+- **PASS:** safe secret presence (Run 48836676716); V2.1.2 encrypted canonical payload SHA and ZIP integrity (Run 48840255313); validator date resolver tests (Run 48842289123, six tests); validator workflow contract tests (Run 48843276744, five tests); provider queue contract tests (Run 48844615743, 20 tests); current MI CSV exact 533-ID membership parity (independent Validation V3 audit).
+- **NOT PASS:** fresh exact-cohort generation (60-minute SLA); actual fixture lifecycle/status requalification for 276 past kickoffs; shared atomic 1,500/1,350/150 rolling-hour budget and full 500-attempt reservation; seven derivation files and full seasons 16708/17326; actual fresh controlled XLSX; direct A:ET cell-by-cell candidate comparison; independent artifact QA; authentic V1.6 engine and same-generation admissible production ledger.
+- The shared concurrency queue being merged is not permission to run any provider workflow. Do not set `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true` or dispatch provider, one-click, final-gate or export jobs until the actual ledger/client/reservation and all data/workbook gates pass.
+- **User action:** none now. Do not ask the user to run a provider or export workflow. Continue offline build/remediation and authorized source recovery.
+
