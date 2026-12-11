@@ -72,10 +72,10 @@ No user action is currently required for secret presence. The GitHub Actions Run
 
 ## Manual workflow dispatch rules
 
-- The only user-facing workflow to run immediately is the secret-presence diagnostic above.
-- Do NOT dispatch the provider refresh, individual child workflows, one-click OMI pipeline, final gate, resume-export or Excel export while the budget guard and other upstream gates remain blocked.
-- Once the budget guard, cohort reconciliation, fresh source, exact fixture IDs, current MI, recent form, H2H, and export prerequisites are PASS, use only the single `Oracle Master OMI — One-Click Public Pipeline` workflow with the exact start/end dates in the locked reporting-period config.
-- Do not use the November 7–21 source validator for December evidence. Repair it to accept explicit reporting dates and prove it tests the locked December window.
+- No manual user workflow is required for secret presence or canonical payload verification now: secret diagnostic Run 48836676716 and canonical payload diagnostic Run 48840255313 both passed.
+- Do NOT dispatch the provider refresh, individual child producers, one-click OMI pipeline, final gate, resume-export or Excel export while the shared atomic budget ledger and current-data gates remain blocked.
+- The 50-league date validator correction is staged in PR #84 (locked-config resolver and six regression tests) and PR #85 (workflow date inputs/config checkout). PR #84 must pass CI and be merged into the research base first; then PR #85 must pass CI and be merged into main. Do not treat the old November 7–21 workflow output as December source evidence.
+- Once the budget guard, exact fixture cohort, fresh source, current MI, recent form, H2H, and export prerequisites pass, use only the single `Oracle Master OMI — One-Click Public Pipeline` with the exact dates from the locked reporting-period config. Never dispatch provider child workflows directly.
 
 ## Living handover — mandatory every cycle
 
