@@ -4,7 +4,7 @@
 
 ## Latest continuation checkpoint — 11 December 2026
 
-**Current verified main HEAD:** `515e435c06a5a3fb6e62a2876d72228501c5ea7c` (verified 11 Dec 2026 16:56 UTC; recheck live before relying on it).
+**Code/evidence baseline verified at 11 Dec 2026 16:56 UTC:** `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Subsequent commits in this checkpoint update documentation only; always recheck live main.
 
 
 
@@ -198,7 +198,7 @@ Root cause was semantic conflation: expected post-match actual-result lifecycle 
 - The 533-row fixture manifest was generated 4 December and is approximately 162h 25m old; freshness gate is 60 minutes. No current analysis-only XLSX has passed independent QA.
 - 565-row reconciliation remains blocked (32 out-of-scope IDs); the live 50-league validator still hard-codes November dates and is not December evidence.
 - Shared atomic rolling-hour FootyStats ledger is absent; all provider calls remain OFF. Do not dispatch provider or export workflows.
-- Latest main: `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Latest actual decisions: duplicate reconciliation BLOCKED; V1.6 readiness BLOCKED. V1.6 recovery remains separate from the priority analysis-only report.
+- Verified code/evidence baseline before this checkpoint's documentation-only commits: `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Latest actual decisions: duplicate reconciliation BLOCKED; V1.6 readiness BLOCKED. V1.6 recovery remains separate from the priority analysis-only report.
 - Latest handover: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`. Read it after the always-on prompt for the full current blockers, PR/run state, source gaps and next action.
 - User action: run only the safe secret-presence check on main, select main, tick `confirm_safe_check`, and run. It makes zero provider calls and reports PRESENT/MISSING only.
 
