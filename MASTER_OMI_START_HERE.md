@@ -236,3 +236,12 @@ Root cause was semantic conflation: expected post-match actual-result lifecycle 
 - Latest checkpoint: Section 22 of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`.
 - Auxiliary workflow-window CI correction passed Run 48842796717, but it is not PR #85 CI. PR #84 remains blocked by its H2H archive-manifest failure; PR #85 remains dependent and unverified.
 - All source, budget, workbook and V1.6 blockers from Section 21 remain unchanged.
+
+## Current continuation checkpoint — 11 December 2026, 20:07 SAST
+
+- **50-league date validator corrected and merged:** PR #87 merged into research as `b24bd2e960f5dd108acbf45749b86f8be2ba3510`; six offline tests passed in Run 48842289123. PR #90 merged to main as `41e8a380e5ff77606fa4ed6082bf97bd0393e77e`; five workflow-window tests passed in Run 48843276744. The previous hard-coded November date window is removed. A real post-merge December source-validator run is still needed before treating source validation as evidence.
+- **FootyStats serialization PR #91** is draft and its 20 offline queue/orchestration tests passed in Run 48843738593. This is only a single provider concurrency queue; it does not implement the actual shared rolling-hour ledger or atomic reservations. Keep all provider workflows OFF.
+- Superseded PRs #84/#85/#88 and old queue PRs #86/#89 are closed. Current queue PR: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/pull/91.
+- Build automation ran at 20:00 SAST, but the live task registry subsequently showed it paused. Signal Validation :20 and Artifact QA :40 remain enabled. Re-enable Build V3 and check actual subsequent run state before claiming all three active.
+- Current OMI release remains BLOCKED: 533-row source is stale; separate 565-row reconciliation includes 32 old-only IDs; shared atomic 1,500/1,350/150 ledger and full 500 request reservation absent; seven source files and full seasons 16708/17326 absent; no fresh controlled XLSX or independent release QA; authentic V1.6 evidence still unavailable.
+- No user-side workflow dispatch is required. Do not launch provider, one-click, final-gate or Excel export workflows until all gates pass. Full current checkpoint: Section 23 of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`.
