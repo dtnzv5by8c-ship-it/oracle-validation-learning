@@ -17,6 +17,13 @@
 
 Read `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` first. It contains the current live repository state, release blockers, exact workflow instructions, remediation order, and the ready-to-paste next-chat prompt. Do not dispatch provider workflows until its prerequisites pass.
 
+## Latest operator note — 11 December 2026
+
+- The secret diagnostic now has a visible confirmation checkbox: `confirm_safe_check`.
+- For instructions, see Section 15 of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`.
+- The reusable always-on prompt is `docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`.
+- No diagnostic run has been submitted yet; run only the safe diagnostic on `main`, not a provider workflow.
+
 ## Canonical Master OMI
 
 - Canonical workbook foundation: `Oracle_Master_OMI_Report_FINAL_14Nov2026_FOOTYSTATS_APPENDED_ET_FIXED.xlsx`
