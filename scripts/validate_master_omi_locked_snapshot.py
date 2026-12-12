@@ -20,6 +20,11 @@ EXPECTED_ROWS = 533
 EXPECTED_DIRECT_FIELD_INSTANCES = 38_376
 EXPECTED_UNAVAILABLE_FIELD_INSTANCES = 3_198
 
+# Nolan's final API governance decision (12 Dec 2026).
+CURRENT_PROVIDER_MAX_REQUESTS_PER_ROLLING_60_MINUTES = 1_500
+CURRENT_PROVIDER_OPERATING_TARGET = 1_350
+CURRENT_PROVIDER_RESERVE = 150
+
 # Git blob IDs pin the original source generation. A subsequent refresh must use a
 # new, explicitly reviewed allow-list; it must never inherit this exception.
 PINNED_GIT_BLOBS = {
@@ -31,7 +36,10 @@ PINNED_GIT_BLOBS = {
     "oracle_upcoming_50/footystats_market_intelligence.csv": "8aef620b1a6b1f236d45c49eef11b7f4ffabcd95",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache.csv": "c50c20a28aecc8201e70014d818279fa277c929c",
     "recovery/fixtures/current/intelligence/footystats_match_potential_cache_manifest.json": "1f643e8a9555a14b09f4c34756fbe9d3aaaa0eb9",
-    "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv": "9862b88fd43678ecd2ba1e1b33d0220955d9dff7",
+    # Updated post-match-only evidence snapshot, persisted 9 Dec 2026 06:07:56 UTC.
+    # It leaves all pinned pre-match source blobs unchanged and is joined by exact
+    # Fixture ID + date/team/league/kickoff/retrieval validation in master_omi_actuals.
+    "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv": "386ea9974a57ed525f2954366ae2ca2432690515",
 }
 
 
@@ -98,6 +106,12 @@ def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -
     ):
         if actual != PERIOD_ID:
             raise ValueError(f"LOCKED_SNAPSHOT_BLOCKED_PERIOD_MISMATCH:{label}:{actual}")
+    # The pinned 500 value is historical metadata embedded in the locked
+    # 4–16 Dec source generation. It is not the active request allowance:
+    # Nolan superseded the old cumulative cap on 12 Dec. This offline
+    # requalification makes zero API requests. Any later live provider caller
+    # must obey the shared numerical rolling-hour controller and real account
+    # capacity, with a hard maximum of 1,500 in any rolling 60 minutes.
     if period.get("status") != "LOCKED" or period.get("api_request_ceiling") != 500:
         raise ValueError("LOCKED_SNAPSHOT_BLOCKED_PERIOD_CONFIG_INVALID")
     if (
@@ -205,6 +219,12 @@ def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -
         "direct_provider_field_instances": direct_instances,
         "explicit_unavailable_field_instances": unavailable_instances,
         "fixture_id_set_sha256": id_sha,
+        "actuals_source_git_blob": PINNED_GIT_BLOBS["recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"],
+        "legacy_snapshot_budget_metadata": "317/500 recorded historically in the original extraction manifest; NOT an active cumulative cap",
+        "current_provider_max_requests_per_rolling_60_minutes": CURRENT_PROVIDER_MAX_REQUESTS_PER_ROLLING_60_MINUTES,
+        "current_provider_operating_target": CURRENT_PROVIDER_OPERATING_TARGET,
+        "current_provider_reserve": CURRENT_PROVIDER_RESERVE,
+        "provider_api_requests_made_by_this_requalification": 0,
         "live_freshness_claim": False,
     }
 
