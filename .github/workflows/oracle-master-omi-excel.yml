@@ -300,6 +300,7 @@ jobs:
         working-directory: oracle
         env:
           OMI_STALE_INTERIM_MODE: ${{ inputs.reuse_locked_snapshot }}
+          OMI_AS_OF_UTC: ${{ env.REPORT_CREATED_SAST }}
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
       - name: Enforce exact per-fixture FootyStats match-potential pull-through
         working-directory: oracle
