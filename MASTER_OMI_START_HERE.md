@@ -366,3 +366,25 @@ PR #96 is merged as c6dceaa0d33f979d74830f3a9ea5c99be578cbb5 and post-merge CI p
 - Release remains `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`. Source data is 176.28 hours old at export. Oracle V1.6 and betting certification remain unavailable.
 
 Do not use earlier N1/N2 or failed export attempts as the latest workbook. Full N3 findings and remaining source gaps are recorded in handover Section 38 and `docs/master_omi/MI_CURRENT_UNAVAILABLE_REMEDIATION_2026-12-12.md`. No provider/API calls were made; do not run live provider jobs until the shared atomic rolling-hour budget controller is independently certified.
+
+
+## Canonical continuation lock — 12 December 2026, 12:01 SAST
+
+**Current review baseline: N3 is saved and locked.** Do not use older N1/N2 workbooks or the older handover instructions that asked Nolan to trigger another export; those are historical and superseded.
+
+- Canonical file: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`.
+- Permanent Library copy: `/Project Oracle/Reports/OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx` (8,695,912 bytes; Library file ID `file_00000000ed708211abcc7e243506ff6d`).
+- SHA-256: `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`.
+- Export: [Run #48943385535](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48943385535), artifact ID `16604255712`.
+- Report scope: `OMI-2026-12-04_2026-12-16`, 4–16 Dec UTC inclusive, 50 leagues, 533 exact Fixture IDs.
+- Current sheet: 533 × 288, A:KB. Existing A:JN retained, V2 is append-only JO:KB. Canonical `Market Intelligence` A:JD unchanged. OMI REBUILD has 153,504 formulas, zero empty caches/errors.
+- Independently checked lifecycle: 243 settled, 56 past-unverified, 234 future; zero mismatches across ten fields × 533. Run 85 evidence risk and rationales are populated; TFSI 533/533; market no-vig 95 verified/438 explicit unavailable.
+- Classification: `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`. Pre-match data dated 4 Dec 22:31:22 UTC, 176.28 hours old at export. Actuals retrieved through 9 Dec 06:06:12 UTC. V1.6 and betting certification remain unavailable.
+
+**Nolan is reviewing the N3 file and will advise. User action required now: NONE.** Do not repeat the export from identical inputs, overwrite the Library copy or ask for prior approvals again. Apply his workbook feedback precisely with regression tests, preserving all protected content, then generate and independently QA a new version only where required.
+
+Canonical lock and full gap register: `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md`. Full dated evidence: `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`, Section 40.
+
+**Safety remains locked:** no provider requests until the shared atomic rolling-hour budget controller is implemented and independently certified; max 1,500 requests / 60 minutes, target 1,350, reserve 150. Historical 500/317/183 values are superseded provenance only. Use ONLY `dtnzv5by8c-ship-it/oracle-validation-learning`. Builder is the only writer; Signal and Artifact QA are read-only. Preserve canonical A:JD and existing CURRENT A:JN; append only beyond each sheet's live last populated column.
+
+**Automation correction:** live registry at 12:01 SAST showed Build and Artifact QA paused, Signal active; the latest checkpoint's registry states override older statements. Re-enable and verify the three existing tasks before claiming all active. Builder must not re-export the same stale snapshot; it monitors changed inputs and review requests.
