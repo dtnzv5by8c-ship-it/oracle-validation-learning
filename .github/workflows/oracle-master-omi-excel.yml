@@ -1,6 +1,11 @@
 name: Oracle Master OMI Excel Export
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/oracle-master-omi-excel.yml"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
@@ -27,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      COORDINATED_PIPELINE_RUN_ID: ${{ inputs.coordinated_pipeline_run_id }}
+      COORDINATED_PIPELINE_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.coordinated_pipeline_run_id || '' }}
 
     steps:
       - name: Checkout public repository as governed source
@@ -84,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           CURRENT_RUN_ID: ${{ github.run_id }}
-          REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}
+          REUSE_LOCKED_SNAPSHOT: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
         shell: python
         run: |
           import json, os, urllib.request
@@ -155,7 +160,7 @@ jobs:
       - name: Enforce fresh rolling or pinned historical 50-league spine
         working-directory: oracle
         env:
-          REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}
+          REUSE_LOCKED_SNAPSHOT: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -252,12 +257,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check pandas openpyxl
 
       - name: Run pinned historical snapshot contract tests
-        if: ${{ inputs.reuse_locked_snapshot }}
+        if: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
         working-directory: oracle
         run: python -m unittest tests/test_master_omi_locked_snapshot.py -v
 
       - name: Run exact-ID post-match actuals admission tests
-        if: ${{ inputs.reuse_locked_snapshot }}
+        if: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
         working-directory: oracle
         run: PYTHONPATH=. python -m unittest tests/test_master_omi_actuals.py -v
 
@@ -299,7 +304,7 @@ jobs:
       - name: Build current Master OMI
         working-directory: oracle
         env:
-          OMI_STALE_INTERIM_MODE: ${{ inputs.reuse_locked_snapshot }}
+          OMI_STALE_INTERIM_MODE: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
           OMI_AS_OF_UTC: ${{ env.REPORT_CREATED_SAST }}
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
       - name: Enforce exact per-fixture FootyStats match-potential pull-through
