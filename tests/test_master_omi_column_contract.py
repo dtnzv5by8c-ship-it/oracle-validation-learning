@@ -89,7 +89,7 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertIn("CURRENT_MI_APPEND_V2.json",builder)
         self.assertIn("build_market_implied_rows",builder)
         self.assertIn("market_implied_by_fixture[fid]",builder)
-        self.assertIn('row_data["Home Evidence Risk"]',builder)
+        self.assertIn("row_data.update(legacy_evidence_fields)",builder)
         self.assertNotIn('row_data["Home Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"',builder)
         self.assertNotIn('row_data["Away Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"',builder)
         self.assertIn('"Fixture Evidence Risk Profile %": legacy_evidence_qa.get("Risk Profile %")',builder)
