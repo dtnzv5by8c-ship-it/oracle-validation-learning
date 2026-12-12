@@ -977,3 +977,16 @@ The three scheduled automations have been updated to carry these decisions. Buil
 - The export workflow invokes the cache materialiser immediately after OMI REBUILD generation and before QA. Regression tests cover numeric, text, blank-source (Excel INDEX returns zero), exact-ID mismatch and protected source-sheet byte equality.
 - This PR is a candidate fix only until its CI passes. It does not modify Market Intelligence CURRENT, canonical Market Intelligence, V1.6 logic, probabilities, thresholds, betting eligibility or provider usage.
 - The previous artifact remains a review candidate; do not reuse or relabel it as cache-certified. After PR #96 merges, another offline export is required, followed by independent QA of the actual XLSX.
+
+
+## 37. 12 December 2026 07:22 SAST (05:22 UTC) — Formula-cache fix merged and main CI passed
+
+- PR #96 merged cleanly as c6dceaa0d33f979d74830f3a9ea5c99be578cbb5. Live main was rechecked at that code merge SHA before this documentation checkpoint.
+- PR CI runs 48935357705 (locked snapshot alignment) and 48935357683 (exact-ID join) passed. The OMI REBUILD test suite ran 77 tests, including both new cache tests; 1 existing workflow-only test was skipped because no generated workbook is present in source checkout. Exact-ID suite ran 327 tests with 1 skipped. The new tests prove numeric/text/blank formula caches are read correctly, unmatched IDs fail closed, and the protected source sheet XML is byte-identical.
+- Post-merge main run 48935440323 passed. Its 77-test OMI REBUILD suite includes both cache tests; the same 1 workflow-only test was skipped.
+- The production workflow now materialises the 146,042 exact-ID OMI REBUILD formula caches immediately after building the formula mirror and before QA. The cache step only changes the OMI REBUILD worksheet's cached formula values; formulas and the Market Intelligence CURRENT source sheet are preserved.
+- The corrected run-level lifecycle timestamp from PR #95 and formula cache materialiser from PR #96 are both on main. No new XLSX has yet been generated using either fix.
+- Main code SHA at merge: c6dceaa0d33f979d74830f3a9ea5c99be578cbb5. Documentation updates after this point may advance main without changing the merged code.
+- No provider calls were made; the shared rolling-hour controller remains uncertified. The 533/565 exact reconciliation remains complete, and the 32 out-of-scope IDs remain listed in Section 33.
+- Next action: Nolan can now dispatch the offline export workflow once, using reuse_locked_snapshot=true and coordinated_pipeline_run_id blank. Do not use the live coordinator/provider pipeline. The next workbook must be checked for 51 past-unverified lifecycle labels, all 146,042 formula caches, exact 533 IDs / 50 leagues, dynamic sheet-specific protected ranges, current stale-source warning and V1.6 UNAVAILABLE/BLOCKED status.
+- User action required: one UI dispatch of the offline export workflow only. After the artifact is created, the :40 read-only QA task must independently inspect the actual XLSX. No API cap, date, cohort, provider permission or workbook-range decision is outstanding.
