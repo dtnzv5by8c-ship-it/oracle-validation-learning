@@ -8,6 +8,7 @@ on:
       - "scripts/build_master_omi_current.py"
       - "scripts/master_omi_research_forecast_fields.py"
       - "docs/master_omi/CURRENT_MI_APPEND_V1.json"
+      - "docs/master_omi/CURRENT_MI_APPEND_V2.json"
       - "tests/test_master_omi_research_forecast_append_contract.py"
       - ".github/workflows/master-omi-research-forecast-contract-tests.yml"
   workflow_dispatch:
@@ -47,10 +48,15 @@ jobs:
           from pathlib import Path
           schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
           ext=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
+          extra=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V2.json").read_text())
           assert schema["market_intelligence_columns"]==264
           assert len(schema["headers"])==264
           assert len(ext["headers"])==10
           assert ext["append_start_column"]=="JE" and ext["append_end_column"]=="JN"
-          assert schema["headers"]+ext["headers"][-10:]==schema["headers"]+ext["headers"]
-          print({"status":"PASS","canonical_columns":264,"current_columns":274,"append_start":"JE","append_end":"JN"})
+          assert extra["extension_version"]=="CURRENT_MI_APPEND_V2.0"
+          assert extra["base_columns"]==274 and extra["append_only"] is True
+          assert len(extra["headers"])==14
+          assert extra["append_start_column"]=="JO" and extra["append_end_column"]=="KB"
+          assert len(schema["headers"]+ext["headers"]+extra["headers"])==288
+          print({"status":"PASS","canonical_columns":264,"current_columns":288,"append_start":"JE","research_append_end":"JN","supplemental_append_start":"JO","supplemental_append_end":"KB"})
           PY
