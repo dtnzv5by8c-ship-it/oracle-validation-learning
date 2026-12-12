@@ -1,0 +1,33 @@
+provider_fixture_id,date,league_code,home_team,away_team,provider_status,provider_kickoff_utc_date,kickoff_chronology_status,actuals_status
+8764013,2026-12-04,Mexico Liga MX,Monterrey,Guadalajara,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8553123,2026-12-04,Japan J1 League,Tokyo,Kawasaki Frontale,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8620632,2026-12-04,Saudi Arabia Professional League,Neom SC,Al Kholood,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8620545,2026-12-04,Saudi Arabia Professional League,Al Khaleej,Al Ittihad,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8620635,2026-12-04,Saudi Arabia Professional League,Al Ahli,Al Faisaly,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8560612,2026-12-04,Czech Republic First League,Pardubice,Slavia Praha,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8568633,2026-12-04,Ukraine Ukrainian Premier League,Shakhtar Donetsk,Hirnyk,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8550433,2026-12-04,Poland Ekstraklasa,Wieczysta Kraków,Korona Kielce,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8583494,2026-12-04,Turkey Süper Lig,Galatasaray,Rizespor,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8572853,2026-12-04,Germany 2. Bundesliga,Arminia Bielefeld,Dynamo Dresden,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8572659,2026-12-04,Germany 2. Bundesliga,Energie Cottbus,Osnabrück,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8620551,2026-12-04,Saudi Arabia Professional League,Al Nassr,Al Quadisiya,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8623383,2026-12-04,South Africa Premier Soccer League,Marumo Gallants,Chippa United,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8411792,2026-12-04,Norway Eliteserien,Molde,Viking,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8573975,2026-12-04,Portugal LigaPro,Leixões,CD Feirense,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8579415,2026-12-04,Romania Liga I,SSC Farul,FCSB,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8565790,2026-12-04,Austria Bundesliga,Rheindorf Altach,Salzburg,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8547800,2026-12-04,Netherlands Eredivisie,Telstar,Groningen,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551219,2026-12-04,France Ligue 2,Annecy,Laval,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551220,2026-12-04,France Ligue 2,Boulogne,Pau,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551436,2026-12-04,France Ligue 2,Clermont,Metz,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551462,2026-12-04,France Ligue 2,Dijon,Sochaux,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551407,2026-12-04,France Ligue 2,Grenoble Foot 38,Guingamp,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8551413,2026-12-04,France Ligue 2,Montpellier,Nantes,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8550427,2026-12-04,Poland Ekstraklasa,Zagłębie Lubin,Wisła Kraków,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8572451,2026-12-04,Germany Bundesliga,Bayern München,Paderborn,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8614431,2026-12-04,Italy Serie B,Pisa,Sampdoria,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8544955,2026-12-04,Italy Serie A,Bologna,Roma,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8548719,2026-12-04,France Ligue 1,Toulouse,PSG,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8566218,2026-12-04,England Championship,Sheffield United,West Ham United,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8570385,2026-12-04,Spain La Liga,Deportivo Alavés,RCD Espanyol,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS
+8581415,2026-12-04,Paraguay Division Profesional,Olimpia,Sportivo San Lorenzo,complete,2026-12-04,MATCH_DATE_CONFIRMED,VERIFIED_ACTUALS

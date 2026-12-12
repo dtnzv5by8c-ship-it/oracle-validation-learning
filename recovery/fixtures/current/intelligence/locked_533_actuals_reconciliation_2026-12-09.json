@@ -1,0 +1,519 @@
+{
+  "schema_version": "OMI_LOCKED_533_ACTUALS_RECONCILIATION_V1",
+  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "window_utc": {
+    "start": "2026-12-04",
+    "end": "2026-12-16"
+  },
+  "generated_utc": "2026-12-09",
+  "generation_method": "offline exact provider Fixture-ID reconciliation; no provider requests",
+  "sources": {
+    "locked_spine": {
+      "path": "data/fixtures/governed_50league_current.csv",
+      "git_blob_sha": "03489e661c17fd55fdc6ce65c235afe139f4d071",
+      "rows": 533
+    },
+    "actuals_integrity": {
+      "path": "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv",
+      "git_blob_sha": "386ea9974a57ed525f2954366ae2ca2432690515",
+      "rows": 565
+    },
+    "actuals_summary": {
+      "path": "recovery/fixtures/current/intelligence/fixture_actuals_integrity_summary.json",
+      "git_blob_sha": "b40e6a2b67e5f0ff323f9d6b8f16196ad3ecd218",
+      "generated_utc": "2026-12-09T06:07:56.476388+00:00"
+    }
+  },
+  "reconciliation": {
+    "target_rows": 533,
+    "source_rows": 565,
+    "target_ids_found": 533,
+    "target_ids_missing": 0,
+    "out_of_scope_rows": 32,
+    "name_and_date_cross_checks": {
+      "home_team_name": 533,
+      "away_team_name": 533,
+      "league_code": 533,
+      "scheduled_date": 533,
+      "provider_kickoff_date": 528
+    },
+    "actuals_status_counts": {
+      "VERIFIED_ACTUALS": 243,
+      "NOT_COMPLETED": 290,
+      "other": 0
+    },
+    "verified_actuals": 243,
+    "not_completed": 290,
+    "kickoff_date_exception_count": 5,
+    "kickoff_date_exception_ids": [
+      "8551531",
+      "8603976",
+      "8714474",
+      "8714477",
+      "8714486"
+    ],
+    "out_of_scope_fixture_ids": [
+      "8411792",
+      "8544955",
+      "8547800",
+      "8548719",
+      "8550427",
+      "8550433",
+      "8551219",
+      "8551220",
+      "8551407",
+      "8551413",
+      "8551436",
+      "8551462",
+      "8553123",
+      "8560612",
+      "8565790",
+      "8566218",
+      "8568633",
+      "8570385",
+      "8572451",
+      "8572659",
+      "8572853",
+      "8573975",
+      "8579415",
+      "8581415",
+      "8583494",
+      "8614431",
+      "8620545",
+      "8620551",
+      "8620632",
+      "8620635",
+      "8623383",
+      "8764013"
+    ]
+  },
+  "governance": {
+    "exact_fixture_id_join": true,
+    "fuzzy_matching": false,
+    "historical_fallback": false,
+    "current_report_must_use_only_locked_fixture_ids": true,
+    "out_of_scope_rows_must_be_excluded": true,
+    "actuals_are_post_match_observations_only": true,
+    "pre_match_features_unchanged": true,
+    "five_date_exceptions_quarantined": true,
+    "no_automatic_date_correction": true,
+    "provider_team_id_or_league_season_parity_claimed": false,
+    "identity_note": "Actuals CSV does not carry provider home/away Team IDs or provider league-season IDs. Cross-checks use exact Fixture ID, league code, names and dates only."
+  },
+  "exceptions": [
+    {
+      "fixture_id": "8603976",
+      "league_code": "Greece Super League",
+      "home_team": "Olympiakos Piraeus",
+      "away_team": "AEK Athens",
+      "spine_date": "2026-12-05",
+      "spine_kickoff_utc": "2026-12-05T18:00:00+00:00",
+      "provider_kickoff_utc_date": "2026-12-23",
+      "provider_kickoff_unix": "1798048800",
+      "kickoff_chronology_status": "DATE_DIFFERENCE_REQUIRES_REVIEW",
+      "actuals_status": "NOT_COMPLETED"
+    },
+    {
+      "fixture_id": "8551531",
+      "league_code": "Serbia SuperLiga",
+      "home_team": "Radnički Kragujevac",
+      "away_team": "Partizan",
+      "spine_date": "2026-12-06",
+      "spine_kickoff_utc": "2026-12-06T12:00:00+00:00",
+      "provider_kickoff_utc_date": "2026-12-10",
+      "provider_kickoff_unix": "1796904000",
+      "kickoff_chronology_status": "DATE_DIFFERENCE_REQUIRES_REVIEW",
+      "actuals_status": "NOT_COMPLETED"
+    },
+    {
+      "fixture_id": "8714486",
+      "league_code": "Ecuador Primera Categoría Serie A",
+      "home_team": "Delfin SC",
+      "away_team": "Técnico Universitario",
+      "spine_date": "2026-12-13",
+      "spine_kickoff_utc": "2026-12-13T00:00:00+00:00",
+      "provider_kickoff_utc_date": "2026-12-12",
+      "provider_kickoff_unix": "1797111000",
+      "kickoff_chronology_status": "DATE_DIFFERENCE_REQUIRES_REVIEW",
+      "actuals_status": "NOT_COMPLETED"
+    },
+    {
+      "fixture_id": "8714474",
+      "league_code": "Ecuador Primera Categoría Serie A",
+      "home_team": "Mushuc Runa SC",
+      "away_team": "Deportivo Cuenca",
+      "spine_date": "2026-12-13",
+      "spine_kickoff_utc": "2026-12-13T00:00:00+00:00",
+      "provider_kickoff_utc_date": "2026-12-11",
+      "provider_kickoff_unix": "1797021000",
+      "kickoff_chronology_status": "DATE_DIFFERENCE_REQUIRES_REVIEW",
+      "actuals_status": "NOT_COMPLETED"
+    },
+    {
+      "fixture_id": "8714477",
+      "league_code": "Ecuador Primera Categoría Serie A",
+      "home_team": "Orense SC",
+      "away_team": "Manta FC",
+      "spine_date": "2026-12-13",
+      "spine_kickoff_utc": "2026-12-13T00:00:00+00:00",
+      "provider_kickoff_utc_date": "2026-12-12",
+      "provider_kickoff_unix": "1797111000",
+      "kickoff_chronology_status": "DATE_DIFFERENCE_REQUIRES_REVIEW",
+      "actuals_status": "NOT_COMPLETED"
+    }
+  ],
+  "out_of_scope_rows": [
+    {
+      "provider_fixture_id": "8764013",
+      "date": "2026-12-04",
+      "league_code": "Mexico Liga MX",
+      "home_team": "Monterrey",
+      "away_team": "Guadalajara",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8553123",
+      "date": "2026-12-04",
+      "league_code": "Japan J1 League",
+      "home_team": "Tokyo",
+      "away_team": "Kawasaki Frontale",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8620632",
+      "date": "2026-12-04",
+      "league_code": "Saudi Arabia Professional League",
+      "home_team": "Neom SC",
+      "away_team": "Al Kholood",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8620545",
+      "date": "2026-12-04",
+      "league_code": "Saudi Arabia Professional League",
+      "home_team": "Al Khaleej",
+      "away_team": "Al Ittihad",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8620635",
+      "date": "2026-12-04",
+      "league_code": "Saudi Arabia Professional League",
+      "home_team": "Al Ahli",
+      "away_team": "Al Faisaly",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8560612",
+      "date": "2026-12-04",
+      "league_code": "Czech Republic First League",
+      "home_team": "Pardubice",
+      "away_team": "Slavia Praha",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8568633",
+      "date": "2026-12-04",
+      "league_code": "Ukraine Ukrainian Premier League",
+      "home_team": "Shakhtar Donetsk",
+      "away_team": "Hirnyk",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8550433",
+      "date": "2026-12-04",
+      "league_code": "Poland Ekstraklasa",
+      "home_team": "Wieczysta Kraków",
+      "away_team": "Korona Kielce",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8583494",
+      "date": "2026-12-04",
+      "league_code": "Turkey Süper Lig",
+      "home_team": "Galatasaray",
+      "away_team": "Rizespor",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8572853",
+      "date": "2026-12-04",
+      "league_code": "Germany 2. Bundesliga",
+      "home_team": "Arminia Bielefeld",
+      "away_team": "Dynamo Dresden",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8572659",
+      "date": "2026-12-04",
+      "league_code": "Germany 2. Bundesliga",
+      "home_team": "Energie Cottbus",
+      "away_team": "Osnabrück",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8620551",
+      "date": "2026-12-04",
+      "league_code": "Saudi Arabia Professional League",
+      "home_team": "Al Nassr",
+      "away_team": "Al Quadisiya",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8623383",
+      "date": "2026-12-04",
+      "league_code": "South Africa Premier Soccer League",
+      "home_team": "Marumo Gallants",
+      "away_team": "Chippa United",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8411792",
+      "date": "2026-12-04",
+      "league_code": "Norway Eliteserien",
+      "home_team": "Molde",
+      "away_team": "Viking",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8573975",
+      "date": "2026-12-04",
+      "league_code": "Portugal LigaPro",
+      "home_team": "Leixões",
+      "away_team": "CD Feirense",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8579415",
+      "date": "2026-12-04",
+      "league_code": "Romania Liga I",
+      "home_team": "SSC Farul",
+      "away_team": "FCSB",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8565790",
+      "date": "2026-12-04",
+      "league_code": "Austria Bundesliga",
+      "home_team": "Rheindorf Altach",
+      "away_team": "Salzburg",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8547800",
+      "date": "2026-12-04",
+      "league_code": "Netherlands Eredivisie",
+      "home_team": "Telstar",
+      "away_team": "Groningen",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551219",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Annecy",
+      "away_team": "Laval",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551220",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Boulogne",
+      "away_team": "Pau",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551436",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Clermont",
+      "away_team": "Metz",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551462",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Dijon",
+      "away_team": "Sochaux",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551407",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Grenoble Foot 38",
+      "away_team": "Guingamp",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8551413",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 2",
+      "home_team": "Montpellier",
+      "away_team": "Nantes",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8550427",
+      "date": "2026-12-04",
+      "league_code": "Poland Ekstraklasa",
+      "home_team": "Zagłębie Lubin",
+      "away_team": "Wisła Kraków",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8572451",
+      "date": "2026-12-04",
+      "league_code": "Germany Bundesliga",
+      "home_team": "Bayern München",
+      "away_team": "Paderborn",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8614431",
+      "date": "2026-12-04",
+      "league_code": "Italy Serie B",
+      "home_team": "Pisa",
+      "away_team": "Sampdoria",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8544955",
+      "date": "2026-12-04",
+      "league_code": "Italy Serie A",
+      "home_team": "Bologna",
+      "away_team": "Roma",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8548719",
+      "date": "2026-12-04",
+      "league_code": "France Ligue 1",
+      "home_team": "Toulouse",
+      "away_team": "PSG",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8566218",
+      "date": "2026-12-04",
+      "league_code": "England Championship",
+      "home_team": "Sheffield United",
+      "away_team": "West Ham United",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8570385",
+      "date": "2026-12-04",
+      "league_code": "Spain La Liga",
+      "home_team": "Deportivo Alavés",
+      "away_team": "RCD Espanyol",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    },
+    {
+      "provider_fixture_id": "8581415",
+      "date": "2026-12-04",
+      "league_code": "Paraguay Division Profesional",
+      "home_team": "Olimpia",
+      "away_team": "Sportivo San Lorenzo",
+      "provider_status": "complete",
+      "provider_kickoff_utc_date": "2026-12-04",
+      "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+      "actuals_status": "VERIFIED_ACTUALS"
+    }
+  ]
+}
