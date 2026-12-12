@@ -1085,3 +1085,48 @@ All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. 
 - No workbook was rebuilt or modified; no provider calls were made; no Oracle V1.6 logic or canonical worksheet was touched. No repeated same-hash export was launched.
 - Non-duplicative next work: implement the shared numerical ledger/client/reservation layer across every direct caller, add the full race/retry/pagination/429/interruption/recovery contract tests, then obtain independent certification before enabling any provider workflow. In parallel, continue searching only for complete authorized historical archives; do not admit partial fragments.
 - User action required: NONE for the interim N3 workbook. No provider-capacity approval can substitute for the missing controller or provider-side capacity evidence.
+
+
+## 40. 12 December 2026, 12:01 SAST (10:01 UTC) — N3 archived, locked and handed to Nolan for review
+
+### Canonical artifact and durable storage
+- Canonical N3 review workbook: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`.
+- Verified SHA-256: `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`; the exact local artifact used for hashing exists at `/mnt/data/omi_n3_inspect/OMI%20Report%2012%20Dec%202026%20INTERIM%20STALE%20N3.xlsx`.
+- Durable Library archive: `/Project Oracle/Reports/OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`; Library file ID `file_00000000ed708211abcc7e243506ff6d`, Library file ref `libfile_f7acc549649c81919749a5a3ce7b3a22`. The exact path was re-listed after upload and confirmed present (8,695,912 bytes).
+- GitHub Actions run #48943385535 is SUCCESS; artifact ID `16604255712` (artifact retention ends 11 Jan 2027). Prefer the permanent Library copy; the GitHub artifact is a secondary, expiring copy.
+- PR #97 is merged as `12bbc93b0d868cfa9393901ea7414cb03de77f57`; lifecycle correction/export source commit is `c914808def85c55202e58543ce9c4a0a31bf4f86`. Current main has continued with documentation commits after these production changes; always recheck live HEAD.
+
+### Locked scope, structure and QA state
+- Report ID `OMI-2026-12-04_2026-12-16`; exact UTC dates 4–16 Dec 2026 inclusive; 50 leagues; 533 unique exact provider Fixture IDs. No substitution with rolling dates, November data, 565-row legacy reconciliation or upcoming-only rows.
+- `Market Intelligence CURRENT`: 533 fixture rows × 288 columns A:KB. Existing A:JN retained; supplemental V2 is appended only at JO:KB. Canonical `Market Intelligence` A:JD is unchanged, with full-width deterministic comparison PASS.
+- `OMI REBUILD`: 534 × 289 (A:KC), 153,504 formulas, zero empty formula caches, zero cached Excel errors.
+- Actuals lifecycle: 243 SETTLED, 56 past kickoff / awaiting verified result, 234 future. Ten fields × 533 fixtures independently checked; zero mismatches.
+- Run 85 evidence-risk labels/rationales: Home 511 LOW / 22 MODERATE; Away 511 LOW / 22 MODERATE. TFSI V1.0 research records 533/533 (75 full / 458 partial), distinct from LTSS. Market-implied no-vig 1X2: 95 verified triplets, each sums to 100% within tolerance; 438 rows have explicit unavailable reasons.
+- These values and all prior release QA are fully detailed in `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md`.
+
+### Release class and remaining field gaps
+- N3 is `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`, not fresh-source, production-certified or betting-certified. Pre-match source generated 4 Dec 2026 22:31:22 UTC and was 176.28 hours old at N3 export. Latest admitted actuals retrieval is 9 Dec 2026 06:06:12 UTC.
+- V1.6 forecasts and eligibility, JI:JN research goal forecasts, LTSS V1.1 IR:JD, full league cohort/form CP:CQ/CR:CU, exact-Team-ID two-year Team O1.5 FW:FX, fixture-level xG, provider fixture-level win/draw/risk fields and missing H2H/standings/history remain unavailable where their source or locked method is absent. Never fabricate or substitute.
+- 45 provider match-detail failures, one fixture identity mismatch, 22 standings positions and the seven League Form / Team O1.5 source files plus complete seasons 16708 / 17326 remain recovery tasks.
+
+### User review state and no-repeat rule
+- Nolan has said he will review N3 and advise. User action required now: NONE. Do not ask for another workflow dispatch or repeat any prior API/range/model decisions.
+- Do not generate another offline export from the same pinned source/manifest hashes; do not overwrite the Library N3 file. N3 is the immutable review baseline.
+- On receipt of workbook feedback, capture each exact sheet/column/cell or rule, identify upstream owner/source, correct root cause, add regression coverage, preserve existing sheet extents/values/formulas and create a new version only when needed. Independently QA the changed workbook before delivery.
+- If inputs have not changed and Nolan has not supplied review changes, do not repeat the same scan or build. Continue only non-duplicative source recovery and the shared provider quota-controller engineering.
+
+### Persisted user decisions and upstream/downstream safety
+- Provider requests: maximum 1,500 actual requests in any rolling 60 minutes, target 1,350 and reserve 150, subject to lower provider-side capacity. Old 500 cumulative / 317 used / 183 remaining figures are superseded historical provenance only.
+- No provider calls or provider/one-click/final-gate dispatch until a durable shared race-safe numeric rolling-hour ledger/reservation controller is implemented across every caller and independently certified. Workflow queue serialization is not enough. Provider calls this remediation: ZERO.
+- Workbook protection is dynamic per worksheet to its actual last populated column. Preserve formula/value/type/comment/format/metadata/order; append only beyond existing last populated column. Do not modify canonical A:JD or existing CURRENT A:JN.
+- Builder remains the sole writer; Signal and Artifact QA are read-only. No new writer or duplicate export path.
+- User-approved analysis-only release does not promote V1.6 production probabilities or betting eligibility. TFSI is never LTSS; market odds never Oracle probabilities; team-season xG never fixture xG.
+
+### Automation registry correction
+- At the 12:01 SAST live registry check, Build & Forecast V3 was PAUSED, Signal & Forecast Validation V3 ACTIVE, Artifact QA V3 PAUSED. This corrects prior stale checkpoint statements that implied all three were active.
+- Builder and QA are being re-enabled with the existing schedules and their saved prompts aligned to the N3 release lock. Re-query the live registry after update and record confirmed final status; never claim enabled from a successful update response alone.
+- Schedules remain Africa/Johannesburg hourly offsets: Builder :00 (single writer), Signal :20 (read-only), QA :40 (read-only). Avoid repeated same-hash exports: builder should not issue another XLSX until review feedback or a material upstream generation change.
+
+### Canonical next step
+- Nolan reviews the archived N3 workbook and sends feedback. No user action is currently required.
+- Before every future continuation read `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md`, then this living handover and `MASTER_OMI_START_HERE.md`; current N3 must not be reconstructed from scratch.
