@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - ".github/workflows/oracle-master-omi-excel.yml"
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_actuals.py"
+      - "scripts/validate_master_omi_actuals_lifecycle.py"
   workflow_dispatch:
     inputs:
       coordinated_pipeline_run_id:
@@ -307,6 +310,12 @@ jobs:
           OMI_STALE_INTERIM_MODE: ${{ github.event_name == 'push' || inputs.reuse_locked_snapshot }}
           OMI_AS_OF_UTC: ${{ env.REPORT_CREATED_SAST }}
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
+      - name: Verify exact-ID past/future/verified actuals lifecycle
+        working-directory: oracle
+        env:
+          OMI_AS_OF_UTC: ${{ env.REPORT_CREATED_SAST }}
+        run: PYTHONPATH=. python scripts/validate_master_omi_actuals_lifecycle.py --workbook Master_OMI_Report_CURRENT.xlsx --as-of "$OMI_AS_OF_UTC"
+
       - name: Enforce exact per-fixture FootyStats match-potential pull-through
         working-directory: oracle
         run: PYTHONPATH=. python scripts/validate_master_omi_footystats_potential.py --workbook Master_OMI_Report_CURRENT.xlsx
