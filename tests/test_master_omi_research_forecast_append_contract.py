@@ -60,7 +60,8 @@ class TestResearchForecastAppendContract(unittest.TestCase):
         text=(ROOT/"scripts/build_master_omi_current.py").read_text()
         self.assertIn("research_six_field_fields(",text)
         self.assertIn('"append_end_column") != "JN"',text)
-        self.assertIn('"append_columns":10,"research_forecast_append_columns":6',text)
+        self.assertIn('"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14',text)
+        self.assertIn('"current_surface_extent":"A:KB"',text)
 
     def test_builder_includes_research_and_league_evidence_tabs(self):
         text=(ROOT/"scripts/build_master_omi_current.py").read_text()
