@@ -1397,9 +1397,8 @@ pre_match_source_age_hours = (
     if pre_match_source_generated_dt else None
 )
 verified_actual_retrievals = [
-    parse_ts(row.get("retrieved_utc"))
-    for row in actual_rows
-    if str(row.get("actuals_status") or "").strip() == "VERIFIED_ACTUALS"
+    parse_ts(row.get("_actuals_retrieved_utc"))
+    for row in actuals_by_fixture.values()
 ]
 verified_actual_retrievals = [value for value in verified_actual_retrievals if value is not None]
 latest_verified_actuals_retrieved_utc = (
@@ -1530,13 +1529,11 @@ data_currency_map_summary = build_data_currency_map(
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 
-# openpyxl rewrites the entire XLSX package on save and can alter the locked
-# Market Intelligence XML representation (for example, a canonical ISO timestamp
-# string with General format can be re-serialised as a date-formatted cell). The
-# locked A:ET surface is immutable by contract, so restore its exact worksheet XML
-# from the verified canonical binary after saving the append-only current surface.
-# This preserves the candidate's new current sheet while making the canonical
-# Market Intelligence sheet byte-identical at the worksheet-part level.
+# openpyxl rewrites the entire XLSX package on save and can alter the protected
+# Market Intelligence XML representation. Restore the entire original worksheet
+# XML part through its dynamically measured full-width baseline, preserving all
+# existing populated columns and their native representation byte-for-byte.
+# The new current surface is separate and append-only.
 from zipfile import ZipFile, ZIP_DEFLATED
 
 locked_tmp = OUT.with_suffix(".locked-preserve.xlsx")
