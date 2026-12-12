@@ -62,3 +62,34 @@ The TFSI values are explicitly TFSI_V1.0 research-only 0–100 scores. They must
 **User decisions needed:** NONE for the mappings above.  
 **User action needed now:** NONE.  
 **Provider/API requests made for this remediation:** ZERO.
+
+
+## Final controlled offline release — 12 December 2026 08:50 SAST
+
+**Status: N3 generated and independently QA-passed as an interim stale-snapshot analysis workbook.**
+
+- Run #48943385535: SUCCESS. Artifact ID 16604255712. Workbook: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`.
+- Workbook SHA-256: `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`.
+- Current sheet: 533 unique Fixture IDs × 288 columns A:KB. The original A:JN values are preserved; recovered Run 85 risk labels/rationales are now valid.
+- New append-only JO:KB fields are populated for all 533 fixture rows with a numeric research value or explicit unavailable status. TFSI 533/533 (75 full, 458 partial). Market-implied odds: 95 verified, 438 reason-coded unavailable; all 95 probability triplets sum to 100% within tolerance.
+- Actuals lifecycle now reconciles correctly: 243 verified results, 56 past-kickoff but final result not verified, 234 future fixtures. The independent validator compared 10 actual-result fields across all 533 rows: PASS, zero mismatches.
+- OMI REBUILD contains 153,504 formulas, zero empty caches, zero cached Excel errors.
+- Canonical Market Intelligence A:JD passed full-width protected comparison. The workflow's independent direct comparator returned PASS.
+- N3 remains INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY. Pre-match data generated 4 Dec 2026 22:31:22 UTC (176.28 hours old at export); actuals source latest retrieval 9 Dec 2026 06:06:12 UTC. V1.6/betting predictions are not certified.
+
+### Closed items
+- Evidence-risk placeholder overwrite: FIXED (PR #97).
+- Missing CURRENT sidecar pass-through for TFSI and market odds: FIXED append-only (PR #97).
+- Current fixture lifecycle stale-variable bug: FIXED on main at c914808def85c55202e58543ce9c4a0a31bf4f86; exact-ID regression gate passes.
+- Formula caches: PASS.
+- Exact Fixture ID parity and full protected canonical worksheet: PASS.
+
+### Remaining evidence limitations (not fabricated)
+- JI:JN research forecasts: 533 unavailable until approved same-generation joint scoreline sidecar exists.
+- LTSS V1.1 IR:JD: 533 unavailable pending original versioned 50–150 method/data package; TFSI is not a substitute.
+- League Form CP:CQ / CR:CU and Team O1.5 FW:FX: missing full league-season roster, crosswalk and exact-Team-ID two-year scoreline archives.
+- Fixture xG, FootyStats provider win/draw/risk percentages and research goal-signal consensus remain unavailable where source fields or locked method are absent.
+- 45 failed match-detail requests, one fixture identity mismatch and 22 standings positions remain targeted recovery tasks; do not retry before the concurrency-safe rolling-hour API budget is certified.
+- H2H and prior-year comparison columns retain legitimate insufficient-sample/no-history statuses.
+
+No provider/API calls were made. N3 is the interim analysis release; a fresh-source report is a separate future gate.
