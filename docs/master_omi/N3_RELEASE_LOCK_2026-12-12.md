@@ -102,7 +102,7 @@ The three existing automations remain the only scheduled lanes. Preserve timezon
 
 No second writer, duplicate rebuild or parallel artifact editor. If a genuinely changed source generation or Nolan's workbook feedback arrives, builder changes the workbook; Signal and QA independently validate the resulting candidate. They must not edit it.
 
-Important correction at 12:01 SAST on 12 Dec 2026: live automation registry showed Builder paused, Signal active, Artifact QA paused. Re-enable Builder and QA; verify the resulting registry state after updating. Do not rely on older handover text stating all three were active.
+Registry correction: the 12:01 SAST audit initially found Builder and Artifact QA paused. They were re-enabled, their saved prompts aligned to N3, and a post-update live registry read confirmed all three tasks ENABLED / ACTIVE at 12 Dec 2026 12:01 SAST. Builder next run 13:00 SAST; Signal next run 12:20 SAST; Artifact QA next run 12:40 SAST. The most recent stored Builder run (07:00 SAST) and Artifact QA run (07:40 SAST) are still recorded FAILED from their earlier checkpoints; re-enabling does not retroactively make those runs pass. Signal's latest stored run at 09:20 UTC completed. The next scheduled runs must report actual results; do not claim a future success in advance.
 
 ## 10. No-repeat / user review operating rule
 
