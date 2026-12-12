@@ -92,6 +92,31 @@ class MasterOmiDataCurrencyTests(unittest.TestCase):
         self.assertEqual(mapped["Market Intelligence CURRENT"]["min_date"], "2026-12-04")
         self.assertEqual(mapped["Market Intelligence CURRENT"]["max_date"], "2026-12-05")
 
+    def test_interim_mode_labels_fixture_sheets_as_stale(self):
+        wb = Workbook()
+        current = wb.active
+        current.title = "Market Intelligence CURRENT"
+        current.append(["Fixture ID", "Fixture Date"])
+        current.append(["100", "2026-12-04"])
+        result = build_data_currency_map(
+            wb,
+            ["100"],
+            "OMI-2026-12-04_2026-12-16",
+            "2026-12-04",
+            "2026-12-16",
+            stale_interim=True,
+            freshness_note="Pre-match source generated 2026-12-04T22:31:22Z; actuals source retrieved through 2026-12-09T06:07:56Z.",
+        )
+        sheet = wb["Data Currency & Coverage"]
+        current_row = next(
+            row for row in range(2, sheet.max_row + 1)
+            if sheet.cell(row, 1).value == "Market Intelligence CURRENT"
+        )
+        self.assertTrue(sheet.cell(current_row, 3).value.startswith("STALE_SOURCE_SNAPSHOT"))
+        self.assertIn("2026-12-04T22:31:22Z", sheet.cell(current_row, 10).value)
+        self.assertTrue(result["stale_interim"])
+        self.assertIn("2026-12-09T06:07:56Z", result["freshness_note"])
+
     def test_map_is_rebuilt_not_duplicated(self):
         wb = Workbook()
         src = wb.active

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Deterministic Master OMI column-contract and locked-surface validator.
 
-This validator does NOT invent or replace the governed A:ET serializer hash.
+This validator does NOT invent or replace the historical A:ET serializer hash.
 It provides a direct workbook-level safety check:
 - exactly 264 canonical Market Intelligence headings;
-- exact A:ET header/value/type/format/comment equality to the supplied canonical binary;
+- exact equality for every populated canonical Market Intelligence column (currently A:JD), including value/type/format/comment;
 - every canonical heading has a comment;
 - optional current-surface Fixture-ID parity against the supplied current spine;
 - no blank canonical headings; repeated labels are allowed only at their exact governed column positions;
@@ -97,6 +97,10 @@ def main():
 
     if cws.max_column!=264:
         die("CANONICAL_MARKET_INTELLIGENCE_WIDTH_INVALID", columns=cws.max_column)
+    last_protected_column = cws.max_column
+    if aws.max_column < last_protected_column:
+        die("CANDIDATE_PROTECTED_SURFACE_HAS_FEWER_COLUMNS",
+            candidate_columns=aws.max_column, protected_columns=last_protected_column)
     if [cws.cell(1,c).value for c in range(1,265)] != headers:
         die("CANONICAL_HEADER_CONTRACT_MISMATCH")
     if [aws.cell(1,c).value for c in range(1,265)] != headers:
@@ -119,14 +123,15 @@ def main():
         if len(positions)>1
     }
 
-    # Direct A:ET comparison against the exact canonical binary. This is deliberately
-    # independent of any guessed/hash-replacement serializer implementation.
+    # Direct full-width comparison against the exact canonical binary.
+    # The protected boundary is measured from the baseline sheet at runtime;
+    # do not hard-code A:ET or A:JI. Existing columns through JD are protected.
     if aws.max_row < cws.max_row:
         die("CANDIDATE_CANONICAL_SURFACE_HAS_FEWER_ROWS", candidate_rows=aws.max_row, canonical_rows=cws.max_row)
 
     differences=[]
     for r in range(1,cws.max_row+1):
-        for col in range(1,151):
+        for col in range(1,last_protected_column+1):
             a=cell_signature(cws.cell(r,col))
             b=cell_signature(aws.cell(r,col))
             if a!=b:
@@ -182,15 +187,15 @@ def main():
     print(json.dumps({
         "status":"PASS",
         "schema_columns":264,
-        "immutable_columns":"A:ET",
-        "immutable_column_count":150,
+        "protected_columns":last_protected_column,
+        "protected_range":f"A:{aws.cell(1,last_protected_column).column_letter}",
         "heading_comments":264,
         "duplicate_headings_by_position":duplicate_headings,
-        "direct_a_et_comparison":"PASS",
+        "direct_full_protected_range_comparison":"PASS",
         "current_surface_present":"Market Intelligence CURRENT" in candidate.sheetnames,
         "current_fixture_id_parity":"PASS" if current_ids is not None else "NOT_REQUESTED",
-        "serializer_hash_contract_remains":EXPECTED_AET,
-        "note":"Approved active integrity gate: exact canonical whole-workbook SHA plus direct cell-by-cell A:ET comparison. Historical Run 11 serializer hash is retained unchanged as a reference only."
+        "historical_a_et_serializer_hash_reference":EXPECTED_AET,
+        "note":"Approved active integrity gate compares every populated canonical Market Intelligence column through the dynamically measured baseline extent (currently A:JD). Historical A:ET serializer hash is retained for provenance only."
     }, indent=2))
 
 if __name__=="__main__":

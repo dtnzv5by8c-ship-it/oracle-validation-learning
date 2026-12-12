@@ -5,9 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 class MasterOMIColumnContractTests(unittest.TestCase):
-    def test_schema_is_264_columns_with_immutable_a_et(self):
+    def test_schema_is_264_columns_with_dynamic_full_width_protection(self):
         schema=json.loads((ROOT/"docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
         self.assertEqual(schema["market_intelligence_columns"],264)
+        # A:ET remains a historical subrange in the schema, but live sheet
+        # protection is measured dynamically through all 264 canonical columns.
         self.assertEqual(schema["immutable_range"],"A:ET")
         self.assertEqual(schema["immutable_column_count"],150)
         self.assertEqual(len(schema["headers"]),264)
@@ -66,6 +68,9 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertEqual(extension["research_fields_end_column"],"JN")
         self.assertIn('len(append_headers) != 10',validator)
         self.assertIn('extension.get("append_end_column") != "JN"',validator)
+        self.assertIn('last_protected_column = cws.max_column',validator)
+        self.assertIn('range(1,last_protected_column+1)',validator)
+        self.assertIn('"direct_full_protected_range_comparison":"PASS"',validator)
         self.assertNotIn('len(append_headers)!=4',validator)
 
     def test_later_if_to_jd_team_score_block_is_in_schema_and_builder(self):

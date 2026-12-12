@@ -293,3 +293,14 @@ Nolan has explicitly approved the following final operating decisions. These dec
 4. **Delivery classification:** Continue the locked OMI-2026-12-04_2026-12-16 period (4–16 Dec 2026 UTC inclusive), governed 50-league universe and original 533 exact Fixture IDs. Include completed matches as clearly labelled actuals and future matches as forecasts. Analysis-only release is authorised without V1.6; V1.6-dependent fields must be explicitly unavailable and the workbook must not be labelled production- or betting-certified. Use verified alternatives for missing historical evidence and mark unsupported fields unavailable. Refresh first; if refresh cannot complete, an interim snapshot may be issued only with explicit source timestamp and prominent stale-data warning.
 
 The three scheduled automations have been updated to carry these decisions. Build & Forecast V3 was re-enabled as the sole writer; Signal Validation V3 and Artifact QA V3 remain read-only. Their schedules remain :00 / :20 / :40 Africa/Johannesburg. Automation enablement is not evidence that a new build has completed or that a controlled workbook has passed QA.
+
+
+## Execution escalation / no-loop protocol — 12 December 2026
+
+The governing blocker-handling instructions are in `docs/master_omi/EXECUTION_BLOCKER_ESCALATION_PROTOCOL.md`. Do not repeat an unchanged audit or ask Nolan to resolve an issue that can be fixed from authorised sources/code. Before escalation, verify live inputs and attempt non-duplicative remediation; ask one evidence-backed user question only where a real user action/decision is necessary. Persist the response and move forward without re-asking. Each checkpoint records evidence, root cause, impact, completed remedy, next unique action and whether user action is required.
+
+Final API decision: the former 500 cumulative allowance is superseded. Use only actual available provider-account capacity, with no more than 1,500 requests in any rolling 60 minutes (target 1,350 / reserve 150). The historical 317/500 and 183 remaining figures are provenance only. No provider calls until the shared numerical controller is independently certified.
+
+Final workbook decision: dynamically protect each worksheet through its own actual last populated column; preserve all existing cells, formulas, metadata and order; append only after that sheet's protected boundary. A:ET is not the full canonical width.
+
+Delivery decision: use the exact 4–16 Dec 2026 UTC / 50-league / 533-ID cohort. If a fresh source cannot safely be obtained, use the approved offline pinned snapshot and clearly label the output INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY, with source age and actuals timestamps. V1.6 absence and optional historical field gaps do not block analysis-only delivery; dependent forecasts/data remain explicitly unavailable. Never claim completion without independent QA of the new XLSX.
