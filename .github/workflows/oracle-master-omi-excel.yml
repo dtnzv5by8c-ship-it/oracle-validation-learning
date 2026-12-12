@@ -84,6 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           CURRENT_RUN_ID: ${{ github.run_id }}
+          REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}
         shell: python
         run: |
           import json, os, urllib.request
@@ -128,7 +129,12 @@ jobs:
                   break
               page+=1
 
-          label=f"OMI Report {today.strftime('%d %b %Y')} N{len(seen)+1}"
+          sequence=len(seen)+1
+          label=(
+              f"OMI Report {today.strftime('%d %b %Y')} INTERIM STALE N{sequence}"
+              if os.environ.get("REUSE_LOCKED_SNAPSHOT","false").strip().lower()=="true"
+              else f"OMI Report {today.strftime('%d %b %Y')} N{sequence}"
+          )
           filename=label+".xlsx"
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as env:
               env.write(f"REPORT_LABEL={label}\n")
@@ -292,6 +298,8 @@ jobs:
 
       - name: Build current Master OMI
         working-directory: oracle
+        env:
+          OMI_STALE_INTERIM_MODE: ${{ inputs.reuse_locked_snapshot }}
         run: PYTHONPATH=. python scripts/build_master_omi_current.py
       - name: Enforce exact per-fixture FootyStats match-potential pull-through
         working-directory: oracle
@@ -305,7 +313,7 @@ jobs:
         working-directory: oracle
         run: PYTHONPATH=. python -m unittest tests/test_omi_rebuild.py
 
-      - name: Certify OMI REBUILD pull-through and immutable A:ET surface
+      - name: Certify OMI REBUILD pull-through and worksheet widths
         working-directory: oracle
         run: |
           set -euo pipefail
@@ -346,7 +354,7 @@ jobs:
           print({"status":"PASS","rows":rb.max_row-1,"source_columns":src.max_column,"rebuild_columns":rb.max_column,"formulas":formulas,"qa_status_counts":status_counts,"expected_post_match_pending_values":expected_post_match_pending,"true_pending_retrieval_columns":pending_retrieval_columns,"usable_coverage_column":"I","row_accounting_column":"J"})
           PY
 
-      - name: Certify current workbook and immutable A:ET surface
+      - name: Certify current workbook and full-width protected canonical surface
         working-directory: oracle
         run: |
           set -euo pipefail
@@ -392,15 +400,33 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_HEADER_CONTRACT")
           base_wb=load_workbook(Path("runtime/work/Master_OMI_Report_BASE.xlsx"),data_only=False,read_only=False)
           base_locked=base_wb["Market Intelligence"]
-          base_payload=[(base_locked.cell(r,c).coordinate,base_locked.cell(r,c).value) for r in range(1,base_locked.max_row+1) for c in range(1,151)]
+          if locked.max_column != base_locked.max_column:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_CANONICAL_PROTECTED_WIDTH_CHANGED candidate={locked.max_column} baseline={base_locked.max_column}")
+          protected_last_column=base_locked.max_column
+          base_payload=[(base_locked.cell(r,c).coordinate,base_locked.cell(r,c).value) for r in range(1,base_locked.max_row+1) for c in range(1,protected_last_column+1)]
           base_hash=hashlib.sha256(json.dumps(base_payload,default=str,separators=(",",":")).encode()).hexdigest()
-          build_hash=status.get("canonical_a_et_surface_sha256")
+          build_hash=status.get("canonical_locked_sheet_value_sha256")
           if build_hash != base_hash:
-              raise SystemExit(f"MASTER_OMI_BLOCKED_A_ET_CANONICAL_SURFACE_CHANGED baseline={base_hash} build={build_hash}")
-          print({"status":"PASS","current_rows":current.max_row-1,"columns":current.max_column,"locked_canonical_rows":locked.max_row,"locked_canonical_columns":locked.max_column,"locked_surface":"UNCHANGED","a_et_sha256":base_hash})
+              raise SystemExit(f"MASTER_OMI_BLOCKED_FULL_CANONICAL_SHEET_CHANGED baseline={base_hash} build={build_hash}")
+          extents={}
+          for sheet in wb.worksheets:
+              last_populated=0
+              for row in sheet.iter_rows():
+                  for cell in row:
+                      if cell.value is not None or cell.comment is not None:
+                          last_populated=max(last_populated,cell.column)
+              extents[sheet.title]={
+                  "last_populated_column":last_populated,
+                  "range":f"A:{sheet.cell(1,last_populated).column_letter}" if last_populated else "EMPTY"
+              }
+          if current.max_column != len(expected_current_headers):
+              raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_DYNAMIC_PROTECTED_WIDTH_MISMATCH")
+          if rb.max_column != current.max_column+1:
+              raise SystemExit("MASTER_OMI_BLOCKED_REBUILD_DYNAMIC_PROTECTED_WIDTH_MISMATCH")
+          print({"status":"PASS","current_rows":current.max_row-1,"current_extent":extents.get("Market Intelligence CURRENT"),"rebuild_extent":extents.get("OMI REBUILD"),"canonical_protected_extent":extents.get("Market Intelligence"),"worksheet_extents":extents,"locked_canonical_rows":locked.max_row,"locked_canonical_columns":locked.max_column,"locked_surface":"FULL_WIDTH_UNCHANGED","protected_sheet_sha256":base_hash})
           PY
 
-      - name: Run deterministic Master OMI column and A:ET direct-comparison gate
+      - name: Run deterministic full-width protected Market Intelligence comparison
         working-directory: oracle
         run: |
           set -euo pipefail
@@ -412,6 +438,7 @@ jobs:
           test -s "oracle/Master_OMI_Report_CURRENT.xlsx"
           mv "oracle/Master_OMI_Report_CURRENT.xlsx" "oracle/${REPORT_FILE_NAME}"
           echo "Created ${REPORT_LABEL}"
+          echo "Release class: interim stale snapshot when reuse_locked_snapshot=true; analysis-only in all cases"
 
       - name: Publish QA-passed OMI Report artifact (production status remains separately governed)
         uses: actions/upload-artifact@v4
