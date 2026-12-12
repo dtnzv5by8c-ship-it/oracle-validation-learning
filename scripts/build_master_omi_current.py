@@ -344,8 +344,6 @@ actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size el
 market_odds_rows=read_csv(MARKET_MATCHES) if MARKET_MATCHES.is_file() and MARKET_MATCHES.stat().st_size else []
 market_implied_rows=build_market_implied_rows(spine, market_odds_rows)
 market_implied_by_fixture={str(row["Fixture ID"]).strip():row for row in market_implied_rows}
-if set(market_implied_by_fixture)!=set(spine_ids):
-    die("MASTER_OMI_BLOCKED_MARKET_IMPLIED_CURRENT_FIXTURE_ID_PARITY")
 roster_rows=read_csv(LEAGUE_FORM_ROSTER) if LEAGUE_FORM_ROSTER.is_file() and LEAGUE_FORM_ROSTER.stat().st_size else []
 roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST) if LEAGUE_FORM_ROSTER_MANIFEST.is_file() and LEAGUE_FORM_ROSTER_MANIFEST.stat().st_size else []
 league_form_matches=read_csv(LEAGUE_FORM_MATCHES) if LEAGUE_FORM_MATCHES.is_file() and LEAGUE_FORM_MATCHES.stat().st_size else []
@@ -365,6 +363,8 @@ def parse_ts(v):
 def ids(rows):
     return [str(r.get("fixture_id","")).strip() for r in rows]
 spine_ids=ids(spine); ledger_ids=ids(ledger); intel_ids=ids(intel); team_state_ids=ids(team_state)
+if set(market_implied_by_fixture)!=set(spine_ids):
+    die("MASTER_OMI_BLOCKED_MARKET_IMPLIED_CURRENT_FIXTURE_ID_PARITY")
 if not spine_ids or any(not x for x in spine_ids) or len(spine_ids)!=len(set(spine_ids)):
     die("MASTER_OMI_BLOCKED_SPINE_IDENTITY_INVALID")
 if int(manifest.get("fixture_rows",-1)) != len(spine_ids) or int(manifest.get("unique_provider_fixture_ids",-1)) != len(spine_ids):
@@ -1586,7 +1586,7 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
@@ -1598,7 +1598,7 @@ STATUS.write_text(json.dumps({
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "canonical_worksheet_contract":"LOCKED_CANONICAL_SHEET_FULL_WIDTH_UNCHANGED","canonical_locked_sheet_value_sha256":canonical_locked_sheet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
