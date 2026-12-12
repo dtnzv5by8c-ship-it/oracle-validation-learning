@@ -1053,3 +1053,35 @@ All three governed automations were re-read after updates and now verify enabled
 - Oracle Signal & Forecast Validation V3 — next run 09:20 SAST.
 - Oracle Master OMI Artifact QA V3 — re-enabled; next run 09:40 SAST.
 All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. The QA task was also invoked read-only in this conversation and its N3 inspection was completed independently; its stored last-run metadata still refers to the earlier N2 blocked run until the next scheduled/manual run completes.
+
+
+## 39. 12 December 2026 09:04 SAST (07:04 UTC) — post-N3 live-state and recovery checkpoint
+
+### Live repository, cohort and source identity
+- Repository boundary observed: `dtnzv5by8c-ship-it/oracle-validation-learning` only. Live `main` ref re-read at `21edcbcab622e73054f78f5dfad1f6aa925542d2`. No access to the prohibited private repository.
+- Locked config remains `OMI-2026-12-04_2026-12-16`, 2026-12-04 through 2026-12-16 UTC inclusive, 50 governed leagues. Config blob SHA: `a47a88a34513cee3abc74eb0bb9bafd797c9ba57`.
+- Current fixture manifest remains 533 rows / 533 unique provider Fixture IDs / 39 season IDs. Manifest Git blob SHA: `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`. Generation timestamp: `2026-12-04T22:31:22.951470Z`; age at this checkpoint approximately 176.54 hours. Manifest still carries historical `api_requests_used=317` and `api_request_ceiling=500`; these are legacy provenance only and MUST NOT be used as a current cumulative cap or fresh provider-capacity measure.
+- The locked 533-vs-565 reconciliation remains 533 shared target IDs plus 32 explicit old-generation-only IDs. No fuzzy matching or silent duplicate/subset treatment is permitted.
+
+### Build/export and QA state
+- N3 remains the current interim workbook: artifact `16604255712`, export run `48943385535`, workbook SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`. Do not create another export from the identical pinned snapshot/hash.
+- N3's recorded independent QA remains PASS: 533 exact IDs; 50-league cohort; CURRENT A:KB (288 columns); canonical Market Intelligence A:JD unchanged; OMI REBUILD 153,504 formulas with zero empty caches and zero cached errors; 243 settled, 56 past-unverified and 234 future, with zero lifecycle mismatches across ten fields; home/away evidence-risk labels and rationales populated; 95 no-vig market triplets sum to 100%, 438 odds rows explicitly unavailable.
+- Classification remains `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`. Source generation 4 Dec 22:31:22 UTC was 176.28 hours old at N3 export; latest admitted actuals retrieval remains 9 Dec 06:06:12 UTC (approximately 72.97 hours old at this checkpoint). This is not a live refresh. V1.6, LTSS V1.1 and betting eligibility remain unavailable/not certified. Preserve all explicit field-level gaps.
+
+### Live workflow, PR and CI audit
+- No GitHub Actions runs were in progress at the time of inspection. Latest relevant successful main test run: `48943622707` (locked snapshot alignment tests, 12 Dec 06:49:31 UTC; commit `221b8cc5c0c911b031240778083b024af7985c30`). It corrected a YAML multiline trigger assertion. Earlier failed attempts `48943603061` and `48943401067` were superseded by this successful run.
+- N3 export run `48943385535` is SUCCESS. Its related run `48943385505` failed the snapshot-alignment check, but the corrected rerun above passed. Match-potential cache regression `48943385494` and research forecast contract `48943385510` passed.
+- PR #97 is merged and its V2 append/evidence-risk repair is present. PR #83 remains open/draft as a read-only archived-cache reconciliation record; it is not a workbook release and does not close the missing-history data gates. No new release PR was created in this checkpoint.
+
+### Shared FootyStats budget controller and request usage
+- Re-read `docs/master_omi/reliability/FOOTYSTATS_GLOBAL_BUDGET_DESIGN_2026-12-11.md` and current provider workflow files. The durable shared ledger, atomic reservation client, per-attempt persistence/interception, child reservation propagation, settlement and crash/recovery leases are still NOT IMPLEMENTED / NOT CERTIFIED. All nine direct provider workflows remain fail-closed behind `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true'` and the shared serialization group.
+- Provider calls and provider/one-click/final-gate/export dispatches for a live refresh remain prohibited. Provider requests made by this checkpoint: 0. Actual available account capacity was not exposed by the inspected repository/Library evidence and is therefore UNKNOWN; do not infer it from historical 317/500. Governing policy remains max 1,500 actual requests per rolling 60 minutes, 1,350 operating target, 150 reserve, subject to a lower provider-side limit.
+
+### Historical-source recovery and automation state
+- Authorized Library search for the seven exact League Form / Team O1.5 files (`current_roster.csv`, `current_roster_manifest.csv`, `current_fixture_match_history.csv`, `current_fixture_match_manifest.csv`, `season_league_map.csv`, `two_year_scorelines.csv`, `two_year_history_manifest.csv`) did not locate a complete archive. Public main tree likewise contains no files with these exact names. The known selected-fixture fragments and incomplete Run64 archive are not substitutes. Complete two-year seasons 16708 (Uruguay) and 17326 (Australia A-League) remain unrecovered.
+- All three automations re-read enabled/active: Build & Forecast V3 (:00, sole writer), Signal & Forecast Validation V3 (:20, read-only), Artifact QA V3 (:40, read-only). Their latest recorded results are not equivalent: Signal's latest run completed; Artifact QA's latest stored run was a failed/blocked N2-era result and still needs its next read-only cycle to record N3 explicitly. The builder's stored run metadata shows a stale in-progress run record from 07:03 UTC, while GitHub reports no active workflow; treat that task-run status as stale/unresolved metadata, not proof of an active export.
+
+### Changes, blockers and next action
+- No workbook was rebuilt or modified; no provider calls were made; no Oracle V1.6 logic or canonical worksheet was touched. No repeated same-hash export was launched.
+- Non-duplicative next work: implement the shared numerical ledger/client/reservation layer across every direct caller, add the full race/retry/pagination/429/interruption/recovery contract tests, then obtain independent certification before enabling any provider workflow. In parallel, continue searching only for complete authorized historical archives; do not admit partial fragments.
+- User action required: NONE for the interim N3 workbook. No provider-capacity approval can substitute for the missing controller or provider-side capacity evidence.
