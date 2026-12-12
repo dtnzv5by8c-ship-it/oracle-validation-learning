@@ -1,8 +1,6 @@
 {
-  "generated_utc": "2026-12-11T09:08:48.397511+00:00",
+  "generated_utc": "2026-12-12T03:17:03.443774+00:00",
   "mode": "READ_ONLY_50_LEAGUE_LIVE_FIXTURE_SOURCE_VALIDATION",
-  "window_start": "2026-11-07",
-  "window_end": "2026-11-21",
   "registry": "data/prospective/oracle_50_league_fixture_source_registry.csv",
   "production_model_changed": false,
   "production_eligible": false,
@@ -33,14 +31,45 @@
       "competition_id": "comp_a_league_aus",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 5,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_aus1_2026-27_20261212_auckland_fc_sydney_fc",
+          "kickoff_at": "2026-12-12T04:00:00.000Z",
+          "home": "Auckland FC",
+          "away": "Sydney FC"
+        },
+        {
+          "match_id": "match_fmb_aus1_2026-27_20261212_central_coast_mariners_brisbane_roar_fc",
+          "kickoff_at": "2026-12-12T06:00:00.000Z",
+          "home": "Central Coast Mariners",
+          "away": "Brisbane Roar FC"
+        },
+        {
+          "match_id": "match_fmb_aus1_2026-27_20261212_melbourne_victory_newcastle_jets",
+          "kickoff_at": "2026-12-12T08:40:00.000Z",
+          "home": "Melbourne Victory",
+          "away": "Newcastle Jets"
+        },
+        {
+          "match_id": "match_fmb_aus1_2026-27_20261213_western_sydney_wanderers_fc_wellington_phoenix",
+          "kickoff_at": "2026-12-13T08:00:00Z",
+          "home": "Western Sydney Wanderers FC",
+          "away": "Wellington Phoenix"
+        },
+        {
+          "match_id": "match_fmb_aus1_2026-27_20261215_adelaide_united_brisbane_roar_fc",
+          "kickoff_at": "2026-12-15T08:30:00Z",
+          "home": "Adelaide United",
+          "away": "Brisbane Roar FC"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "03",
@@ -67,14 +96,63 @@
       "competition_id": "comp_pro_league_be",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 8,
+      "fixtures": [
+        {
+          "match_id": "match_fd_bel1_2026-27_12122026_kortrijk_lommel_sk",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Kortrijk",
+          "away": "Lommel SK"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_12122026_raal_la_louviere_antwerp",
+          "kickoff_at": "2026-12-12T17:15:00.000Z",
+          "home": "RAAL La Louviere",
+          "away": "Antwerp"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_12122026_beveren_cercle_brugge",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Beveren",
+          "away": "Cercle Brugge"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_12122026_waregem_standard",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Waregem",
+          "away": "Standard"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_13122026_anderlecht_charleroi",
+          "kickoff_at": "2026-12-13T12:30:00.000Z",
+          "home": "Anderlecht",
+          "away": "Charleroi"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_13122026_club_brugge_westerlo",
+          "kickoff_at": "2026-12-13T15:00:00.000Z",
+          "home": "Club Brugge",
+          "away": "Westerlo"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_13122026_mechelen_st_gilloise",
+          "kickoff_at": "2026-12-13T17:30:00.000Z",
+          "home": "Mechelen",
+          "away": "St. Gilloise"
+        },
+        {
+          "match_id": "match_fd_bel1_2026-27_13122026_gent_st_truiden",
+          "kickoff_at": "2026-12-13T18:15:00.000Z",
+          "home": "Gent",
+          "away": "St Truiden"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "05",
@@ -152,14 +230,21 @@
       "competition_id": "comp_primera_a_col",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 1,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_col1_2026_20261213_santa_fe_bucaramanga",
+          "kickoff_at": "2026-12-13T23:30:00Z",
+          "home": "Santa Fe",
+          "away": "Bucaramanga"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "10",
@@ -169,14 +254,45 @@
       "competition_id": "comp_hnl_cro",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 5,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_cro1_2026-27_20261212_slaven_rudes",
+          "kickoff_at": "2026-12-12T11:30:00.000Z",
+          "home": "Slaven",
+          "away": "Rudeš"
+        },
+        {
+          "match_id": "match_fmb_cro1_2026-27_20261212_hnk_gorica_nk_istra_1961",
+          "kickoff_at": "2026-12-12T14:00:00.000Z",
+          "home": "HNK Gorica",
+          "away": "NK Istra 1961"
+        },
+        {
+          "match_id": "match_fmb_cro1_2026-27_20261213_hajduk_split_rijeka",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Hajduk Split",
+          "away": "Rijeka"
+        },
+        {
+          "match_id": "match_fmb_cro1_2026-27_20261213_osijek_nk_varazdin",
+          "kickoff_at": "2026-12-13T17:00:00Z",
+          "home": "Osijek",
+          "away": "NK Varaždin"
+        },
+        {
+          "match_id": "match_fmb_cro1_2026-27_20261214_nk_lokomotiva_dinamo_zagreb",
+          "kickoff_at": "2026-12-14T17:00:00Z",
+          "home": "NK Lokomotiva",
+          "away": "Dinamo Zagreb"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "11",
@@ -237,14 +353,81 @@
       "competition_id": "comp_championship_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 11,
+      "fixtures": [
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_preston_middlesbrough",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "Preston",
+          "away": "Middlesbrough"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_qpr_watford",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "QPR",
+          "away": "Watford"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_stoke_west_brom",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "Stoke",
+          "away": "West Brom"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_blackburn_derby",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Blackburn",
+          "away": "Derby"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_cardiff_southampton",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Cardiff",
+          "away": "Southampton"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_charlton_swansea",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Charlton",
+          "away": "Swansea"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_portsmouth_birmingham",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Portsmouth",
+          "away": "Birmingham"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_sheffield_united_burnley",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Sheffield United",
+          "away": "Burnley"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_west_ham_bristol_city",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "West Ham",
+          "away": "Bristol City"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_12122026_wolves_millwall",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Wolves",
+          "away": "Millwall"
+        },
+        {
+          "match_id": "match_fd_eng2_2026-27_13122026_lincoln_norwich",
+          "kickoff_at": "2026-12-13T14:00:00.000Z",
+          "home": "Lincoln",
+          "away": "Norwich"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "15",
@@ -254,14 +437,99 @@
       "competition_id": "comp_league_one_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 14,
+      "fixtures": [
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_burton_reading",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "Burton",
+          "away": "Reading"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_stevenage_stockport",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "Stevenage",
+          "away": "Stockport"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_bradford_afc_wimbledon",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Bradford",
+          "away": "AFC Wimbledon"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_doncaster_bromley",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Doncaster",
+          "away": "Bromley"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_huddersfield_leyton_orient",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Huddersfield",
+          "away": "Leyton Orient"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_luton_wigan",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Luton",
+          "away": "Wigan"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_mansfield_wycombe",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Mansfield",
+          "away": "Wycombe"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_milton_keynes_dons_cambridge",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Milton Keynes Dons",
+          "away": "Cambridge"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_notts_county_plymouth",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Notts County",
+          "away": "Plymouth"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_oxford_blackpool",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Oxford",
+          "away": "Blackpool"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_12122026_peterboro_barnsley",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Peterboro",
+          "away": "Barnsley"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_15122026_doncaster_oxford",
+          "kickoff_at": "2026-12-15T19:45:00.000Z",
+          "home": "Doncaster",
+          "away": "Oxford"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_15122026_barnsley_milton_keynes_dons",
+          "kickoff_at": "2026-12-15T19:45:00.000Z",
+          "home": "Barnsley",
+          "away": "Milton Keynes Dons"
+        },
+        {
+          "match_id": "match_fd_eng3_2026-27_15122026_peterboro_notts_county",
+          "kickoff_at": "2026-12-15T19:45:00.000Z",
+          "home": "Peterboro",
+          "away": "Notts County"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "16",
@@ -271,14 +539,75 @@
       "competition_id": "comp_premier_league_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 10,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_epl_2026-27_20261212_fulham_brentford",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Fulham",
+          "away": "Brentford"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261212_ipswich_town_newcastle_united",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Ipswich Town",
+          "away": "Newcastle United"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261212_liverpool_leeds_united",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Liverpool",
+          "away": "Leeds United"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261212_manchester_city_chelsea",
+          "kickoff_at": "2026-12-12T17:30:00.000Z",
+          "home": "Manchester City",
+          "away": "Chelsea"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261213_arsenal_afc_bournemouth",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Arsenal",
+          "away": "AFC Bournemouth"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261213_brighton_hove_albion_everton",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Brighton & Hove Albion",
+          "away": "Everton"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261213_sunderland_nottingham_forest",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Sunderland",
+          "away": "Nottingham Forest"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261213_coventry_city_aston_villa",
+          "kickoff_at": "2026-12-13T16:30:00Z",
+          "home": "Coventry City",
+          "away": "Aston Villa"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261213_crystal_palace_manchester_united",
+          "kickoff_at": "2026-12-13T19:00:00Z",
+          "home": "Crystal Palace",
+          "away": "Manchester United"
+        },
+        {
+          "match_id": "match_fmb_epl_2026-27_20261214_hull_city_tottenham_hotspur",
+          "kickoff_at": "2026-12-14T20:00:00Z",
+          "home": "Hull City",
+          "away": "Tottenham Hotspur"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "17",
@@ -305,14 +634,63 @@
       "competition_id": "comp_ligue_1_fr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 8,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261212_paris_saint_germain_paris_fc",
+          "kickoff_at": "2026-12-12T16:15:00.000Z",
+          "home": "Paris Saint-Germain",
+          "away": "Paris FC"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261212_angers_strasbourg",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Angers",
+          "away": "Strasbourg"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261212_brest_troyes",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Brest",
+          "away": "Troyes"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261212_le_havre_le_mans",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Le Havre",
+          "away": "Le Mans"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261212_nice_lens",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Nice",
+          "away": "Lens"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261213_lorient_lille",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Lorient",
+          "away": "Lille"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261213_rennes_monaco",
+          "kickoff_at": "2026-12-13T16:15:00Z",
+          "home": "Rennes",
+          "away": "Monaco"
+        },
+        {
+          "match_id": "match_fmb_fr1_2026-27_20261213_lyon_marseille",
+          "kickoff_at": "2026-12-13T19:45:00Z",
+          "home": "Lyon",
+          "away": "Marseille"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "19",
@@ -339,14 +717,57 @@
       "competition_id": "comp_2_bundesliga_de",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 7,
+      "fixtures": [
+        {
+          "match_id": "match_olg_83743",
+          "kickoff_at": "2026-12-12T12:00:00.000Z",
+          "home": "Hertha BSC",
+          "away": "SV Darmstadt 98"
+        },
+        {
+          "match_id": "match_olg_83746",
+          "kickoff_at": "2026-12-12T12:00:00.000Z",
+          "home": "Holstein Kiel",
+          "away": "Hannover 96"
+        },
+        {
+          "match_id": "match_olg_83749",
+          "kickoff_at": "2026-12-12T12:00:00.000Z",
+          "home": "Eintracht Braunschweig",
+          "away": "Karlsruher SC"
+        },
+        {
+          "match_id": "match_olg_83745",
+          "kickoff_at": "2026-12-12T19:30:00.000Z",
+          "home": "Dynamo Dresden",
+          "away": "Energie Cottbus"
+        },
+        {
+          "match_id": "match_olg_83744",
+          "kickoff_at": "2026-12-13T12:30:00.000Z",
+          "home": "VfL Bochum",
+          "away": "1. FC Heidenheim 1846"
+        },
+        {
+          "match_id": "match_olg_83750",
+          "kickoff_at": "2026-12-13T12:30:00.000Z",
+          "home": "SpVgg Greuther Fürth",
+          "away": "VfL Wolfsburg"
+        },
+        {
+          "match_id": "match_olg_83751",
+          "kickoff_at": "2026-12-13T12:30:00.000Z",
+          "home": "VfL Osnabrück",
+          "away": "FC St. Pauli"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "21",
@@ -356,14 +777,63 @@
       "competition_id": "comp_bundesliga_de",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 8,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_de1_2026-27_20261212_1_fc_koln_rb_leipzig",
+          "kickoff_at": "2026-12-12T14:30:00.000Z",
+          "home": "1. FC Köln",
+          "away": "RB Leipzig"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261212_borussia_dortmund_augsburg",
+          "kickoff_at": "2026-12-12T14:30:00.000Z",
+          "home": "Borussia Dortmund",
+          "away": "Augsburg"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261212_paderborn_elversberg",
+          "kickoff_at": "2026-12-12T14:30:00.000Z",
+          "home": "Paderborn",
+          "away": "Elversberg"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261212_vfb_stuttgart_union_berlin",
+          "kickoff_at": "2026-12-12T14:30:00.000Z",
+          "home": "VfB Stuttgart",
+          "away": "Union Berlin"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261212_borussia_monchengladbach_eintracht_frankfurt",
+          "kickoff_at": "2026-12-12T17:30:00.000Z",
+          "home": "Borussia Mönchengladbach",
+          "away": "Eintracht Frankfurt"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261213_mainz_05_freiburg",
+          "kickoff_at": "2026-12-13T14:30:00Z",
+          "home": "Mainz 05",
+          "away": "Freiburg"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261213_hoffenheim_bayern_munchen",
+          "kickoff_at": "2026-12-13T16:30:00Z",
+          "home": "Hoffenheim",
+          "away": "Bayern München"
+        },
+        {
+          "match_id": "match_fmb_de1_2026-27_20261213_werder_bremen_bayer_leverkusen",
+          "kickoff_at": "2026-12-13T18:30:00Z",
+          "home": "Werder Bremen",
+          "away": "Bayer Leverkusen"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "22",
@@ -386,14 +856,51 @@
       "competition_id": "comp_indian_super_league_ind",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 6,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261212_inter_kashi_northeast_united_fc",
+          "kickoff_at": "2026-12-12T14:00:00.000Z",
+          "home": "Inter Kashi",
+          "away": "Northeast United FC"
+        },
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261213_mumbai_city_fc_east_bengal_fc",
+          "kickoff_at": "2026-12-13T11:30:00Z",
+          "home": "Mumbai City FC",
+          "away": "East Bengal FC"
+        },
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261213_churchill_brothers_fc_goa",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Churchill Brothers",
+          "away": "FC Goa"
+        },
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261214_kerala_blasters_fc_punjab_fc",
+          "kickoff_at": "2026-12-14T14:00:00Z",
+          "home": "Kerala Blasters FC",
+          "away": "Punjab FC"
+        },
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261216_chennaiyin_fc_inter_kashi",
+          "kickoff_at": "2026-12-16T11:30:00Z",
+          "home": "Chennaiyin FC",
+          "away": "Inter Kashi"
+        },
+        {
+          "match_id": "match_fmb_ind1_2026-27_20261216_odisha_fc_sc_delhi",
+          "kickoff_at": "2026-12-16T14:00:00Z",
+          "home": "Odisha FC",
+          "away": "SC Delhi"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "24",
@@ -403,14 +910,69 @@
       "competition_id": "comp_serie_a_it",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 9,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_it1_2026-27_20261212_cagliari_venezia",
+          "kickoff_at": "2026-12-12T14:00:00.000Z",
+          "home": "Cagliari",
+          "away": "Venezia"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261212_lecce_sassuolo",
+          "kickoff_at": "2026-12-12T17:00:00.000Z",
+          "home": "Lecce",
+          "away": "Sassuolo"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261212_como_bologna",
+          "kickoff_at": "2026-12-12T19:45:00.000Z",
+          "home": "Como",
+          "away": "Bologna"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261213_lazio_roma",
+          "kickoff_at": "2026-12-13T11:30:00Z",
+          "home": "Lazio",
+          "away": "Roma"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261213_inter_torino",
+          "kickoff_at": "2026-12-13T14:00:00Z",
+          "home": "Inter",
+          "away": "Torino"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261213_parma_fiorentina",
+          "kickoff_at": "2026-12-13T17:00:00Z",
+          "home": "Parma",
+          "away": "Fiorentina"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261213_napoli_milan",
+          "kickoff_at": "2026-12-13T19:45:00Z",
+          "home": "Napoli",
+          "away": "Milan"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261214_atalanta_genoa",
+          "kickoff_at": "2026-12-14T17:30:00Z",
+          "home": "Atalanta",
+          "away": "Genoa"
+        },
+        {
+          "match_id": "match_fmb_it1_2026-27_20261214_juventus_monza",
+          "kickoff_at": "2026-12-14T19:45:00Z",
+          "home": "Juventus",
+          "away": "Monza"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "25",
@@ -471,14 +1033,63 @@
       "competition_id": "comp_eredivisie_nl",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 8,
+      "fixtures": [
+        {
+          "match_id": "match_fd_ned1_2026-27_12122026_utrecht_for_sittard",
+          "kickoff_at": "2026-12-12T15:30:00.000Z",
+          "home": "Utrecht",
+          "away": "For Sittard"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_12122026_heerenveen_go_ahead_eagles",
+          "kickoff_at": "2026-12-12T17:45:00.000Z",
+          "home": "Heerenveen",
+          "away": "Go Ahead Eagles"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_12122026_zwolle_excelsior",
+          "kickoff_at": "2026-12-12T20:00:00.000Z",
+          "home": "Zwolle",
+          "away": "Excelsior"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_13122026_psv_eindhoven_telstar",
+          "kickoff_at": "2026-12-13T11:15:00.000Z",
+          "home": "PSV Eindhoven",
+          "away": "Telstar"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_13122026_willem_ii_den_haag",
+          "kickoff_at": "2026-12-13T13:30:00.000Z",
+          "home": "Willem II",
+          "away": "Den Haag"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_13122026_groningen_feyenoord",
+          "kickoff_at": "2026-12-13T13:30:00.000Z",
+          "home": "Groningen",
+          "away": "Feyenoord"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_13122026_az_alkmaar_nijmegen",
+          "kickoff_at": "2026-12-13T15:45:00.000Z",
+          "home": "AZ Alkmaar",
+          "away": "Nijmegen"
+        },
+        {
+          "match_id": "match_fd_ned1_2026-27_13122026_ajax_cambuur",
+          "kickoff_at": "2026-12-13T19:00:00.000Z",
+          "home": "Ajax",
+          "away": "Cambuur"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "29",
@@ -522,14 +1133,21 @@
       "competition_id": "comp_liga_1_per",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 1,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_per1_2026_20261213_alianza_lima_universitario_de_deportes",
+          "kickoff_at": "2026-12-13T22:00:00Z",
+          "home": "Alianza Lima",
+          "away": "Universitario de Deportes"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "32",
@@ -590,14 +1208,51 @@
       "competition_id": "comp_superliga_ro",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 6,
+      "fixtures": [
+        {
+          "match_id": "match_fd_rou1_2026-27_12122026_csikszereda_m_ciuc_farul_constanta",
+          "kickoff_at": "2026-12-12T12:30:00.000Z",
+          "home": "Csikszereda M. Ciuc",
+          "away": "Farul Constanta"
+        },
+        {
+          "match_id": "match_fd_rou1_2026-27_12122026_corvinul_fc_botosani",
+          "kickoff_at": "2026-12-12T15:00:00.000Z",
+          "home": "Corvinul",
+          "away": "FC Botosani"
+        },
+        {
+          "match_id": "match_fd_rou1_2026-27_12122026_fcsb_sepsi_sf_gheorghe",
+          "kickoff_at": "2026-12-12T18:00:00.000Z",
+          "home": "FCSB",
+          "away": "Sepsi Sf. Gheorghe"
+        },
+        {
+          "match_id": "match_fd_rou1_2026-27_13122026_fc_voluntari_dinamo_bucuresti",
+          "kickoff_at": "2026-12-13T15:45:00.000Z",
+          "home": "FC Voluntari",
+          "away": "Dinamo Bucuresti"
+        },
+        {
+          "match_id": "match_fd_rou1_2026-27_13122026_fc_rapid_bucuresti_uta_arad",
+          "kickoff_at": "2026-12-13T18:30:00.000Z",
+          "home": "FC Rapid Bucuresti",
+          "away": "UTA Arad"
+        },
+        {
+          "match_id": "match_fd_rou1_2026-27_14122026_otelul_petrolul",
+          "kickoff_at": "2026-12-14T17:30:00.000Z",
+          "home": "Otelul",
+          "away": "Petrolul"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "36",
@@ -624,14 +1279,63 @@
       "competition_id": "comp_saudi_pro_league_sau",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 8,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261212_neom_sc_al_taawoun",
+          "kickoff_at": "2026-12-12T12:40:00.000Z",
+          "home": "Neom SC",
+          "away": "Al-Taawoun"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261212_al_ettifaq_al_hazem",
+          "kickoff_at": "2026-12-12T14:25:00.000Z",
+          "home": "Al-Ettifaq",
+          "away": "Al Hazem"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261212_al_nassr_fc_al_shabab",
+          "kickoff_at": "2026-12-12T16:00:00.000Z",
+          "home": "Al Nassr FC",
+          "away": "Al Shabab"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261215_al_hazem_al_qadsiah",
+          "kickoff_at": "2026-12-15T14:50:00Z",
+          "home": "Al Hazem",
+          "away": "Al Qadsiah"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261215_al_ahli_al_ettifaq",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Al Ahli",
+          "away": "Al-Ettifaq"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261216_al_fateh_fc_al_kholood",
+          "kickoff_at": "2026-12-16T14:30:00Z",
+          "home": "Al Fateh FC",
+          "away": "Al Kholood"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261216_al_shabab_neom_sc",
+          "kickoff_at": "2026-12-16T14:45:00Z",
+          "home": "Al Shabab",
+          "away": "Neom SC"
+        },
+        {
+          "match_id": "match_fmb_sau1_2026-27_20261216_al_fayha_al_nassr_fc",
+          "kickoff_at": "2026-12-16T17:30:00Z",
+          "home": "Al-Fayha",
+          "away": "Al Nassr FC"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "38",
@@ -675,14 +1379,57 @@
       "competition_id": "comp_psl_rsa",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 7,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261215_chippa_united_amazulu_fc",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Chippa United",
+          "away": "AmaZulu FC"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261215_durban_city_marumo_gallants",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Durban City",
+          "away": "Marumo Gallants"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261215_kaizer_chiefs_ts_galaxy",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Kaizer Chiefs",
+          "away": "TS Galaxy"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261215_kruger_united_siwelele",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Kruger United",
+          "away": "Siwelele"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261215_stellenbosch_fc_milford_fc",
+          "kickoff_at": "2026-12-15T17:30:00Z",
+          "home": "Stellenbosch FC",
+          "away": "Milford FC"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261216_richards_bay_orlando_pirates",
+          "kickoff_at": "2026-12-16T13:30:00Z",
+          "home": "Richards Bay",
+          "away": "Orlando Pirates"
+        },
+        {
+          "match_id": "match_fmb_rsa1_2026-27_20261216_polokwane_city_lamontville_golden_arrows",
+          "kickoff_at": "2026-12-16T16:00:00Z",
+          "home": "Polokwane City",
+          "away": "Lamontville Golden Arrows"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "41",
@@ -709,14 +1456,69 @@
       "competition_id": "comp_laliga_es",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 9,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_es1_2026-27_20261212_levante_deportivo_alaves",
+          "kickoff_at": "2026-12-12T13:00:00.000Z",
+          "home": "Levante",
+          "away": "Deportivo Alavés"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261212_villarreal_rayo_vallecano",
+          "kickoff_at": "2026-12-12T15:15:00.000Z",
+          "home": "Villarreal",
+          "away": "Rayo Vallecano"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261212_malaga_barcelona",
+          "kickoff_at": "2026-12-12T17:30:00.000Z",
+          "home": "Málaga",
+          "away": "Barcelona"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261212_real_betis_racing_santander",
+          "kickoff_at": "2026-12-12T20:00:00.000Z",
+          "home": "Real Betis",
+          "away": "Racing Santander"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261213_atletico_madrid_valencia",
+          "kickoff_at": "2026-12-13T13:00:00Z",
+          "home": "Atlético Madrid",
+          "away": "Valencia"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261213_deportivo_a_coruna_athletic_club",
+          "kickoff_at": "2026-12-13T15:15:00Z",
+          "home": "Deportivo A Coruña",
+          "away": "Athletic Club"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261213_real_sociedad_getafe",
+          "kickoff_at": "2026-12-13T17:30:00Z",
+          "home": "Real Sociedad",
+          "away": "Getafe"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261213_real_madrid_osasuna",
+          "kickoff_at": "2026-12-13T20:00:00Z",
+          "home": "Real Madrid",
+          "away": "Osasuna"
+        },
+        {
+          "match_id": "match_fmb_es1_2026-27_20261214_espanyol_celta_vigo",
+          "kickoff_at": "2026-12-14T20:00:00Z",
+          "home": "Espanyol",
+          "away": "Celta Vigo"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "43",
@@ -760,14 +1562,51 @@
       "competition_id": "comp_super_league_sui",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 6,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261212_fc_zurich_grasshopper",
+          "kickoff_at": "2026-12-12T17:00:00.000Z",
+          "home": "FC Zürich",
+          "away": "Grasshopper"
+        },
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261212_st_gallen_fc_vaduz",
+          "kickoff_at": "2026-12-12T17:00:00.000Z",
+          "home": "St. Gallen",
+          "away": "FC Vaduz"
+        },
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261212_young_boys_lausanne",
+          "kickoff_at": "2026-12-12T19:30:00.000Z",
+          "home": "Young Boys",
+          "away": "Lausanne"
+        },
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261213_luzern_servette",
+          "kickoff_at": "2026-12-13T13:00:00Z",
+          "home": "Luzern",
+          "away": "Servette"
+        },
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261213_lugano_thun",
+          "kickoff_at": "2026-12-13T15:30:00Z",
+          "home": "Lugano",
+          "away": "Thun"
+        },
+        {
+          "match_id": "match_fmb_sui1_2026-27_20261213_sion_basel",
+          "kickoff_at": "2026-12-13T15:30:00Z",
+          "home": "Sion",
+          "away": "Basel"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "46",
@@ -811,14 +1650,57 @@
       "competition_id": "comp_premier_league_ukr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 7,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261212_dynamo_kyiv_liviy_bereh",
+          "kickoff_at": "2026-12-12T11:00:00.000Z",
+          "home": "Dynamo Kyiv",
+          "away": "Liviy Bereh"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261212_lnz_cherkasy_bukovyna_chernivtsi",
+          "kickoff_at": "2026-12-12T11:00:00.000Z",
+          "home": "LNZ Cherkasy",
+          "away": "Bukovyna Chernivtsi"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261213_fc_kolos_kovalivka_zorya",
+          "kickoff_at": "2026-12-13T11:00:00Z",
+          "home": "FC Kolos Kovalivka",
+          "away": "Zorya"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261213_polissya_zhytomyr_chornomorets_odesa",
+          "kickoff_at": "2026-12-13T11:00:00Z",
+          "home": "Polissya Zhytomyr",
+          "away": "Chornomorets Odesa"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261213_veres_rivne_fc_kharkiv",
+          "kickoff_at": "2026-12-13T11:00:00Z",
+          "home": "Veres Rivne",
+          "away": "FC Kharkiv"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261214_obolon_kyiv_epitsentr_kamianets_podilskyi",
+          "kickoff_at": "2026-12-14T11:00:00Z",
+          "home": "Obolon Kyiv",
+          "away": "Epitsentr Kamianets-Podilskyi"
+        },
+        {
+          "match_id": "match_fmb_ukr1_2026-27_20261214_karpaty_kryvbas",
+          "kickoff_at": "2026-12-14T16:00:00Z",
+          "home": "Karpaty",
+          "away": "Kryvbas"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     },
     {
       "ordinal": "49",
@@ -845,24 +1727,35 @@
       "competition_id": "comp_primera_division_ven",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
-      "fixture_count_in_window": 0,
-      "fixtures": [],
+      "classification": "READY",
+      "fixture_count_in_window": 1,
+      "fixtures": [
+        {
+          "match_id": "match_fmb_ven1_2026_20261212_carabobo_fc_deportivo_tachira",
+          "kickoff_at": "2026-12-12T21:30:00.000Z",
+          "home": "Carabobo FC",
+          "away": "Deportivo Táchira"
+        }
+      ],
       "request": {
         "http_status": 200,
         "status": "OK"
       },
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "LIVE_FIXTURES_VERIFIED"
     }
   ],
+  "window_start": "2026-12-04",
+  "window_end": "2026-12-16",
+  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "window_source": "LOCKED_REPORT_PERIOD_CONFIG",
   "summary": {
     "governed_leagues": 50,
-    "ready": 0,
-    "data_gated": 50,
+    "ready": 21,
+    "data_gated": 29,
     "source_error": 0,
-    "fixtures_in_window": 0,
-    "leagues_with_fixture_evidence": 0,
-    "leagues_without_fixture_evidence": 50,
+    "fixtures_in_window": 145,
+    "leagues_with_fixture_evidence": 21,
+    "leagues_without_fixture_evidence": 29,
     "scope_reconciliation_passed": true
   },
   "status": "COMPLETE"
