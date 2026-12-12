@@ -1,7 +1,7 @@
 """Build a per-worksheet currency and fixture-cohort map for every Master OMI export.
 
 The map is diagnostic/report metadata only. It never modifies source worksheets,
-fixture IDs, formulas, or the protected canonical A:ET worksheet.
+fixture IDs or formulas. It records when the approved interim export uses stale inputs.
 """
 from __future__ import annotations
 
@@ -189,6 +189,8 @@ def build_data_currency_map(
     report_period_id: str,
     window_start: str,
     window_end: str,
+    stale_interim: bool = False,
+    freshness_note: str = "",
 ):
     """Create/update Data Currency & Coverage using exact Fixture-ID overlap."""
     current_ids = {str(value).strip() for value in current_fixture_ids if str(value).strip()}
@@ -300,6 +302,13 @@ def build_data_currency_map(
         elif sheet.title == "OMI REBUILD QA":
             permitted = "Use usable coverage, unavailable, pending and blank counts separately. Row accounting alone is not field completeness."
 
+        if stale_interim and (fixture_ids or matches or sheet.title == "Market Intelligence CURRENT"):
+            status = f"STALE_SOURCE_SNAPSHOT — {status}"
+            if freshness_note:
+                permitted = f"{permitted} STALE WARNING: {freshness_note}"
+            else:
+                permitted = f"{permitted} STALE WARNING: report uses the approved pinned snapshot, not a live refresh."
+
         row = [
             sheet.title,
             classification,
@@ -328,4 +337,6 @@ def build_data_currency_map(
         "mapped_worksheets": target.max_row - 1,
         "current_fixture_ids": len(current_ids),
         "report_period_id": report_period_id,
+        "stale_interim": bool(stale_interim),
+        "freshness_note": freshness_note if stale_interim else "",
     }
