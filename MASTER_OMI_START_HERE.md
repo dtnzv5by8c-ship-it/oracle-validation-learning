@@ -320,3 +320,8 @@ Main is verified at `4e17f43449111bc7c225cc2c01bfd2d2f8935667`. PR #93 merged th
 - PR #95 pins lifecycle classification to the report as-of timestamp and adds regression tests. CI runs 48934820020 and 48934820012 were queued at the checkpoint.
 - All three governing automations are active: Build :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only).
 - Full evidence, exact Fixture IDs, hashes, blockers and next steps: docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md, Section 32.
+
+
+## Reconciliation update — 12 December 2026, 07:15 SAST
+
+The pinned 565-row actuals source has now been reconciled by exact Fixture ID against the locked 533-row cohort: 533 exact overlaps, zero missing current IDs, zero duplicate source IDs, and 32 explicit unique out-of-scope IDs. See handover Section 33 for the complete 32-ID list.
