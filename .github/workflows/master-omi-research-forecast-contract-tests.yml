@@ -33,13 +33,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile current builder and research mapper
+      - name: Compile current builder, research mapper and column validator
         run: |
-          python -m py_compile scripts/build_master_omi_current.py scripts/master_omi_research_forecast_fields.py
+          python -m py_compile scripts/build_master_omi_current.py scripts/master_omi_research_forecast_fields.py scripts/validate_master_omi_column_contract.py
 
-      - name: Run append-only JI:JN contract and scoreline consistency tests
+      - name: Run append-only JI:JN and supplemental CURRENT JO:KB contract tests
         run: |
-          python -m unittest tests/test_master_omi_research_forecast_append_contract.py -v
+          python -m unittest tests/test_master_omi_research_forecast_append_contract.py tests/test_master_omi_column_contract.py -v
 
       - name: Verify current schema remains 264 and generated overlay is 274
         run: |
