@@ -6,6 +6,10 @@ from scripts.validate_master_omi_locked_snapshot import (
     parse_utc,
     require_before_kickoff,
     validate_exact_fixture_ids,
+    PINNED_GIT_BLOBS,
+    CURRENT_PROVIDER_MAX_REQUESTS_PER_ROLLING_60_MINUTES,
+    CURRENT_PROVIDER_OPERATING_TARGET,
+    CURRENT_PROVIDER_RESERVE,
 )
 
 
@@ -27,6 +31,19 @@ class LockedSnapshotValidationTests(unittest.TestCase):
             require_before_kickoff("2026-12-04T12:00:00+00:00", kickoff, "equal")
         with self.assertRaisesRegex(ValueError, "NON_PREMATCH_TIMESTAMP"):
             require_before_kickoff("2026-12-04T12:00:01+00:00", kickoff, "after")
+
+    def test_locked_snapshot_pins_the_verified_dec9_actuals_blob(self):
+        self.assertEqual(
+            PINNED_GIT_BLOBS[
+                "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"
+            ],
+            "386ea9974a57ed525f2954366ae2ca2432690515",
+        )
+
+    def test_current_provider_budget_is_rolling_hour_not_legacy_cumulative_cap(self):
+        self.assertEqual(CURRENT_PROVIDER_MAX_REQUESTS_PER_ROLLING_60_MINUTES, 1500)
+        self.assertEqual(CURRENT_PROVIDER_OPERATING_TARGET, 1350)
+        self.assertEqual(CURRENT_PROVIDER_RESERVE, 150)
 
     def test_fixture_set_requires_exact_unique_parity(self):
         validate_exact_fixture_ids(["1", "2"], ["2", "1"], "test")
