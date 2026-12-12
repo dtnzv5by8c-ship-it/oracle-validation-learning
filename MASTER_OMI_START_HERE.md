@@ -2,6 +2,9 @@
 
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
+
+**Current operating checkpoint — 12 December 2026 09:04 SAST:** Live main `21edcbcab622e73054f78f5dfad1f6aa925542d2`; N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 39 for current manifest hashes, CI/PR state, automation states, source gaps and next action.
+
 ## Latest continuation checkpoint — 11 December 2026
 
 **Code/evidence baseline verified at 11 Dec 2026 16:56 UTC:** `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Subsequent commits in this checkpoint update documentation only; always recheck live main.
