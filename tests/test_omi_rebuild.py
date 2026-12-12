@@ -131,6 +131,71 @@ class TestOMIRebuild(unittest.TestCase):
                 "INCOMPLETE",
             }))
 
+    
+    def test_formula_caches_are_populated_by_exact_fixture_id_without_touching_source(self):
+        from zipfile import ZipFile
+        from scripts.master_omi_ooxml import xlsx_sheet_part
+        from scripts.cache_omi_rebuild_formula_values import populate_formula_caches
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache-test.xlsx"
+            wb = Workbook()
+            src = wb.active
+            src.title = "Market Intelligence CURRENT"
+            src.append(["Fixture ID", "Numeric", "Text", "Blank"])
+            src.append(["FIX-1", 3.5, "Alpha & Beta", None])
+            src.append(["FIX-2", 0, "UNAVAILABLE: no source", 7])
+            rb = wb.create_sheet("OMI REBUILD")
+            rb.append(["Fixture ID", "Numeric", "Text", "Blank"])
+            for row, fid in ((2, "FIX-1"), (3, "FIX-2")):
+                rb.append([
+                    fid,
+                    f'=IFERROR(INDEX(\'Market Intelligence CURRENT\'!$B:$B,MATCH($A{row},\'Market Intelligence CURRENT\'!$A:$A,0)),"N/A")',
+                    f'=IFERROR(INDEX(\'Market Intelligence CURRENT\'!$C:$C,MATCH($A{row},\'Market Intelligence CURRENT\'!$A:$A,0)),"N/A")',
+                    f'=IFERROR(INDEX(\'Market Intelligence CURRENT\'!$D:$D,MATCH($A{row},\'Market Intelligence CURRENT\'!$A:$A,0)),"N/A")',
+                ])
+            wb.save(path)
+
+            with ZipFile(path) as archive:
+                source_part = xlsx_sheet_part(archive, "Market Intelligence CURRENT")
+                before_source = archive.read(source_part)
+            result = populate_formula_caches(path)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["formula_cells"], 6)
+            self.assertEqual(result["cached_formula_values"], 6)
+            self.assertFalse(result["protected_source_sheet_modified"])
+
+            with ZipFile(path) as archive:
+                self.assertEqual(archive.read(source_part), before_source)
+            formulas = load_workbook(path, data_only=False, read_only=True)
+            values = load_workbook(path, data_only=True, read_only=True)
+            self.assertTrue(formulas["OMI REBUILD"]["B2"].value.startswith("=IFERROR(INDEX("))
+            self.assertEqual(values["OMI REBUILD"]["B2"].value, 3.5)
+            self.assertEqual(values["OMI REBUILD"]["C2"].value, "Alpha & Beta")
+            self.assertEqual(values["OMI REBUILD"]["D2"].value, 0)
+            self.assertEqual(values["OMI REBUILD"]["B3"].value, 0)
+            self.assertEqual(values["OMI REBUILD"]["C3"].value, "UNAVAILABLE: no source")
+            self.assertEqual(values["OMI REBUILD"]["D3"].value, 7)
+
+    def test_formula_cache_builder_fails_closed_on_unmatched_fixture_id(self):
+        from scripts.cache_omi_rebuild_formula_values import populate_formula_caches
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "missing-id.xlsx"
+            wb = Workbook()
+            src = wb.active
+            src.title = "Market Intelligence CURRENT"
+            src.append(["Fixture ID", "Value"])
+            src.append(["FIX-1", 1])
+            rb = wb.create_sheet("OMI REBUILD")
+            rb.append(["Fixture ID", "Value"])
+            rb.append([
+                "FIX-2",
+                '=IFERROR(INDEX(\'Market Intelligence CURRENT\'!$B:$B,MATCH($A2,\'Market Intelligence CURRENT\'!$A:$A,0)),"N/A")',
+            ])
+            wb.save(path)
+            with self.assertRaisesRegex(ValueError, "FIXTURE_ID_NOT_IN_CURRENT_MI"):
+                populate_formula_caches(path)
+
 
 if __name__ == "__main__":
     unittest.main()

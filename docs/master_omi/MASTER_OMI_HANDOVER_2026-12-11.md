@@ -968,3 +968,12 @@ The three scheduled automations have been updated to carry these decisions. Buil
 - No active provider/one-click/export workflows. Provider calls this run: zero. No API account capacity query was made.
 - Next and only user action: run the offline export workflow from GitHub UI, with reuse_locked_snapshot=true and coordinated_pipeline_run_id blank. Wait for run completion and artifact upload, then let the read-only QA lane inspect the actual new XLSX. No live refresh or provider workflow.
 - Governing automation states remain active: Build :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only).
+
+
+## 36. 12 December 2026 07:20 SAST — Formula-cache remediation opened
+
+- Independent inspection of the 12 Dec candidate confirmed all 146,042 OMI REBUILD formulas had empty cached values. The workbook requests full recalculation on open, but the artifact did not contain cached results; this was not accepted as a full formula/cache QA pass.
+- PR #96, branch fix/omi-rebuild-formula-caches-20261212, adds an OOXML-only cache materialiser for the OMI REBUILD sheet. It resolves formulas by exact Fixture ID against Market Intelligence CURRENT, preserves formula text, source-sheet XML and all other ZIP members, writes cached results only to the formula mirror, and fails closed on unsupported formulas, missing IDs or duplicate source IDs.
+- The export workflow invokes the cache materialiser immediately after OMI REBUILD generation and before QA. Regression tests cover numeric, text, blank-source (Excel INDEX returns zero), exact-ID mismatch and protected source-sheet byte equality.
+- This PR is a candidate fix only until its CI passes. It does not modify Market Intelligence CURRENT, canonical Market Intelligence, V1.6 logic, probabilities, thresholds, betting eligibility or provider usage.
+- The previous artifact remains a review candidate; do not reuse or relabel it as cache-certified. After PR #96 merges, another offline export is required, followed by independent QA of the actual XLSX.

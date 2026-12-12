@@ -309,6 +309,9 @@ jobs:
       - name: Build permanent OMI REBUILD layer
         working-directory: oracle
         run: PYTHONPATH=. python scripts/build_omi_rebuild.py Master_OMI_Report_CURRENT.xlsx
+      - name: Populate exact-ID OMI REBUILD formula result caches
+        working-directory: oracle
+        run: PYTHONPATH=. python scripts/cache_omi_rebuild_formula_values.py Master_OMI_Report_CURRENT.xlsx
 
       - name: Run OMI REBUILD regression gate
         working-directory: oracle
