@@ -1461,11 +1461,12 @@ report_metadata = [
 for row_num, (label, value) in enumerate(report_metadata, start=1):
     metadata.cell(row_num, 1).value = label
     metadata.cell(row_num, 2).value = value
-metadata["A19"].value = "LTSS V1.1 reference note"
-metadata["B19"].value = legacy_ltss_note or "Team Score fields are only populated from authoritative current Team State values; otherwise they remain explicitly unavailable."
+ltss_note_row = len(report_metadata) + 1
+metadata.cell(ltss_note_row, 1).value = "LTSS V1.1 reference note"
+metadata.cell(ltss_note_row, 2).value = legacy_ltss_note or "Team Score fields are only populated from authoritative current Team State values; otherwise they remain explicitly unavailable."
 for col in (1, 2):
-    src_cell = metadata.cell(18, col)
-    dst_cell = metadata.cell(19, col)
+    src_cell = metadata.cell(max(1, ltss_note_row - 1), col)
+    dst_cell = metadata.cell(ltss_note_row, col)
     if src_cell.has_style:
         dst_cell._style = copy_style(src_cell._style)
     dst_cell.number_format = src_cell.number_format
