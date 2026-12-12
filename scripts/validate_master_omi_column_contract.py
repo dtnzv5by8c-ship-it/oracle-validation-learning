@@ -49,9 +49,11 @@ def main():
 
     schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
     extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text(encoding="utf-8"))
+    supplemental=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V2.json").read_text(encoding="utf-8"))
     headers=schema.get("headers", [])
     append_headers=extension.get("headers", [])
-    current_headers=headers+append_headers
+    supplemental_headers=supplemental.get("headers", [])
+    current_headers=headers+append_headers+supplemental_headers
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
     expected_append_headers = [
@@ -66,6 +68,22 @@ def main():
         "Research Scoring Profile",
         "Research Scoring Profile Probability %",
     ]
+    expected_supplemental_headers = [
+        "TFSI Home Research Score (0-100)",
+        "TFSI Away Research Score (0-100)",
+        "TFSI Research Difference",
+        "TFSI Research Status",
+        "TFSI Evidence Weight Coverage (0-100)",
+        "TFSI Research Version",
+        "TFSI Research As Of UTC",
+        "Fixture Evidence Risk Profile %",
+        "Fixture Evidence Risk Failed Checks",
+        "Market-Implied Home % (No-Vig)",
+        "Market-Implied Draw % (No-Vig)",
+        "Market-Implied Away % (No-Vig)",
+        "Market-Implied 1X2 Status",
+        "Market-Implied Source Retrieved UTC",
+    ]
     if (
         extension.get("extension_version") != "CURRENT_MI_APPEND_V1.1"
         or extension.get("base_columns") != 264
@@ -78,6 +96,17 @@ def main():
         or extension.get("research_fields_end_column") != "JN"
     ):
         die("CURRENT_MI_APPEND_CONTRACT_INVALID")
+    if (
+        supplemental.get("extension_version") != "CURRENT_MI_APPEND_V2.0"
+        or supplemental.get("base_columns") != 274
+        or supplemental.get("append_only") is not True
+        or len(supplemental_headers) != 14
+        or supplemental_headers != expected_supplemental_headers
+        or supplemental.get("append_start_column") != "JO"
+        or supplemental.get("append_end_column") != "KB"
+        or set(row.get("heading") for row in supplemental.get("fields", [])) != set(supplemental_headers)
+    ):
+        die("CURRENT_MI_SUPPLEMENTAL_APPEND_CONTRACT_INVALID")
     blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
     if blank_headers:
         die("SCHEMA_HEADERS_BLANK", columns=blank_headers[:20])
@@ -171,6 +200,75 @@ def main():
                     current_surface=len(out_ids), spine=len(current_ids),
                     missing_from_surface=sorted(current_ids-set(out_ids))[:20],
                     unexpected_in_surface=sorted(set(out_ids)-current_ids)[:20])
+
+        # Independent field-level certification for the new append-only research/
+        # market-reference extension. Every row must carry an explicit value or status.
+        def col_index(heading):
+            return current_headers.index(heading)+1
+
+        def number_value(value):
+            if isinstance(value, bool) or value is None:
+                return None
+            try:
+                number=float(value)
+            except (TypeError,ValueError):
+                return None
+            return number if math.isfinite(number) else None
+
+        import math
+        numeric_research_headers = [
+            "TFSI Home Research Score (0-100)",
+            "TFSI Away Research Score (0-100)",
+            "TFSI Research Difference",
+            "TFSI Evidence Weight Coverage (0-100)",
+            "Fixture Evidence Risk Profile %",
+        ]
+        market_probability_headers = [
+            "Market-Implied Home % (No-Vig)",
+            "Market-Implied Draw % (No-Vig)",
+            "Market-Implied Away % (No-Vig)",
+        ]
+        for row_number in range(2,cur.max_row+1):
+            values={h:cur.cell(row_number,col_index(h)).value for h in supplemental.get("headers",[])}
+            if any(values.get(h) in (None,"") for h in supplemental.get("headers",[])):
+                die("CURRENT_SURFACE_SUPPLEMENTAL_FIELD_BLANK", row=row_number)
+            for heading in numeric_research_headers:
+                numeric=number_value(values.get(heading))
+                if numeric is None:
+                    die("CURRENT_SURFACE_SUPPLEMENTAL_NUMERIC_INVALID", row=row_number, heading=heading, value=values.get(heading))
+            for heading in (
+                "TFSI Home Research Score (0-100)",
+                "TFSI Away Research Score (0-100)",
+                "TFSI Evidence Weight Coverage (0-100)",
+                "Fixture Evidence Risk Profile %",
+            ):
+                numeric=number_value(values.get(heading))
+                if numeric is None or not 0<=numeric<=100:
+                    die("CURRENT_SURFACE_SUPPLEMENTAL_NUMERIC_OUT_OF_RANGE", row=row_number, heading=heading, value=values.get(heading))
+            if values.get("TFSI Research Version") != "TFSI_V1.0":
+                die("CURRENT_SURFACE_TFSI_VERSION_MISMATCH", row=row_number, value=values.get("TFSI Research Version"))
+            if values.get("TFSI Research Status") not in {"CALCULATED_FULL_EVIDENCE","CALCULATED_PARTIAL_EVIDENCE"}:
+                die("CURRENT_SURFACE_TFSI_STATUS_INVALID", row=row_number, value=values.get("TFSI Research Status"))
+            market_status=str(values.get("Market-Implied 1X2 Status") or "")
+            market_values=[number_value(values.get(h)) for h in market_probability_headers]
+            if market_status=="VERIFIED_PRE_KICKOFF_MARKET_IMPLIED_1X2":
+                if any(value is None or not 0<=value<=100 for value in market_values):
+                    die("CURRENT_SURFACE_MARKET_IMPLIED_NUMERIC_INVALID", row=row_number, values=market_values)
+                if abs(sum(market_values)-100.0)>0.02:
+                    die("CURRENT_SURFACE_MARKET_IMPLIED_NO_VIG_SUM_INVALID", row=row_number, values=market_values)
+            else:
+                if not market_status.startswith("UNAVAILABLE:") or any(
+                    str(values.get(h) or "")!=market_status for h in market_probability_headers
+                ):
+                    die("CURRENT_SURFACE_MARKET_IMPLIED_UNAVAILABLE_REASON_INCONSISTENT", row=row_number, status=market_status)
+            for heading in ("Home Evidence Risk","Away Evidence Risk"):
+                risk_value=str(cur.cell(row_number,col_index(heading)).value or "")
+                if risk_value not in {"LOW EVIDENCE RISK","MODERATE EVIDENCE RISK","HIGH EVIDENCE RISK"}:
+                    die("CURRENT_SURFACE_RECOVERED_EVIDENCE_RISK_INVALID", row=row_number, heading=heading, value=risk_value)
+            for heading in ("Home Risk Rationale","Away Risk Rationale"):
+                rationale=str(cur.cell(row_number,col_index(heading)).value or "").strip()
+                if not rationale or rationale.startswith("NOT_GRADED:"):
+                    die("CURRENT_SURFACE_RECOVERED_EVIDENCE_RISK_RATIONALE_MISSING", row=row_number, heading=heading)
 
         errors=[]
         for row in cur.iter_rows():

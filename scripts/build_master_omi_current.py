@@ -30,7 +30,7 @@ from scripts.master_omi_research_forecast_fields import research_six_field_field
 from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields, resolve_report_as_of_utc
 from scripts.master_omi_legacy_evidence_metrics import build_legacy_evidence_metrics, write_evidence_risk_qa_sheet
 from scripts.master_omi_data_currency import build_data_currency_map
-from scripts.master_omi_market_implied import build_market_implied_sheet
+from scripts.master_omi_market_implied import build_market_implied_sheet, build_market_implied_rows
 from scripts.master_omi_goal_environment import build_goal_environment_rows, write_goal_environment_sheet
 from scripts.master_omi_league_team_ranking import build_league_form_rank_rows
 from scripts.master_omi_league_form_qa import write_league_form_qa_sheet
@@ -60,6 +60,7 @@ V16_INTEGRATION = ROOT / "recovery/fixtures/current/intelligence/v1_6_fixture_in
 SCHEMA = ROOT / "docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json"
 CONTRACT = ROOT / "docs/master_omi/CANONICAL_V2_1_1_CONTRACT.json"
 EXTENSION = ROOT / "docs/master_omi/CURRENT_MI_APPEND_V1.json"
+SUPPLEMENTAL_EXTENSION = ROOT / "docs/master_omi/CURRENT_MI_APPEND_V2.json"
 OUT = ROOT / "Master_OMI_Report_CURRENT.xlsx"
 STATUS = ROOT / "data/master_omi_current_build_status.json"
 
@@ -297,6 +298,7 @@ manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
 contract=json.loads(CONTRACT.read_text(encoding="utf-8"))
 schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
 extension=json.loads(EXTENSION.read_text(encoding="utf-8"))
+supplemental_extension=json.loads(SUPPLEMENTAL_EXTENSION.read_text(encoding="utf-8"))
 if (
     extension.get("base_columns") != 264
     or extension.get("append_only") is not True
@@ -307,9 +309,18 @@ if (
     or extension.get("research_fields_end_column") != "JN"
 ):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_CONTRACT_INVALID")
-current_headers=schema["headers"]+extension["headers"]
-extension_fields={row["heading"]:row for row in extension.get("fields", [])}
-if set(extension_fields) != set(extension["headers"]):
+if (
+    supplemental_extension.get("extension_version") != "CURRENT_MI_APPEND_V2.0"
+    or supplemental_extension.get("base_columns") != 274
+    or supplemental_extension.get("append_only") is not True
+    or len(supplemental_extension.get("headers", [])) != 14
+    or supplemental_extension.get("append_start_column") != "JO"
+    or supplemental_extension.get("append_end_column") != "KB"
+):
+    die("MASTER_OMI_BLOCKED_CURRENT_MI_SUPPLEMENTAL_EXTENSION_CONTRACT_INVALID")
+current_headers=schema["headers"]+extension["headers"]+supplemental_extension["headers"]
+extension_fields={row["heading"]:row for row in extension.get("fields", [])+supplemental_extension.get("fields", [])}
+if set(extension_fields) != set(extension["headers"]+supplemental_extension["headers"]):
     die("MASTER_OMI_BLOCKED_CURRENT_MI_EXTENSION_FIELD_DICTIONARY_INVALID")
 if not TEAM_STATE_MANIFEST.is_file() or TEAM_STATE_MANIFEST.stat().st_size==0:
     die("MASTER_OMI_BLOCKED_CURRENT_TEAM_STATE_MANIFEST_MISSING")
@@ -328,6 +339,11 @@ ledger=read_csv(LEDGER)
 intel=read_csv(INTEL)
 team_state=read_csv(TEAM_STATE)
 actual_rows=read_csv(ACTUALS) if ACTUALS.is_file() and ACTUALS.stat().st_size else []
+# Reuse the persisted, pre-match odds snapshot offline. The same exact-ID / team / season /
+# kickoff / pre-kickoff checks populate both the separate odds tab and CURRENT append.
+market_odds_rows=read_csv(MARKET_MATCHES) if MARKET_MATCHES.is_file() and MARKET_MATCHES.stat().st_size else []
+market_implied_rows=build_market_implied_rows(spine, market_odds_rows)
+market_implied_by_fixture={str(row["Fixture ID"]).strip():row for row in market_implied_rows}
 roster_rows=read_csv(LEAGUE_FORM_ROSTER) if LEAGUE_FORM_ROSTER.is_file() and LEAGUE_FORM_ROSTER.stat().st_size else []
 roster_manifests=read_csv(LEAGUE_FORM_ROSTER_MANIFEST) if LEAGUE_FORM_ROSTER_MANIFEST.is_file() and LEAGUE_FORM_ROSTER_MANIFEST.stat().st_size else []
 league_form_matches=read_csv(LEAGUE_FORM_MATCHES) if LEAGUE_FORM_MATCHES.is_file() and LEAGUE_FORM_MATCHES.stat().st_size else []
@@ -347,6 +363,8 @@ def parse_ts(v):
 def ids(rows):
     return [str(r.get("fixture_id","")).strip() for r in rows]
 spine_ids=ids(spine); ledger_ids=ids(ledger); intel_ids=ids(intel); team_state_ids=ids(team_state)
+if set(market_implied_by_fixture)!=set(spine_ids):
+    die("MASTER_OMI_BLOCKED_MARKET_IMPLIED_CURRENT_FIXTURE_ID_PARITY")
 if not spine_ids or any(not x for x in spine_ids) or len(spine_ids)!=len(set(spine_ids)):
     die("MASTER_OMI_BLOCKED_SPINE_IDENTITY_INVALID")
 if int(manifest.get("fixture_rows",-1)) != len(spine_ids) or int(manifest.get("unique_provider_fixture_ids",-1)) != len(spine_ids):
@@ -994,6 +1012,27 @@ for i,srow in enumerate(spine, start=2):
         "Oracle V1.6 Use": "NO",
         "Betting Eligibility": "NO",
     })
+    # Append only separately labelled current-cohort research and market-reference
+    # values. TFSI 0-100 is never written into the locked LTSS V1.1 50-150 fields.
+    market_row=market_implied_by_fixture[fid]
+    market_status=str(market_row.get("Status") or "UNAVAILABLE: MARKET_STATUS_MISSING")
+    market_admitted=market_status=="VERIFIED_PRE_KICKOFF_MARKET_IMPLIED_1X2"
+    row_data.update({
+        "TFSI Home Research Score (0-100)": tfsi_fields.get("HOME_TEAM_SCORE"),
+        "TFSI Away Research Score (0-100)": tfsi_fields.get("AWAY_TEAM_SCORE"),
+        "TFSI Research Difference": tfsi_fields.get("TEAM_SCORE_DIFFERENCE"),
+        "TFSI Research Status": tfsi_fields.get("TEAM_SCORE_STATUS") or "UNAVAILABLE: TFSI_STATUS_MISSING",
+        "TFSI Evidence Weight Coverage (0-100)": tfsi_fields.get("TEAM_SCORE_CONFIDENCE"),
+        "TFSI Research Version": tfsi_fields.get("TEAM_STRENGTH_VERSION") or "UNAVAILABLE: TFSI_VERSION_MISSING",
+        "TFSI Research As Of UTC": tfsi_fields.get("TEAM_SCORE_AS_OF") or "UNAVAILABLE: TFSI_AS_OF_MISSING",
+        "Fixture Evidence Risk Profile %": legacy_evidence_qa.get("Risk Profile %"),
+        "Fixture Evidence Risk Failed Checks": legacy_evidence_qa.get("Failed Evidence Checks") or "NONE",
+        "Market-Implied Home % (No-Vig)": market_row.get("Market-Implied Home % (No-Vig)") if market_admitted else market_status,
+        "Market-Implied Draw % (No-Vig)": market_row.get("Market-Implied Draw % (No-Vig)") if market_admitted else market_status,
+        "Market-Implied Away % (No-Vig)": market_row.get("Market-Implied Away % (No-Vig)") if market_admitted else market_status,
+        "Market-Implied 1X2 Status": market_status,
+        "Market-Implied Source Retrieved UTC": market_row.get("Source Retrieved UTC") or market_status,
+    })
     row_data.update({
         "TEAM_STRENGTH_VERSION":"UNAVAILABLE: LOCKED_LTSS_V1_1_SOURCE_NOT_RECOVERED",
         "TEAM_SCORE_WINDOW_DAYS":"UNAVAILABLE: LOCKED_LTSS_V1_1_WINDOW_NOT_VERIFIED",
@@ -1025,12 +1064,9 @@ for i,srow in enumerate(spine, start=2):
     row_data["Production Eligible"]="YES" if predictions_admitted else "NO"
     row_data["Betting Eligible"]="NO"
 
-    # Give governance and actuals fields a meaningful state rather than a
-    # generic blank. These are statuses, not fabricated statistical outputs.
-    row_data["Home Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"
-    row_data["Away Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"
-    row_data["Home Risk Rationale"]="NOT_GRADED: EVIDENCE_RISK_METHOD_NOT_APPROVED; NOT AN OUTCOME PROBABILITY"
-    row_data["Away Risk Rationale"]="NOT_GRADED: EVIDENCE_RISK_METHOD_NOT_APPROVED; NOT AN OUTCOME PROBABILITY"
+    # Evidence-risk labels and rationale remain the recovered Run 85 outputs
+    # already computed above and backed by one VERIFIED exact-ID QA row per fixture.
+    # Do not overwrite them with stale pre-recovery placeholder statuses.
     row_data["A+ Setup Status"]=(
         "NOT_GRADED: V1.6_PRODUCTION_AND_SETTLEMENT_GATES_NOT_PASSED"
         if not predictions_admitted else lrow.get("A+ Setup Status","NOT_GRADED")
@@ -1508,12 +1544,7 @@ if "Market Data Coverage" in wb.sheetnames:
         coverage_ws.cell(coverage_row, 6).value = round(counts["populated"] / len(spine_ids) * 100, 2) if spine_ids else 0
 
 # Add a separate, explicitly labelled market-implied 1X2 reference sheet.
-# The persisted odds source is used offline; no API call or provider refresh occurs.
-if not MARKET_MATCHES.is_file() or MARKET_MATCHES.stat().st_size == 0:
-    market_odds_rows = []
-else:
-    with MARKET_MATCHES.open(newline="", encoding="utf-8-sig") as handle:
-        market_odds_rows = list(csv.DictReader(handle))
+# The same offline exact-ID validated rows are already mapped to CURRENT above.
 market_implied_summary = build_market_implied_sheet(wb, spine, market_odds_rows)
 
 # Add a visible currency/fixture-ID map so historical support tabs cannot be
@@ -1555,7 +1586,7 @@ locked_tmp.replace(OUT)
 
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
-    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
+    "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
@@ -1567,7 +1598,7 @@ STATUS.write_text(json.dumps({
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "canonical_worksheet_contract":"LOCKED_CANONICAL_SHEET_FULL_WIDTH_UNCHANGED","canonical_locked_sheet_value_sha256":canonical_locked_sheet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 

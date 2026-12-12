@@ -1,0 +1,102 @@
+{
+  "extension_version": "CURRENT_MI_APPEND_V2.0",
+  "base_columns": 274,
+  "append_only": true,
+  "append_start_column": "JO",
+  "append_end_column": "KB",
+  "headers": [
+    "TFSI Home Research Score (0-100)",
+    "TFSI Away Research Score (0-100)",
+    "TFSI Research Difference",
+    "TFSI Research Status",
+    "TFSI Evidence Weight Coverage (0-100)",
+    "TFSI Research Version",
+    "TFSI Research As Of UTC",
+    "Fixture Evidence Risk Profile %",
+    "Fixture Evidence Risk Failed Checks",
+    "Market-Implied Home % (No-Vig)",
+    "Market-Implied Draw % (No-Vig)",
+    "Market-Implied Away % (No-Vig)",
+    "Market-Implied 1X2 Status",
+    "Market-Implied Source Retrieved UTC"
+  ],
+  "fields": [
+    {
+      "heading": "TFSI Home Research Score (0-100)",
+      "format": "0.0",
+      "description": "TFSI_V1.0 experimental descriptive home-side team-strength research index on a 0–100 scale. Exact current Fixture ID and pre-kickoff Team State/FootyStats evidence. Not Oracle V1.6, not an outcome probability and not betting eligible."
+    },
+    {
+      "heading": "TFSI Away Research Score (0-100)",
+      "format": "0.0",
+      "description": "TFSI_V1.0 experimental descriptive away-side team-strength research index on a 0–100 scale. Exact current Fixture ID and pre-kickoff Team State/FootyStats evidence. Not Oracle V1.6, not an outcome probability and not betting eligible."
+    },
+    {
+      "heading": "TFSI Research Difference",
+      "format": "0.0",
+      "description": "Home TFSI minus Away TFSI, in index points. Descriptive research comparison only; not an outcome probability or production score."
+    },
+    {
+      "heading": "TFSI Research Status",
+      "format": "@",
+      "description": "TFSI source/evidence state, including CALCULATED_FULL_EVIDENCE or CALCULATED_PARTIAL_EVIDENCE. Interpret with Evidence Weight Coverage."
+    },
+    {
+      "heading": "TFSI Evidence Weight Coverage (0-100)",
+      "format": "0.0",
+      "description": "Nominal weighted evidence coverage for the TFSI calculation. This is not probability confidence and must not be interpreted as win likelihood."
+    },
+    {
+      "heading": "TFSI Research Version",
+      "format": "@",
+      "description": "Version identifier for the separate TFSI research method. This does not replace or populate the distinct LTSS_V1.1 contract."
+    },
+    {
+      "heading": "TFSI Research As Of UTC",
+      "format": "@",
+      "description": "Latest eligible point-in-time source cutoff used by the TFSI research calculation, in UTC."
+    },
+    {
+      "heading": "Fixture Evidence Risk Profile %",
+      "format": "0.0",
+      "description": "Recovered Run 85 fixture-level evidence-risk percentage: 100 × failed/incomplete checks divided by six documented checks. Evidence completeness only; not outcome probability."
+    },
+    {
+      "heading": "Fixture Evidence Risk Failed Checks",
+      "format": "@",
+      "description": "Pipe-delimited names of the six-check evidence-risk components that failed. NONE means no failed checks. See Evidence Risk QA for per-check provenance."
+    },
+    {
+      "heading": "Market-Implied Home % (No-Vig)",
+      "format": "0.0",
+      "description": "Home market-implied 1X2 percentage calculated from exact pre-kickoff decimal odds after normalising inverse odds to remove overround. Market reference only; not Oracle V1.6 probability."
+    },
+    {
+      "heading": "Market-Implied Draw % (No-Vig)",
+      "format": "0.0",
+      "description": "Draw market-implied 1X2 percentage calculated from exact pre-kickoff decimal odds after normalising inverse odds to remove overround. Market reference only; not Oracle V1.6 probability."
+    },
+    {
+      "heading": "Market-Implied Away % (No-Vig)",
+      "format": "0.0",
+      "description": "Away market-implied 1X2 percentage calculated from exact pre-kickoff decimal odds after normalising inverse odds to remove overround. Market reference only; not Oracle V1.6 probability."
+    },
+    {
+      "heading": "Market-Implied 1X2 Status",
+      "format": "@",
+      "description": "Exact source, Fixture ID/team/season/kickoff identity and pre-kickoff quote admission status. Only VERIFIED_PRE_KICKOFF_MARKET_IMPLIED_1X2 admits the adjacent three numeric percentages; all other statuses are explicit unavailable reasons."
+    },
+    {
+      "heading": "Market-Implied Source Retrieved UTC",
+      "format": "@",
+      "description": "Source quote retrieval timestamp, UTC, for an admitted pre-kickoff 1X2 odds row. When unavailable, repeats its explicit status reason."
+    }
+  ],
+  "governance": {
+    "fixture_join": "Exact provider Fixture ID only. No row-position, fuzzy-team-name or date-only joins.",
+    "source_timing": "Admit only strictly pre-kickoff source evidence.",
+    "locked_ltss": "Never write TFSI 0-100 into the locked LTSS_V1.1 50-150 columns IR:JD.",
+    "market_implied": "Market-implied percentages stay separately labelled and never replace FootyStats or Oracle V1.6 probabilities.",
+    "production": "All appended TFSI and market-implied values are reference/research fields; no production or betting eligibility promotion."
+  }
+}
