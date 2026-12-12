@@ -370,10 +370,11 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_WORKBOOK_MISSING")
           spine=list(csv.DictReader(Path("data/fixtures/governed_50league_current.csv").open(newline="",encoding="utf-8-sig")))
           wb=load_workbook(out,data_only=False,read_only=False)
-          if "Market Intelligence" not in wb.sheetnames or "Market Intelligence CURRENT" not in wb.sheetnames:
+          if any(name not in wb.sheetnames for name in ("Market Intelligence","Market Intelligence CURRENT","OMI REBUILD")):
               raise SystemExit("MASTER_OMI_BLOCKED_REQUIRED_SHEETS_MISSING")
           locked=wb["Market Intelligence"]
           current=wb["Market Intelligence CURRENT"]
+          rb=wb["OMI REBUILD"]
           if locked.max_column!=264:
               raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_WIDTH")
           schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
