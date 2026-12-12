@@ -168,3 +168,17 @@ Delivery decision: use the exact 4–16 Dec 2026 UTC / 50-league / 533-ID cohort
 - The manual export workflow is `.github/workflows/oracle-master-omi-excel.yml`. One offline trigger with `reuse_locked_snapshot=true` and blank `coordinated_pipeline_run_id` will requalify and export the stale interim report with transparent labels; it makes zero provider refresh calls. Do not run the live coordinator or any FootyStats provider job.
 - After the artifact appears, independent QA inspects the actual workbook and SHA. Do not claim completion until QA passes.
 - Follow `docs/master_omi/EXECUTION_BLOCKER_ESCALATION_PROTOCOL.md`; if the same hashes/timestamps/outcome persist, do the next non-duplicative action rather than repeating the scan. Ask Nolan only for a genuinely required user action, as one specific question.
+
+
+## Current operating checkpoint — 12 December 2026, 08:50 SAST
+
+- Current interim workbook: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`, GitHub Actions run `48943385535`, artifact `16604255712`, workbook SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`.
+- `Market Intelligence CURRENT` is 533 unique exact-ID fixtures × 288 columns A:KB. The canonical `Market Intelligence` worksheet is protected through A:JD and the full-width deterministic comparator passed.
+- Actual-results lifecycle independently passed: 243 verified, 56 past-but-unverified, 234 future; zero mismatches across ten lifecycle fields for all 533 fixtures.
+- Recovered Run 85 evidence-risk labels/rationales are populated (home and away each 511 LOW / 22 MODERATE). TFSI V1.0 research scores are populated for 533 fixtures (75 full / 458 partial) and remain separate from LTSS V1.1. Market-implied 1X2 has 95 verified no-vig triplets summing to 100%, with 438 explicit unavailable states.
+- OMI REBUILD has 153,504 formulas, zero empty cached results and zero cached Excel errors.
+- Release status is `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`. Pre-match source date is 4 Dec 2026 22:31:22 UTC, age 176.28 hours at export; latest admitted results source retrieval is 9 Dec 2026 06:06:12 UTC. Oracle V1.6 and betting certification remain unavailable.
+- Root fixes: PR #97 repaired Run 85 evidence-risk overwrite and appended JO:KB; builder lifecycle uses current writer row `srow`, not stale `r`. Lifecycle validator is a mandatory export gate.
+- No provider/API calls were made. Do not repeat the same offline export. Do not call providers until a race-safe shared 1,500-request/rolling-60-minute budget is independently certified (1,350 target; 150 reserve).
+- Remaining evidence gaps are documented in `docs/master_omi/MI_CURRENT_UNAVAILABLE_REMEDIATION_2026-12-12.md` and handover Section 38. Never substitute TFSI for LTSS, market-implied odds for Oracle probabilities, team-season xG for fixture xG, or guessed values for missing histories.
+- Three scheduled lanes should be enabled: Builder :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only). Recheck state before claiming automation recovery.
