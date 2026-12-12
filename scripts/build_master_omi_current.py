@@ -695,6 +695,8 @@ else:
 
 # Pin post-match lifecycle classification to the same export timestamp used for the report label.
 report_as_of_utc = resolve_report_as_of_utc(os.environ.get("OMI_AS_OF_UTC"))
+print({"actuals_lifecycle_report_as_of_utc":report_as_of_utc.isoformat()})
+actuals_lifecycle_counts={"verified":0,"past_unverified":0,"future_not_completed":0}
 
 for r in spine:
     fid=str(r["fixture_id"]).strip()
@@ -1080,6 +1082,7 @@ for i,srow in enumerate(spine, start=2):
     now_utc=report_as_of_utc
     verified_actual=actuals_by_fixture.get(fid)
     if verified_actual:
+        actuals_lifecycle_counts["verified"]+=1
         for heading,value in verified_actual.items():
             if not heading.startswith("_"):
                 row_data[heading]=value
@@ -1087,7 +1090,31 @@ for i,srow in enumerate(spine, start=2):
         # Actual-results fields are post-match outputs. Until a final score is
         # verified by exact Fixture ID, mark them PENDING rather than inserting
         # an unrelated pre-match missingness reason or numeric zero.
-        row_data.update(pending_actuals_fields(r, now_utc=now_utc))
+        pending_fields=pending_actuals_fields(r, now_utc=now_utc)
+        # Enforce lifecycle against the exact UTC kickoff and pinned export time
+        # in the builder itself. This redundant guard prevents a past unverified
+        # fixture from being mislabeled as not-yet-completed.
+        if kickoff_dt is None:
+            die("MASTER_OMI_BLOCKED_ACTUALS_LIFECYCLE_KICKOFF_MISSING",fixture_id=fid)
+        if kickoff_dt <= now_utc:
+            actuals_lifecycle_counts["past_unverified"]+=1
+            past_value="PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED"
+            pending_fields.update({
+                "Actual Home Goals":past_value,
+                "Actual Away Goals":past_value,
+                "Actual Total Goals":past_value,
+                "Actual Match Result":past_value,
+                "Actual BTTS":past_value,
+                "Actual Over 1.5":past_value,
+                "Actual Over 2.5":past_value,
+                "Actual Under 4.5":past_value,
+                "Actual Settlement Status":"AWAITING_VERIFIED_FINAL_RESULT",
+                "Actual Results Source":"PENDING: VERIFIED_FINAL_RESULT_SOURCE_NOT_RECEIVED",
+                "Actuals / Research Review Status":"PENDING: VERIFIED_FINAL_RESULT_AND_SETTLEMENT_JOIN",
+            })
+        else:
+            actuals_lifecycle_counts["future_not_completed"]+=1
+        row_data.update(pending_fields)
 
     # Descriptive evidence summary only: no win call, probability or betting advice.
     def display_metric(value):
@@ -1158,6 +1185,11 @@ for i,srow in enumerate(spine, start=2):
 out_ids=[str(ws.cell(r,39).value).strip() for r in range(2,ws.max_row+1)]
 if len(out_ids)!=len(spine_ids) or set(out_ids)!=set(spine_ids):
     die("MASTER_OMI_BLOCKED_OUTPUT_FIXTURE_ID_PARITY")
+if sum(actuals_lifecycle_counts.values()) != len(spine_ids):
+    die("MASTER_OMI_BLOCKED_ACTUALS_LIFECYCLE_ROW_ACCOUNTING",counts=actuals_lifecycle_counts,rows=len(spine_ids))
+if actuals_lifecycle_counts["verified"] != len(actuals_by_fixture):
+    die("MASTER_OMI_BLOCKED_ACTUALS_LIFECYCLE_VERIFIED_PARITY",counts=actuals_lifecycle_counts,admitted=len(actuals_by_fixture))
+print({"actuals_lifecycle_status":"PASS","report_as_of_utc":report_as_of_utc.isoformat(),**actuals_lifecycle_counts})
 if ws.max_column != len(current_headers):
     die("MASTER_OMI_BLOCKED_OUTPUT_WIDTH", expected=len(current_headers), actual=ws.max_column)
 if blocked_fields:
@@ -1589,7 +1621,7 @@ STATUS.write_text(json.dumps({
     "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
-    "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
+    "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False,"lifecycle":{"report_as_of_utc":report_as_of_utc.isoformat(),**actuals_lifecycle_counts}},
     "data_currency_map":data_currency_map_summary,"interim_release":{"stale_snapshot_mode":stale_interim_mode,"pre_match_source_generated_utc":pre_match_source_generated_utc,"pre_match_source_age_hours":pre_match_source_age_hours,"latest_verified_actuals_retrieved_utc":latest_verified_actuals_retrieved_utc,"verified_actuals":len(actuals_by_fixture),"fixture_rows":len(spine_ids),"freshness_note":freshness_note},
     "market_implied_1x2":market_implied_summary,
     "league_goal_environment":goal_environment_summary,
