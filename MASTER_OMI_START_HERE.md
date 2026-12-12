@@ -344,3 +344,8 @@ Main is now e5f179ad088b4f080d099147c7c3c946185269a6. PR #95 is merged, and all 
 ## Formula-cache remediation — 12 December 2026, 07:20 SAST
 
 PR #96 adds exact-Fixture-ID OMI REBUILD formula-cache materialisation without changing formulas or protected source sheets. It is awaiting CI; the next offline export must be generated only after merge and independently QA'd. See handover Section 36.
+
+
+## Final build gate update — 12 December 2026, 07:22 SAST
+
+PR #96 is merged as c6dceaa0d33f979d74830f3a9ea5c99be578cbb5 and post-merge CI passed. The workflow now populates exact-ID OMI REBUILD formula caches, while PR #95 pins actuals lifecycle to the export timestamp. No workbook has yet been rebuilt from these fixes. One offline export UI dispatch is now the only user action; use reuse_locked_snapshot=true and leave coordinated_pipeline_run_id blank. See handover Section 37.
