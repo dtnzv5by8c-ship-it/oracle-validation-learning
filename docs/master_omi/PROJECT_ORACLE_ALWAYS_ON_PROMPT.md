@@ -182,3 +182,16 @@ Delivery decision: use the exact 4–16 Dec 2026 UTC / 50-league / 533-ID cohort
 - No provider/API calls were made. Do not repeat the same offline export. Do not call providers until a race-safe shared 1,500-request/rolling-60-minute budget is independently certified (1,350 target; 150 reserve).
 - Remaining evidence gaps are documented in `docs/master_omi/MI_CURRENT_UNAVAILABLE_REMEDIATION_2026-12-12.md` and handover Section 38. Never substitute TFSI for LTSS, market-implied odds for Oracle probabilities, team-season xG for fixture xG, or guessed values for missing histories.
 - Three scheduled lanes should be enabled: Builder :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only). Recheck state before claiming automation recovery.
+
+
+## CANONICAL N3 RELEASE LOCK — 12 DECEMBER 2026
+
+Read `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md` before any new run. It is the authoritative current snapshot and supersedes older statements in this prompt and handovers that requested a manual export or described N3 as not yet generated.
+
+N3 is already generated, archived in the Library at `/Project Oracle/Reports/OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`, and independently QA-passed. SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`; export run 48943385535; artifact 16604255712. It is immutable review baseline; Nolan is reviewing and will advise. No user action is currently required. Do not repeat the same export from unchanged pinned inputs or overwrite N3.
+
+Current scope: OMI-2026-12-04_2026-12-16, 4–16 Dec 2026 UTC inclusive, 50 leagues, 533 exact IDs. CURRENT 533 × 288 A:KB; existing A:JN preserved, supplemental V2 JO:KB; canonical Market Intelligence A:JD unchanged; OMI REBUILD 153,504 formula caches, zero empty/error. Actuals lifecycle 243 settled / 56 past-unverified / 234 future with zero mismatches across ten fields. Run 85 risk labels/rationales populated; TFSI research 533; market-implied 1X2 95 verified, 438 explicit unavailable. Release stays INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY; pre-match snapshot 4 Dec 22:31:22 UTC, age 176.28 hours at export; actuals retrieval 9 Dec 06:06:12 UTC. V1.6/betting remain unavailable.
+
+Do not re-ask Nolan for the 533/50-league scope, 1,500/60-minute budget, 1,350/150 target/reserve, dynamic worksheet protection, actuals lifecycle handling, research-only separation or stale interim release: those are locked. No API calls until the shared numeric atomic rolling-hour budget controller is certified. Builder alone writes; Signal and QA are read-only. Do not repeat unchanged audits or re-export from the same snapshot; wait for review feedback or a materially changed source and work on unique source/controller remediation.
+
+At last live registry verification on 12 Dec 2026 12:01 SAST, Builder and Artifact QA were paused and Signal active. Re-enable the two paused existing tasks and verify actual state. Preserve Africa/Johannesburg hourly offsets :00 / :20 / :40. Builder must not produce a duplicate N3 from identical inputs; monitor for new authoritative source hash or user review instructions. Record material changes only.
