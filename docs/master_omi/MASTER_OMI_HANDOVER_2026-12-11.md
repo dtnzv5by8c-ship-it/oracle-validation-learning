@@ -877,3 +877,20 @@ The three scheduled automations have been updated to carry these decisions. Buil
 **Next execution:** complete regression tests and PR review; merge only when checks pass. Then Nolan must run the updated `Oracle Master OMI Excel Export` workflow once from the public repository with `reuse_locked_snapshot=true`. This performs the offline pinned-snapshot export and makes no provider refresh call. ChatGPT's GitHub connector has read-only workflow inspection/download capabilities but no workflow-dispatch action, so this one UI trigger is the only user action anticipated. Once the artifact is produced, the independent :40 QA lane must inspect that actual binary.
 
 **User decisions required now:** NONE. API allowance, interim stale snapshot, analysis-only release, fixture lifecycle treatment and per-sheet protection boundaries have all been authorised. Do not re-ask. See `docs/master_omi/EXECUTION_BLOCKER_ESCALATION_PROTOCOL.md` for the blocker escalation/no-loop rule.
+
+
+## 31. 12 December 2026 06:38 SAST — Interim export code and actuals pin verified
+
+**Live main:** `4e17f43449111bc7c225cc2c01bfd2d2f8935667` (verified after PR #93 and #94 merges).
+
+**PR #93:** merged as `eb406f959d7d10e0f21e20cccda99c1ae3c88671`. It corrects the canonical Market Intelligence integrity validator to compare the entire 264-column A:JD baseline (not only A:ET), dynamically records worksheet extents, applies the stale-interim warning to Report Metadata and Data Currency & Coverage, labels the report/file as INTERIM STALE, and adds tests for these requirements. CI passed on branch head `8dae072ae707daaaae3b71ea04aaa2db43078aa3` (H2H/exact-ID, locked snapshot alignment, provider queue contract).
+
+**PR #94:** merged as `4e17f43449111bc7c225cc2c01bfd2d2f8935667`. The Dec 9 post-match actuals file had changed from the previous seven-result source blob `9862b88fd43678ecd2ba1e1b33d0220955d9dff7` to `386ea9974a57ed525f2954366ae2ca2432690515`. The locked snapshot validator now pins the newer exact blob; other pre-match source hashes remain unchanged. Regression CI passed on `5595c9cf603e686af42dfa1f6a026cadc2a13dc7`.
+
+**Source status:** locked 533-ID / 50-league pre-match spine generated 4 Dec 2026 22:31:22 UTC; older than the 60-minute live SLA. The persisted 9 Dec actuals CSV contains 565 rows (533 in-scope plus 32 out-of-scope), retrieval timestamps through 9 Dec 06:07:56 UTC, and the official exact-ID admission helper accepts 243 verified actuals for the 533 cohort. The remaining 290 are pending; at build time, the helper classifies past fixtures without final results separately from future fixtures not yet completed. Do not use post-match values as pre-match features.
+
+**Provider governance:** no requests made. Historical 317/500 values are provenance only. Active cap is 1,500 per rolling 60 minutes, target 1,350/reserve 150, subject to real account quota. Shared numerical controller is still not certified; live provider refresh remains disabled.
+
+**Workbook state:** no new XLSX yet. Latest listed artifact remains `OMI Report 06 Dec 2026 N1`, run 47617088257. New interim export is authorized using the offline manual workflow only: `oracle-master-omi-excel.yml` with `reuse_locked_snapshot=true` and blank `coordinated_pipeline_run_id`. This workflow explicitly performs no provider refresh. Current connector has no workflow-dispatch capability, so Nolan must initiate that single manual workflow action in GitHub UI. Once artifact exists, the independent QA lane must inspect the exact XLSX; do not reuse old artifact or claim release beforehand.
+
+**User action outstanding:** one manual workflow dispatch only (offline route); no additional decisions/questions. Do not dispatch the public live coordinator, provider jobs, or one-click provider pipeline. Follow the no-loop protocol for any subsequent issue.
