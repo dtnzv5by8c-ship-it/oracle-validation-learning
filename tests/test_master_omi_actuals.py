@@ -160,6 +160,17 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(future_fields["Actual Settlement Status"], "AWAITING_FIXTURE_COMPLETION")
         self.assertEqual(future_fields["Actual Home Goals"], "PENDING: FIXTURE_NOT_COMPLETED")
 
+    def test_builder_actuals_lifecycle_uses_current_spine_row_not_stale_loop_variable(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        source=(root/"scripts/build_master_omi_current.py").read_text(encoding="utf-8")
+        start=source.index('    kickoff_dt=parse_ts(srow.get("kickoff_utc"))')
+        end=source.index("    # Descriptive evidence summary only",start)
+        lifecycle=source[start:end]
+        self.assertIn('pending_actuals_fields(srow, now_utc=now_utc)',lifecycle)
+        self.assertNotIn('parse_ts(r.get("kickoff_utc"))',lifecycle)
+        self.assertNotIn('pending_actuals_fields(r, now_utc=now_utc)',lifecycle)
+
     def test_report_as_of_rejects_naive_timestamp(self):
         from scripts.master_omi_actuals import resolve_report_as_of_utc
         with self.assertRaisesRegex(ValueError, "REPORT_AS_OF_TIMEZONE_NAIVE"):
