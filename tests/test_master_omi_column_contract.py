@@ -57,6 +57,52 @@ class MasterOMIColumnContractTests(unittest.TestCase):
         self.assertIn("research_six_field_fields",builder)
         self.assertIn("team_strength_fields",builder)
 
+    def test_current_mi_supplemental_v2_is_append_only_after_jn(self):
+        extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V2.json").read_text())
+        self.assertEqual(extension["extension_version"],"CURRENT_MI_APPEND_V2.0")
+        self.assertEqual(extension["base_columns"],274)
+        self.assertTrue(extension["append_only"])
+        self.assertEqual(extension["append_start_column"],"JO")
+        self.assertEqual(extension["append_end_column"],"KB")
+        self.assertEqual(len(extension["headers"]),14)
+        self.assertEqual(
+            extension["headers"],
+            [
+                "TFSI Home Research Score (0-100)",
+                "TFSI Away Research Score (0-100)",
+                "TFSI Research Difference",
+                "TFSI Research Status",
+                "TFSI Evidence Weight Coverage (0-100)",
+                "TFSI Research Version",
+                "TFSI Research As Of UTC",
+                "Fixture Evidence Risk Profile %",
+                "Fixture Evidence Risk Failed Checks",
+                "Market-Implied Home % (No-Vig)",
+                "Market-Implied Draw % (No-Vig)",
+                "Market-Implied Away % (No-Vig)",
+                "Market-Implied 1X2 Status",
+                "Market-Implied Source Retrieved UTC",
+            ],
+        )
+        self.assertEqual(set(item["heading"] for item in extension["fields"]),set(extension["headers"]))
+        builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
+        self.assertIn("CURRENT_MI_APPEND_V2.json",builder)
+        self.assertIn("build_market_implied_rows",builder)
+        self.assertIn("market_implied_by_fixture[fid]",builder)
+        self.assertIn('row_data["Home Evidence Risk"]',builder)
+        self.assertNotIn('row_data["Home Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"',builder)
+        self.assertNotIn('row_data["Away Evidence Risk"]="UNAVAILABLE: NO_APPROVED_EVIDENCE_RISK_FORMULA"',builder)
+        self.assertIn('"Fixture Evidence Risk Profile %": legacy_evidence_qa.get("Risk Profile %")',builder)
+        self.assertIn('"Market-Implied 1X2 Status": market_status',builder)
+
+    def test_evidence_risk_output_uses_recovered_run85_method(self):
+        builder=(ROOT/"scripts/build_master_omi_current.py").read_text()
+        decision=(ROOT/"docs/master_omi/P1_P2_P3_APPROVED_DECISIONS_2026-12-05.md").read_text()
+        self.assertIn("row_data.update(legacy_evidence_fields)",builder)
+        self.assertIn("recovered Run 85 outputs",builder)
+        self.assertIn("public builder and separate Evidence Risk QA worksheet now implement those recovered rules",decision)
+        self.assertNotIn("NO_APPROVED_EVIDENCE_RISK_FORMULA",builder)
+
     def test_independent_validator_accepts_ten_append_fields_through_jn(self):
         extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
         validator=(ROOT/"scripts/validate_master_omi_column_contract.py").read_text()
