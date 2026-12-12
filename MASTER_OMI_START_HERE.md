@@ -334,3 +334,8 @@ The pinned 565-row actuals source has now been reconciled by exact Fixture ID ag
 - The 533-vs-565 reconciliation is complete: 533 exact overlaps, zero missing current IDs, zero duplicates and 32 unique out-of-scope IDs.
 - The 12 Dec stale interim workbook still needs rebuilding; do not reuse it as a certified release. After main CI passes, one offline export UI dispatch is required.
 - See handover Section 34 for precise gates, automation state and next action.
+
+
+## Post-merge verification — 12 December 2026, 07:17 SAST
+
+Main is now e5f179ad088b4f080d099147c7c3c946185269a6. PR #95 is merged, and all three post-merge main CI runs passed. The corrected lifecycle logic is live, but the workbook must be rebuilt once more from the pinned offline snapshot; the 12 Dec artifact is not the final certified workbook. See handover Section 35.
