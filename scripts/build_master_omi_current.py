@@ -1078,7 +1078,7 @@ for i,srow in enumerate(spine, start=2):
     row_data["Goal Research Source"]="UNAVAILABLE: NO_APPROVED_GOAL_RESEARCH_MODEL"
     row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
 
-    kickoff_dt=parse_ts(r.get("kickoff_utc"))
+    kickoff_dt=parse_ts(srow.get("kickoff_utc"))
     now_utc=report_as_of_utc
     verified_actual=actuals_by_fixture.get(fid)
     if verified_actual:
@@ -1090,7 +1090,7 @@ for i,srow in enumerate(spine, start=2):
         # Actual-results fields are post-match outputs. Until a final score is
         # verified by exact Fixture ID, mark them PENDING rather than inserting
         # an unrelated pre-match missingness reason or numeric zero.
-        pending_fields=pending_actuals_fields(r, now_utc=now_utc)
+        pending_fields=pending_actuals_fields(srow, now_utc=now_utc)
         # Enforce lifecycle against the exact UTC kickoff and pinned export time
         # in the builder itself. This redundant guard prevents a past unverified
         # fixture from being mislabeled as not-yet-completed.
