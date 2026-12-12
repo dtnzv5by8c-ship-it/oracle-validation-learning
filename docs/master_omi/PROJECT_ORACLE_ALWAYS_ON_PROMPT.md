@@ -14,7 +14,7 @@ Use this prompt at the start of every Project Oracle / Master OMI chat and every
 - Use ONLY `dtnzv5by8c-ship-it/oracle-validation-learning` and authorized Library evidence.
 - The private `dtnzv5by8c-ship-it/oracle-football-data` repository is prohibited.
 - Treat the report period and governed league universe in the current locked config as authoritative. Current locked target: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 governed leagues and 533 exact Fixture IDs unless a newer explicit user-approved config replaces it.
-- Protect Market Intelligence A:ET byte-for-byte. Preserve the 274-column `Market Intelligence CURRENT` contract and existing column positions. New columns are append-only.
+- Protect the entire canonical `Market Intelligence` worksheet through its measured full populated extent (currently A:JD in the pinned workbook); preserve it byte-for-byte. Preserve the existing `Market Intelligence CURRENT` A:JN surface (264 canonical + JE:JN extension) and all current column positions. The staged 14-field supplemental V2 extension is append-only JO:KB, bringing CURRENT to 288 columns only after PR/CI merge; remeasure each generated workbook and never insert/delete/reorder/overwrite prior columns. See `docs/master_omi/MI_CURRENT_UNAVAILABLE_REMEDIATION_2026-12-12.md` for field mapping and unresolved-gap register.
 - Do not change Oracle V1.6 production logic, probabilities, thresholds, calibration, or betting eligibility.
 - Do not fabricate data, use fuzzy joins, use historical fallback for current fixtures, or leak post-kickoff information.
 - Keep pre-match intelligence, post-match actuals, historical datasets, research forecasts and production predictions separate.
