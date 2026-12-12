@@ -4,14 +4,14 @@
 Contract:
 - current fixture rows are VARIABLE and must exactly equal the fresh rolling 50-league Fixture-ID set;
 - the Market Intelligence sheet is exactly 264 columns;
-- A:ET column positions/header/reference contract is preserved;
+- all populated canonical Market Intelligence columns through the dynamically measured last column are preserved;
 - no padding/truncation with historical fixtures;
 - exact Fixture-ID joins only;
 - unavailable evidence is explicitly classified;
 - missing mandatory prediction/ledger inputs remain release-blocking.
 """
 from __future__ import annotations
-import csv, json, hashlib, shutil
+import csv, json, hashlib, shutil, os
 from copy import copy as copy_style
 from pathlib import Path
 from datetime import datetime, timezone
@@ -713,10 +713,10 @@ for r in spine:
             die("MASTER_OMI_BLOCKED_LAST5_CHRONOLOGY", fixture_id=fid, side=side,
                 cutoff=ts.get(f"{side}_last5_cutoff_utc"), kickoff=r.get("kickoff_utc"))
 
-# Load an untouched canonical workbook instance solely as the immutable A:ET baseline.
-# The canonical binary itself is the source of truth. The historical b790145... A:ET
-# serializer hash is retained as a governance reference, but is not recomputed by
-# this builder because the original Run 11 serializer implementation is unavailable.
+# Load an untouched canonical workbook instance as the protected baseline.
+# The canonical binary itself is the source of truth. The historical A:ET
+# serializer hash is retained as provenance only; the active comparison protects
+# every populated column of this worksheet (currently A:JD).
 EXPECTED_CANONICAL_WORKBOOK_SHA256="9a02da12dd61b8cd588278c99d7ed544f8bf1a09cc3218aad2629ccbe39f106e"
 HISTORICAL_A_ET_SERIALIZER_SHA256="b790145feea9a20f0d3d0070f76ace8c98c4a5f0911928a4335218beaf090564"
 
@@ -730,17 +730,16 @@ if "Market Intelligence" not in base_wb.sheetnames:
     die("MASTER_OMI_BLOCKED_MARKET_INTELLIGENCE_SHEET_MISSING")
 base_locked_ws=base_wb["Market Intelligence"]
 
-# Deterministic value-only A:ET fingerprint retained for internal build lineage.
-# The active integrity gate is the exact cell-by-cell validator executed by the
-# exporter after the workbook is built; this fingerprint is not the governed
-# historical serializer contract.
-canonical_aet_value_payload=[
+# Deterministic value-only full-width fingerprint retained for build lineage.
+# The active integrity gate also compares every cell attribute through the
+# dynamically measured full protected range in the exporter validator.
+canonical_locked_sheet_value_payload=[
     (base_locked_ws.cell(r, col).coordinate, base_locked_ws.cell(r, col).value)
     for r in range(1, base_locked_ws.max_row + 1)
-    for col in range(1, 151)
+    for col in range(1, base_locked_ws.max_column + 1)
 ]
-canonical_aet_value_sha256=hashlib.sha256(
-    json.dumps(canonical_aet_value_payload, default=str, separators=(",", ":")).encode()
+canonical_locked_sheet_value_sha256=hashlib.sha256(
+    json.dumps(canonical_locked_sheet_value_payload, default=str, separators=(",", ":")).encode()
 ).hexdigest()
 # Build the overlay on a separate workbook instance; certification baseline remains untouched.
 wb=load_workbook(CANONICAL, data_only=False)
@@ -1387,12 +1386,48 @@ actual_value_rows = sum(
     )
 )
 
+# The approved reuse route is deliberately labelled as an interim stale snapshot.
+# The source generation timestamps below travel with the workbook and coverage tab.
+stale_interim_mode = os.environ.get("OMI_STALE_INTERIM_MODE", "false").strip().lower() == "true"
+exported_utc = datetime.now(timezone.utc)
+pre_match_source_generated_utc = str(manifest.get("generated_utc") or "")
+pre_match_source_generated_dt = parse_ts(pre_match_source_generated_utc)
+pre_match_source_age_hours = (
+    round((exported_utc - pre_match_source_generated_dt).total_seconds() / 3600, 2)
+    if pre_match_source_generated_dt else None
+)
+verified_actual_retrievals = [
+    parse_ts(row.get("retrieved_utc"))
+    for row in actual_rows
+    if str(row.get("actuals_status") or "").strip() == "VERIFIED_ACTUALS"
+]
+verified_actual_retrievals = [value for value in verified_actual_retrievals if value is not None]
+latest_verified_actuals_retrieved_utc = (
+    max(verified_actual_retrievals).isoformat().replace("+00:00", "Z")
+    if verified_actual_retrievals else "UNAVAILABLE"
+)
+freshness_note = (
+    f"Pre-match FootyStats/Team State generation: {pre_match_source_generated_utc or 'UNKNOWN'}; "
+    f"age at export: {pre_match_source_age_hours if pre_match_source_age_hours is not None else 'UNKNOWN'} hours. "
+    f"Latest verified results retrieval in the admitted actuals source: {latest_verified_actuals_retrieved_utc}. "
+    "This is not a live 12 December refresh. Do not treat pre-match values as current; "
+    "past fixtures without verified final scores remain pending."
+)
+
 metadata = wb["Report Metadata"] if "Report Metadata" in wb.sheetnames else wb.create_sheet("Report Metadata", 0)
 legacy_ltss_note = metadata["B18"].value
 start_date = str(manifest.get("window_start") or manifest.get("fixture_date_min"))
 end_date = str(manifest.get("window_end") or manifest.get("fixture_date_max"))
 active_seasons = len({str(row.get("league_season_id") or "").strip() for row in spine if str(row.get("league_season_id") or "").strip()})
 report_metadata = [
+    ("Release Status", "INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY" if stale_interim_mode else "ANALYSIS ONLY — FRESHNESS GATE PASSED"),
+    ("Pre-match source generated UTC", pre_match_source_generated_utc or "UNAVAILABLE"),
+    ("Pre-match snapshot age at export (hours)", pre_match_source_age_hours if pre_match_source_age_hours is not None else "UNAVAILABLE"),
+    ("Latest verified actuals retrieved UTC", latest_verified_actuals_retrieved_utc),
+    ("Verified actuals coverage", f"{len(actuals_by_fixture)} / {len(spine_ids)} exact-fixture verified actuals"),
+    ("Interim freshness warning", freshness_note if stale_interim_mode else "Freshness gate passed for this build; inspect Data Currency & Coverage for source lineage."),
+    ("Forecast status", "Oracle V1.6 forecasts are UNAVAILABLE — NOT PRODUCTION CERTIFIED. The exact-generation JI:JN research sidecar is not admitted; provider potentials and empirical statistics are descriptive indicators, not calibrated forecasts. Future fixtures remain in the report with forecast fields explicitly unavailable."),
+    ("Market Intelligence protected range", f"Market Intelligence A:{locked_ws.cell(1, locked_ws.max_column).column_letter} ({locked_ws.max_column} populated columns). All candidate worksheet boundaries must be re-measured and protected through each worksheet's actual last populated column."),
     ("Report", f"{start_date} to {end_date} UTC — {manifest.get('report_period_id')}"),
     ("Date range", f"{start_date} to {end_date} inclusive (UTC)"),
     ("Governed universe", "50-League Universe — 50 governed leagues"),
@@ -1406,7 +1441,7 @@ report_metadata = [
     ("Last-3 PPG definition", "Points per game across each team's three most recent completed matches strictly before the fixture kickoff; no same-time or post-kickoff match is included."),
     ("Source", "Public FootyStats current fixture snapshot, exact provider Fixture IDs, current FootyStats intelligence and current Team State generation; verified final scores are admitted separately by exact Fixture ID."),
     ("Oracle V1.6", "UNCHANGED. No same-generation authoritative production prediction ledger/certificate is admitted; this export is analysis-only."),
-    ("A:ET", "Canonical sheet preserved unchanged. Publication is permitted only after exact cell-by-cell A:ET comparison passes."),
+    ("Canonical worksheet protection", f"Market Intelligence A:{locked_ws.cell(1, locked_ws.max_column).column_letter} protected through its dynamically measured last populated column. The complete existing worksheet is compared cell-by-cell against the approved canonical binary; A:ET is a subset, not the full current protection boundary."),
     ("Current Market Intelligence", f"Live fixture rows are on 'Market Intelligence CURRENT' ({len(spine_ids)} rows x {len(current_headers)} columns). 'Market Intelligence' remains the locked 264-column canonical reference."),
     ("FootyStats Match Potential", "Four appended provider match-level pre-match potentials in JE:JH. They are FootyStats provider indicators, not Oracle-calibrated probabilities. Exact match/team/season IDs and strictly pre-kickoff capture are required."),
     ("Team Strength Index", f"TFSI_V1.0 is a separate experimental 0-100 research-only score on the 'TFSI Research' tab; backtest status: {tfsi_backtest_status}. It is not written into legacy IR:JD LTSS_V1.1 50-150 fields. Oracle V1.6 and betting eligibility remain unchanged."),
@@ -1487,6 +1522,8 @@ data_currency_map_summary = build_data_currency_map(
     report_period_id=str(manifest.get("report_period_id") or ""),
     window_start=start_date,
     window_end=end_date,
+    stale_interim=stale_interim_mode,
+    freshness_note=freshness_note,
 )
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -1521,13 +1558,13 @@ STATUS.write_text(json.dumps({
     "spine_sha256":hashlib.sha256(SPINE.read_bytes()).hexdigest(),"workbook_sha256":sha,
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False},
-    "data_currency_map":data_currency_map_summary,
+    "data_currency_map":data_currency_map_summary,"interim_release":{"stale_snapshot_mode":stale_interim_mode,"pre_match_source_generated_utc":pre_match_source_generated_utc,"pre_match_source_age_hours":pre_match_source_age_hours,"latest_verified_actuals_retrieved_utc":latest_verified_actuals_retrieved_utc,"verified_actuals":len(actuals_by_fixture),"fixture_rows":len(spine_ids),"freshness_note":freshness_note},
     "market_implied_1x2":market_implied_summary,
     "league_goal_environment":goal_environment_summary,
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
-    "a_et_contract":"LOCKED_CANONICAL_SHEET_UNCHANGED","canonical_a_et_surface_sha256":canonical_aet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
+    "canonical_worksheet_contract":"LOCKED_CANONICAL_SHEET_FULL_WIDTH_UNCHANGED","canonical_locked_sheet_value_sha256":canonical_locked_sheet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
 print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"append_columns":10,"research_forecast_append_columns":6,"workbook":str(OUT),"sha256":sha}))
 
