@@ -1123,8 +1123,8 @@ All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. 
 - User-approved analysis-only release does not promote V1.6 production probabilities or betting eligibility. TFSI is never LTSS; market odds never Oracle probabilities; team-season xG never fixture xG.
 
 ### Automation registry correction
-- At the 12:01 SAST live registry check, Build & Forecast V3 was PAUSED, Signal & Forecast Validation V3 ACTIVE, Artifact QA V3 PAUSED. This corrects prior stale checkpoint statements that implied all three were active.
-- Builder and QA are being re-enabled with the existing schedules and their saved prompts aligned to the N3 release lock. Re-query the live registry after update and record confirmed final status; never claim enabled from a successful update response alone.
+- At the 12:01 SAST live registry check, Build & Forecast V3 was initially PAUSED, Signal & Forecast Validation V3 ACTIVE, and Artifact QA V3 PAUSED. This corrects earlier status claims.
+- Builder and Artifact QA were re-enabled; all three saved prompts were updated to the N3 release lock. A second live registry read confirmed all three ENABLED / ACTIVE. Next runs: Signal 12:20 SAST, Artifact QA 12:40 SAST, Builder 13:00 SAST. The most recent stored Builder and QA task records remain FAILED from earlier (07:00 / 07:40 SAST) runs; activation is not proof of a successful scheduled run. Signal's most recent stored run completed. Verify real results at the next executions.
 - Schedules remain Africa/Johannesburg hourly offsets: Builder :00 (single writer), Signal :20 (read-only), QA :40 (read-only). Avoid repeated same-hash exports: builder should not issue another XLSX until review feedback or a material upstream generation change.
 
 ### Canonical next step
