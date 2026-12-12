@@ -30,7 +30,7 @@
 
 - Canonical `Market Intelligence`: protected through its actual populated extent A:JD. Full-width deterministic comparison passed; do not modify its values, formulas, types, comments, formatting, widths, row/column order or metadata.
 - `Market Intelligence CURRENT`: 533 fixture rows × 288 columns A:KB.
-  - A:JI? No: the current exact contract is canonical 264 columns plus the existing V1 append JE:JN (10 fields) plus supplemental V2 JO:KB (14 fields). Do not reinterpret or reposition any of these.
+  - The current exact contract is canonical columns A:ID (264 columns), the existing V1 append JE:JN (10 fields), and supplemental V2 append JO:KB (14 fields). Preserve every existing position and do not reinterpret or reposition any of these.
   - Existing A:JN is preserved. New supplemental fields are append-only JO:KB.
 - `OMI REBUILD`: 534 rows × 289 columns A:KC, 153,504 formulas, zero empty formula caches and zero cached Excel errors.
 - All worksheet protection must be measured dynamically to each sheet's actual last populated column. Never impose one universal fixed boundary.
