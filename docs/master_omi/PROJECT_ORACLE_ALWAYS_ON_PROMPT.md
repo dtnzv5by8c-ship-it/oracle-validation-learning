@@ -159,3 +159,12 @@ Final API decision: the former 500 cumulative allowance is superseded. Use only 
 Final workbook decision: dynamically protect each worksheet through its own actual last populated column; preserve all existing cells, formulas, metadata and order; append only after that sheet's protected boundary. A:ET is not the full canonical width.
 
 Delivery decision: use the exact 4–16 Dec 2026 UTC / 50-league / 533-ID cohort. If a fresh source cannot safely be obtained, use the approved offline pinned snapshot and clearly label the output INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY, with source age and actuals timestamps. V1.6 absence and optional historical field gaps do not block analysis-only delivery; dependent forecasts/data remain explicitly unavailable. Never claim completion without independent QA of the new XLSX.
+
+
+## Latest release state — 12 Dec 2026
+
+- Main HEAD: `4e17f43449111bc7c225cc2c01bfd2d2f8935667`. PR #93 merged stale-interim disclosure + full-width Market Intelligence protection. PR #94 merged the updated actuals snapshot pin (blob `386ea9974a57ed525f2954366ae2ca2432690515`) and the explicit active 1,500 requests / rolling 60 minutes policy. Old 317/500 is historical metadata only.
+- Dec 4 pre-match snapshot is still stale; actuals source retrieved through 9 Dec 06:07:56 UTC and admits 243/533 exact cohort results. No newer workbook artifact is available; 6 Dec is still the latest export.
+- The manual export workflow is `.github/workflows/oracle-master-omi-excel.yml`. One offline trigger with `reuse_locked_snapshot=true` and blank `coordinated_pipeline_run_id` will requalify and export the stale interim report with transparent labels; it makes zero provider refresh calls. Do not run the live coordinator or any FootyStats provider job.
+- After the artifact appears, independent QA inspects the actual workbook and SHA. Do not claim completion until QA passes.
+- Follow `docs/master_omi/EXECUTION_BLOCKER_ESCALATION_PROTOCOL.md`; if the same hashes/timestamps/outcome persist, do the next non-duplicative action rather than repeating the scan. Ask Nolan only for a genuinely required user action, as one specific question.
