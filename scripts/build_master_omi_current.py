@@ -27,7 +27,7 @@ from scripts.master_omi_field_mapping import (
     prediction_release_gate, validate_exact_fixture_identity,
 )
 from scripts.master_omi_research_forecast_fields import research_six_field_fields
-from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields
+from scripts.master_omi_actuals import verified_actuals_by_fixture, pending_actuals_fields, resolve_report_as_of_utc
 from scripts.master_omi_legacy_evidence_metrics import build_legacy_evidence_metrics, write_evidence_risk_qa_sheet
 from scripts.master_omi_data_currency import build_data_currency_map
 from scripts.master_omi_market_implied import build_market_implied_sheet
@@ -675,6 +675,9 @@ if predictions_admitted:
 else:
     ledger_by={fid:{"fixture_id":fid,"status":"RAW_ONLY_UNVALIDATED"} for fid in spine_ids}
 
+# Pin post-match lifecycle classification to the same export timestamp used for the report label.
+report_as_of_utc = resolve_report_as_of_utc(os.environ.get("OMI_AS_OF_UTC"))
+
 for r in spine:
     fid=str(r["fixture_id"]).strip()
     irow=intel_by[fid]
@@ -1038,7 +1041,7 @@ for i,srow in enumerate(spine, start=2):
     row_data["Goal Research Block Reason"]="UNAVAILABLE: NO_LOCKED_GOAL_RESEARCH_BLOCK_REASON"
 
     kickoff_dt=parse_ts(r.get("kickoff_utc"))
-    now_utc=datetime.now(timezone.utc)
+    now_utc=report_as_of_utc
     verified_actual=actuals_by_fixture.get(fid)
     if verified_actual:
         for heading,value in verified_actual.items():
