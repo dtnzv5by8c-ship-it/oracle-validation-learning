@@ -383,7 +383,8 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_LOCKED_WIDTH")
           schema=json.loads(Path("docs/master_omi/CANONICAL_V2_1_1_SCHEMA.json").read_text())
           extension=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text())
-          expected_current_headers=schema["headers"]+extension["headers"]
+          supplemental_extension=json.loads(Path("docs/master_omi/CURRENT_MI_APPEND_V2.json").read_text())
+          expected_current_headers=schema["headers"]+extension["headers"]+supplemental_extension["headers"]
           if current.max_column!=len(expected_current_headers):
               raise SystemExit(f"MASTER_OMI_BLOCKED_CURRENT_WIDTH expected={len(expected_current_headers)} actual={current.max_column}")
           if [current.cell(1,c).value for c in range(1,len(expected_current_headers)+1)]!=expected_current_headers:
