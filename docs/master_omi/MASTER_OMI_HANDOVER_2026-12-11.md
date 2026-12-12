@@ -933,3 +933,14 @@ The three scheduled automations have been updated to carry these decisions. Buil
 - Master OMI Artifact QA V3: re-enabled and verified enabled / active, hourly :40 SAST, read-only; next run 07:40 SAST. This run will independently inspect the new artifact.
 - GitHub run 48933419266 is completed-success; PR #95 validation runs were queued at checkpoint. No provider or coordinator runs are active or authorized.
 - No user action is required for the PR/code remediation itself. After PR #95 passes and merges, one further UI dispatch of the same offline export workflow (reuse_locked_snapshot=true, blank coordinated run ID) will be needed because this connector cannot dispatch GitHub workflows. No API cap, workbook range or historical-data decision is outstanding.
+
+
+## 33. 12 December 2026 07:15 SAST — Exact 533-vs-565 reconciliation completed
+
+- Reconciled the locked current fixture spine against the pinned actuals integrity CSV by exact provider Fixture ID only.
+- Current spine: 533 rows, 533 unique IDs; Git blob 03489e661c17fd55fdc6ce65c235afe139f4d071.
+- Actuals source: 565 rows, 565 unique IDs; Git blob 386ea9974a57ed525f2954366ae2ca2432690515.
+- Exact intersection: 533/533 current cohort IDs. Current spine IDs missing from the actuals source: 0. Duplicate actuals IDs: 0.
+- Exact out-of-scope extras: 32 IDs — 8411792, 8544955, 8547800, 8548719, 8550427, 8550433, 8551219, 8551220, 8551407, 8551413, 8551436, 8551462, 8553123, 8560612, 8565790, 8566218, 8568633, 8570385, 8572451, 8572659, 8572853, 8573975, 8579415, 8581415, 8583494, 8614431, 8620545, 8620551, 8620632, 8620635, 8623383, 8764013.
+- These 32 are unique rows outside the locked 533-ID cohort, not duplicates. The official exact-ID admission helper correctly ignores them for current workbook actuals. Preserve them in the historical source and never silently merge them into the current cohort.
+- This closes the numeric 533-vs-565 reconciliation for the pinned source generation. It does not update the source or imply that the 32 are current fixtures.
