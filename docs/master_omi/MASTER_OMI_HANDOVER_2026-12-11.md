@@ -990,3 +990,57 @@ The three scheduled automations have been updated to carry these decisions. Buil
 - No provider calls were made; the shared rolling-hour controller remains uncertified. The 533/565 exact reconciliation remains complete, and the 32 out-of-scope IDs remain listed in Section 33.
 - Next action: Nolan can now dispatch the offline export workflow once, using reuse_locked_snapshot=true and coordinated_pipeline_run_id blank. Do not use the live coordinator/provider pipeline. The next workbook must be checked for 51 past-unverified lifecycle labels, all 146,042 formula caches, exact 533 IDs / 50 leagues, dynamic sheet-specific protected ranges, current stale-source warning and V1.6 UNAVAILABLE/BLOCKED status.
 - User action required: one UI dispatch of the offline export workflow only. After the artifact is created, the :40 read-only QA task must independently inspect the actual XLSX. No API cap, date, cohort, provider permission or workbook-range decision is outstanding.
+
+
+
+## 38. 12 December 2026 08:50 SAST — N3 offline interim export independently QA-passed
+
+**Final artifact:** `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`  
+**Artifact ID:** `16604255712`  
+**Export run:** `48943385535` — completed SUCCESS  
+**Workflow:** https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48943385535  
+**Source SHA:** `c914808def85c55202e58543ce9c4a0a31bf4f86`  
+**Workbook SHA-256:** `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`  
+**Release class:** `INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY`
+
+### 38.1 Root causes corrected
+
+- PR #97 merged as `12bbc93b0d868cfa9393901ea7414cb03de77f57`: removed the obsolete overwrite that replaced the recovered Run 85 Home/Away Evidence Risk labels and rationales with unavailable/not-graded placeholders. Added append-only V2 fields JO:KB.
+- Builder lifecycle bug fixed at `c914808def85c55202e58543ce9c4a0a31bf4f86`: writer now uses the current fixture row `srow`, not a stale loop variable `r`, to evaluate kickoff and pending actual fields.
+- Added exact-ID, export-time lifecycle validator `scripts/validate_master_omi_actuals_lifecycle.py`. It verifies ten actual-result fields across all 533 fixtures and fails publication on any mismatch.
+- Added a regression test to prevent the stale-variable bug returning.
+- Offline export trigger is restricted to the relevant main-branch paths and forces pinned-snapshot mode for push-triggered runs. No provider workflow or API request was made.
+
+### 38.2 N3 workbook QA
+
+- `Market Intelligence CURRENT`: A:KB, 288 columns, 533 fixtures, 533 unique Fixture IDs.
+- Canonical `Market Intelligence`: full protected A:JD surface unchanged; workflow deterministic full-width comparison PASSED.
+- OMI REBUILD: A:KC, 534 rows × 289 columns; 153,504 formulas; 0 empty formula caches; 0 cached Excel errors.
+- Actual-results lifecycle: 243 SETTLED; 56 AWAITING_VERIFIED_FINAL_RESULT (kickoff is past but final result is not verified); 234 AWAITING_FIXTURE_COMPLETION (future at the report as-of time). Independent check: PASS, 0 mismatches across the 10 lifecycle fields for 533 fixtures.
+- Home evidence risk: 511 LOW / 22 MODERATE; Away evidence risk: 511 LOW / 22 MODERATE. Both label fields and rationales populated across the full 533-row cohort.
+- TFSI V1.0 research: 533/533 score records; 75 full-evidence and 458 partial-evidence. Research-only and distinct from LTSS V1.1.
+- Market-implied 1X2: 95 verified pre-kickoff rows; all no-vig home/draw/away triplets sum to 100% (observed range 99.999999–100.000001); 438 explicitly unavailable (332 no exact odds snapshot, 83 invalid/incomplete odds, 23 source-kickoff mismatch).
+- Existing A:JN values are not overwritten by N3 relative to the prior N2 candidate; canonical A:JD is unchanged. New supplementary evidence is appended JO:KB.
+
+### 38.3 Data that remains unavailable for evidence reasons
+
+- Report source snapshot is 4 Dec 2026 22:31:22 UTC and was 176.28 hours old at export. Verified actuals source latest retrieval is 9 Dec 2026 06:06:12 UTC. This is not a fresh-source report.
+- Oracle V1.6 predictions and production/betting eligibility remain unavailable/not certified for all 533 fixtures. JI:JN research forecasts remain unavailable because there is no approved same-generation joint scoreline sidecar.
+- LTSS V1.1 IR:JD source/method package remains unrecovered. TFSI V1.0 must not be substituted into those 50–150 fields.
+- League Form CP:CQ / CR:CU and Team O1.5 FW:FX remain blocked by missing complete league-season roster, season crosswalk, and exact-Team-ID two-year match-history archives.
+- Fixture-level xG and provider win/draw/risk fields remain unavailable where the required fixture-specific provider fields are not supplied; team-season averages are not fixture-level xG.
+- 45 provider match-detail requests failed and one fixture identity differed; 22 standings positions are unavailable; H2H and prior-year comparison fields retain legitimate no-sample/insufficient-evidence states.
+- These gaps must not be filled with zeroes, team averages, fuzzy joins, or substituted research probabilities.
+
+### 38.4 Automation and next operating state
+
+- Builder automation: enabled/active, single writer.
+- Signal & Forecast Validation: enabled/active, read-only.
+- Artifact QA automation was found paused after an earlier attempt to enable it; reactivation and prompt update are still required before calling the three-task schedule fully restored.
+- Do not claim the recurring lane is fully healthy until all three automations are verified enabled and their saved prompts reference PR #97, N3, the A:KB contract, and lifecycle split.
+- No provider/API requests have been made during this remediation. Shared atomic rolling-hour request-budget control remains a precondition for live refresh; preserve the approved 1,500/60-minute hard ceiling, 1,350 target and 150 reserve.
+- N3 can be used as the current interim analysis workbook, with the stale-source warning and production/betting restrictions intact. A genuinely fresh report still requires an approved budget controller and new provider data.
+
+### 38.5 User action
+
+No further decision or manual UI dispatch is required to use N3 as the interim analysis workbook. No request is made to change the report period, universe, API ceiling, or canonical worksheet protection.
