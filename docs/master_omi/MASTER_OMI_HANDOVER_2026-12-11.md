@@ -1036,7 +1036,7 @@ The three scheduled automations have been updated to carry these decisions. Buil
 
 - Builder automation: enabled/active, single writer.
 - Signal & Forecast Validation: enabled/active, read-only.
-- Artifact QA automation was found paused after an earlier attempt to enable it; reactivation and prompt update are still required before calling the three-task schedule fully restored.
+- Artifact QA automation was re-enabled and its saved prompt updated after this checkpoint; the three automations now verify as enabled/active. Next runs: Builder 09:00 SAST, Signal 09:20 SAST, Artifact QA 09:40 SAST. The previous recorded QA run predates N3 and was failed/blocked, so it must not be mistaken for N3's current release decision. N3 itself has independently passed in this conversation.
 - Do not claim the recurring lane is fully healthy until all three automations are verified enabled and their saved prompts reference PR #97, N3, the A:KB contract, and lifecycle split.
 - No provider/API requests have been made during this remediation. Shared atomic rolling-hour request-budget control remains a precondition for live refresh; preserve the approved 1,500/60-minute hard ceiling, 1,350 target and 150 reserve.
 - N3 can be used as the current interim analysis workbook, with the stale-source warning and production/betting restrictions intact. A genuinely fresh report still requires an approved budget controller and new provider data.
@@ -1044,3 +1044,12 @@ The three scheduled automations have been updated to carry these decisions. Buil
 ### 38.5 User action
 
 No further decision or manual UI dispatch is required to use N3 as the interim analysis workbook. No request is made to change the report period, universe, API ceiling, or canonical worksheet protection.
+
+
+### 38.6 Automation state correction — 12 December 2026 08:55 SAST
+
+All three governed automations were re-read after updates and now verify enabled/active:
+- Oracle OMI Build & Forecast V3 — next run 09:00 SAST.
+- Oracle Signal & Forecast Validation V3 — next run 09:20 SAST.
+- Oracle Master OMI Artifact QA V3 — re-enabled; next run 09:40 SAST.
+All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. The QA task was also invoked read-only in this conversation and its N3 inspection was completed independently; its stored last-run metadata still refers to the earlier N2 blocked run until the next scheduled/manual run completes.
