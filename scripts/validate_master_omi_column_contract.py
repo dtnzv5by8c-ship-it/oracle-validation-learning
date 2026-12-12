@@ -49,9 +49,11 @@ def main():
 
     schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
     extension=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V1.json").read_text(encoding="utf-8"))
+    supplemental=json.loads((ROOT/"docs/master_omi/CURRENT_MI_APPEND_V2.json").read_text(encoding="utf-8"))
     headers=schema.get("headers", [])
     append_headers=extension.get("headers", [])
-    current_headers=headers+append_headers
+    supplemental_headers=supplemental.get("headers", [])
+    current_headers=headers+append_headers+supplemental_headers
     if len(headers)!=264:
         die("SCHEMA_HEADER_COUNT_NOT_264", count=len(headers))
     expected_append_headers = [
@@ -66,6 +68,22 @@ def main():
         "Research Scoring Profile",
         "Research Scoring Profile Probability %",
     ]
+    expected_supplemental_headers = [
+        "TFSI Home Research Score (0-100)",
+        "TFSI Away Research Score (0-100)",
+        "TFSI Research Difference",
+        "TFSI Research Status",
+        "TFSI Evidence Weight Coverage (0-100)",
+        "TFSI Research Version",
+        "TFSI Research As Of UTC",
+        "Fixture Evidence Risk Profile %",
+        "Fixture Evidence Risk Failed Checks",
+        "Market-Implied Home % (No-Vig)",
+        "Market-Implied Draw % (No-Vig)",
+        "Market-Implied Away % (No-Vig)",
+        "Market-Implied 1X2 Status",
+        "Market-Implied Source Retrieved UTC",
+    ]
     if (
         extension.get("extension_version") != "CURRENT_MI_APPEND_V1.1"
         or extension.get("base_columns") != 264
@@ -78,6 +96,17 @@ def main():
         or extension.get("research_fields_end_column") != "JN"
     ):
         die("CURRENT_MI_APPEND_CONTRACT_INVALID")
+    if (
+        supplemental.get("extension_version") != "CURRENT_MI_APPEND_V2.0"
+        or supplemental.get("base_columns") != 274
+        or supplemental.get("append_only") is not True
+        or len(supplemental_headers) != 14
+        or supplemental_headers != expected_supplemental_headers
+        or supplemental.get("append_start_column") != "JO"
+        or supplemental.get("append_end_column") != "KB"
+        or set(row.get("heading") for row in supplemental.get("fields", [])) != set(supplemental_headers)
+    ):
+        die("CURRENT_MI_SUPPLEMENTAL_APPEND_CONTRACT_INVALID")
     blank_headers=[i+1 for i,h in enumerate(headers) if not isinstance(h,str) or not h.strip()]
     if blank_headers:
         die("SCHEMA_HEADERS_BLANK", columns=blank_headers[:20])
