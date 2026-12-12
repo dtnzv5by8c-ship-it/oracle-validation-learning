@@ -894,3 +894,53 @@ The three scheduled automations have been updated to carry these decisions. Buil
 **Workbook state:** no new XLSX yet. Latest listed artifact remains `OMI Report 06 Dec 2026 N1`, run 47617088257. New interim export is authorized using the offline manual workflow only: `oracle-master-omi-excel.yml` with `reuse_locked_snapshot=true` and blank `coordinated_pipeline_run_id`. This workflow explicitly performs no provider refresh. Current connector has no workflow-dispatch capability, so Nolan must initiate that single manual workflow action in GitHub UI. Once artifact exists, the independent QA lane must inspect the exact XLSX; do not reuse old artifact or claim release beforehand.
 
 **User action outstanding:** one manual workflow dispatch only (offline route); no additional decisions/questions. Do not dispatch the public live coordinator, provider jobs, or one-click provider pipeline. Follow the no-loop protocol for any subsequent issue.
+
+
+## 32. 12 December 2026 07:12 SAST (05:12 UTC) — Interim XLSX generated; lifecycle QA exception and remediation PR #95
+
+**Live source and locked scope**
+- Authorised repository only: dtnzv5by8c-ship-it/oracle-validation-learning.
+- Live main at export: 3d1a75b56a1277268429d6698fcce95af4d45696. PR #93 and PR #94 are merged. PR #83 remains open/draft and is an archive reconciliation record, not a release approval.
+- Locked config: OMI-2026-12-04_2026-12-16, 4–16 December 2026 UTC inclusive, 50 governed leagues. Config blob SHA a47a88a34513cee3abc74eb0bb9bafd797c9ba57.
+- Current fixture manifest SHA 9d7018fadc78bfb97483e8b8bc8c8bf209d6478a; generated 2026-12-04T22:31:22.951470Z. Current fixture CSV Git blob 03489e661c17fd55fdc6ce65c235afe139f4d071; content SHA-256 d9cfe1301bcf9bce7afc4a83f4eea2e377322cc8dde9f4d4e0c45103ccb511cf. 533 unique IDs / 50 leagues / 39 league-season IDs. Sorted Fixture-ID set SHA-256 bd97d8b605b599f9b0779b0b36c56310c6366055b46c22f735e1ca541d61c27b.
+- Snapshot age at export: 174.42 hours; at this checkpoint approximately 174.55 hours. It is explicitly stale, not a live refresh.
+- Latest actuals source blob 386ea9974a57ed525f2954366ae2ca2432690515; summary blob b40e6a2b67e5f0ff323f9d6b8f16196ad3ecd218, generated 2026-12-09T06:07:56.476388Z. Workbook metadata records latest admitted result-row retrieval 2026-12-09T06:06:12.733880Z. Official helper admitted 243/533 exact cohort actuals; 290 remain pending. Do not confuse summary generation time with latest individual result retrieval time.
+
+**New interim workbook artifact**
+- Manual offline export workflow completed successfully: Run 48933419266, created 12 Dec 2026 06:56 SAST. Inputs: reuse_locked_snapshot=true; blank coordinated pipeline run ID. Zero provider calls.
+- Artifact: OMI Report 12 Dec 2026 INTERIM STALE N1, https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/48933419266/artifacts/16599371620. Artifact ZIP SHA-256 607ec49215c762a342e112939bf55b2784c149a2e9d4b3c3e49c25e53e24bac1. Extracted XLSX SHA-256 4e3f50bf5a75af7f2f435898b176a1c16534975871824d41b10e6a682fb2ad18; 7,302,632 bytes; ZIP integrity passed.
+- Workbook has 44 sheets. Market Intelligence CURRENT is 533 fixture rows x 274 columns (A:JN), with 274/274 heading comments. OMI REBUILD is 533 rows x 275 columns (A:JO), with 146,042 formulas. Market Intelligence is 264 columns (A:JD). Dynamic per-sheet populated extents were measured in the workflow for every worksheet.
+- Workflow QA: exact 533-row fixture set and 50-league scope passed; full 264-column protected canonical comparison passed (protected-surface digest 39635457aa06e2fc1c359f258867e9f4acc98febf427bdce595a60e3c2845c14); OMI REBUILD QA passed with 148 COMPLETE, 87 ALL_UNAVAILABLE and 39 COMPLETE_WITH_EXCEPTIONS field rows, zero true pending-retrieval columns and zero unexplained blanks; 2 OMI REBUILD unit tests passed.
+- Market Intelligence CURRENT PPG / GF/M / GA/M fields (columns 153–158) each have 533/533 values. Four FootyStats match-potential fields (265–268) have 487/533 values each; 46/533 are explicitly UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED. The six JI:JN research forecast fields are explicitly UNAVAILABLE: CURRENT_RESEARCH_SIDECAR_MISSING for all 533 rows. V1.6 prediction fields remain explicitly unavailable; no production or betting eligibility is granted.
+- **Independent binary QA exception 1 — lifecycle:** 51 past-kickoff rows dated 5–11 Dec are labelled AWAITING_FIXTURE_COMPLETION / PENDING: FIXTURE_NOT_COMPLETED, although the user-approved rule requires past unverified results to remain pending as AWAITING_VERIFIED_FINAL_RESULT / PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED. The 51 Fixture IDs are: 8546272, 8546285, 8603976, 8551531, 8547566, 8623116, 8568532, 8568516, 8568434, 8623318, 8614523, 8570360, 8614199, 8614528, 8614466, 8614451, 8566507, 8566471, 8566472, 8566475, 8584157, 8584323, 8584326, 8620667, 8620640, 8620623, 8565275, 8597551, 8597523, 8620555, 8620607, 8550309, 8583437, 8572632, 8572708, 8620568, 8579470, 8565808, 8551449, 8551456, 8551454, 8551240, 8551366, 8550423, 8572425, 8584480, 8545206, 8548565, 8562248, 8566605, 8570529. The remaining 239 pending rows are on/after 12 Dec at export time. No actual scores were fabricated or leaked into pre-match fields.
+- **Independent binary QA exception 2 — formula caches:** all 146,042 OMI REBUILD formula cells have empty cached <v/> values. Workbook calculation properties are calcMode=auto, fullCalcOnLoad=1, forceFullCalc=1, so Excel is instructed to recalculate on open, but cached-value integrity is not independently passed in this binary. Do not claim that cached formula values are already materialized.
+- Therefore the artifact is a useful INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY review candidate, not yet a fully independently certified release. Do not label it production-ready or betting-eligible.
+
+**Root-cause fix opened**
+- PR #95, branch fix/omi-actuals-asof-anchor-20261212, created from main SHA 3d1a75b56a1277268429d6698fcce95af4d45696. It pins actuals lifecycle classification to the same timezone-aware REPORT_CREATED_SAST value used by the export label, passes it into the builder as OMI_AS_OF_UTC, resolves it once per build and adds past/future + naive-timestamp regression tests. PR was open/mergeable at checkpoint; CI runs 48934820020 and 48934820012 were queued. No merge claim until checks complete.
+- The actuals helper already distinguishes past-unverified from future fixtures; the missing control was a single explicit run-level as-of timestamp consumed by the builder. PR #95 makes that dependency deterministic and testable. Rebuild the offline workbook after merge, then re-run independent lifecycle and formula/cache QA.
+- Formula-cache follow-up remains open: ensure the workbook is recalculated by a supported spreadsheet engine before publication, or explicitly certify the Excel full-recalc-on-open behavior as acceptable. Do not alter protected canonical cells to work around it.
+
+**Provider / data governance**
+- Provider requests in this run: 0. No provider refresh or provider workflow was dispatched. Live account capacity / rolling-hour usage was not queried; actual available account capacity is unknown. Hard ceiling remains 1,500 requests per rolling 60 minutes, target 1,350 / reserve 150, but provider calls remain prohibited until the durable shared race-safe controller is implemented, integrated and independently certified.
+- The old api_request_ceiling: 500 in the locked config and historical 317/500 manifest fields are legacy metadata only; they are not an active cumulative cap. Do not enforce them as a current allowance.
+- The seven exact League Form / Team O1.5 datasets were not found in the authorized Library search or the live public repository tree: current_roster.csv, current_roster_manifest.csv, current_fixture_match_history.csv, current_fixture_match_manifest.csv, season_league_map.csv, two_year_scorelines.csv, two_year_history_manifest.csv. No complete public-repo paths for seasons 16708 or 17326 were found. Selected-fixture fragments remain inadmissible as full histories.
+- The 533-vs-565 historical reconciliation remains separate: 533 current cohort IDs plus 32 old-generation-only IDs; never silently discard or relabel the 32 as duplicates.
+
+**Automation / execution state**
+- Build & Forecast V3: enabled / active, hourly :00 SAST, single writer; registry last-run timestamp remains 3 Dec 22:58 UTC.
+- Signal & Forecast Validation V3: enabled / active, hourly :20 SAST, read-only; registry last-run timestamp 12 Dec 04:19 UTC.
+- Master OMI Artifact QA V3: re-enabled and verified enabled / active, hourly :40 SAST, read-only; next run 07:40 SAST. This run will independently inspect the new artifact.
+- GitHub run 48933419266 is completed-success; PR #95 validation runs were queued at checkpoint. No provider or coordinator runs are active or authorized.
+- No user action is required for the PR/code remediation itself. After PR #95 passes and merges, one further UI dispatch of the same offline export workflow (reuse_locked_snapshot=true, blank coordinated run ID) will be needed because this connector cannot dispatch GitHub workflows. No API cap, workbook range or historical-data decision is outstanding.
+
+
+## 33. 12 December 2026 07:15 SAST — Exact 533-vs-565 reconciliation completed
+
+- Reconciled the locked current fixture spine against the pinned actuals integrity CSV by exact provider Fixture ID only.
+- Current spine: 533 rows, 533 unique IDs; Git blob 03489e661c17fd55fdc6ce65c235afe139f4d071.
+- Actuals source: 565 rows, 565 unique IDs; Git blob 386ea9974a57ed525f2954366ae2ca2432690515.
+- Exact intersection: 533/533 current cohort IDs. Current spine IDs missing from the actuals source: 0. Duplicate actuals IDs: 0.
+- Exact out-of-scope extras: 32 IDs — 8411792, 8544955, 8547800, 8548719, 8550427, 8550433, 8551219, 8551220, 8551407, 8551413, 8551436, 8551462, 8553123, 8560612, 8565790, 8566218, 8568633, 8570385, 8572451, 8572659, 8572853, 8573975, 8579415, 8581415, 8583494, 8614431, 8620545, 8620551, 8620632, 8620635, 8623383, 8764013.
+- These 32 are unique rows outside the locked 533-ID cohort, not duplicates. The official exact-ID admission helper correctly ignores them for current workbook actuals. Preserve them in the historical source and never silently merge them into the current cohort.
+- This closes the numeric 533-vs-565 reconciliation for the pinned source generation. It does not update the source or imply that the 32 are current fixtures.

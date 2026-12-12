@@ -146,5 +146,30 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertTrue(all(row["_actuals_provider_kickoff_utc"] for row in admitted.values()))
 
 
+    def test_report_as_of_timestamp_is_pinned_and_drives_past_future_lifecycle(self):
+        from scripts.master_omi_actuals import resolve_report_as_of_utc
+        as_of = resolve_report_as_of_utc("2026-12-12T06:56:00+02:00")
+        self.assertEqual(as_of.isoformat(), "2026-12-12T04:56:00+00:00")
+
+        past = dict(fixture(), kickoff_utc="2026-12-11T20:00:00+00:00")
+        future = dict(fixture(), kickoff_utc="2026-12-12T05:00:00+00:00")
+        past_fields = pending_actuals_fields(past, now_utc=as_of)
+        future_fields = pending_actuals_fields(future, now_utc=as_of)
+        self.assertEqual(past_fields["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
+        self.assertEqual(past_fields["Actual Home Goals"], "PENDING: VERIFIED_FINAL_RESULT_NOT_RECEIVED")
+        self.assertEqual(future_fields["Actual Settlement Status"], "AWAITING_FIXTURE_COMPLETION")
+        self.assertEqual(future_fields["Actual Home Goals"], "PENDING: FIXTURE_NOT_COMPLETED")
+
+    def test_report_as_of_rejects_naive_timestamp(self):
+        from scripts.master_omi_actuals import resolve_report_as_of_utc
+        with self.assertRaisesRegex(ValueError, "REPORT_AS_OF_TIMEZONE_NAIVE"):
+            resolve_report_as_of_utc("2026-12-12T06:56:00")
+
+    def test_report_as_of_fallback_is_timezone_aware(self):
+        from scripts.master_omi_actuals import resolve_report_as_of_utc
+        fallback = datetime(2026, 12, 12, 4, 56, tzinfo=timezone.utc)
+        self.assertEqual(resolve_report_as_of_utc("", fallback).isoformat(), "2026-12-12T04:56:00+00:00")
+
+
 if __name__ == "__main__":
     unittest.main()

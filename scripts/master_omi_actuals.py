@@ -117,6 +117,24 @@ def verified_actuals_by_fixture(
         }
     return admitted
 
+
+def resolve_report_as_of_utc(value: object = None, fallback: datetime | None = None) -> datetime:
+    """Resolve one timezone-aware report timestamp for deterministic lifecycle labels."""
+    raw = _norm(value)
+    if raw:
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("OMI_ACTUALS_BLOCKED_REPORT_AS_OF_INVALID") from None
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("OMI_ACTUALS_BLOCKED_REPORT_AS_OF_TIMEZONE_NAIVE")
+        return parsed.astimezone(timezone.utc)
+    if fallback is not None:
+        if fallback.tzinfo is None or fallback.utcoffset() is None:
+            raise ValueError("OMI_ACTUALS_BLOCKED_REPORT_AS_OF_TIMEZONE_NAIVE")
+        return fallback.astimezone(timezone.utc)
+    return datetime.now(timezone.utc)
+
 def pending_actuals_fields(
     fixture: Mapping[str, object],
     now_utc: datetime | None = None,

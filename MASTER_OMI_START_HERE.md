@@ -309,3 +309,19 @@ Delivery decision: use the exact 4–16 Dec 2026 UTC / 50-league / 533-ID cohort
 ## Latest checkpoint — 12 December 2026, 06:38 SAST
 
 Main is verified at `4e17f43449111bc7c225cc2c01bfd2d2f8935667`. PR #93 merged the interim stale snapshot disclosures and dynamic full-width Market Intelligence protection. PR #94 merged the updated exact actuals-source pin (`386ea9974a57ed525f2954366ae2ca2432690515`) and the 1,500-per-rolling-60-minute provider policy. Latest exact-ID CI for PR #94 passed; full-width and interim export CI for PR #93 passed. The pinned pre-match source remains from 4 Dec 22:31:22 UTC (stale). The latest post-match actuals snapshot was retrieved through 9 Dec 06:07:56 UTC and the official admission helper accepts 243 of 533 exact cohort IDs. No provider calls have been made and no new workbook artifact exists; 6 Dec remains latest artifact. The only immediate user action is one manual export dispatch with `reuse_locked_snapshot=true` and blank `coordinated_pipeline_run_id`; this path is offline and makes no provider calls. Link: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/workflows/oracle-master-omi-excel.yml. After it runs, inspect its artifact with independent QA. No other user decisions are outstanding. Follow the no-loop protocol; do not repeat unchanged scans.
+
+
+## Latest continuation — 12 December 2026, 07:12 SAST
+
+- A new offline interim workbook was created successfully: Run 48933419266, artifact OMI Report 12 Dec 2026 INTERIM STALE N1.
+- Locked scope remains 4–16 Dec 2026 UTC inclusive, 50 leagues, 533 exact Fixture IDs. The pre-match source is stale; this is explicitly INTERIM / ANALYSIS ONLY.
+- Market Intelligence CURRENT is 533 x 274 (A:JN), PPG/GF/M/GA/M are populated for all 533 rows, and the full 264-column protected Market Intelligence surface passed comparison.
+- Independent QA found 51 past-unverified fixtures incorrectly labelled as future-not-completed, and 146,042 OMI REBUILD formula caches are empty (Excel full recalculation on open is enabled). Treat this workbook as a review candidate, not a fully certified release.
+- PR #95 pins lifecycle classification to the report as-of timestamp and adds regression tests. CI runs 48934820020 and 48934820012 were queued at the checkpoint.
+- All three governing automations are active: Build :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only).
+- Full evidence, exact Fixture IDs, hashes, blockers and next steps: docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md, Section 32.
+
+
+## Reconciliation update — 12 December 2026, 07:15 SAST
+
+The pinned 565-row actuals source has now been reconciled by exact Fixture ID against the locked 533-row cohort: 533 exact overlaps, zero missing current IDs, zero duplicate source IDs, and 32 explicit unique out-of-scope IDs. See handover Section 33 for the complete 32-ID list.
