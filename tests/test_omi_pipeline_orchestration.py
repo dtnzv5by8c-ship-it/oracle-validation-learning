@@ -133,7 +133,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def test_export_offline_push_trigger_is_narrow_and_forces_stale_snapshot(self):
         exporter = self.read("oracle-master-omi-excel.yml")
         self.assertIn("workflow_dispatch:", exporter)
-        self.assertIn("on:\\n  push:\\n    branches:\\n      - main", exporter)
+        self.assertIn("on:\n  push:\n    branches:\n      - main", exporter)
         self.assertIn('      - ".github/workflows/oracle-master-omi-excel.yml"', exporter)
         self.assertIn('      - "scripts/build_master_omi_current.py"', exporter)
         self.assertIn('      - "scripts/master_omi_actuals.py"', exporter)
