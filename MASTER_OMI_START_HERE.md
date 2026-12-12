@@ -325,3 +325,12 @@ Main is verified at `4e17f43449111bc7c225cc2c01bfd2d2f8935667`. PR #93 merged th
 ## Reconciliation update — 12 December 2026, 07:15 SAST
 
 The pinned 565-row actuals source has now been reconciled by exact Fixture ID against the locked 533-row cohort: 533 exact overlaps, zero missing current IDs, zero duplicate source IDs, and 32 explicit unique out-of-scope IDs. See handover Section 33 for the complete 32-ID list.
+
+
+## Latest code state — 12 December 2026, 07:16 SAST
+
+- PR #95 is merged as d56b20f56e9c8ccb9bb9e80f6ca648f1bf7f0823. The actuals lifecycle builder now consumes one report as-of timestamp from the export workflow.
+- PR CI passed, including 13 actuals tests and 327 exact-ID tests. Main post-merge checks 48935022216, 48935022178 and 48935022170 were queued at the checkpoint.
+- The 533-vs-565 reconciliation is complete: 533 exact overlaps, zero missing current IDs, zero duplicates and 32 unique out-of-scope IDs.
+- The 12 Dec stale interim workbook still needs rebuilding; do not reuse it as a certified release. After main CI passes, one offline export UI dispatch is required.
+- See handover Section 34 for precise gates, automation state and next action.
