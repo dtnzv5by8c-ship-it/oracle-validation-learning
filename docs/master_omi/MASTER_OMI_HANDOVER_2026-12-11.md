@@ -958,3 +958,13 @@ The three scheduled automations have been updated to carry these decisions. Buil
 - Next action: wait for the three main post-merge checks; then Nolan must run one offline export via the GitHub workflow UI with reuse_locked_snapshot=true and coordinated_pipeline_run_id blank. This connector cannot dispatch GitHub Actions. The next artifact must be independently checked for corrected 51-row lifecycle states, exact 533-ID cohort, all protected worksheet extents, formula caches/recalculation, and stale analysis-only labels.
 - Provider requests by this automation run: 0. Live provider account capacity / rolling-hour usage remains unknown. No provider workflow, live coordinator or one-click provider pipeline was dispatched.
 - User action required: after the main CI checks pass, one UI dispatch of the offline export workflow only. No further API-cap, report-date, cohort-size or workbook-range decision is needed.
+
+
+## 35. 12 December 2026 07:17 SAST (05:17 UTC) — Post-merge CI passed; main verified
+
+- Live main rechecked at e5f179ad088b4f080d099147c7c3c946185269a6. This includes the PR #95 merge d56b20f56e9c8ccb9bb9e80f6ca648f1bf7f0823 plus the append-only handover and START HERE commits.
+- All three main post-merge CI runs completed successfully on merge SHA d56b20f56e9c8ccb9bb9e80f6ca648f1bf7f0823: 48935022216 (research forecast contract), 48935022178 (FootyStats match-potential cache regression), 48935022170 (locked snapshot alignment). PR #95's two required runs also passed.
+- The merged lifecycle correction is now on main and regression-tested. The 12 Dec workbook has NOT been rebuilt from it; the existing artifact still has the 51 past-unverified lifecycle labels and blank formula caches described in Section 32.
+- No active provider/one-click/export workflows. Provider calls this run: zero. No API account capacity query was made.
+- Next and only user action: run the offline export workflow from GitHub UI, with reuse_locked_snapshot=true and coordinated_pipeline_run_id blank. Wait for run completion and artifact upload, then let the read-only QA lane inspect the actual new XLSX. No live refresh or provider workflow.
+- Governing automation states remain active: Build :00 (single writer), Signal :20 (read-only), Artifact QA :40 (read-only).
