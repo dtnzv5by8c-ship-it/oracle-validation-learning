@@ -1609,3 +1609,21 @@ Re-run the dates-only One-Click workflow from the latest public `main` for exact
 - The offline pinned-snapshot export requalification validator has been updated to pin the Dec 9 actuals blob while retaining the historical 500 field only as snapshot provenance. Its output explicitly states the active 1,500/rolling-60-minute policy and that it makes zero provider calls. The current change is under PR `fix/omi-pin-verified-dec09-actuals`; verify CI and merge before running the export.
 - The interim report must be titled **INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY**, include source generation UTC and age, latest admitted actuals retrieval, 243/533 actuals coverage, and clear warnings. V1.6-dependent predictions remain unavailable; optional research/historical gaps remain unavailable with reasons. The full-width sheet-specific protection fix has merged to main as `eb406f959d7d10e0f21e20cccda99c1ae3c88671` via PR #93.
 - **No-loop rule:** use `docs/master_omi/EXECUTION_BLOCKER_ESCALATION_PROTOCOL.md`. Recheck evidence only when hashes/timestamps or code/user decisions change; otherwise advance to the next distinct remediation. Ask Nolan only for a real required action or decision, one evidence-backed question at a time; never repeat a resolved question.
+
+
+## Canonical N3 release lock and review handover — 12 December 2026
+
+The authoritative current workbook and operating state are recorded in `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md`. Read that lock before using this historical memory pack in a new chat. It supersedes old prompts or handovers asking Nolan for another manual dispatch or describing N3 as not yet generated.
+
+- N3 workbook: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`.
+- Persistent user Library copy: `/Project Oracle/Reports/OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`.
+- Library file ID: `file_00000000ed708211abcc7e243506ff6d`; Library ref: `libfile_f7acc549649c81919749a5a3ce7b3a22`.
+- SHA-256: `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`; GitHub export run 48943385535; artifact ID 16604255712.
+- Scope: OMI-2026-12-04_2026-12-16; 4–16 Dec UTC inclusive; 50 leagues; 533 exact provider Fixture IDs.
+- CURRENT: 533 × 288 columns A:KB; prior A:JN preserved, supplemental JO:KB appended. Canonical Market Intelligence A:JD unchanged. OMI REBUILD 153,504 formulas and zero empty caches/errors.
+- Independent lifecycle QA: 243 settled, 56 past-unverified, 234 future; zero mismatches across ten fields × 533. Run 85 risk labels/rationales populated. TFSI 533/533 research-only. Market-implied 1X2 95 verified and 438 explicit unavailable.
+- Release remains INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY. Pre-match source generated 4 Dec 2026 22:31:22 UTC, age 176.28 hours at export. Actuals retrieval through 9 Dec 2026 06:06:12 UTC. V1.6 and betting certification remain unavailable.
+- Nolan is reviewing the N3 workbook and will advise. User action required now: NONE. Do not repeat the export from identical source hashes, overwrite the Library copy or re-ask prior decisions. On feedback, log the exact cells/rules, fix root cause with tests, preserve all locked surfaces, create a new version only when necessary, then independently QA.
+- Provider policy: no more than 1,500 actual requests per rolling 60 minutes; target 1,350/reserve 150, subject to lower account/provider limits. No provider requests until shared race-safe atomic numerical ledger/reservations across every caller are implemented and independently certified. Old 500 / 317 / 183 values are historical provenance only.
+- Existing automations: Builder `Automation_6aa2d1acda8c819189ebefc3238db39f` enabled/active :00; Signal `Automation_a28a323f81f0819184d0c1facf5474c5` enabled/active :20; QA `6af78f88b3948191b916dcae39ecece8` enabled/active :40; timezone Africa/Johannesburg. Prompts have been updated to the N3 lock. Builder is sole writer; the other two are read-only. Latest stored Builder/QA run statuses remain failed from prior runs; do not confuse activation with successful run completion.
+- Main branch lock docs: `MASTER_OMI_START_HERE.md`, `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` Section 40, `docs/master_omi/PROJECT_ORACLE_ALWAYS_ON_PROMPT.md`, and this lock note.
