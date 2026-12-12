@@ -835,7 +835,7 @@ The 500-attempt approved allowance for this reporting-period refresh is a **cumu
 
 ## 29. Live status and automation recovery — 12 December 2026, 05:47 SAST
 
-- Live locked period remains `OMI-2026-12-04_2026-12-16`, 4–16 Dec UTC inclusive, 50 leagues, 533 exact Fixture IDs. Config SHA `a47a88a34513cee3abc74eb0bb9bafd797c9ba57`; manifest SHA `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`, generated 4 Dec 22:31:22 UTC. At 05:47 SAST on 12 Dec, manifest age is approximately 175 hours 16 minutes, failing 60-minute freshness SLA.
+- Live locked period remains `OMI-2026-12-04_2026-12-16`, 4–16 Dec UTC inclusive, 50 leagues, 533 exact Fixture IDs. Config SHA `a47a88a34513cee3abc74eb0bb9bafd797c9ba57`; manifest SHA `9d7018fadc78bfb97483e8b8bc8c8bf209d6478a`, generated 4 Dec 22:31:22 UTC. At 05:47 SAST on 12 Dec, manifest age is approximately 173 hours 16 minutes, failing 60-minute freshness SLA.
 - Manifest still records 317/500 cumulative provider attempts used; 183 maximum remain under that existing period allowance. This is separate from 1,500 rolling-hour hard cap / 1,350 operating target / 150 reserve. No new allowance is authorized.
 - Latest independent Signal Validation run: 12 Dec 05:15 SAST, recorded completed. It confirms the locked scope, stale manifest, no certified shared numerical budget controller, and no controlled XLSX.
 - Latest Artifact QA run: 12 Dec 00:41 SAST, read-only outcome `NO_NEW_CONTROLLED_XLSX / RELEASE_QA_BLOCKED`. The 6 Dec N1 export remains the latest available controlled export; do not represent it as current.
