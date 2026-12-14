@@ -8,10 +8,10 @@
   "unexpected_league_ids": [],
   "duplicate_league_ids": [],
   "classification_counts": {
-    "DATA_GATED": 39,
-    "READY": 11
+    "SOURCE_ERROR": 49,
+    "DATA_GATED": 1
   },
-  "fixtures_in_window": 27,
+  "fixtures_in_window": 0,
   "production_model_changed": false,
   "production_eligible": false,
   "betting_eligible": false,
@@ -24,9 +24,9 @@
       "competition_id": "comp_liga_profesional_arg",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "02",
@@ -36,9 +36,9 @@
       "competition_id": "comp_a_league_aus",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 1,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "03",
@@ -48,9 +48,9 @@
       "competition_id": "comp_bundesliga_aut",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "04",
@@ -60,9 +60,9 @@
       "competition_id": "comp_pro_league_be",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "05",
@@ -72,9 +72,9 @@
       "competition_id": "comp_brasileirao_bra",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "06",
@@ -84,9 +84,9 @@
       "competition_id": "comp_canadian_premier_league_can",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "07",
@@ -96,9 +96,9 @@
       "competition_id": "comp_primera_division_chi",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "08",
@@ -108,9 +108,9 @@
       "competition_id": "comp_chinese_super_league_chn",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "09",
@@ -120,9 +120,9 @@
       "competition_id": "comp_primera_a_col",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "10",
@@ -132,9 +132,9 @@
       "competition_id": "comp_hnl_cro",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 1,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "11",
@@ -144,9 +144,9 @@
       "competition_id": "comp_czech_first_league_cze",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "12",
@@ -156,9 +156,9 @@
       "competition_id": "comp_superliga_dnk",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "13",
@@ -168,9 +168,9 @@
       "competition_id": "comp_ligapro_ecu",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "14",
@@ -180,9 +180,9 @@
       "competition_id": "comp_championship_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "15",
@@ -192,9 +192,9 @@
       "competition_id": "comp_league_one_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 3,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "16",
@@ -204,9 +204,9 @@
       "competition_id": "comp_premier_league_eng",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 1,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "17",
@@ -216,9 +216,9 @@
       "competition_id": "comp_veikkausliiga_fin",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "18",
@@ -228,9 +228,9 @@
       "competition_id": "comp_ligue_1_fr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "19",
@@ -240,9 +240,9 @@
       "competition_id": "comp_ligue_2_fr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "20",
@@ -252,9 +252,9 @@
       "competition_id": "comp_2_bundesliga_de",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "21",
@@ -264,9 +264,9 @@
       "competition_id": "comp_bundesliga_de",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "22",
@@ -288,9 +288,9 @@
       "competition_id": "comp_indian_super_league_ind",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 3,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "24",
@@ -300,9 +300,9 @@
       "competition_id": "comp_serie_a_it",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 2,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "25",
@@ -312,9 +312,9 @@
       "competition_id": "comp_serie_b_it",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "26",
@@ -324,9 +324,9 @@
       "competition_id": "comp_j1_league_jpn",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "27",
@@ -336,9 +336,9 @@
       "competition_id": "comp_liga_mx_mex",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "28",
@@ -348,9 +348,9 @@
       "competition_id": "comp_eredivisie_nl",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "29",
@@ -360,9 +360,9 @@
       "competition_id": "comp_eliteserien_nor",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "30",
@@ -372,9 +372,9 @@
       "competition_id": "comp_primera_division_par",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "31",
@@ -384,9 +384,9 @@
       "competition_id": "comp_liga_1_per",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "32",
@@ -396,9 +396,9 @@
       "competition_id": "comp_ekstraklasa_pol",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "33",
@@ -408,9 +408,9 @@
       "competition_id": "comp_segunda_liga_pt",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "34",
@@ -420,9 +420,9 @@
       "competition_id": "comp_premier_division_irl",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "35",
@@ -432,9 +432,9 @@
       "competition_id": "comp_superliga_ro",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 1,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "36",
@@ -444,9 +444,9 @@
       "competition_id": "comp_premier_league_rus",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "37",
@@ -456,9 +456,9 @@
       "competition_id": "comp_saudi_pro_league_sau",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 5,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "38",
@@ -468,9 +468,9 @@
       "competition_id": "comp_scottish_prem_sco",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "39",
@@ -480,9 +480,9 @@
       "competition_id": "comp_superliga_srb",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "40",
@@ -492,9 +492,9 @@
       "competition_id": "comp_psl_rsa",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 7,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "41",
@@ -504,9 +504,9 @@
       "competition_id": "comp_k_league_1_kor",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "42",
@@ -516,9 +516,9 @@
       "competition_id": "comp_laliga_es",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 1,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "43",
@@ -528,9 +528,9 @@
       "competition_id": "comp_segunda_es",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "44",
@@ -540,9 +540,9 @@
       "competition_id": "comp_allsvenskan_swe",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "45",
@@ -552,9 +552,9 @@
       "competition_id": "comp_super_league_sui",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "46",
@@ -564,9 +564,9 @@
       "competition_id": "comp_super_lig_tr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "47",
@@ -576,9 +576,9 @@
       "competition_id": "comp_mls_usa",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "48",
@@ -588,9 +588,9 @@
       "competition_id": "comp_premier_league_ukr",
       "catalog_season": "2026/27",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "READY",
-      "fixture_count_in_window": 2,
-      "reason": "LIVE_FIXTURES_VERIFIED"
+      "classification": "SOURCE_ERROR",
+      "fixture_count_in_window": 0,
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "49",
@@ -600,9 +600,9 @@
       "competition_id": "comp_primera_division_uru",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     },
     {
       "ordinal": "50",
@@ -612,9 +612,9 @@
       "competition_id": "comp_primera_division_ven",
       "catalog_season": "2026",
       "catalog_status": "CATALOG_VERIFIED_CURRENT_SEASON",
-      "classification": "DATA_GATED",
+      "classification": "SOURCE_ERROR",
       "fixture_count_in_window": 0,
-      "reason": "NO_USABLE_FIXTURES_IN_GOVERNED_WINDOW"
+      "reason": "api_key_inactive"
     }
   ]
 }
