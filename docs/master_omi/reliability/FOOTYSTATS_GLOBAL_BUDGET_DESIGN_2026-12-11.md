@@ -100,3 +100,20 @@ Do not set `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE=true` and do not dispatch prov
 - Offline CI Run 48844615743 passed all 20 orchestration/queue tests.
 - This satisfies only the shared-workflow serialization prerequisite. The durable ledger, client-side request interception, attempt persistence, atomic full-run reservation, child reservation propagation, settlement, leases/recovery and all-caller bypass audit described in this document remain outstanding.
 - Do not change the repository release variable to true or dispatch any provider workflow until every remaining activation requirement below is met.
+
+## Superseding policy and implementation checkpoint — 15 December 2026
+
+Nolan's final decision supersedes the earlier 500-attempt run/cumulative allowance described in the original design. The governing policy is now:
+- hard ceiling 1,500 actual attempts in any rolling 60 minutes;
+- operating target 1,350;
+- protected reserve 150;
+- respect any lower actual FootyStats account-side limit;
+- historical 500/317/183 figures are provenance only, not an active allowance.
+
+The old one-click `APPROVED_MAX_API_REQUESTS=500` constant is therefore a known unresolved defect. Do not simply replace it with a static 1,350. The coordinator must acquire an atomic reservation whose maximum is computed from the current verified global ledger, active reservations and provider-account capacity, preserving the 150 reserve. The reservation ID and bounded child sub-limits must be propagated before provider child dispatch.
+
+A 15 December source audit confirmed that the following controls remain absent: durable shared ledger, shared request client/interception, atomic reservations, child reservation propagation, durable per-attempt evidence, settlement and crash/recovery leases. The existing nine guarded provider entry points have fail-closed switch coverage and a common job concurrency group; this is serialization only, not certification. Keep `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE` disabled.
+
+A separate reporting-window blocker was also identified. The current 50-league producer intentionally removes kickoffs at or before its generation time and validates an upcoming-only spine. The new user-approved period is 11–23 December 2026 UTC inclusive, while this checkpoint is 15 December. The producer therefore omits past fixtures from 11–14 December. A complete report needs an exact-ID historical actuals/results lane for past fixtures and a future-fixture pre-match lane. Never backfill pre-match features from a retrieval performed after kickoff; absent original pre-kickoff captures, mark those fields unavailable with explicit reasons.
+
+No provider workflow or API request was dispatched during the 15 December audit. See `docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md` for the release criteria and exact next action.
