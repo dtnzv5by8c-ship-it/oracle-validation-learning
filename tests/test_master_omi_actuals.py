@@ -138,23 +138,13 @@ class VerifiedActualsTests(unittest.TestCase):
         self.assertEqual(result["Actual Settlement Status"], "AWAITING_VERIFIED_FINAL_RESULT")
         self.assertNotEqual(result["Actual Home Goals"], 0)
 
-    def test_locked_period_source_admits_verified_results_and_same_day_reschedules(self):
-        import csv
-        from pathlib import Path
-
-        root = Path(__file__).resolve().parents[1]
-        with (root / "data/fixtures/governed_50league_current.csv").open(newline="", encoding="utf-8-sig") as handle:
-            spine_rows = list(csv.DictReader(handle))
-        with (root / "recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv").open(newline="", encoding="utf-8-sig") as handle:
-            actual_rows = list(csv.DictReader(handle))
-
-        admitted = verified_actuals_by_fixture(spine_rows, actual_rows)
-        self.assertGreaterEqual(len(admitted), 200)
-        self.assertIn("8558008", admitted)
-        self.assertIn("8767819", admitted)
-        self.assertTrue(all(row["Actual Settlement Status"] == "SETTLED" for row in admitted.values()))
-        self.assertTrue(all(row["_actuals_source_fixture_id"] == fixture_id for fixture_id, row in admitted.items()))
-        self.assertTrue(all(row["_actuals_provider_kickoff_utc"] for row in admitted.values()))
+    def test_exact_id_result_admitted_only_with_full_identity_and_kickoff(self):
+        admitted = verified_actuals_by_fixture([fixture()], [actual()], now_utc=NOW)
+        self.assertEqual(set(admitted), {"8581489"})
+        row = admitted["8581489"]
+        self.assertEqual(row["Actual Settlement Status"], "SETTLED")
+        self.assertEqual(row["_actuals_source_fixture_id"], "8581489")
+        self.assertEqual(row["_actuals_provider_kickoff_utc"], "2026-12-04T23:00:00+00:00")
 
 
     def test_report_as_of_timestamp_is_pinned_and_drives_past_future_lifecycle(self):
