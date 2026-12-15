@@ -4099,9 +4099,309 @@
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
       "workflow": "Oracle Public Fixture Actuals Integrity",
       "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "054888e5-6ee3-4153-8cf6-96e840fcc05b",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:47.998744Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "a974d1f8-aec5-4cbd-be9e-c07864dd632b",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:48.710344Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "d2843857-507b-4928-9440-2cbc289eb02c",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:49.522321Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "6cec69f3-e492-4cfd-a322-67fc08b88107",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:50.356538Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "6a206993-4a67-49c3-a31e-a3e2ab6e052a",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:51.353344Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "e8d31561-8105-4df2-90e6-5d2915f903da",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:52.166082Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "5b5d531b-3c7a-48b9-9d08-b2a5d38c07c1",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:52.886516Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "da2a09ae-e5c2-41cb-8551-601fff1d9f3f",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:53.692275Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "df57a1d7-249c-4d57-bfb7-6c4efecda896",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:54.435279Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "af84806a-013f-4c3a-a380-6211952c1c65",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:55.121605Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "4b52969e-8ead-439d-a767-258b0cc5ff70",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:55.978532Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "15ae6863-d02e-4ecb-a40d-6cea1ad130b9",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:56.668156Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "4ff86b4b-d7c2-48d3-8f54-9ed4006ceef8",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:57.404744Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "b761cce1-a24c-478a-8b31-325f4cf53054",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:58.314641Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "ae24ed9d-0ea9-4a84-89df-918338ba9ad7",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:59.051998Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "c2d1a44b-a6af-4fba-8762-37cd098eee6e",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:54:59.740204Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "ba9d8ec3-18a8-4807-8e75-ce2939577ba1",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:00.556829Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "4cb768c5-0319-4bf3-8a5d-757c24907b55",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:01.434980Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "3f0916df-e651-48ba-b918-3f73a1fc5f79",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:02.189826Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "b57230f2-cffd-4500-a754-5d4de922dbfa",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:02.895389Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "dd19705d-74dd-453f-857a-3974cdc1a24e",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:03.810365Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "5d0a31d4-780f-4cc8-b2cf-47d7b55ff624",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:04.618866Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "61b905f5-30b0-46e5-b5b1-cfd893c01b73",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:05.493410Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "05a0bef4-ab86-4012-9c85-9ed679fbfaf1",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:06.213954Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
+    },
+    {
+      "attempt_id": "7edf7bc9-83b4-4852-9eae-536c12319178",
+      "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+      "endpoint": "/match",
+      "http_status": 500,
+      "occurred_at_utc": "2026-12-15T14:55:06.961171Z",
+      "outcome": "HTTP_ERROR",
+      "provider": "FootyStats",
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "workflow": "Oracle Public Fixture Actuals Integrity",
+      "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "5465611f6e256e5a480534f44383ec0ab34ed5f1bb06529ecd19a6ea2783795a",
+  "integrity_sha256": "d60bba01db253b16176cffc4c75cb1aaa16ae2993caee5402607385622c209cc",
   "operations": {
     "reserve-block:0a8d1506-65bc-4d54-8003-38356db62cbc": {
       "applied_at_utc": "2026-12-15T14:53:58.698503Z",
@@ -4365,6 +4665,15 @@
         "status": "SETTLED"
       }
     },
+    "settle-block:77db5a66-184f-4504-8644-fb89fca4c580": {
+      "applied_at_utc": "2026-12-15T14:55:07.110241Z",
+      "result": {
+        "attempts": 25,
+        "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+        "released_unused": 0,
+        "status": "SETTLED"
+      }
+    },
     "settle-block:9a143af7-3cd8-472d-8455-0807e225982f": {
       "applied_at_utc": "2026-12-15T14:54:44.025778Z",
       "result": {
@@ -4539,7 +4848,10 @@
           "created_at_utc": "2026-12-15T14:54:45.971938Z",
           "events": [],
           "reserved_attempts": 25,
-          "status": "ACTIVE"
+          "settled_at_utc": "2026-12-15T14:55:07.110241Z",
+          "settled_attempts": 25,
+          "settled_event_ids_sha256": "a5fe2c80808199d557580bce85b6beddbeeccb26da905221de0d5810fce7a91b",
+          "status": "SETTLED"
         },
         "9a143af7-3cd8-472d-8455-0807e225982f": {
           "block_id": "9a143af7-3cd8-472d-8455-0807e225982f",
@@ -4574,7 +4886,7 @@
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
       "remaining_attempts": 987,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
-      "settled_attempts": 150,
+      "settled_attempts": 175,
       "status": "ACTIVE"
     },
     "6e7899fc-3e49-4407-b6b8-316c66b0ee09": {
@@ -4759,5 +5071,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:54:45.971938Z"
+  "updated_at_utc": "2026-12-15T14:55:07.110241Z"
 }
