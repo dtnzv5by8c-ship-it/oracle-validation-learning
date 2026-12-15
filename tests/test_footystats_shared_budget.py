@@ -1,5 +1,6 @@
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from unittest.mock import Mock
@@ -265,6 +266,30 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         self.assertEqual(rolling_usage(ledger, datetime.now(timezone.utc) + timedelta(seconds=5)), 2)
         self.assertTrue(all("key=" not in event["endpoint"] for event in ledger["events"]))
         self.assertEqual({event["outcome"] for event in ledger["events"]}, {"HTTP_ERROR", "TRANSPORT_ERROR"})
+
+    def test_parallel_child_workers_share_one_serialized_budget_client_safely(self):
+        from types import SimpleNamespace
+        store = active_store()
+        parent = reserve_parent(
+            store, owner_run_id="coordinator", owner_workflow="coord",
+            requested_attempts=80, now=NOW,
+        )
+        client = BudgetedFootyStatsClient(
+            parent["reservation_id"], "coordinator", store=store,
+            block_size=25, transport=lambda request, timeout: SimpleNamespace(status=200),
+            workflow_run_id="parallel-child", workflow_name="parallel-test",
+        )
+        request = Request("https://api.football-data-api.com/match?key=redacted&match_id=99")
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            list(pool.map(lambda _: client.urlopen(request, timeout=10), range(50)))
+        client.close()
+        ledger, _ = store.read()
+        self.assertEqual(client.attempt_count, 50)
+        self.assertEqual(rolling_usage(ledger, NOW + timedelta(seconds=10)), 50)
+        self.assertEqual(active_reserved_attempts(ledger, NOW + timedelta(seconds=10)), 30)
+        parent_record = ledger["reservations"][parent["reservation_id"]]
+        self.assertTrue(all(block["status"] == "SETTLED" for block in parent_record["blocks"].values()))
+        self.assertEqual(sum(block["settled_attempts"] for block in parent_record["blocks"].values()), 50)
 
     def test_missing_parent_reservation_or_coordinator_identity_prevents_any_provider_transport_call(self):
         transport = Mock()
