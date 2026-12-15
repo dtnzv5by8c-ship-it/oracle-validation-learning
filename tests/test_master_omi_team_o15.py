@@ -74,6 +74,17 @@ class TeamOver15Tests(unittest.TestCase):
             source if source is not None else history(),
         )
 
+    def test_historical_only_fixture_has_unavailable_team_o15_fields(self):
+        historic = dict(fixture(), temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        row = build_team_o15_rows([historic], [], [], [])[0]
+        unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+        self.assertEqual(row["Team O1.5 Derivation Status"], "BLOCKED")
+        self.assertEqual(row["FootyStats Home Team O1.5 %"], unavailable)
+        self.assertEqual(row["FootyStats Away Team O1.5 %"], unavailable)
+        self.assertEqual(row["Home Team O1.5 Sample N"], unavailable)
+        self.assertEqual(row["Away Team O1.5 Sample N"], unavailable)
+        self.assertEqual(row["Team O1.5 Block Reason"], unavailable)
+
     def test_team_scored_two_plus_empirical_rates_use_exact_team_scores(self):
         row = self.calculate()[0]
         self.assertEqual(row["Team O1.5 Derivation Status"], "VALIDATED_DERIVED_TWO_YEAR_EXACT_TEAM_SCORELINES")
