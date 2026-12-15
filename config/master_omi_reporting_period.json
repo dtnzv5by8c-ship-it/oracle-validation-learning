@@ -9,11 +9,11 @@
   "governed_leagues": 50,
   "provider": "FootyStats",
   "retired_provider": "OpenFoot",
-  "fixture_scope": "Every fixture in the governed 50-league universe with kickoff date from 2026-12-11 through 2026-12-23 inclusive, using UTC dates.",
+  "fixture_scope": "Every fixture in the 48 FootyStats leagues currently selected in the Hobby account, within the governed 50-league universe, with kickoff date from 2026-12-11 through 2026-12-23 inclusive, using UTC dates. Two unselected league slots are explicitly deferred.",
   "fixture_cohort_status": "NOT_GENERATED_FOR_THIS_WINDOW",
   "fixture_cohort_rule": "Do not reuse the previous 533-fixture cohort or any older fixture generation. Establish the new exact fixture ID set and source-generation manifest only after provider access is authorised.",
   "provider_dispatch_allowed": false,
-  "provider_dispatch_blocker": "Do not dispatch provider requests until the shared race-safe rolling-60-minute FootyStats quota ledger, reservation controller and all-caller coverage are independently certified.",
+  "provider_dispatch_blocker": "Provider dispatch remains blocked until the shared rolling-60-minute FootyStats quota ledger, provider-side usage baseline, reservation controller and all-caller certification are independently signed off.",
   "provider_request_budget": {
     "hard_limit_attempts_per_rolling_60_minutes": 1500,
     "operating_target_attempts_per_rolling_60_minutes": 1350,
@@ -23,7 +23,14 @@
     "active_guard_status": "BLOCKED"
   },
   "control_rule": "The exact dates supplied by the user are authoritative. Never expand or replace them using runtime date.",
-  "refresh_rule": "After the shared budget controller is independently certified, refresh only the exact inclusive dates above, all 50 governed leagues, with strictly pre-kickoff intelligence and exact provider fixture identity.",
+  "refresh_rule": "After shared-budget certification, refresh only the exact inclusive dates above and the 48 account-selected FootyStats leagues. Preserve 50 as the entitlement/governance ceiling; record the two deferred slots as excluded, not as covered. Enforce exact provider fixture identity and strict pre-kickoff intelligence.",
   "change_rule": "A different report window requires explicit user approval and an updated locked config.",
-  "legacy_note": "The prior 4–16 December config is archived for historical 533-fixture snapshot validation. The old 500 cumulative request allowance is superseded and is not an active allowance."
+  "legacy_note": "The prior 4–16 December config is archived for historical 533-fixture snapshot validation. The old 500 cumulative request allowance is superseded and is not an active allowance.",
+  "provider_selected_leagues": 48,
+  "provider_selection_mode": "chosen_leagues_only",
+  "deferred_provider_league_slots": 2,
+  "provider_selection_decision": "Use all 48 currently selected Hobby leagues for this reporting cycle; defer the remaining two available selection slots at Nolan's direction. Do not represent the deferred two as covered.",
+  "scope_updated_at_utc": "2026-12-15T13:20:00Z",
+  "scope_updated_by": "Nolan — explicit instruction to proceed using the 48 selected leagues",
+  "selection_change_rule": "The 48-league active scope is approved for this reporting cycle. A change to the active 48 or an expansion toward the full 50 requires explicit user instruction and an updated selected-league reconciliation."
 }
