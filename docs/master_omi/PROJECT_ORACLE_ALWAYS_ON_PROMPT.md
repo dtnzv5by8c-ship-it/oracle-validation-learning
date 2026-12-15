@@ -10,7 +10,7 @@
 
 **Producer and downstream scope checks:** Producer uses `league-list?chosen_leagues_only=true`, dynamically resolves exact season IDs and requires exactly 48. It records selected names/hash. A shared fail-closed validator gates reconciliation, actuals, current FootyStats MI, Recent Form, H2H, V1.6 integration, risk coverage, final gate, Excel export and export-resume.
 
-**Offline validation:** [Run 49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed provider caller/bypass audit, quota contracts, locked window and full upstream/downstream 48-scope regression. This run made zero provider calls.
+**Offline validation:** [Run 49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed provider caller/bypass audit, quota contracts, locked window and full upstream/downstream 48-scope regression. [Controller run 49554520724, attempt 2](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49554520724) also passed ledger integrity, controller compilation and durable reservation/recovery tests. No provider calls were made.
 
 **Budget:** Oracle hard ceiling 1,500 actual attempts/rolling 60 minutes; 1,350 operating target; 150 reserve. Provider account limit 1,800 is verified. Provider-side rolling-hour usage baseline remains missing; shared ledger NOT_CERTIFIED, guard OFF, provider dispatch prohibited. Response `request_remaining` is telemetry, not proof of prior rolling-60-minute usage. Do not make provider requests until a trustworthy baseline or provider confirmation and independent sign-off are recorded.
 
