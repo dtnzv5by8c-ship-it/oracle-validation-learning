@@ -146,6 +146,14 @@ def validate_ledger(ledger: dict) -> None:
         raise BudgetError("Ledger integrity hash mismatch")
 
 
+def _prune_rolling_events(ledger: dict, now: datetime) -> None:
+    cutoff = now - timedelta(minutes=60)
+    ledger["events"] = [
+        event for event in ledger["events"]
+        if cutoff < parse_utc(event["occurred_at_utc"]) <= now
+    ]
+
+
 def _expire_due_reservations(ledger: dict, now: datetime) -> None:
     for reservation in ledger["reservations"].values():
         if reservation.get("status") != "ACTIVE":
@@ -390,6 +398,7 @@ def reserve_parent(
         if ledger.get("status") != "ACTIVE":
             raise BudgetError("Shared FootyStats ledger is not ACTIVE")
         _expire_due_reservations(ledger, now)
+        _prune_rolling_events(ledger, now)
         seal_ledger(ledger)
         safe_available = available_attempts(ledger, now)
         amount = safe_available if requested_attempts is None else requested_attempts
@@ -496,7 +505,7 @@ def settle_attempt_block(
         if not block:
             raise BudgetError("Attempt block not found during settlement")
         if block.get("status") == "SETTLED":
-            return {"block_id": block_id, "attempts": len(block.get("events", [])), "status": "SETTLED"}
+            return {"block_id": block_id, "attempts": int(block.get("settled_attempts", 0)), "status": "SETTLED"}
         if block.get("status") != "ACTIVE" or parent.get("status") != "ACTIVE":
             raise BudgetError("Attempt block or parent reservation is not active")
         reserved = int(block["reserved_attempts"])
@@ -521,12 +530,16 @@ def settle_attempt_block(
             item["http_status"] = int(item["http_status"]) if item.get("http_status") is not None else None
             normalized.append(item)
             attempt_ids.add(item["attempt_id"])
+        _prune_rolling_events(ledger, now)
         ledger["events"].extend(normalized)
         parent["settled_attempts"] += len(normalized)
         parent["remaining_attempts"] += reserved - len(normalized)
         block["status"] = "SETTLED"
         block["settled_at_utc"] = iso_utc(now)
-        block["events"] = normalized
+        block["settled_attempts"] = len(normalized)
+        block["settled_event_ids_sha256"] = hashlib.sha256(
+            "\\n".join(sorted(item["attempt_id"] for item in normalized)).encode("utf-8")
+        ).hexdigest()
         return {
             "block_id": block_id,
             "attempts": len(normalized),
@@ -599,6 +612,7 @@ class BudgetedFootyStatsClient:
         self._block_id = None
         self._block_limit = 0
         self._block_events = []
+        self.attempt_count = 0
         self._closed = False
 
     def _settle_current_block(self):
@@ -640,6 +654,7 @@ class BudgetedFootyStatsClient:
         if parsed.hostname not in {"api.football-data-api.com", "www.api.football-data-api.com"}:
             raise BudgetError("BudgetedFootyStatsClient only permits the FootyStats API host")
         self._ensure_block()
+        self.attempt_count += 1
         event = {
             "attempt_id": str(uuid.uuid4()),
             "provider": "FootyStats",
