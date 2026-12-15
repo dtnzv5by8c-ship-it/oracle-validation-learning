@@ -40,11 +40,20 @@ jobs:
           assert ledger["policy"]["hard_limit_attempts_per_rolling_60_minutes"] == 1500
           assert ledger["policy"]["operating_target_attempts_per_rolling_60_minutes"] == 1350
           assert ledger["policy"]["protected_reserve_attempts"] == 150
-          assert ledger["provider_account_limit_verified"] is False
+          assert ledger["provider_account_limit_verified"] is True
+          assert ledger["provider_account_limit_attempts_per_rolling_60_minutes"] == 1800
+          assert ledger["activation_evidence"].get("selected_leagues_status") == "APPROVED_48_ACTIVE_2_DEFERRED"
+          assert ledger["activation_evidence"].get("active_league_scope_this_cycle") == 48
+          assert ledger["activation_evidence"].get("deferred_league_slots_this_cycle") == 2
           assert ledger["provider_usage_baseline"]["verified"] is False
+          assert ledger["provider_usage_baseline"]["attempts_in_rolling_60_minutes"] is None
           control=json.loads(Path("config/master_omi_reporting_period.json").read_text(encoding="utf-8"))
           assert control.get("provider_dispatch_allowed") is False
-          print({"status":"PASS","ledger_status":ledger["status"],"provider_dispatch_allowed":False,"account_cap_verified":False,"usage_baseline_verified":False})
+          assert control.get("governed_leagues") == 50
+          assert control.get("provider_selected_leagues") == 48
+          assert control.get("provider_selection_mode") == "chosen_leagues_only"
+          assert control.get("deferred_provider_league_slots") == 2
+          print({"status":"PASS","ledger_status":ledger["status"],"provider_dispatch_allowed":False,"account_cap_verified":True,"account_limit":1800,"active_selected_leagues":48,"deferred_league_slots":2,"usage_baseline_verified":False})
           PY
       - uses: actions/setup-python@v5
         with:
