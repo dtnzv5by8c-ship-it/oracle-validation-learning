@@ -3,7 +3,11 @@
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
 
-**Current operating checkpoint — 12 December 2026 09:04 SAST:** Live main `21edcbcab622e73054f78f5dfad1f6aa925542d2`; N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 39 for current manifest hashes, CI/PR state, automation states, source gaps and next action.
+**Current operating checkpoint — 15 December 2026 08:07 SAST:** Live main at review baseline `1fdf23930252db57dc225aa75385022ab241d3ab`; FootyStats is the only approved active provider, OpenFoot is retired; the three Project Oracle automations are currently paused. N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 39 for current manifest hashes, CI/PR state, automation states, source gaps and next action.
+
+## Provider source lock — 15 December 2026
+
+Read `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md` before any fixture refresh. FootyStats is the sole approved provider. OpenFoot workflows have been retired; legacy scripts and reports are archival only and fail closed. Do not dispatch the FootyStats producer until the shared atomic 1,500-per-rolling-60-minute budget controller is independently certified.
 
 ## Latest continuation checkpoint — 11 December 2026
 
