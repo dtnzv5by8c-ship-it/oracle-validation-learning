@@ -12,7 +12,6 @@ on:
         description: "Last fixture date to include (YYYY-MM-DD)"
         required: true
         type: string
-    inputs:
       budget_reservation_id:
         description: "Parent FootyStats budget reservation ID supplied by the one-click coordinator."
         required: true
