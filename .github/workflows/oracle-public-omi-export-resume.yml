@@ -38,6 +38,7 @@ jobs:
           import csv, hashlib, io, json, os, subprocess, time, urllib.error, urllib.request
           from datetime import datetime, timezone, timedelta
           from pathlib import Path
+          from scripts.validate_omi_active_scope import validate_active_scope
           from zipfile import ZipFile
           from zoneinfo import ZoneInfo
 
@@ -141,6 +142,10 @@ jobs:
                   raise SystemExit(f"RESUME_EXPORT_BLOCKED_REQUIRED_CURRENT_SOURCE_MISSING={path}")
 
           manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          try:
+              validate_active_scope(manifest)
+          except ValueError as exc:
+              raise SystemExit(f"RESUME_EXPORT_BLOCKED_ACTIVE_SCOPE:{exc}") from exc
           expected_period=summary.get("report_period_id")
           if (
               manifest.get("report_period_id")!=expected_period
