@@ -5,6 +5,9 @@ Makes one competition-catalogue request, then at most one fixture request for
 each uniquely mapped competition. Never writes to Oracle's historical database,
 never logs credentials, and never treats a missing field as covered.
 """
+# RETIRED 2026-12-15: OpenFoot is no longer an approved Project Oracle provider.
+raise SystemExit("OpenFoot retired: do not make provider requests. Use the FootyStats-only workflow documented in docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md.")
+
 import json, os, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
