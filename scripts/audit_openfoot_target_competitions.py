@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Read-only audit of OpenFoot coverage for Oracle's specifically requested competitions."""
+# RETIRED 2026-12-15: OpenFoot is no longer an approved Project Oracle provider.
+raise SystemExit("OpenFoot retired: do not make provider requests. Use the FootyStats-only workflow documented in docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md.")
+
 import json, os, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
