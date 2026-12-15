@@ -195,14 +195,18 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def test_live_period_fails_closed_without_shared_rolling_hour_budget_guard(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertIn("live_period_requires_fresh_build", coordinator)
-        self.assertIn('config/footystats_shared_rolling_budget.json', coordinator)
-        self.assertIn('"status")=="ACTIVE"', coordinator)
-        self.assertIn('"limit_attempts_per_rolling_60_minutes")==1500', coordinator)
-        self.assertIn('"operating_target_attempts_per_rolling_60_minutes")==1350', coordinator)
-        self.assertIn('"reserve_attempts")==150', coordinator)
-        self.assertIn('"race_safe") is True', coordinator)
-        self.assertIn('"all_provider_callers_guarded") is True', coordinator)
-        self.assertIn('"contract_tests_passed") is True', coordinator)
+        self.assertIn("GitHubContentsLedgerStore.from_env()", coordinator)
+        self.assertIn("budget_store.read()", coordinator)
+        self.assertIn('budget_guard.get("status")=="ACTIVE"', coordinator)
+        self.assertIn('budget_guard.get("provider_account_limit_verified") is True', coordinator)
+        self.assertIn("all_provider_callers_routed", coordinator)
+        self.assertIn("all_provider_jobs_share_queue", coordinator)
+        self.assertIn("atomic_cas_test_passed", coordinator)
+        self.assertIn("crash_recovery_test_passed", coordinator)
+        self.assertIn("rolling_boundary_test_passed", coordinator)
+        self.assertIn("independent_bypass_audit_passed", coordinator)
+        self.assertIn("integration_tests_passed", coordinator)
+        self.assertIn("safe_available > 0", coordinator)
         self.assertIn("BLOCKED_SHARED_FOOTYSTATS_BUDGET_GUARD_NOT_ACTIVE", coordinator)
         self.assertIn("provider_workflows_dispatched", coordinator)
         self.assertIn("xlsx_export_dispatched", coordinator)
@@ -239,10 +243,12 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         for name in guarded_workflows:
             workflow = self.read(name)
             self.assertIn(
-                "if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}",
+                "if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
                 workflow,
                 name,
             )
+            self.assertIn("budget_reservation_id:", workflow)
+            self.assertIn("coordinator_run_id:", workflow)
 
     def test_all_direct_footystats_jobs_share_non_cancelling_provider_queue(self):
         guarded_jobs = {
@@ -267,7 +273,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
                 filename,
             )
             self.assertIn(
-                "if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}",
+                "if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
                 workflow,
                 filename,
             )
