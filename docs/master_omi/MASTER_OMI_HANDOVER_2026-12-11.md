@@ -1163,3 +1163,29 @@ The prior 4–16 December config was copied byte-for-byte to `config/archive/mas
 The previous 500 cumulative allowance is superseded. The archived 500 ceiling and historical 317/500 values are provenance only. The orchestrator's old 500-attempt run reservation must be redesigned to reserve against the shared global controller and the 1,350 operating target while protecting the 150 reserve; do not use it to constrain or bypass the new policy.
 
 **Next action:** implement the shared FootyStats ledger/client/reservation controller, prove every provider caller is guarded and pass concurrency, pagination, retry, failure and 429 tests. Independently certify the active ledger/guard manifest. Only then run the one-click pipeline for `report_start_date=2026-12-11` and `report_end_date=2026-12-23`.
+
+
+## 42. 15 December 2026 — workflow run-readiness audit (provider budget and mixed-period cohort)
+
+**Decision: DO NOT DISPATCH YET.** No provider requests were made in this audit.
+
+### Live workflow findings
+
+1. Nine known FootyStats entry-point workflows were inspected on main. Their provider jobs retain the fail-closed \`FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true'\` condition and common job-level \`oracle-footystats-global-budget\` concurrency group. This is serialization only; it is not an actual request ledger or quota reservation.
+2. \`config/footystats_shared_rolling_budget.json\` is still absent. No durable shared request client, timestamped actual-attempt ledger, atomic full-run reservation, child reservation propagation, settlement or crash-recovery lease has been implemented/certified.
+3. The one-click coordinator \`.github/workflows/oracle-public-current-cohort-pipeline.yml\` still hardcodes \`APPROVED_MAX_API_REQUESTS=500\` and passes 500 to the producer. The coordinator checks for an ACTIVE 1,500/1,350/150 budget manifest, which is missing. The old 500 constant must be replaced with an atomic reservation computed from verified safe global capacity and actual provider-account capacity; do not merely change it to 1,350.
+4. The producer \`.github/workflows/oracle-50league-upcoming-mi-build.yml\` excludes any fixture whose kickoff is at or before the generation timestamp and validates that every output kickoff is in the future. The newly locked 11–23 December report window overlaps dates already past at this checkpoint (11–14 December). Therefore, the existing upcoming-only producer cannot supply the complete requested window.
+5. The pipeline needs separate exact-ID lanes for past fixtures/results and future fixtures/pre-match intelligence. Past fixtures must use trusted final actuals only unless original admissible pre-kickoff feature captures are available. A historical \`max_time\` query executed after kickoff does not qualify as a pre-match capture/retrieval. Missing pre-match fields must remain explicitly unavailable; no post-match leakage.
+
+### Release preconditions and next action
+
+- Implement the durable shared FootyStats ledger/client and atomic reservations across every provider caller.
+- Preserve 1,500 hard cap / rolling 60 minutes, 1,350 operating target and 150 reserve; account for every retry, pagination and failed attempt.
+- Replace the coordinator's legacy 500 constant and propagate one reservation through all children.
+- Correct the 11–23 December cohort pipeline to reconcile historical actuals and future fixtures into the full exact 50-league window without fuzzy joins or mixed generations.
+- Pass offline concurrency, retry, pagination, HTTP 429, failure, cancellation/recovery and all-caller bypass tests; independently certify the active manifest and actual usage.
+- Only then dispatch the one-click pipeline with \`report_start_date=2026-12-11\` and \`report_end_date=2026-12-23\`.
+
+Detailed source audit and preflight contract: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\`. Original budget design superseding addendum: \`docs/master_omi/reliability/FOOTYSTATS_GLOBAL_BUDGET_DESIGN_2026-12-11.md\`.
+
+**User action required now: NONE.** Keep the three automations paused and provider switch OFF. Do not ask Nolan to launch a workflow until the gates above are independently evidenced.
