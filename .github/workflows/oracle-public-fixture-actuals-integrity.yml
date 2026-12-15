@@ -47,6 +47,9 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
           import csv,json,os,urllib.parse,urllib.request,time
           from datetime import datetime,timezone
           from urllib.request import Request
