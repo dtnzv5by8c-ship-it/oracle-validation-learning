@@ -24,6 +24,28 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch and validate the durable shared ledger without provider access
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/budget/footystats-global-ledger:refs/remotes/origin/budget/footystats-global-ledger
+          git show origin/budget/footystats-global-ledger:config/footystats_shared_rolling_budget.json > /tmp/footystats_shared_rolling_budget.json
+          PYTHONPATH=. python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.footystats_shared_budget import validate_ledger
+          ledger=json.loads(Path("/tmp/footystats_shared_rolling_budget.json").read_text(encoding="utf-8"))
+          validate_ledger(ledger)
+          assert ledger["status"] == "NOT_CERTIFIED", "Provider ledger must remain fail-closed until account evidence is verified"
+          assert ledger["policy"]["hard_limit_attempts_per_rolling_60_minutes"] == 1500
+          assert ledger["policy"]["operating_target_attempts_per_rolling_60_minutes"] == 1350
+          assert ledger["policy"]["protected_reserve_attempts"] == 150
+          assert ledger["provider_account_limit_verified"] is False
+          assert ledger["provider_usage_baseline"]["verified"] is False
+          control=json.loads(Path("config/master_omi_reporting_period.json").read_text(encoding="utf-8"))
+          assert control.get("provider_dispatch_allowed") is False
+          print({"status":"PASS","ledger_status":ledger["status"],"provider_dispatch_allowed":False,"account_cap_verified":False,"usage_baseline_verified":False})
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
