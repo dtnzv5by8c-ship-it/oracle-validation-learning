@@ -28,6 +28,9 @@
 
 The current ledger remains `NOT_CERTIFIED`: account-side Hobby limit 1,800/hour is verified; active selection is recorded as `APPROVED_48_ACTIVE_2_DEFERRED`; provider rolling-60-minute usage baseline remains unverified; provider dispatch remains blocked. Latest ledger reseal commit: `7ceef12f653397669ba5209b7a086aac56f5d6c1`.
 
+**Post-reseal controller CI — 15 December 2026:** [Run 49555586787](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49555586787) passed after the current ledger was resealed. The controller workflow now validates both `NOT_CERTIFIED` and `ACTIVE` states: it requires the provider baseline and dispatch permission to remain absent while blocked, and requires fresh baseline plus all activation evidence before accepting ACTIVE. This prevents the controller CI itself from failing when the ledger is legitimately activated. No provider API requests were made.
+
+
 
 **Quota remains the one live release blocker:** The ledger branch `budget/footystats-global-ledger` records the verified account-side limit as 1,800/hour, but the provider-side rolling-60-minute usage baseline remains null/unverified. The ledger status remains `NOT_CERTIFIED`; provider guard remains OFF; locked config retains `provider_dispatch_allowed=false`. FootyStats' sample response includes `request_limit`, `request_remaining` and `request_reset_message` and says the limit refreshes every hour; this is useful quota telemetry but does not prove the precise prior rolling-60-minute usage required by Oracle's stricter controller. Do not treat an empty internal ledger as proof of zero provider usage.
 
