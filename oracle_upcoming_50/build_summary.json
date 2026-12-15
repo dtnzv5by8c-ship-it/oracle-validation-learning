@@ -1,67 +1,130 @@
 {
-  "window_start": "2026-12-04",
-  "window_end": "2026-12-16",
-  "report_period_id": "OMI-2026-12-04_2026-12-16",
+  "window_start": "2026-12-11",
+  "window_end": "2026-12-23",
+  "report_period_id": "OMI-2026-12-11_2026-12-23",
   "report_period_status": "LOCKED",
-  "period_locked_at_utc": "2026-12-04T22:28:39.791043+00:00",
-  "fixture_date_min": "2026-12-04",
-  "fixture_date_max": "2026-12-16",
+  "period_locked_at_utc": "2026-12-15T06:07:00+00:00",
+  "fixture_date_min": "2026-12-11",
+  "fixture_date_max": "2026-12-23",
   "governed_leagues": 50,
-  "fixture_rows": 533,
-  "unique_provider_fixture_ids": 533,
-  "season_ids_with_fixtures": 39,
+  "provider_selected_leagues": 48,
+  "deferred_provider_league_slots": 2,
+  "provider_selection_mode": "chosen_leagues_only",
+  "selected_league_names": [
+    "Argentina Primera Divisi\u00f3n",
+    "Australia A-League",
+    "Austria Bundesliga",
+    "Belgium Pro League",
+    "Brazil Serie A",
+    "Bulgaria First League",
+    "Canada Canadian Premier League",
+    "Chile Primera Divisi\u00f3n",
+    "China Chinese Super League",
+    "Croatia Prva HNL",
+    "Czech Republic First League",
+    "Denmark Superliga",
+    "Ecuador Primera Categor\u00eda Serie A",
+    "Egypt Egyptian Premier League",
+    "England Championship",
+    "England EFL League One",
+    "England Premier League",
+    "France Ligue 1",
+    "France Ligue 2",
+    "Germany 2. Bundesliga",
+    "Germany Bundesliga",
+    "Greece Super League",
+    "Italy Serie A",
+    "Italy Serie B",
+    "Japan J1 League",
+    "Mexico Liga MX",
+    "Netherlands Eredivisie",
+    "Norway Eliteserien",
+    "Paraguay Division Profesional",
+    "Peru Primera Divisi\u00f3n",
+    "Poland Ekstraklasa",
+    "Portugal Liga NOS",
+    "Portugal LigaPro",
+    "Qatar Stars League",
+    "Romania Liga I",
+    "Saudi Arabia Professional League",
+    "Scotland Premiership",
+    "Serbia SuperLiga",
+    "South Africa Premier Soccer League",
+    "Spain La Liga",
+    "Spain Segunda Divisi\u00f3n",
+    "Sweden Allsvenskan",
+    "Switzerland Super League",
+    "Turkey S\u00fcper Lig",
+    "USA MLS",
+    "Ukraine Ukrainian Premier League",
+    "Uruguay Primera Divisi\u00f3n",
+    "Wales Welsh Premier League"
+  ],
+  "selected_league_catalogue_sha256": "056bb31e97c141fb321b5a0a1199d4026890fcaa80e28dd59cd8a7f6879929b9",
+  "fixture_rows": 508,
+  "unique_provider_fixture_ids": 508,
+  "season_ids_with_fixtures": 37,
+  "temporal_lane_counts": {
+    "FUTURE_PREMATCH": 0,
+    "PREMATCH_CAPTURED_BEFORE_KICKOFF": 247,
+    "HISTORICAL_ACTUALS_ONLY": 261
+  },
+  "pre_match_verified_rows": 247,
+  "historical_actuals_only_rows": 261,
+  "post_kickoff_data_used_as_prematch": false,
+  "pre_match_capture_rule": "Each admitted pre-match source cutoff and retrieval timestamp is strictly before the exact fixture kickoff; historical-only rows have no pre-match feature values.",
   "retrievals": [
     {
-      "date": "2026-12-04",
-      "retrieved_utc": "2026-12-04T22:28:40.498265+00:00"
-    },
-    {
-      "date": "2026-12-05",
-      "retrieved_utc": "2026-12-04T22:28:40.680984+00:00"
-    },
-    {
-      "date": "2026-12-06",
-      "retrieved_utc": "2026-12-04T22:28:40.968345+00:00"
-    },
-    {
-      "date": "2026-12-07",
-      "retrieved_utc": "2026-12-04T22:28:41.083658+00:00"
-    },
-    {
-      "date": "2026-12-08",
-      "retrieved_utc": "2026-12-04T22:28:41.204772+00:00"
-    },
-    {
-      "date": "2026-12-09",
-      "retrieved_utc": "2026-12-04T22:28:41.325844+00:00"
-    },
-    {
-      "date": "2026-12-10",
-      "retrieved_utc": "2026-12-04T22:28:41.455912+00:00"
-    },
-    {
       "date": "2026-12-11",
-      "retrieved_utc": "2026-12-04T22:28:41.575792+00:00"
+      "retrieved_utc": "2026-12-15T14:20:24.698330+00:00"
     },
     {
       "date": "2026-12-12",
-      "retrieved_utc": "2026-12-04T22:28:41.735925+00:00"
+      "retrieved_utc": "2026-12-15T14:20:25.036474+00:00"
     },
     {
       "date": "2026-12-13",
-      "retrieved_utc": "2026-12-04T22:28:41.884681+00:00"
+      "retrieved_utc": "2026-12-15T14:20:25.257860+00:00"
     },
     {
       "date": "2026-12-14",
-      "retrieved_utc": "2026-12-04T22:28:42.007148+00:00"
+      "retrieved_utc": "2026-12-15T14:20:25.514293+00:00"
     },
     {
       "date": "2026-12-15",
-      "retrieved_utc": "2026-12-04T22:28:42.126238+00:00"
+      "retrieved_utc": "2026-12-15T14:20:25.782296+00:00"
     },
     {
       "date": "2026-12-16",
-      "retrieved_utc": "2026-12-04T22:28:42.418086+00:00"
+      "retrieved_utc": "2026-12-15T14:20:26.022396+00:00"
+    },
+    {
+      "date": "2026-12-17",
+      "retrieved_utc": "2026-12-15T14:20:26.260717+00:00"
+    },
+    {
+      "date": "2026-12-18",
+      "retrieved_utc": "2026-12-15T14:20:26.562992+00:00"
+    },
+    {
+      "date": "2026-12-19",
+      "retrieved_utc": "2026-12-15T14:20:26.952497+00:00"
+    },
+    {
+      "date": "2026-12-20",
+      "retrieved_utc": "2026-12-15T14:20:27.281217+00:00"
+    },
+    {
+      "date": "2026-12-21",
+      "retrieved_utc": "2026-12-15T14:20:27.491315+00:00"
+    },
+    {
+      "date": "2026-12-22",
+      "retrieved_utc": "2026-12-15T14:20:27.718296+00:00"
+    },
+    {
+      "date": "2026-12-23",
+      "retrieved_utc": "2026-12-15T14:20:27.963792+00:00"
     }
   ],
   "provider": "FootyStats",
@@ -71,10 +134,1294 @@
   "production_model_logic_changed": false,
   "market_intelligence_A_ET_changed": false,
   "pre_match_only": true,
-  "season_match_rows": 36330,
-  "last5_fully_verified_fixtures": 533,
-  "api_requests_used": 317,
-  "api_request_ceiling": 500,
-  "generated_utc": "2026-12-04T22:31:22.951470+00:00",
+  "season_match_rows": 26261,
+  "last5_fully_verified_fixtures": 247,
+  "api_requests_used": 183,
+  "provider_quota_observations": [
+    {
+      "endpoint": "league-list",
+      "observed_utc": "2026-12-15T14:20:24.419859+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1799",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:24.698217+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1798",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:25.036191+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1797",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:25.257594+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1796",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:25.514185+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1795",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:25.782233+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1794",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:26.022339+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1793",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:26.260681+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1792",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:26.562896+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1791",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:26.952240+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1790",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:27.281051+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1789",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:27.491261+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1788",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:27.718243+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1787",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "todays-matches",
+      "observed_utc": "2026-12-15T14:20:27.963744+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1786",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:28.630209+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1785",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:29.040833+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1784",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:29.439500+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1783",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:29.851082+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1782",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:30.197065+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1781",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:30.518026+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1780",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:30.826325+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1779",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:31.215860+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1778",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:31.603135+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1777",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:31.946990+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1776",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:33.694826+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1775",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:35.812020+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1774",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:36.206522+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1773",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:36.653917+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1772",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:37.013471+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1771",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:37.340372+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1770",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:37.766647+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1769",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:38.152701+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1768",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:38.576243+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1767",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:38.933068+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1766",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:39.242461+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1765",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:39.623639+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1764",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:39.986535+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1763",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:40.347280+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1762",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:40.767944+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1761",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:41.141816+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1760",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:41.583092+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1759",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:42.004574+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1758",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:42.485888+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1757",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:42.918074+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1756",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:43.288245+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1755",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:43.705168+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1754",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:44.230102+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1753",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:44.585412+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1752",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:44.960892+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1751",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:46.787727+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1750",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:48.434261+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1749",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:48.730789+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1748",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:49.105375+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1747",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:49.492482+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1746",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:49.889356+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1745",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:50.276188+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1744",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:50.607704+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1743",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:50.995736+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1742",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:51.371843+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1741",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:51.784837+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1740",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:52.165237+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1739",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:52.498753+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1738",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:53.148682+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1737",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:53.710594+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1736",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:54.068544+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1735",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:54.499297+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1734",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:54.893350+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1733",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:55.260910+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1732",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:55.609816+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1731",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:56.013713+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1730",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:56.398507+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1729",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:56.762753+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1728",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:57.154867+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1727",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:57.542021+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1726",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:20:59.306047+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1725",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:01.109783+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1724",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:01.504014+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1723",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:01.781036+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1722",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:02.039330+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1721",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:02.347125+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1720",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:02.692523+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1719",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:02.985550+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1718",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:03.301792+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1717",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:03.645921+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1716",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:03.938923+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1715",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:04.810412+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1714",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:05.369385+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1713",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:05.807581+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1712",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:06.201993+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1711",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:06.582618+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1710",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:06.967089+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1709",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:07.366741+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1708",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:07.796701+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1707",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:08.293019+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1706",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:08.636126+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1705",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:08.957084+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1704",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:09.286829+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1703",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:09.629012+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1702",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:10.020954+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1701",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:12.161377+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1700",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:14.034310+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1699",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-teams",
+      "observed_utc": "2026-12-15T14:21:14.720762+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1698",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:50.554251+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1697",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:51.098455+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1696",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:51.494030+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1695",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:51.791356+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1694",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:52.174983+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1693",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:52.589642+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1692",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:52.974931+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1691",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:53.335445+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1690",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:53.696684+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1689",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:54.068603+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1688",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:54.541284+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1687",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:54.981621+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1686",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:55.347134+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1685",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:55.729695+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1684",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:56.169456+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1683",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:56.537487+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1682",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:57.103595+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1681",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:57.436563+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1680",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:57.763273+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1679",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:58.114148+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1678",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:58.465704+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1677",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:21:58.857776+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1676",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:00.706863+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1675",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:03.185863+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1674",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:03.681227+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1673",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:04.055674+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1672",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:04.457357+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1671",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:05.068615+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1670",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:05.498184+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1669",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:05.793074+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1668",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:06.302688+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1667",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:06.724438+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1666",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:07.162874+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1665",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:07.721967+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1664",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:08.078133+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1663",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:08.438742+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1662",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:08.734628+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1661",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:09.114686+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1660",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:09.438567+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1659",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:09.783461+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1658",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:10.165363+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1657",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:10.648383+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1656",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:11.216457+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1655",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:11.596098+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1654",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:11.958822+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1653",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:12.492893+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1652",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:12.901099+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1651",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:14.684519+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1650",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:16.568171+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1649",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:16.887163+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1648",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:17.245474+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1647",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:17.517174+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1646",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:17.799171+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1645",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:18.235644+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1644",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:18.608110+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1643",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:18.957415+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1642",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:19.355105+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1641",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:19.694703+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1640",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:20.019258+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1639",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:20.368245+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1638",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:20.641983+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1637",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:20.993727+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1636",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:21.247230+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1635",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:21.609762+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1634",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:22.005523+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1633",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:22.338543+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1632",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:22.662656+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1631",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:23.030099+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1630",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:23.371514+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1629",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:23.779342+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1628",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:24.084856+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1627",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:24.413292+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1626",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:26.076101+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1625",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:27.973128+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1624",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:28.298433+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1623",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:28.562505+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1622",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:28.861984+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1621",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:29.209411+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1620",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:29.545677+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1619",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:29.860456+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1618",
+      "request_reset_message": "Request limit is refreshed every hour."
+    },
+    {
+      "endpoint": "league-matches",
+      "observed_utc": "2026-12-15T14:22:30.159680+00:00",
+      "request_limit": "1800",
+      "request_remaining": "1617",
+      "request_reset_message": "Request limit is refreshed every hour."
+    }
+  ],
+  "global_budget_reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+  "coordinator_run_id": "49561475952",
+  "generated_utc": "2026-12-15T14:22:30.346257+00:00",
   "final_cutoff_excluded_fixture_rows": 0
 }
