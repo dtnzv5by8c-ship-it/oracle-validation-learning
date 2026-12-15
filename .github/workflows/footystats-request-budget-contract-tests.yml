@@ -6,12 +6,16 @@ on:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
+      - "tests/test_oracle_50_league_workflow_window_contract.py"
+      - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   pull_request:
     paths:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
+      - "tests/test_oracle_50_league_workflow_window_contract.py"
+      - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   workflow_dispatch:
 
@@ -31,3 +35,5 @@ jobs:
         run: python scripts/audit_footystats_callsite_coverage.py
       - name: Test required cap, retry accounting and fail-closed enforcement
         run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
+      - name: Test locked period and 48-league active account scope
+        run: python -m unittest discover -s tests -p 'test_oracle_50_league_workflow_window_contract.py' -v
