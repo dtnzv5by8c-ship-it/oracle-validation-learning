@@ -273,25 +273,20 @@ Work in this order. Do not restart the project or redesign Oracle.
 
 # Ready-to-paste next-chat prompt
 
-You are continuing Project Oracle / Master OMI. Read and follow the latest checkpoint first:
+Continue Project Oracle / Master OMI from the latest public GitHub state. First read `MASTER_OMI_START_HERE.md`, `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md` (latest Section 45), `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md` and `config/master_omi_reporting_period.json`.
 
-\`docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md\`
+Repository boundary: use only `dtnzv5by8c-ship-it/oracle-validation-learning`; the private `oracle-football-data` repository is prohibited.
 
-Use only \`dtnzv5by8c-ship-it/oracle-validation-learning\`. The private \`oracle-football-data\` repository is prohibited.
+Authoritative report: `OMI-2026-12-11_2026-12-23`, exact 11–23 December 2026 UTC inclusive, 50 leagues. The new exact cohort is NOT GENERATED. Do not reuse the historical 533-fixture 4–16 December cohort or the incompatible 565-row generation.
 
-Your objective is to complete and independently certify \`OMI-2026-12-04_2026-12-16\`, for the exact UTC window 4–16 December 2026 inclusive and the 50-league universe. The locked cohort has 533 exact Fixture IDs. Do not replace the report window with rolling dates or silently change the cohort.
+Provider: FootyStats only; OpenFoot retired. No provider calls or provider-workflow dispatch until a durable, race-safe shared rolling-60-minute numerical ledger, atomic run reservations, child reservation propagation, common HTTP client for every caller, actual-attempt logging and crash/recovery behavior are implemented and independently certified. Policy: 1,500 hard cap per rolling 60 minutes, 1,350 target and 150 reserve, subject to a lower actual account limit. The former 500 cap is superseded; do not replace it with a static 1,350 cap.
 
-Start by rechecking live main, PR #81/#83/#31, workflow runs and artifacts, the source manifest, the three scheduled ChatGPT task states, and the current checkpoint. Do not assume any old SHA or status remains current.
+Live blockers at the 15 December 2026 audit: shared ledger/config and common client are absent; coordinator still hardcodes 500; existing request-budget test asserts that obsolete design; three scripts and seven workflows have direct FootyStats callsites; existing producer is upcoming-only and needs separate past-actuals/future-pre-match lanes. The four review workbooks have no protected worksheets; N1/N3 store H2H-N BK data as text while the 6-Dec corrected copy stores it as native numeric cells. All three Oracle automations have corrected task prompts and remain paused (Builder single writer; Signal/QA read-only).
 
-The latest known blockers are: stale 533-row source manifest; 565-row old reconciliation/MI source with 32 IDs outside the locked cohort; PR #81 dirty/conflicted; seven missing League Form/Team O1.5 source files; missing provider season archives 16708 (Uruguay) and 17326 (Australia); missing shared race-safe 1,500-per-rolling-hour FootyStats budget ledger/config (1,350 normal target + 150 reserve); authentic public V1.6 engine absent and strict pre-match ledger provenance unproven; no fresh controlled XLSX; and a discrepancy between the documented workbook foundation hash 84f557... and the decrypted CI workbook hash expected by the export workflow, 9a02da....
+Next engineering work is offline and branch-based: implement ledger/client/reservations; inventory every request caller and eliminate bypasses; replace tests with rolling-hour/race/retry/page/failure/recovery coverage; design the exact-ID past actuals and future pre-match cohort lanes; enforce numeric typing and worksheet-specific dynamic protection; add generator-to-XLSX regression tests. Keep V1.6 unchanged and uncertified absent authentic production evidence.
 
-Do not dispatch any provider workflow, the one-click pipeline, final gate or Excel export yet. The latest 11 December duplicate artifact is actually BLOCKED_GOVERNED_FIXTURE_SET_MISMATCH, and the latest V1.6 readiness artifact is BLOCKED_MISSING_OR_INADMISSIBLE_PUBLIC_EVIDENCE. The scheduled source-validation workflow tests 7–21 November instead of the target December dates and returned zero fixtures; fix that date-window defect before relying on it.
+Never claim completion based only on a green workflow. Do not enable provider guard, dispatch the one-click pipeline or export a current provider-backed report until independent certification. Update the living handover and start-here file with exact SHA, evidence, remaining blockers and user action.
 
-Make concrete, non-duplicative, evidence-backed progress in the current turn. Recover exact source packages from permitted public artifacts and authorized Library files first; resolve PR #81 conflicts; rebuild exact 533-ID cohort reconciliation; implement/test a shared atomic rolling-hour budget ledger across every FootyStats caller; recover the seven derivation datasets and the two missing seasons; recover authentic V1.6 evidence; reconcile the canonical workbook binary; then run the one-click pipeline only after every preflight passes. If any exact evidence cannot be recovered, keep the field explicitly unavailable and preserve fail-closed status.
-
-Never fabricate data, use fuzzy matching, historical fallback, post-kickoff leakage, exceed the 1,500 request limit, spend additional money, change Oracle V1.6 logic/probabilities/thresholds/eligibility, or modify protected Market Intelligence A:ET. Preserve the 274-column CURRENT schema and all established JE:JH/JI:JN positions. A green workflow is not a release pass.
-
-The user expects explicit instructions, exact workflow decisions, permanent root-cause fixes, evidence links, and a clear completion state. Tell the user plainly whether they must dispatch anything; if prerequisites remain blocked, say exactly what must be fixed first. Do not claim completion until the actual new XLSX has been inspected and passes independent QA.
 
 
 ## 13. User clarification and additional evidence recovery — 11 December 2026
@@ -1212,3 +1207,50 @@ Nolan: no workflow is required now. Upload the 11–14 December results export o
 ## 44. 15 December 2026 06:41 UTC — documentation checkpoint confirmation
 
 Live main now resolves to 4153b4b60a0e87c122ffc1f557e68eb37604be3f (latest commit: “Record latest live state and optional results source”). This advances only the documentation trail after Section 43; it does not change provider workflow code, the locked config, the missing shared ledger, the coordinator's legacy 500 constant or the upcoming-only producer. All previous blockers and the no-dispatch decision remain in force. No provider request or workflow run was initiated.
+
+
+## 45. 15 December 2026 — uploaded workbook, live caller and automation remediation audit
+
+**Latest verified live main at audit:** `b8d825dc70a0e5b6e9f2220c212730da40ebc98c`. Repository scope remained public-only. No provider request, provider workflow dispatch, workbook mutation or main-branch production-code change was made during this audit.
+
+### A. Four uploaded workbook copies — source and type observations
+
+| Uploaded workbook | Verified structural observations | Disposition |
+|---|---|---|
+| `OMI_Master_Report_06Dec2026_REVIEW_COPY_NUMERIC_TYPES_FIXED(2).xlsx` | 46 sheets; 533 `BK2:BK534` cells use native numeric cell types; no sheet protection. This is evidence of the desired H2H-N numeric type, but the underlying snapshot is older and the file was not recalculated after the type patch. | Keep as a numeric-type reference only. Do not use as new-period release candidate. |
+| `OMI_Report_12_Dec_2026_INTERIM_STALE_N1(2).xlsx` | 44 sheets; CURRENT extends to JN; REBUILD to JO; 146,042 formula cells; all 533 BK values are inline text; no sheet protection. | Historical comparison only. |
+| `OMI Report 12 Dec 2026 INTERIM STALE N3(1).xlsx` | 44 sheets; CURRENT extends to KB; REBUILD to KC with 153,504 formula cells; static Market Intelligence extends to JD; all 533 BK values are inline text; no sheet protection. XML cached-error scan found zero cached error cells but did not recalculate formulas. | Preserve as immutable historical stale-source analysis-only review baseline. |
+| `Oracle_Master_OMI_Report_14-24_Nov_2026_MARKET_INTELLIGENCE_QA(1).xlsx` | 35 sheets; no sheet protection. Historical QA candidate only. | Historical QA reference, not a current report base. |
+
+The earlier N3 evidence record remains: pre-match source generated 4 December 2026 22:31:22 UTC; latest admitted actuals retrieval 9 December 06:06:12 UTC; 243 verified actuals, 56 past-unverified and 234 future at N3 export; stale-source analysis-only; no V1.6 production/betting certification. Those values refer to that old cohort only, not the new 11–23 December window.
+
+### B. Live source-code/readiness blockers
+
+1. Active config is `OMI-2026-12-11_2026-12-23`, 50 leagues, cohort NOT_GENERATED, provider dispatch false.
+2. `config/footystats_shared_rolling_budget.json` is absent. The planned common client `scripts/footystats_request_budget.py` is absent.
+3. Coordinator `.github/workflows/oracle-public-current-cohort-pipeline.yml` still hardcodes `APPROVED_MAX_API_REQUESTS=500`; its preflight blocks because the required active shared budget config is missing.
+4. Producer `.github/workflows/oracle-50league-upcoming-mi-build.yml` excludes kickoffs at or before its generation time. The approved 11–23 December period requires separate exact-ID actuals and future pre-match lanes.
+5. Direct FootyStats callsites were found in three scripts and seven workflows (detailed in `FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md`). The current contract test explicitly expects the obsolete coordinator 500 cap and only verifies a per-run counter.
+6. The 15 December scheduled actuals-integrity workflow run 49483766762 concluded `skipped`; it did not retrieve actual results. Offline reconciler/watchdog success does not mean provider refresh or report release.
+7. Oracle V1.6 remains unavailable/not certified for the new cohort. Do not use TFSI, market-implied probabilities or other research outputs as substitutes.
+
+### C. Saved automation prompts
+
+On 15 December, the prompt bodies for all three Project Oracle automations were rewritten to align with the 11–23 December lock, FootyStats-only rule, quota ceiling, no-dispatch policy and task boundaries:
+- Builder V3: sole writer; offline/branch-based remediation only while provider gate is blocked.
+- Signal V3: independent read-only upstream/downstream auditor.
+- Artifact QA V3: read-only QA that waits for a genuinely new workbook for this period.
+
+All three automation schedules and enablement states were left unchanged; all three remain PAUSED. They must not be resumed until the common quota controller and date lanes are independently certified.
+
+### D. Next engineering sequence
+
+1. Build shared rolling-hour ledger and atomic reservations; migrate all direct calls to the common client.
+2. Rewrite the obsolete request-budget contract tests and scan the whole repository for any bypass.
+3. Add the historical actual-results lane and future pre-match lane, joined only by exact provider Fixture ID plus ordered teams/season/kickoff checks.
+4. Add generator-level numeric-type contract for H2H-N and all numeric fields; keep IDs as text.
+5. Apply worksheet-specific dynamic protection and verify it on the actual generated workbook.
+6. Run offline CI and concurrency/failure/recovery tests; obtain independent review/certification.
+7. Only then enable provider guard, dispatch the exact 11–23 December run, create the new XLSX and perform independent binary QA.
+
+**Exact user action:** Optional only — provide an offline completed-results export for 11–14 December (and any already-completed fixtures up to the current date in the locked period) if one exists. Do not provide API keys or passwords. The required columns are Fixture ID, league-season ID, ordered Home/Away Team IDs, kickoff UTC, final status, home/away goals, source/export provenance and retrieval timestamp. If no such export exists, no user action is required right now.
