@@ -435,9 +435,12 @@ jobs:
                   for cell in row:
                       if cell.value is not None or cell.comment is not None:
                           last_populated=max(last_populated,cell.column)
+              if not sheet.protection.sheet:
+                  raise SystemExit(f"MASTER_OMI_BLOCKED_WORKSHEET_NOT_PROTECTED sheet={sheet.title}")
               extents[sheet.title]={
                   "last_populated_column":last_populated,
-                  "range":f"A:{sheet.cell(1,last_populated).column_letter}" if last_populated else "EMPTY"
+                  "range":f"A:{sheet.cell(1,last_populated).column_letter}" if last_populated else "EMPTY",
+                  "protected":bool(sheet.protection.sheet)
               }
           if current.max_column != len(expected_current_headers):
               raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_DYNAMIC_PROTECTED_WIDTH_MISMATCH")
