@@ -15,7 +15,6 @@ PROVIDER_HOSTS = ("api.football-data-api.com", "www.football-data-api.com")
 DIRECT_CALLERS = (
     ".github/workflows/footystats-selected50-catalogue-resolver.yml",
     ".github/workflows/oracle-50league-upcoming-mi-build.yml",
-    ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
     ".github/workflows/oracle-public-fixture-reconciliation.yml",
     ".github/workflows/oracle-public-footystats-market-intelligence.yml",
     ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
