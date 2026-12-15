@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 HARD_LIMIT = 1500
 OPERATING_TARGET = 1350
@@ -25,6 +25,19 @@ PROTECTED_RESERVE = 150
 ATTEMPT_BLOCK_SIZE = 25
 PARENT_LEASE_HOURS = 14
 MAX_CAS_RETRIES = 12
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Do not let urllib issue hidden follow-up HTTP requests."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _no_redirect_urlopen(request, timeout=60):
+    """One transport invocation must map to exactly one accounted HTTP attempt."""
+    return build_opener(_NoRedirectHandler()).open(request, timeout=timeout)
+
+
 LEDGER_BRANCH_DEFAULT = "budget/footystats-global-ledger"
 LEDGER_PATH_DEFAULT = "config/footystats_shared_rolling_budget.json"
 
@@ -372,7 +385,7 @@ class GitHubContentsLedgerStore:
     def write(self, ledger: dict, expected_sha: str, message: str = ""):
         validate_ledger(ledger)
         encoded = base64.b64encode(
-            (json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + "\\n").encode("utf-8")
+            (json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
         ).decode("ascii")
         payload = {
             "message": message or "Update Project Oracle FootyStats rolling budget ledger",
@@ -586,7 +599,7 @@ def settle_attempt_block(
         block["settled_at_utc"] = iso_utc(now)
         block["settled_attempts"] = len(normalized)
         block["settled_event_ids_sha256"] = hashlib.sha256(
-            "\\n".join(sorted(item["attempt_id"] for item in normalized)).encode("utf-8")
+            "\n".join(sorted(item["attempt_id"] for item in normalized)).encode("utf-8")
         ).hexdigest()
         return {
             "block_id": block_id,
@@ -649,7 +662,7 @@ class BudgetedFootyStatsClient:
         *,
         store=None,
         block_size: int = ATTEMPT_BLOCK_SIZE,
-        transport: Callable = urlopen,
+        transport: Callable | None = None,
         workflow_run_id: str | None = None,
         workflow_name: str | None = None,
     ):
@@ -659,7 +672,7 @@ class BudgetedFootyStatsClient:
         self.coordinator_run_id = str(coordinator_run_id)
         self.store = store or GitHubContentsLedgerStore.from_env()
         self.block_size = block_size
-        self.transport = transport
+        self.transport = transport or _no_redirect_urlopen
         self.workflow_run_id = str(workflow_run_id or os.environ.get("GITHUB_RUN_ID") or "unknown")
         self.workflow_name = str(workflow_name or os.environ.get("GITHUB_WORKFLOW") or "unknown")
         self._block_id = None
@@ -709,8 +722,15 @@ class BudgetedFootyStatsClient:
     def _urlopen_locked(self, request, timeout=60):
         url = request.full_url if isinstance(request, Request) else str(request)
         parsed = urlsplit(url)
-        if parsed.hostname not in {"api.football-data-api.com", "www.api.football-data-api.com"}:
-            raise BudgetError("BudgetedFootyStatsClient only permits the FootyStats API host")
+        if (
+            parsed.scheme.lower() != "https"
+            or parsed.hostname not in {"api.football-data-api.com", "www.football-data-api.com"}
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+        ):
+            raise BudgetError("BudgetedFootyStatsClient only permits direct HTTPS requests to the FootyStats API host")
         self._ensure_block()
         self.attempt_count += 1
         event = {
