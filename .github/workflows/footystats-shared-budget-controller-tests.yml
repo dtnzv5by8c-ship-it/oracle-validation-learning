@@ -1,0 +1,33 @@
+name: FootyStats Shared Budget Controller Offline Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/footystats_shared_budget.py"
+      - "tests/test_footystats_shared_budget.py"
+      - ".github/workflows/footystats-shared-budget-controller-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/footystats_shared_budget.py"
+      - "tests/test_footystats_shared_budget.py"
+      - ".github/workflows/footystats-shared-budget-controller-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-controller-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile shared budget controller
+        run: python -m py_compile scripts/footystats_shared_budget.py
+      - name: Run durable reservation and recovery tests without provider access
+        run: python -m unittest tests/test_footystats_shared_budget.py -v
