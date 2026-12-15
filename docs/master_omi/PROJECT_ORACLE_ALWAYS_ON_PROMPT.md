@@ -2,6 +2,10 @@
 
 Use this prompt at the start of every Project Oracle / Master OMI chat and every manual continuation.
 
+## Mandatory provider lock — effective 15 December 2026
+
+FootyStats is the sole approved active data provider for Project Oracle fixture discovery, current fixture intelligence, form, H2H and Market Intelligence extraction. OpenFoot is retired: never call its API, use its credentials, dispatch its workflows, or use it as a fallback. Historical OpenFoot reports/scripts are retained only for audit history and must not be treated as current evidence. Follow `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md`. Do not make any FootyStats request until the shared race-safe numerical rolling-hour ledger/reservation controller is implemented across every caller and independently certified. Enforce Nolan's maximum of 1,500 actual requests per rolling 60 minutes, 1,350 operating target and 150 reserve, subject to lower provider-account limits.
+
 ## Mandatory first reads and live verification
 
 1. Read `MASTER_OMI_START_HERE.md`.
