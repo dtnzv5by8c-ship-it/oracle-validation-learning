@@ -19,10 +19,12 @@
   "approval_source": "Nolan explicitly instructed on 2026-12-15 to make an assumption, run a bounded test, and proceed with Project Oracle using the 48 selected leagues.",
   "max_concurrent_runs": 1,
   "created_utc": "2026-12-15T14:12:50Z",
-  "retry_attempt": 6,
-  "retry_reason": "Canonical ledger checksum repaired and live ACTIVE controller validation passed (run 49568011114). Reconciliation now revalidates all 508 persisted same-generation FootyStats fixture IDs and ordered identity fields locally; no /todays-matches requery. Three HTTP500 attempts are fully recorded.",
-  "retry_utc": "2026-12-15T14:51:50Z",
+  "retry_attempt": 7,
+  "retry_reason": "Resume from corrected actuals identity-only mode and cache-only Match Potential mode; previous unused coordinator reservation settled. Fresh 508-row 48-league cohort is still within the 60-minute source gate; reuse only if coordinator verifies freshness.",
+  "retry_utc": "2026-12-15T15:18:00Z",
   "resume_mode": "FRESH_CURRENT_SPINE_REUSE",
   "producer_run_id": 49561522181,
-  "producer_manifest_blob_sha": "bc56d6778f624239927bacc6b2620ab7be9370c7"
+  "producer_manifest_blob_sha": "bc56d6778f624239927bacc6b2620ab7be9370c7",
+  "actuals_lookup_mode": "PERSISTED_RECONCILIATION_IDENTITY_ONLY",
+  "match_potential_live_fetch_allowed": false
 }
