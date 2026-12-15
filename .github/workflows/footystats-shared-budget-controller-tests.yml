@@ -36,24 +36,50 @@ jobs:
           from scripts.footystats_shared_budget import validate_ledger
           ledger=json.loads(Path("/tmp/footystats_shared_rolling_budget.json").read_text(encoding="utf-8"))
           validate_ledger(ledger)
-          assert ledger["status"] == "NOT_CERTIFIED", "Provider ledger must remain fail-closed until account evidence is verified"
+          from datetime import datetime, timezone
+          assert ledger["status"] in {"NOT_CERTIFIED", "ACTIVE"}, "Unknown provider ledger status"
           assert ledger["policy"]["hard_limit_attempts_per_rolling_60_minutes"] == 1500
           assert ledger["policy"]["operating_target_attempts_per_rolling_60_minutes"] == 1350
           assert ledger["policy"]["protected_reserve_attempts"] == 150
           assert ledger["provider_account_limit_verified"] is True
           assert ledger["provider_account_limit_attempts_per_rolling_60_minutes"] == 1800
-          assert ledger["activation_evidence"].get("selected_leagues_status") == "APPROVED_48_ACTIVE_2_DEFERRED"
-          assert ledger["activation_evidence"].get("active_league_scope_this_cycle") == 48
-          assert ledger["activation_evidence"].get("deferred_league_slots_this_cycle") == 2
-          assert ledger["provider_usage_baseline"]["verified"] is False
-          assert ledger["provider_usage_baseline"]["attempts_in_rolling_60_minutes"] is None
+          evidence=ledger.get("activation_evidence") or {}
+          assert evidence.get("selected_leagues_status") == "APPROVED_48_ACTIVE_2_DEFERRED"
+          assert evidence.get("active_league_scope_this_cycle") == 48
+          assert evidence.get("deferred_league_slots_this_cycle") == 2
+          baseline=ledger["provider_usage_baseline"]
           control=json.loads(Path("config/master_omi_reporting_period.json").read_text(encoding="utf-8"))
-          assert control.get("provider_dispatch_allowed") is False
           assert control.get("governed_leagues") == 50
           assert control.get("provider_selected_leagues") == 48
           assert control.get("provider_selection_mode") == "chosen_leagues_only"
           assert control.get("deferred_provider_league_slots") == 2
-          print({"status":"PASS","ledger_status":ledger["status"],"provider_dispatch_allowed":False,"account_cap_verified":True,"account_limit":1800,"active_selected_leagues":48,"deferred_league_slots":2,"usage_baseline_verified":False})
+          if ledger["status"] == "NOT_CERTIFIED":
+              assert baseline["verified"] is False
+              assert baseline["attempts_in_rolling_60_minutes"] is None
+              assert control.get("provider_dispatch_allowed") is False
+          else:
+              assert baseline["verified"] is True
+              assert isinstance(baseline["attempts_in_rolling_60_minutes"], int)
+              assert baseline["attempts_in_rolling_60_minutes"] >= 0
+              measured=datetime.fromisoformat(baseline["measured_at_utc"].replace("Z","+00:00"))
+              age=(datetime.now(timezone.utc)-measured.astimezone(timezone.utc)).total_seconds()
+              assert 0 <= age < 3600, "ACTIVE ledger must have a fresh rolling-hour provider usage baseline"
+              required=(
+                  "provider_account_limit_verified","provider_usage_baseline_verified",
+                  "all_provider_callers_routed","all_provider_jobs_share_queue",
+                  "atomic_cas_test_passed","crash_recovery_test_passed",
+                  "rolling_boundary_test_passed","independent_bypass_audit_passed",
+                  "integration_tests_passed",
+              )
+              assert all(evidence.get(key) is True for key in required), "ACTIVE ledger missing activation evidence"
+              assert control.get("provider_dispatch_allowed") is True
+          print({
+              "status":"PASS","ledger_status":ledger["status"],
+              "provider_dispatch_allowed":control.get("provider_dispatch_allowed"),
+              "account_cap_verified":True,"account_limit":1800,
+              "active_selected_leagues":48,"deferred_league_slots":2,
+              "usage_baseline_verified":baseline["verified"],
+          })
           PY
       - uses: actions/setup-python@v5
         with:
