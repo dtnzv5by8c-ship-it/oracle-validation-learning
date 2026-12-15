@@ -3,7 +3,7 @@
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
 
-**Current operating checkpoint — 15 December 2026 08:07 SAST:** Live main includes the 15 December reporting-window lock commits; recheck HEAD before execution; FootyStats is the only approved active provider, OpenFoot is retired; the three Project Oracle automations are currently paused. N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 41 for the current reporting window, lock status and next action; earlier Sections 39–40 are historical checkpoints.
+**Current operating checkpoint — 15 December 2026 (post-merge):** Live main `c912cabfd1e584d386a8a1e328170ddd0a15a4ad`. PRs #100, #101, #102, #104, #105 and #106 are merged. Workbook typing/protection, explicit export dispatch, durable shared FootyStats quota controller, historical/future cohort lanes and executable caller bypass audit are now in main and offline CI is green. The 11–23 December 50-league cohort is still NOT GENERATED. The shared ledger remains NOT_CERTIFIED because the actual provider-account limit/league entitlement and fresh provider-side rolling-hour usage baseline are unverified. No provider workflow may be dispatched. All three scheduled Oracle automations remain paused. N3 remains a stale-source / analysis-only historical reference; no new 11–23 December workbook has passed independent QA. See the controlling 15 December handover section at the top of `docs/master_omi/MASTER_OMI_HANDOVER_2026-12-11.md`. Dated entries below are historical where their state conflicts with this checkpoint.
 
 ## Current reporting window lock — 15 December 2026
 
@@ -11,7 +11,7 @@
 - **Governed universe:** 50 leagues.
 - **Provider:** FootyStats only; OpenFoot retired.
 - **New fixture cohort:** NOT GENERATED. The previous 533 IDs belong to the historical 4–16 December cohort and must not be reused.
-- **Provider dispatch:** BLOCKED until the shared race-safe rolling-hour ledger, atomic reservation controller and all-caller coverage are independently certified.
+- **Provider dispatch:** BLOCKED. The shared ledger, atomic reservation controller, common client and all-caller audit are now implemented, but account entitlement and fresh usage baseline remain unverified; the ledger is NOT_CERTIFIED.
 - **Request policy:** 1,500 hard cap / rolling 60 minutes; 1,350 operating target; 150 protected reserve. The former 500 cumulative cap is superseded.
 - **Live config:** `config/master_omi_reporting_period.json`.
 - **Detailed lock and next steps:** `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.

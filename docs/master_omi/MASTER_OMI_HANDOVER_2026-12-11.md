@@ -1,10 +1,37 @@
 # Project Oracle / Master OMI — Continuation Handover
-**Checkpoint date:** 11 December 2026  
-**Last live verification:** 11 December 2026, approximately 18:22 SAST (16:22 UTC)  
-**Status:** BLOCKED — not release-ready  
+**Checkpoint date:** 15 December 2026 — superseding operational checkpoint at top; older dated sections retained as history  
+**Last live verification:** 15 December 2026 — main HEAD `c912cabfd1e584d386a8a1e328170ddd0a15a4ad`; see controlling update below  
+**Status:** BLOCKED — current 11–23 December cohort not generated; live provider budget ledger NOT_CERTIFIED  
 **Authoritative repository:** \`dtnzv5by8c-ship-it/oracle-validation-learning\`
 
 > This checkpoint supersedes older conversational status summaries where they conflict with the live repository and evidence listed here. Start by rechecking live GitHub state; do not assume any recorded SHA remains current.
+
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (POST-MERGE)
+
+**Live main:** `c912cabfd1e584d386a8a1e328170ddd0a15a4ad` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
+
+**Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026, governed 50-league universe. `config/master_omi_reporting_period.json` remains LOCKED. The new exact fixture cohort is `NOT_GENERATED_FOR_THIS_WINDOW`; `provider_dispatch_allowed=false`. Do not reuse the old 533-row 4–16 December cohort or 565-row reconciliation generation.
+
+**Merged code safeguards:**
+- PR #100 — native numeric/integer `H2H N`, safe OOXML worksheet protection after canonical XML restore, all-sheet export protection gate, and explicit export-only dispatch (no stale automatic export on push).
+- PR #101/#102 — shared durable rolling-hour quota ledger, atomic parent/child reservations, common FootyStats HTTP client, attempt logging, settlement and crash leases, with offline CI.
+- PR #104 — exact-ID reporting cohort split into historical actuals-only and future pre-match lanes; exact chronology/identity checks; actuals-integrity stage after reconciliation and before downstream consumers.
+- PR #105 — preserve the actual provider account limit even when above Oracle's cap (e.g. 1,800/hour); effective Oracle hard cap remains 1,500, target 1,350, reserve 150.
+- PR #106 — automated repository-wide FootyStats caller/secret-reference bypass audit; scanner and request-budget contract tests pass.
+
+**What is not certified:** The live ledger on branch `budget/footystats-global-ledger`, file `config/footystats_shared_rolling_budget.json`, remains `NOT_CERTIFIED`. Provider account limit is null/unverified; rolling 60-minute provider usage baseline is null/unverified; there are zero ledger events and zero reservations. The controller is implemented but must remain inactive until the user's actual plan/league entitlement and a fresh provider-side rolling-60-minute usage baseline are verified, and all activation evidence is signed off. A public pricing page is not proof of the user's subscription. Never assume an empty ledger means provider usage is zero.
+
+**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified. Do not call the current delivery complete.
+
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 are all paused. Do not enable them until the current exact cohort, complete workbook build and independent QA/release gates pass.
+
+**Next actions:** (1) Verify the provider plan and selected 50-league entitlement from the FootyStats API account settings; (2) capture a provider-side usage count for the preceding rolling 60 minutes, with timestamp/source; (3) activate the ledger only after independent gate sign-off; (4) dispatch the single one-click pipeline for the locked 11–23 December dates; (5) inspect the XLSX and run independent QA; (6) restore schedules only after release.
+
+**Required operator evidence:** Provide a screenshot or written extract from FootyStats API account settings showing the subscription/request limit and selected leagues, plus the actual usage over the preceding rolling 60 minutes. Redact the API key/license token completely. Never paste the API key into chat. The public pricing information lists a Hobby tier with 50 leagues and 1,800 requests/hour, but the user's own entitlement and live usage remain unverified.
+
+Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
+
+---
 
 ## 1. Objective and immutable governance
 
