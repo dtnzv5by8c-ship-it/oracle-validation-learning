@@ -140,6 +140,18 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertFalse(receipt["api_key_saved"])
         self.assertFalse(receipt["raw_provider_payload_saved"])
 
+    def test_fixture_reconciliation_flushes_attempts_and_uses_bounded_transient_retries(self):
+        source = (ROOT / ".github" / "workflows" / "oracle-public-fixture-reconciliation.yml").read_text(encoding="utf-8")
+        self.assertIn("atexit.register(budget_client.close)", source)
+        self.assertIn("def fetch_provider_json(", source)
+        self.assertIn("retryable_statuses={429,500,502,503,504}", source)
+        self.assertIn("for attempt in range(3):", source)
+        self.assertIn("budget_client.urlopen(req,timeout=timeout)", source)
+        self.assertIn('return fetch_provider_json(', source)
+        self.assertIn('context=f"todays-matches date={date_text} page={page}"', source)
+        self.assertIn('context=f"league-matches season_id={sid} page={page}"', source)
+        self.assertNotIn("session.get(", source)
+
     def test_coordinator_reuses_fresh_exact_48_selected_spine_without_repeating_producer(self):
         self.assertIn("reuse_fresh_current_spine=False", self.coordinator)
         self.assertIn('current_manifest.get("provider_selected_leagues")==48', self.coordinator)
