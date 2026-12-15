@@ -1143,3 +1143,23 @@ All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. 
 - Live automation registry checked 15 Dec 2026: Build & Forecast V3, Signal & Forecast Validation V3, and Master OMI Artifact QA V3 are all PAUSED. Their stored runs are not evidence of a current fresh build. Keep paused until a safe provider route and quota guard are certified.
 - No FootyStats or OpenFoot requests were made in this cutover review. Do not dispatch the FootyStats producer until a shared, race-safe numerical ledger/reservation controller covers every direct provider caller and is independently certified. Limits: 1,500 actual HTTP attempts maximum per rolling 60 minutes; operate at 1,350 and reserve 150; respect any lower provider-account capacity.
 - Next engineering priority: implement and certify that controller. Then dispatch only the FootyStats producer for an explicitly approved exact window, reconcile same-generation IDs, rebuild all current intelligence, export, independently QA the actual XLSX and update this handover with evidence.
+
+
+## 41. 15 December 2026 — user-approved reporting window supersedes prior next-report scope
+
+**Authoritative current report ID:** `OMI-2026-12-11_2026-12-23`  
+**Exact reporting window:** 11 December 2026 through 23 December 2026 inclusive, UTC.  
+**Governed universe:** 50 leagues.  
+**Approved provider:** FootyStats only; OpenFoot retired.
+
+Nolan explicitly instructed that this window be locked. The live source of truth is `config/master_omi_reporting_period.json`. The configuration has been updated to this exact range and includes the 1,500 / 1,350 / 150 provider request policy with dispatch blocked while the guard is uncertified.
+
+The fixture cohort for this period is **NOT GENERATED**. The former 533-fixture cohort belongs to the 4–16 December reporting period. It must not be reused, trimmed, extended, or mixed into the new generation. After the shared provider controller is independently certified, build a fresh 50-league fixture spine for the exact 11–23 December UTC dates and record its exact IDs, generation time, manifest and hash.
+
+Provider dispatch remains prohibited. The durable shared race-safe rolling-60-minute ledger, atomic reservation control, all-caller enforcement and independent certification are not complete. Enforce the 1,500 hard ceiling, 1,350 operating target and 150 protected reserve across every actual HTTP attempt, retry, pagination call and concurrent workflow. No workflow dispatch, producer call, child workflow or provider-backed export was started for this lock.
+
+The prior 4–16 December config was copied byte-for-byte to `config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json`. The offline 533-fixture historical validator was updated to pin and read that archived configuration, and a regression test was added so the old snapshot remains historically requalifiable without making it the active reporting window. This archive change does not make the old fixture source fresh.
+
+The previous 500 cumulative allowance is superseded. The archived 500 ceiling and historical 317/500 values are provenance only. The orchestrator's old 500-attempt run reservation must be redesigned to reserve against the shared global controller and the 1,350 operating target while protecting the 150 reserve; do not use it to constrain or bypass the new policy.
+
+**Next action:** implement the shared FootyStats ledger/client/reservation controller, prove every provider caller is guarded and pass concurrency, pagination, retry, failure and 429 tests. Independently certify the active ledger/guard manifest. Only then run the one-click pipeline for `report_start_date=2026-12-11` and `report_end_date=2026-12-23`.
