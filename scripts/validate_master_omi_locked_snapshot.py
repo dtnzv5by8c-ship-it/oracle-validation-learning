@@ -28,7 +28,7 @@ CURRENT_PROVIDER_RESERVE = 150
 # Git blob IDs pin the original source generation. A subsequent refresh must use a
 # new, explicitly reviewed allow-list; it must never inherit this exception.
 PINNED_GIT_BLOBS = {
-    "config/master_omi_reporting_period.json": "a47a88a34513cee3abc74eb0bb9bafd797c9ba57",
+    "config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json": "a47a88a34513cee3abc74eb0bb9bafd797c9ba57",
     "data/fixtures/governed_50league_current.csv": "03489e661c17fd55fdc6ce65c235afe139f4d071",
     "data/fixtures/governed_50league_current_manifest.json": "9d7018fadc78bfb97483e8b8bc8c8bf209d6478a",
     "database/current_prematch_team_state.csv": "282fbb58f8d28d2cc00ee3dd89375399d308e1c9",
@@ -95,7 +95,7 @@ def validate_locked_snapshot(root: Path = ROOT, verify_git_blobs: bool = True) -
                     f"expected={expected_sha}:actual={actual_sha}"
                 )
 
-    period = _read_json(root, "config/master_omi_reporting_period.json")
+    period = _read_json(root, "config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json")
     spine_manifest = _read_json(root, "data/fixtures/governed_50league_current_manifest.json")
     team_manifest = _read_json(root, "data/current_team_state_manifest.json")
 
