@@ -14,6 +14,7 @@ WORKFLOWS = {
     "footystats-selected50-catalogue-resolver.yml": "resolve",
     "oracle-public-schedule-difference-diagnostic.yml": "diagnose",
     "oracle-50league-upcoming-mi-build.yml": "build",
+    "oracle-public-historical-results-snapshot.yml": "historical-results",
     "oracle-public-fixture-reconciliation.yml": "reconcile",
     "oracle-public-footystats-market-intelligence.yml": "ingest",
     "oracle-public-current-footystats-fixture-intelligence.yml": "audit",
