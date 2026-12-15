@@ -9,11 +9,13 @@ on:
       - ".github/workflows/footystats-selected50-catalogue-resolver.yml"
       - ".github/workflows/oracle-public-schedule-difference-diagnostic.yml"
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - ".github/workflows/oracle-public-historical-results-snapshot.yml"
       - ".github/workflows/oracle-public-fixture-reconciliation.yml"
       - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
       - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_omi_pipeline_orchestration.py"
       - "tests/test_footystats_provider_workflow_yaml.py"
+      - "tests/test_footystats_request_budget_contract.py"
       - ".github/workflows/footystats-global-queue-contract-tests.yml"
   push:
     branches:
@@ -25,11 +27,13 @@ on:
       - ".github/workflows/footystats-selected50-catalogue-resolver.yml"
       - ".github/workflows/oracle-public-schedule-difference-diagnostic.yml"
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
+      - ".github/workflows/oracle-public-historical-results-snapshot.yml"
       - ".github/workflows/oracle-public-fixture-reconciliation.yml"
       - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
       - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_omi_pipeline_orchestration.py"
       - "tests/test_footystats_provider_workflow_yaml.py"
+      - "tests/test_footystats_request_budget_contract.py"
       - ".github/workflows/footystats-global-queue-contract-tests.yml"
 
 permissions:
@@ -47,4 +51,4 @@ jobs:
       - name: Install workflow YAML validator
         run: python -m pip install --disable-pip-version-check PyYAML
       - name: Run offline orchestration and provider-queue contracts
-        run: python -m unittest tests/test_omi_pipeline_orchestration.py tests/test_footystats_provider_workflow_yaml.py -v
+        run: python -m unittest tests/test_omi_pipeline_orchestration.py tests/test_footystats_provider_workflow_yaml.py tests/test_footystats_request_budget_contract.py -v
