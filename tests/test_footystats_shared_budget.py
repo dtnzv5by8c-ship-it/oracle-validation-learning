@@ -365,12 +365,12 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         method, url, payload = store._api.call_args.args
         self.assertEqual(method, "PUT")
         written = base64.b64decode(payload["content"])
-        self.assertTrue(written.endswith(b"\\n"))
+        self.assertTrue(written.endswith(b"\n"))
         self.assertEqual(json.loads(written.decode("utf-8")), ledger)
 
     def test_github_ledger_reader_accepts_the_serialized_writer_payload(self):
         ledger = new_ledger(now=NOW)
-        serialized = (json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + "\\n").encode("utf-8")
+        serialized = (json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
         store = GitHubContentsLedgerStore("owner/repo", "token")
         store._api = Mock(return_value={
             "type": "file",
