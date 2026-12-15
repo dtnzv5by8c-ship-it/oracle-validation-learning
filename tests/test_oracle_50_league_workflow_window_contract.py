@@ -28,6 +28,15 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
         self.assertNotIn('"budget_reservation_id":reservation_id', period_lock_section)
         self.assertNotIn('"coordinator_run_id":coordinator_run_id', period_lock_section)
 
+    def test_active_run_scope_is_48_selected_from_50_entitled_slots(self):
+        self.assertIn('period.get("provider_selected_leagues")!=48', self.source)
+        self.assertIn('period.get("provider_selection_mode")!="chosen_leagues_only"', self.source)
+        self.assertIn('period.get("deferred_provider_league_slots")!=2', self.source)
+        config = (ROOT / "config" / "master_omi_reporting_period.json").read_text(encoding="utf-8")
+        self.assertIn('"governed_leagues": 50', config)
+        self.assertIn('"provider_selected_leagues": 48', config)
+        self.assertIn('"deferred_provider_league_slots": 2', config)
+
     def test_explicit_dates_are_canonical_and_bounded(self):
         self.assertIn("start.isoformat()!=start_text or end.isoformat()!=end_text", self.source)
         self.assertIn("(end-start).days > 14", self.source)
