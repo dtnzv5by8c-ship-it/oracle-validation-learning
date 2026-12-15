@@ -12,6 +12,7 @@ import csv
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -355,9 +356,26 @@ def main():
     if not CACHE.is_file() or not CACHE_META.is_file():
         raise SystemExit("FAIL-CLOSED: persistent exact-ID FootyStats cache or manifest is missing")
     cache_meta = json.loads(CACHE_META.read_text(encoding="utf-8"))
-    cache_raw = CACHE.read_bytes()
-    if git_blob_sha(cache_raw) != norm(cache_meta.get("cache_git_blob_sha")):
-        raise SystemExit("FAIL-CLOSED: persistent FootyStats cache Git blob SHA mismatch")
+    # Verify the committed object, not a normalized working-tree byte stream.
+    cache_git_path=CACHE.relative_to(ROOT).as_posix()
+    try:
+        committed_cache_blob=subprocess.check_output(
+            ["git","rev-parse",f"HEAD:{cache_git_path}"],
+            cwd=ROOT,text=True,stderr=subprocess.STDOUT
+        ).strip()
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(
+            "FAIL-CLOSED: committed cache Git object could not be resolved: "+exc.output[-500:]
+        )
+    if committed_cache_blob != norm(cache_meta.get("cache_git_blob_sha")):
+        raise SystemExit(
+            "FAIL-CLOSED: committed cache Git blob SHA mismatch "
+            f"(HEAD={committed_cache_blob}; manifest={cache_meta.get('cache_git_blob_sha')})"
+        )
+    period_control=json.loads(
+        (ROOT/"config/master_omi_reporting_period.json").read_text(encoding="utf-8")
+    )
+    allow_live_fetch=period_control.get("match_potential_live_fetch_allowed") is True
     source_generations = cache_meta.get("source_generations") or []
     trusted_generations = {
         (
@@ -398,6 +416,7 @@ def main():
     total_calls = 0
     reused = 0
     api_errors = 0
+    live_fetch_skipped = 0
     direct_by_field = {field: 0 for field in POTENTIAL_FIELDS}
     missing_by_field = {field: 0 for field in POTENTIAL_FIELDS}
     output_rows = []
@@ -468,25 +487,55 @@ def main():
                 else:
                     missing_by_field[field] += 1
         else:
-            try:
-                data, received, http_status = fetch_match_details(api_key, fixture_id, budget_client)
-                record, direct_count, missing_count, _ = classify_match_response(
-                    fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id
-                )
-                row.update(record)
+            if not allow_live_fetch:
+                # The current Match Details endpoint was confirmed unavailable in the
+                # historical actuals audit. Reuse only exact cached rows; never retry
+                # the broken endpoint for uncached fixtures in this reporting cycle.
                 row.update({
+                    "fs_match_potential_match_id": fixture_id,
+                    "fs_match_potential_home_id": norm(fixture.get("provider_home_id")),
+                    "fs_match_potential_away_id": norm(fixture.get("provider_away_id")),
+                    "fs_match_potential_season_id": norm(fixture.get("league_season_id")),
+                    "fs_match_potential_kickoff_utc": norm(fixture.get("kickoff_utc")),
+                    "fs_match_potential_retrieved_utc": "",
+                    "fs_match_potential_status": "UNAVAILABLE_PROVIDER_MATCH_DETAILS_OUTAGE",
+                    "fs_match_potential_provider_match_status": "NOT_REQUERIED_AFTER_HTTP_500_OUTAGE",
+                    "fs_match_potential_provider_no_home_away": "",
+                    "fs_match_potential_spine_sha256": spine_sha,
+                    "fs_match_potential_fixture_id_set_sha256": fixture_set_sha,
+                    "fs_match_potential_report_period_id": period_id,
+                    "fs_match_potential_endpoint": "NOT_REQUESTED_HTTP_500_OUTAGE_GUARD",
                     "fs_match_potential_revalidation_spine_sha256": spine_sha,
                     "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
                     "fs_match_potential_revalidation_report_period_id": period_id,
-                    "fs_match_potential_revalidation_status": "VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+                    "fs_match_potential_revalidation_status": "EXACT_IDENTITY_CONFIRMED_NO_MATCH_DETAILS_CAPTURE",
                 })
-                total_calls += 1
-                for field in POTENTIAL_FIELDS:
-                    if norm(row.get(field + "_status")) == "DIRECT_PROVIDER":
-                        direct_by_field[field] += 1
-                    else:
-                        missing_by_field[field] += 1
-            except SystemExit:
+                for field, provider_key in POTENTIAL_FIELDS.items():
+                    row[field] = "UNAVAILABLE: MATCH_DETAILS_ENDPOINT_HTTP_500_NO_REQUERY"
+                    row[field + "_status"] = "UNAVAILABLE"
+                    row[field + "_source_key"] = provider_key
+                    missing_by_field[field] += 1
+                live_fetch_skipped += 1
+            else:
+                try:
+                    data, received, http_status = fetch_match_details(api_key, fixture_id, budget_client)
+                    record, direct_count, missing_count, _ = classify_match_response(
+                        fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id
+                    )
+                    row.update(record)
+                    row.update({
+                        "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                        "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                        "fs_match_potential_revalidation_report_period_id": period_id,
+                        "fs_match_potential_revalidation_status": "VERIFIED_IDENTITY_AND_PRE_KICKOFF",
+                    })
+                    total_calls += 1
+                    for field in POTENTIAL_FIELDS:
+                        if norm(row.get(field + "_status")) == "DIRECT_PROVIDER":
+                            direct_by_field[field] += 1
+                        else:
+                            missing_by_field[field] += 1
+                except SystemExit:
                 raise
             except Exception as exc:
                 api_errors += 1
@@ -618,7 +667,7 @@ def main():
 
     generated = datetime.now(timezone.utc).isoformat()
     summary = {
-        "status": "PASS" if api_errors == 0 else "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
+        "status": "PASS" if api_errors == 0 and live_fetch_skipped == 0 else "PARTIAL_WITH_EXPLICIT_UNAVAILABLE",
         "generated_utc": generated,
         "report_period_id": period_id,
         "window_start": manifest.get("window_start"),
@@ -631,7 +680,10 @@ def main():
         "rolling_spine_sha256": spine_sha,
         "fixture_id_set_sha256": fixture_set_sha,
         "provider": "FootyStats",
-        "endpoint": "GET https://api.football-data-api.com/match?match_id=<exact_fixture_id>",
+        "endpoint": "GET /match?match_id=<exact_fixture_id> (DISABLED FOR THIS REPORTING CYCLE AFTER HTTP 500 OUTAGE)",
+        "live_match_details_fetch_allowed": allow_live_fetch,
+        "live_match_details_fetch_skipped": live_fetch_skipped,
+        "match_details_outage_evidence": period_control.get("match_potential_outage_evidence") or {},
         "provider_calls_made": total_calls,
         "global_budget_reservation_id": reservation_id,
         "global_budget_coordinator_run_id": coordinator_run_id,
