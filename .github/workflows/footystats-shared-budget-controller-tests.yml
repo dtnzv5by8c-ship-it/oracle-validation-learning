@@ -7,8 +7,12 @@ on:
       - "scripts/footystats_shared_budget.py"
       - "scripts/footystats_historical_results.py"
       - "scripts/build_footystats_historical_results.py"
+      - "scripts/master_omi_historical_results.py"
+      - "scripts/build_master_omi_current.py"
+      - ".github/workflows/oracle-master-omi-excel.yml"
       - "tests/test_footystats_shared_budget.py"
       - "tests/test_footystats_historical_results.py"
+      - "tests/test_master_omi_historical_results_workbook.py"
       - ".github/workflows/footystats-shared-budget-controller-tests.yml"
   push:
     branches: [main]
@@ -16,8 +20,12 @@ on:
       - "scripts/footystats_shared_budget.py"
       - "scripts/footystats_historical_results.py"
       - "scripts/build_footystats_historical_results.py"
+      - "scripts/master_omi_historical_results.py"
+      - "scripts/build_master_omi_current.py"
+      - ".github/workflows/oracle-master-omi-excel.yml"
       - "tests/test_footystats_shared_budget.py"
       - "tests/test_footystats_historical_results.py"
+      - "tests/test_master_omi_historical_results_workbook.py"
       - ".github/workflows/footystats-shared-budget-controller-tests.yml"
   workflow_dispatch:
 
@@ -33,7 +41,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install workbook test dependency
+        run: python -m pip install --disable-pip-version-check openpyxl
       - name: Compile shared budget and historical results modules
-        run: python -m py_compile scripts/footystats_shared_budget.py scripts/footystats_historical_results.py scripts/build_footystats_historical_results.py
-      - name: Run durable reservation and recovery tests without provider access
-        run: python -m unittest tests/test_footystats_shared_budget.py tests/test_footystats_historical_results.py -v
+        run: python -m py_compile scripts/footystats_shared_budget.py scripts/footystats_historical_results.py scripts/build_footystats_historical_results.py scripts/master_omi_historical_results.py scripts/build_master_omi_current.py
+      - name: Run durable budget, historical identity and workbook tests without provider access
+        run: python -m unittest tests/test_footystats_shared_budget.py tests/test_footystats_historical_results.py tests/test_master_omi_historical_results_workbook.py -v
