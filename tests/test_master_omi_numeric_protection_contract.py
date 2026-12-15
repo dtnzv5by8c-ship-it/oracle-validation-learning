@@ -46,7 +46,11 @@ class MasterOMINumericAndProtectionContractTests(unittest.TestCase):
             path = Path(tmp) / "sample.xlsx"
             with ZipFile(path, "w") as archive:
                 archive.writestr("xl/worksheets/sheet1.xml", sheet_xml)
-                archive.writestr("xl/worksheets/sheet2.xml", sheet_xml)
+                already_protected_xml = sheet_xml.replace(
+                    b"</sheetData>",
+                    b'</sheetData><sheetProtection sheet="0" objects="1"/>',
+                )
+                archive.writestr("xl/worksheets/sheet2.xml", already_protected_xml)
             first = protect_xlsx_sheets(path)
             second = protect_xlsx_sheets(path)
             self.assertEqual(first["protected_parts"], 2)
@@ -57,6 +61,7 @@ class MasterOMINumericAndProtectionContractTests(unittest.TestCase):
                     payload = archive.read(part)
                     self.assertEqual(payload.count(b"<sheetProtection"), 1)
                     self.assertIn(b'sheet="1"', payload)
+                    self.assertNotIn(b'sheet="0"', payload)
                     self.assertIn(b"keep-me", payload)
 
     def test_excel_exporter_fails_closed_without_sheet_protection(self):
