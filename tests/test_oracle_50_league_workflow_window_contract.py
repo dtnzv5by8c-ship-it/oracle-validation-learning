@@ -42,6 +42,19 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
         # through a separate lane; this producer cannot stand in for that lane.
         self.assertNotIn("historical_actuals_lane", self.source)
 
+    def test_past_fixtures_are_captured_separately_from_the_future_spine(self):
+        self.assertIn("period_fixtures=[]", self.source)
+        self.assertIn("period_fixtures.append(m)", self.source)
+        self.assertIn("kickoff_ts <= now.timestamp()", self.source)
+        self.assertIn("filter_future_spine(spine,snap_dt)", self.source)
+        self.assertIn('history_csv=history_dir/"period_historical_fixture_candidates.csv"', self.source)
+        self.assertIn("period_historical_fixture_candidates_manifest.json", self.source)
+        self.assertIn('"pre_match_features_included":False', self.source)
+        self.assertIn("historical_candidate_rows", self.source)
+        self.assertIn("FAIL-CLOSED: elapsed dates exist in the locked reporting period but no historical fixture candidates were returned", self.source)
+        self.assertIn("recovery/fixtures/current/historical/period_historical_fixture_candidates.csv", self.source)
+        self.assertIn("recovery/fixtures/current/historical/period_historical_fixture_candidates_manifest.json", self.source)
+
     def test_manifest_fixture_dates_must_match_the_locked_window(self):
         self.assertIn('manifest.get("window_start")==control.get("report_start_date")', self.source)
         self.assertIn('manifest.get("window_end")==control.get("report_end_date")', self.source)
