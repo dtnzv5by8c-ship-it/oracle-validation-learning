@@ -1,5 +1,7 @@
 name: FootyStats Shared Budget Controller Offline Tests
 
+# Validate the newly settled 11–23 Dec coordinator reservation before resume.
+
 # Confirm unused parent capacity is released after a no-call producer failure.
 
 # Re-check the live ACTIVE ledger after the account-evidence reseal.
