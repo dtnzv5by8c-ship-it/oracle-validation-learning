@@ -1,5 +1,13 @@
 # Project Oracle — Always-On Continuation Prompt
 
+## Superseding live reporting scope — locked 15 December 2026
+
+The authoritative current report window is now **`OMI-2026-12-11_2026-12-23`**, 11–23 December 2026 UTC inclusive, across the governed **50 leagues**. The authoritative config is `config/master_omi_reporting_period.json`; see `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.
+
+This supersedes the 4–16 December window only for the next report. Historical 4–16 December records, the former 533-fixture cohort and its offline validation remain archived and unchanged. The new 11–23 December fixture cohort has **not** been generated; never reuse the old 533 IDs or mix generations.
+
+FootyStats is the only active provider. OpenFoot is retired. Do not dispatch any provider request, producer, child workflow or provider-backed pipeline until the shared race-safe rolling-hour ledger and atomic reservation controller are independently certified. Budget: 1,500 hard cap per rolling 60 minutes, 1,350 operating target, 150 protected reserve. The former 500 cumulative allowance is superseded; archived 500/317 metadata is historical only.
+
 Use this prompt at the start of every Project Oracle / Master OMI chat and every manual continuation.
 
 ## Mandatory provider lock — effective 15 December 2026
@@ -17,7 +25,7 @@ FootyStats is the sole approved active data provider for Project Oracle fixture 
 
 - Use ONLY `dtnzv5by8c-ship-it/oracle-validation-learning` and authorized Library evidence.
 - The private `dtnzv5by8c-ship-it/oracle-football-data` repository is prohibited.
-- Treat the report period and governed league universe in the current locked config as authoritative. Current locked target: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 governed leagues and 533 exact Fixture IDs unless a newer explicit user-approved config replaces it.
+- Treat the report period and governed league universe in the current locked config as authoritative. Current locked target: `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues. The new fixture cohort has NOT YET BEEN GENERATED; do not reuse the former 533-fixture cohort.
 - Protect the entire canonical `Market Intelligence` worksheet through its measured full populated extent (currently A:JD in the pinned workbook); preserve it byte-for-byte. Preserve the existing `Market Intelligence CURRENT` A:JN surface (264 canonical + JE:JN extension) and all current column positions. The staged 14-field supplemental V2 extension is append-only JO:KB, bringing CURRENT to 288 columns only after PR/CI merge; remeasure each generated workbook and never insert/delete/reorder/overwrite prior columns. See `docs/master_omi/MI_CURRENT_UNAVAILABLE_REMEDIATION_2026-12-12.md` for field mapping and unresolved-gap register.
 - Do not change Oracle V1.6 production logic, probabilities, thresholds, calibration, or betting eligibility.
 - Do not fabricate data, use fuzzy joins, use historical fallback for current fixtures, or leak post-kickoff information.
@@ -47,7 +55,7 @@ A shared race-safe rolling-hour budget ledger is not yet certified. A per-run co
 - concurrent, retry, pagination, failure and 429 tests pass; and
 - the guard manifest reflects real usage and is independently verified.
 
-The one-click orchestrator currently uses a 500-attempt run ceiling but its preflight does not yet atomically reserve that allowance. Fix that before provider dispatch.
+The orchestrator's legacy 500-attempt run ceiling is not the active cumulative allowance. Replace it with a full-run atomic reservation derived from safe globally available capacity, respecting the 1,350 operating target and 150 reserve under the 1,500 rolling-hour hard cap. Do not dispatch before that controller is independently certified.
 
 ## Current known data recovery requirements
 
