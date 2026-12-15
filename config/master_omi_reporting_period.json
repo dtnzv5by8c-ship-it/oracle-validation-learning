@@ -12,15 +12,21 @@
   "fixture_scope": "Every fixture in the 48 FootyStats leagues currently selected in the Hobby account, within the governed 50-league universe, with kickoff date from 2026-12-11 through 2026-12-23 inclusive, using UTC dates. Two unselected league slots are explicitly deferred.",
   "fixture_cohort_status": "NOT_GENERATED_FOR_THIS_WINDOW",
   "fixture_cohort_rule": "Do not reuse the previous 533-fixture cohort or any older fixture generation. Establish the new exact fixture ID set and source-generation manifest only after provider access is authorised.",
-  "provider_dispatch_allowed": false,
-  "provider_dispatch_blocker": "Provider dispatch remains blocked until the shared rolling-60-minute FootyStats quota ledger, provider-side usage baseline, reservation controller and all-caller certification are independently signed off.",
+  "provider_dispatch_allowed": true,
+  "provider_dispatch_blocker": "Cleared for the current reporting cycle under Nolan's explicit instruction to use an operational zero-external-usage assumption after the one-request FootyStats probe passed. The baseline is user-authorised but not provider-verified; do not make non-Oracle FootyStats requests during this OMI run.",
   "provider_request_budget": {
     "hard_limit_attempts_per_rolling_60_minutes": 1500,
     "operating_target_attempts_per_rolling_60_minutes": 1350,
     "protected_reserve_attempts": 150,
     "accounting_scope": "Global across every FootyStats caller, workflow, pagination page, retry and failed HTTP attempt.",
-    "certification_status": "NOT_CERTIFIED",
-    "active_guard_status": "BLOCKED"
+    "certification_status": "ACTIVE_USER_AUTHORISED_ASSUMPTION",
+    "active_guard_status": "ACTIVE",
+    "provider_usage_baseline_verified": false,
+    "provider_usage_baseline_assumption_approved": true,
+    "bootstrap_probe_run_id": 49557448425,
+    "bootstrap_probe_attempts": 1,
+    "account_limit": 1800,
+    "assumption_scope": "Assume zero non-Oracle usage in prior 60 minutes; the one bootstrap API call is recorded in the rolling ledger; no other account usage during the run."
   },
   "control_rule": "The exact dates supplied by the user are authoritative. Never expand or replace them using runtime date.",
   "refresh_rule": "After shared-budget certification, refresh only the exact inclusive dates above and the 48 account-selected FootyStats leagues. Preserve 50 as the entitlement/governance ceiling; record the two deferred slots as excluded, not as covered. Enforce exact provider fixture identity and strict pre-kickoff intelligence.",
@@ -32,5 +38,7 @@
   "provider_selection_decision": "Use all 48 currently selected Hobby leagues for this reporting cycle; defer the remaining two available selection slots at Nolan's direction. Do not represent the deferred two as covered.",
   "scope_updated_at_utc": "2026-12-15T13:20:00Z",
   "scope_updated_by": "Nolan — explicit instruction to proceed using the 48 selected leagues",
-  "selection_change_rule": "The 48-league active scope is approved for this reporting cycle. A change to the active 48 or an expansion toward the full 50 requires explicit user instruction and an updated selected-league reconciliation."
+  "selection_change_rule": "The 48-league active scope is approved for this reporting cycle. A change to the active 48 or an expansion toward the full 50 requires explicit user instruction and an updated selected-league reconciliation.",
+  "dispatch_authorization_source": "Nolan explicit instruction on 2026-12-15 to make an assumption, run a test and proceed to completion.",
+  "dispatch_authorized_at_utc": "2026-12-15T14:06:00Z"
 }
