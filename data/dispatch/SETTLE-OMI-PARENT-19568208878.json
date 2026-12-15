@@ -4,5 +4,8 @@
   "settled_attempts_expected": 260,
   "unused_attempts_expected": 902,
   "reason": "Coordinator stopped at Match Potential cache provenance failure. All 11 actuals child blocks are SETTLED with 260 recorded failed /match attempts; no child blocks remain active. Release only unused parent capacity. No API calls.",
-  "requested_at_utc": "2026-12-15T15:15:30Z"
+  "requested_at_utc": "2026-12-15T15:15:30Z",
+  "retry_attempt": 2,
+  "retry_utc": "2026-12-15T15:17:30Z",
+  "retry_reason": "Previous settlement attempt was blocked by GitHub token contents:read permission (HTTP403); workflow now grants minimum contents:write required for shared ledger CAS update."
 }
