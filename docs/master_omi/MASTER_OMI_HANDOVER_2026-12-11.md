@@ -1,19 +1,33 @@
-# CURRENT ADDENDUM — 15 DECEMBER 2026, HOBBY SUBSCRIPTION CONFIRMED
+# CURRENT ADDENDUM — 15 DECEMBER 2026, HOBBY ACCOUNT EVIDENCE REVIEWED
 
-**Updated after live main baseline:** `865571637b8305d09ef35809da1df85feda57923`  
-**Current controlling report:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues.
+**Reporting window:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive; governed 50-league universe.  
+**Provider:** FootyStats only. OpenFoot is retired.
 
-Nolan has confirmed that the FootyStats API subscription is **Hobby**. The official FootyStats pricing page advertises Hobby as £29.99/month, up to 50 selected leagues and 1,800 requests/hour. This updates the subscription-class information in this handover; it does not, by itself, verify the account dashboard's exact selected leagues or the current provider-side rolling-hour usage baseline.
+A redacted FootyStats API Settings screenshot supplied by Nolan on 15 December 2026 confirms:
+- Active package: **Hobby**.
+- Account request allowance: **1,800 requests/hour**.
+- League selection: **48 of 50 selected**; two selections remain.
+- The active API key is redacted and was not collected.
 
-**Quota policy is unchanged:** Oracle hard ceiling 1,500 actual HTTP attempts per rolling 60 minutes; operating target 1,350; protected reserve 150. The shared controller already supports a higher provider-account limit (such as Hobby's published 1,800) while retaining Oracle's lower ceiling. No increase to Oracle's hard cap is approved or required.
+The screenshot does **not** display request usage over the preceding rolling 60 minutes. The provider-side usage baseline remains unknown and unverified.
 
-**Current release status remains BLOCKED:** the shared ledger branch `budget/footystats-global-ledger` is `NOT_CERTIFIED`; its provider-account limit and provider-side usage baseline remain null/unverified. The locked period config still has `provider_dispatch_allowed=false`, the guard remains off, and all three Oracle automations remain paused. No FootyStats API requests were made in this recalibration.
+The dedicated shared-ledger branch `budget/footystats-global-ledger` has been updated to record the verified 1,800/hour account limit and the observed 48/50 league-selection state. The ledger remains **NOT_CERTIFIED** because the rolling-hour usage baseline is missing. Its zero internal events do not establish zero provider-side usage. Ledger update commit: `e4727794b767bb44d9111e9ccb830d69105cf4c5`.
 
-PRs #101, #104, #105 and #106 are merged; the latest observed main-branch request-budget audit/contract run (49542342664) passed offline. This does not substitute for the outstanding account-dashboard and live-usage evidence.
+**Quota policy remains unchanged:** Oracle hard ceiling 1,500 actual HTTP attempts in any rolling 60 minutes; operating target 1,350; protected reserve 150. The higher Hobby limit does not increase Oracle's approved cap.
 
-**Next operator input:** provide a redacted screenshot or written extract from FootyStats API account settings showing (a) active Hobby plan and actual account request limit, (b) the selected governed 50 leagues, and (c) the actual FootyStats request usage in the preceding rolling 60 minutes with observation timestamp. Completely hide the API key/token. Once received, update the ledger as verified, finish independent activation sign-off, and only then authorise the one-click pipeline for 11–23 December. Do not run provider workflows before certification.
+The main-branch request-budget contract and repository-wide caller audit passed in run [49542342664](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49542342664). This is offline CI evidence, not proof of current provider usage.
 
-Full detail: `docs/master_omi/reliability/FOOTYSTATS_HOBBY_SUBSCRIPTION_RECALIBRATION_2026-12-15.md`.
+**Release remains BLOCKED:** `provider_dispatch_allowed=false`; provider guard remains off; Builder V3, Signal V3 and Artifact QA V3 remain paused. No FootyStats calls or provider workflow dispatches were made during this screenshot reconciliation.
+
+FootyStats documents API response metadata fields `request_limit`, `request_remaining` and `request_reset_message` in its sample responses ([API response example](https://footystats.org/api/documentations/try-all-endpoints)). This may help capture provider-side quota state on a future explicitly authorised, budgeted probe. The documentation example does not establish that the field represents an exact rolling-60-minute historical count, so it must not be treated as such without verification.
+
+**Next actions:**
+1. Reconcile the user's 48 selected leagues against the governed 50 and select the two missing governed leagues. Do not choose arbitrary competitions.
+2. Obtain a timestamped preceding-60-minute usage baseline if the account provides one. If it does not, design a separate, strictly metered quota-bootstrap procedure and obtain explicit approval before its first provider request.
+3. Keep all provider calls blocked until the controller's remaining activation evidence is independently certified.
+4. After certification, use only the one-click public pipeline for the locked 11–23 December dates, then independently QA the workbook before restoring schedules.
+
+Full evidence and operating details: `docs/master_omi/reliability/FOOTYSTATS_HOBBY_SUBSCRIPTION_RECALIBRATION_2026-12-15.md`.
 
 ---
 
@@ -38,15 +52,17 @@ Full detail: `docs/master_omi/reliability/FOOTYSTATS_HOBBY_SUBSCRIPTION_RECALIBR
 - PR #105 — preserve the actual provider account limit even when above Oracle's cap (e.g. 1,800/hour); effective Oracle hard cap remains 1,500, target 1,350, reserve 150.
 - PR #106 — automated repository-wide FootyStats caller/secret-reference bypass audit; scanner and request-budget contract tests pass.
 
-**What is not certified:** The live ledger on branch `budget/footystats-global-ledger`, file `config/footystats_shared_rolling_budget.json`, remains `NOT_CERTIFIED`. Provider account limit is null/unverified; rolling 60-minute provider usage baseline is null/unverified; there are zero ledger events and zero reservations. The controller is implemented but must remain inactive until the user's actual plan/league entitlement and a fresh provider-side rolling-60-minute usage baseline are verified, and all activation evidence is signed off. A public pricing page is not proof of the user's subscription. Never assume an empty ledger means provider usage is zero.
+**Current certification position:** The Hobby account limit of 1,800 requests/hour is now confirmed from Nolan's redacted FootyStats account screenshot and recorded in the shared ledger. The account currently has 48 of 50 leagues selected. The preceding rolling-60-minute provider usage baseline remains missing/unverified, so the ledger is still `NOT_CERTIFIED`. Its zero internal events/reservations are not evidence that provider-side usage is zero. Keep the provider guard OFF.
 
-**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified. Do not call the current delivery complete.
+**Merged safeguards:** PR #101/#102 — shared durable quota controller and CI validation; PR #104 — exact-ID historical actuals/future pre-match lanes; PR #105 — account allowance above Oracle's cap; PR #106 — repository-wide caller/secret bypass audit. Latest request-budget CI run #49542342664 passed offline tests. No live provider call was made.
 
-**Automations:** Builder V3, Signal V3 and Artifact QA V3 are all paused. Do not enable them until the current exact cohort, complete workbook build and independent QA/release gates pass.
+**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified.
 
-**Next actions:** (1) Verify the provider plan and selected 50-league entitlement from the FootyStats API account settings; (2) capture a provider-side usage count for the preceding rolling 60 minutes, with timestamp/source; (3) activate the ledger only after independent gate sign-off; (4) dispatch the single one-click pipeline for the locked 11–23 December dates; (5) inspect the XLSX and run independent QA; (6) restore schedules only after release.
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 remain paused until current cohort generation, workbook build and independent release QA pass.
 
-**Required operator evidence:** Provide a screenshot or written extract from FootyStats API account settings showing the subscription/request limit and selected leagues, plus the actual usage over the preceding rolling 60 minutes. Redact the API key/license token completely. Never paste the API key into chat. The public pricing information lists a Hobby tier with 50 leagues and 1,800 requests/hour, but the user's own entitlement and live usage remain unverified.
+**Next actions:** (1) Complete the account's 50-league selection by reconciling the two missing selections against the governed universe; (2) obtain a timestamped actual rolling-60-minute usage baseline, or design and obtain approval for a separate strictly metered quota-bootstrap request if FootyStats does not expose this value; (3) complete independent controller activation sign-off; (4) only then authorise the single one-click pipeline for the locked 11–23 December period; (5) inspect and independently QA the XLSX; (6) restore schedules only after release.
+
+**Required operator evidence:** The Hobby package and 1,800 requests/hour allowance have already been evidenced by the supplied screenshot. The remaining account item is two missing league selections; the remaining quota item is actual provider usage in the preceding rolling 60 minutes (or an approved alternative bootstrap method). Never share the API key or token.
 
 Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
 
