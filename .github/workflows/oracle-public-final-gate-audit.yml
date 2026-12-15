@@ -79,11 +79,16 @@ jobs:
         run: |
           import csv,json,hashlib,os
           from pathlib import Path
+          from scripts.validate_omi_active_scope import validate_active_scope
           from datetime import datetime,timezone
           def lj(p): return json.loads(Path(p).read_text())
           recon=list(csv.DictReader(Path('recovery/fixtures/current/governed_fixture_reconciliation.csv').open(encoding='utf-8',newline='')))
           spine=list(csv.DictReader(Path('data/fixtures/governed_50league_current.csv').open(encoding='utf-8',newline='')))
           manifest=lj('data/fixtures/governed_50league_current_manifest.json')
+          try:
+              validate_active_scope(manifest)
+          except ValueError as exc:
+              raise SystemExit(f'FAIL-CLOSED: {exc}') from exc
           fs=lj('recovery/fixtures/current/intelligence/footystats_current_fixture_intelligence_summary.json')
           if int(manifest.get('governed_leagues') or 0) != 50:
               raise SystemExit('FAIL-CLOSED: governed_leagues must equal 50')
