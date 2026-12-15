@@ -3,7 +3,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import base64
 import json
 from urllib.request import Request
@@ -475,6 +475,20 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         with self.assertRaises(BudgetError):
             BudgetedFootyStatsClient("reservation", "", store=active_store(), transport=transport)
         transport.assert_not_called()
+
+    def test_github_contents_store_api_uses_imported_urlopen_transport(self):
+        response = Mock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.read.return_value = b'{"ok":true}'
+        store = GitHubContentsLedgerStore("owner/repo", "test-token")
+        with patch("scripts.footystats_shared_budget.urlopen", return_value=response) as transport:
+            payload = store._api("GET", "https://api.github.com/repos/owner/repo/contents/ledger.json")
+        self.assertEqual(payload, {"ok": True})
+        transport.assert_called_once()
+        request = transport.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+        self.assertEqual(request.get_header("Accept"), "application/vnd.github+json")
 
     def test_github_ledger_writer_stores_parseable_json_with_real_newline(self):
         ledger = new_ledger(now=NOW)
