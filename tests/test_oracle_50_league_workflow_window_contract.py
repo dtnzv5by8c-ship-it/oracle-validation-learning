@@ -34,13 +34,15 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
         self.assertIn("report_start_date", self.source)
         self.assertIn("report_end_date", self.source)
 
-    def test_producer_is_upcoming_only_and_does_not_claim_past_fixture_coverage(self):
-        self.assertIn("from scripts.oracle_upcoming_spine import filter_future_spine", self.source)
-        self.assertIn("filter_future_spine", self.source)
-        self.assertIn("persisted upcoming spine contains past/non-future kickoff", self.source)
-        # Historical actuals and their original pre-match captures must be supplied
-        # through a separate lane; this producer cannot stand in for that lane.
-        self.assertNotIn("historical_actuals_lane", self.source)
+    def test_producer_preserves_historical_and_future_lanes_without_postkickoff_features(self):
+        self.assertIn("classify_temporal_lane", self.source)
+        self.assertIn("HISTORICAL_ACTUALS_ONLY", self.source)
+        self.assertIn("PREMATCH_CAPTURED_BEFORE_KICKOFF", self.source)
+        self.assertIn("UNAVAILABLE_NO_PREMATCH_CAPTURE_AFTER_KICKOFF", self.source)
+        self.assertIn("governed_50league_reporting_cohort.csv", self.source)
+        self.assertIn('"post_kickoff_data_used_as_prematch":False', self.source)
+        self.assertIn("post-kickoff feature values", self.source)
+        self.assertNotIn("if kickoff_ts <= now.timestamp():", self.source)
 
     def test_manifest_fixture_dates_must_match_the_locked_window(self):
         self.assertIn('manifest.get("window_start")==control.get("report_start_date")', self.source)
