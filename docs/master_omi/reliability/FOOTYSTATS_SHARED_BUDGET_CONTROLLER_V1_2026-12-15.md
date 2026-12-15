@@ -1,21 +1,31 @@
-# FootyStats Shared Rolling-Hour Budget — Controller v1 Design
+# FootyStats Shared Rolling-Hour Budget — Controller v1
 
-**Status:** IMPLEMENTATION BRANCH / NOT ACTIVE / NO PROVIDER CALLS AUTHORISED  
+**Status:** IMPLEMENTED IN PR #101 / NOT ACTIVE / NO PROVIDER CALLS AUTHORISED  
 **Policy:** 1,500 hard attempts per rolling 60 minutes; 1,350 operating target; 150 protected reserve.
 
-## Design
-- GitHub Contents API stores durable state on a dedicated ledger branch. Updates use the current blob SHA as a compare-and-swap version and idempotency keys so an ambiguous network response cannot duplicate a reservation or settlement.
-- The one-click run reserves the dynamically available safe capacity before any child is dispatched. Capacity is calculated from verified provider-account capacity, actual attempts in the last 60 minutes, and all unexpired reservations. No fixed 500 or fixed 1,350 run allowance is used.
-- Provider jobs consume durable 25-attempt blocks from the parent reservation before sending HTTP. The block remains fully charged if a runner stops before settlement. Successful settlement records actual timestamps and outcomes and releases unused block capacity. Retries, pagination, errors, 429 responses and timeouts are separate attempts.
-- A 14-hour parent lease outlasts the currently governed coordinator/child execution envelope plus the rolling-hour window. An interrupted parent is not released early.
-- The client accepts only the FootyStats API host and stores endpoint paths, never query strings or API credentials.
-- The provider guard remains disabled. The ledger starts NOT_CERTIFIED and cannot be activated until the provider account cap and a fresh provider-side rolling-hour usage snapshot are verified, every caller and common queue are covered, and CAS, rolling-boundary, crash-recovery, integration and independent bypass-audit tests pass. An empty local event list is never treated as proof of zero provider usage.
+## Implemented controls
+- A dedicated GitHub ledger branch persists the shared state. GitHub Contents updates use the current blob SHA as compare-and-swap version, with idempotency keys for ambiguous update responses. A controlled concurrent test against the real repository Contents API produced exactly one accepted write and one HTTP 409 stale-SHA rejection.
+- The ledger is presently seeded as `NOT_CERTIFIED`, with no assumed provider limit, no assumed provider usage baseline, no events and no reservations. It is the default fail-closed state.
+- The one-click coordinator calculates and reserves dynamic safe capacity before dispatching any child. Available capacity derives from verified provider-account capacity, actual attempts in the rolling hour, the 150 reserve and all unexpired reservations. No fixed 500 or fixed 1,350 run allowance is used.
+- Provider jobs consume durable 25-attempt blocks before sending HTTP. Blocks remain fully reserved if a runner stops before settlement. Settlement records actual attempt timestamps and outcomes and releases unused capacity. Retries, pagination, errors, 429 responses and timeouts each consume an attempt.
+- Parent reservations have a 14-hour lease. Each client revalidates its parent lease and child block before every HTTP attempt, so a child cannot continue using a locally held block after the durable reservation expires.
+- The common client permits direct HTTPS requests only to the FootyStats API host, blocks automatic redirects so hidden follow-up HTTP requests cannot escape accounting, and stores endpoint paths rather than query strings or API credentials.
+- The nine provider-calling workflows in the governed execution path and the three direct FootyStats scripts are routed through the common client; provider child dispatch requires the parent reservation ID and coordinator run ID and runs through the shared non-cancelling queue.
+- Offline tests cover concurrency, dynamic capacity, rolling-hour boundaries, reserve blocks, settlement, crash recovery, credential redaction, transport failures, redirects, HTTPS host validation and lease expiry. The live ledger branch itself is now fetched and validated by the CI workflow without any provider calls.
+
+## Not yet certified — activation is blocked
+The following external/operator evidence is still mandatory:
+1. Verify the actual FootyStats subscription request limit and selected-league entitlement from the account dashboard. The public pricing page is not proof of this individual account's plan or add-ons.
+2. Capture a fresh provider-side usage baseline for the preceding rolling 60 minutes, with source and timestamp. An empty GitHub ledger is not evidence that FootyStats has received zero requests.
+3. Complete an independent repository-wide bypass audit against the current PR head and confirm every real provider caller is covered, including any separately dispatched workflows or manual scripts.
+4. Confirm the provider guard and locked report-period permission remain disabled until all three items above plus the CI/CAS/crash-recovery/integration gates have been signed off.
 
 ## Non-goals
-- This controller does not call FootyStats during testing.
-- It does not enable repository variables or dispatch workflows.
-- It does not relax the 1,500 / 1,350 / 150 policy.
-- It does not certify any model or change Oracle V1.6 predictions.
+- No FootyStats calls are made by unit tests or the controller regression workflow.
+- No repository guard variable is enabled and no provider workflow is dispatched by this PR.
+- The controller does not change the 1,500 / 1,350 / 150 policy.
+- It does not certify a model or change Oracle V1.6 predictions.
 
-## Integration still required
-The parent reservation ID and coordinator run ID must be created by the one-click coordinator and propagated to every child. Every real direct FootyStats HTTP call (including retries and pagination) must use BudgetedFootyStatsClient. The old per-run 500 input/counter must be removed. The offline bypass scan and full integration test must pass before activation.
+## Reporting-window dependency
+The current 50-league producer is upcoming-only. The exact 11–23 December cohort requires a separate historical results lane for fixtures already kicked off and a strictly pre-kickoff future lane. Post-kickoff retrieval can verify actual results, but it cannot recreate pre-match inputs. Do not reuse the prior 533-fixture 4–16 December cohort.
+
