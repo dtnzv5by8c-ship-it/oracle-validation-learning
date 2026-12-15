@@ -4,11 +4,15 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from unittest.mock import Mock
+import base64
+import json
 from urllib.request import Request
 
 from scripts.footystats_shared_budget import (
     BudgetError,
     BudgetedFootyStatsClient,
+    GitHubContentsLedgerStore,
+    _NoRedirectHandler,
     HARD_LIMIT,
     OPERATING_TARGET,
     PROTECTED_RESERVE,
@@ -352,6 +356,55 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         with self.assertRaises(BudgetError):
             BudgetedFootyStatsClient("reservation", "", store=active_store(), transport=transport)
         transport.assert_not_called()
+
+    def test_github_ledger_writer_stores_parseable_json_with_real_newline(self):
+        ledger = new_ledger(now=NOW)
+        store = GitHubContentsLedgerStore("owner/repo", "token")
+        store._api = Mock(return_value={"commit": {"sha": "commit-sha"}, "content": {"sha": "blob-sha"}})
+        self.assertEqual(store.write(ledger, "old-blob-sha"), "blob-sha")
+        method, url, payload = store._api.call_args.args
+        self.assertEqual(method, "PUT")
+        written = base64.b64decode(payload["content"])
+        self.assertTrue(written.endswith(b"\\n"))
+        self.assertEqual(json.loads(written.decode("utf-8")), ledger)
+
+    def test_github_ledger_reader_accepts_the_serialized_writer_payload(self):
+        ledger = new_ledger(now=NOW)
+        serialized = (json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + "\\n").encode("utf-8")
+        store = GitHubContentsLedgerStore("owner/repo", "token")
+        store._api = Mock(return_value={
+            "type": "file",
+            "sha": "blob-sha",
+            "content": base64.b64encode(serialized).decode("ascii"),
+        })
+        recovered, version = store.read()
+        self.assertEqual(recovered, ledger)
+        self.assertEqual(version, "blob-sha")
+
+    def test_provider_client_rejects_non_https_and_non_provider_hosts_before_transport(self):
+        store = active_store()
+        transport = Mock()
+        client = BudgetedFootyStatsClient("reservation", "coordinator", store=store, transport=transport)
+        for url in (
+            "http://api.football-data-api.com/match?key=secret",
+            "https://api.football-data-api.com:8443/match?key=secret",
+            "https://attacker.example/match?key=secret",
+            "https://user:pass@api.football-data-api.com/match?key=secret",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(BudgetError):
+                    client.urlopen(Request(url))
+        transport.assert_not_called()
+
+    def test_redirect_handler_refuses_unaccounted_redirect_followups(self):
+        handler = _NoRedirectHandler()
+        request = Request("https://api.football-data-api.com/match?key=secret")
+        result = handler.redirect_request(
+            request, None, 302, "Found", {"Location": "https://www.football-data-api.com/match"}, 
+            "https://www.football-data-api.com/match",
+        )
+        self.assertIsNone(result)
+
 
 
 if __name__ == "__main__":
