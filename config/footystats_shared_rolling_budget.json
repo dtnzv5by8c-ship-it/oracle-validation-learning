@@ -1,0 +1,25 @@
+{
+  "activation_evidence": {},
+  "created_at_utc": "2026-12-15T11:36:50Z",
+  "events": [],
+  "integrity_sha256": "6509f0a8ed218a8aea6d11284272c26420a0bc151df660a384b6b5c23092c4c5",
+  "operations": {},
+  "policy": {
+    "accounting_scope": "Global FootyStats HTTP attempts across every workflow, retry, pagination page, error and timeout.",
+    "hard_limit_attempts_per_rolling_60_minutes": 1500,
+    "operating_target_attempts_per_rolling_60_minutes": 1350,
+    "protected_reserve_attempts": 150
+  },
+  "provider_account_limit_attempts_per_rolling_60_minutes": null,
+  "provider_account_limit_verified": false,
+  "provider_usage_baseline": {
+    "attempts_in_rolling_60_minutes": null,
+    "measured_at_utc": null,
+    "source": null,
+    "verified": false
+  },
+  "reservations": {},
+  "schema_version": 1,
+  "status": "NOT_CERTIFIED",
+  "updated_at_utc": "2026-12-15T11:36:50Z"
+}
