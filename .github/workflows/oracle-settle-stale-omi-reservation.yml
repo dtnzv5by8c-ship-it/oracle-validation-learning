@@ -1,0 +1,47 @@
+name: Settle Stale OMI Parent Reservation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/dispatch/SETTLE-OMI-PARENT-19568208878.json"
+
+permissions:
+  contents: read
+
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      FOOTYSTATS_BUDGET_STATE_REF: budget/footystats-global-ledger
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settle unused shared quota
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,str(Path.cwd()))
+          from scripts.footystats_shared_budget import GitHubContentsLedgerStore, settle_parent_reservation
+          marker=json.loads(Path("data/dispatch/SETTLE-OMI-PARENT-19568208878.json").read_text())
+          store=GitHubContentsLedgerStore.from_env()
+          ledger,_=store.read()
+          reservation_id=marker["reservation_id"]
+          parent=ledger["reservations"].get(reservation_id)
+          assert parent and parent.get("status")=="ACTIVE"
+          assert parent.get("owner_run_id")==str(marker["coordinator_run_id"])
+          assert parent.get("settled_attempts")==260
+          assert parent.get("remaining_attempts")==902
+          assert not [b for b in parent.get("blocks",{}).values() if b.get("status")=="ACTIVE"]
+          result=settle_parent_reservation(
+              store,
+              reservation_id=reservation_id,
+              coordinator_run_id=str(marker["coordinator_run_id"]),
+          )
+          print(json.dumps(result,indent=2))
+          PY
