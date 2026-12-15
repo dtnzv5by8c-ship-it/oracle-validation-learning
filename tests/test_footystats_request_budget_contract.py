@@ -158,6 +158,20 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("scripts/footystats_match_potential_enrichment.py", potential_workflow)
 
+    def test_repository_wide_executable_provider_callsite_audit_passes(self):
+        from scripts.audit_footystats_callsite_coverage import audit_repository
+
+        report = audit_repository(ROOT)
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["network_requests_made"], 0)
+        self.assertEqual(len(report["expected_budgeted_direct_callers"]), 10)
+        self.assertEqual(len(report["discovered_provider_host_references"]), 11)
+        self.assertEqual(len(report["discovered_provider_secret_references"]), 13)
+        self.assertIn(
+            ".github/workflows/oracle-secrets-presence-check.yml",
+            report["discovered_provider_secret_references"],
+        )
+
     def test_refresh_dates_are_explicit_and_period_is_bounded(self):
         self.assertIn("report_start_date:", self.source)
         self.assertIn("report_end_date:", self.source)
