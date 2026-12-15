@@ -258,6 +258,7 @@ jobs:
 
           PROVIDER_WORKFLOWS={
               "oracle-50league-upcoming-mi-build.yml",
+              "oracle-public-historical-results-snapshot.yml",
               "oracle-public-fixture-reconciliation.yml",
               "oracle-public-current-footystats-fixture-intelligence.yml",
               "oracle-public-selected50-current-gap-probe.yml",
@@ -283,6 +284,7 @@ jobs:
               stages=[
                   ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
                    {"report_start_date":report_start_date,"report_end_date":report_end_date}),
+                  ("oracle-public-historical-results-snapshot.yml","Past Fixtures — Exact-ID Historical Results",40,None),
                   ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
                   ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
                   ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
