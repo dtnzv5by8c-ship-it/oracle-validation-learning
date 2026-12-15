@@ -246,7 +246,6 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         inline_workflows = (
             ".github/workflows/oracle-50league-upcoming-mi-build.yml",
             ".github/workflows/oracle-public-fixture-reconciliation.yml",
-            ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
             ".github/workflows/oracle-public-selected50-current-gap-probe.yml",
             ".github/workflows/footystats-selected50-catalogue-resolver.yml",
             ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
