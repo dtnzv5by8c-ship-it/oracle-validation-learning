@@ -166,6 +166,11 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertEqual(report["network_requests_made"], 0)
         self.assertEqual(len(report["expected_budgeted_direct_callers"]), 10)
         self.assertEqual(len(report["discovered_provider_host_references"]), 11)
+        self.assertEqual(len(report["discovered_provider_secret_references"]), 13)
+        self.assertIn(
+            ".github/workflows/oracle-secrets-presence-check.yml",
+            report["discovered_provider_secret_references"],
+        )
 
     def test_refresh_dates_are_explicit_and_period_is_bounded(self):
         self.assertIn("report_start_date:", self.source)
