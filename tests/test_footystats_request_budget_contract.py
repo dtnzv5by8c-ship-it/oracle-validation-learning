@@ -207,6 +207,11 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
             source = (ROOT / relative_path).read_text(encoding="utf-8")
             self.assertIn("BudgetedFootyStatsClient", source, relative_path)
             self.assertIn("budget_client.urlopen(", source, relative_path)
+            path_setup = source.find("sys.path.insert")
+            first_project_import = source.find("from scripts.")
+            self.assertGreaterEqual(path_setup, 0, relative_path + " must add repository root to sys.path")
+            self.assertGreaterEqual(first_project_import, 0, relative_path + " must import a project package")
+            self.assertLess(path_setup, first_project_import, relative_path + " must add repository root before project imports")
 
         form_script = (ROOT / "scripts/oracle_footystats_form_rebuild.py").read_text(encoding="utf-8")
         self.assertNotIn("requests.Session", form_script)
