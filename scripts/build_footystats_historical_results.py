@@ -103,13 +103,13 @@ def failure_row(candidate: dict, status: str, reason: str, retrieved_utc: str) -
 
 def run() -> dict:
     period = read_json(PERIOD)
+    expected_period_id=f"OMI-{period.get('report_start_date')}_{period.get('report_end_date')}"
     if (
         period.get("status") != "LOCKED"
         or period.get("provider") != "FootyStats"
         or period.get("governed_leagues") != 50
         or period.get("provider_dispatch_allowed") is not True
-        or period.get("report_start_date") != "2026-12-11"
-        or period.get("report_end_date") != "2026-12-23"
+        or period.get("period_id") != expected_period_id
     ):
         raise SystemExit("HISTORICAL_RESULTS_BLOCKED_REPORT_PERIOD_OR_DISPATCH_LOCK")
 
