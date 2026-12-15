@@ -1632,3 +1632,16 @@ The authoritative current workbook and operating state are recorded in `docs/mas
 ## Provider source cutover — 15 December 2026
 
 Nolan confirmed that OpenFoot is no longer used. FootyStats is the only approved active Project Oracle data provider. This supersedes any older provider comparison, OpenFoot fallback, API-key or coverage-workflow instructions in historical memory. No OpenFoot credential/API/workflow may be used. Historical OpenFoot audit artifacts remain archival only. See `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md` for the binding provider contract and refresh sequence. The live FootyStats producer remains blocked until the shared race-safe rolling-hour request ledger and atomic full-run reservations are implemented and independently certified. Enforce the user-approved absolute cap of 1,500 actual requests in every rolling 60-minute window, target 1,350 and reserve 150, subject to lower account-side limits. The old 500/317/183 fields are historical provenance only.
+
+
+## 15 December 2026 — user-approved next reporting window lock
+
+- Current authoritative period: `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026.
+- Governed universe remains 50 leagues.
+- FootyStats is the sole active provider; OpenFoot is retired and prohibited as a source or fallback.
+- The new fixture cohort has not yet been generated. Do not reuse the former 533-fixture 4–16 December cohort or mix generations.
+- Provider dispatch is prohibited until the shared race-safe rolling-hour ledger, atomic reservations and all-caller request interception are independently certified.
+- Budget: 1,500 actual HTTP attempts maximum per rolling 60 minutes; operate at 1,350 and preserve a 150 reserve. The old 500 cumulative allowance is superseded; old 500/317/183 values remain historical provenance only.
+- Live configuration: `config/master_omi_reporting_period.json`. Detailed lock: `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.
+- Historical 4–16 December snapshot validation is preserved using the archived config `config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json`; the offline validator pins that archive, not the active config.
+- No provider requests or provider workflows were dispatched while this scope was locked.
