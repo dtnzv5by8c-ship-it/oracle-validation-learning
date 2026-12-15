@@ -68,11 +68,30 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("child_inputs[\"coordinator_run_id\"]=coordinator_run_id", self.coordinator)
         for workflow in (
             "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-historical-results-snapshot.yml",
             "oracle-public-fixture-reconciliation.yml",
             "oracle-public-current-footystats-fixture-intelligence.yml",
             "oracle-public-fixture-actuals-integrity.yml",
         ):
             self.assertIn(workflow, self.coordinator)
+
+    def test_historical_results_stage_runs_after_future_candidate_capture_and_before_reconciliation(self):
+        producer = self.coordinator.index('("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer"')
+        historical = self.coordinator.index('("oracle-public-historical-results-snapshot.yml","Past Fixtures — Exact-ID Historical Results"')
+        reconciliation = self.coordinator.index('("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation"')
+        self.assertLess(producer, historical)
+        self.assertLess(historical, reconciliation)
+
+    def test_historical_results_workflow_is_reservation_gated_and_uses_shared_client(self):
+        workflow = (ROOT / ".github/workflows/oracle-public-historical-results-snapshot.yml").read_text(encoding="utf-8")
+        script = (ROOT / "scripts/build_footystats_historical_results.py").read_text(encoding="utf-8")
+        self.assertIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", workflow)
+        self.assertIn("inputs.budget_reservation_id", workflow)
+        self.assertIn("inputs.coordinator_run_id", workflow)
+        self.assertIn("BudgetedFootyStatsClient", script)
+        self.assertIn("client.urlopen(request", script)
+        self.assertIn("pre_match_features_included", script)
+        self.assertIn('"pre_match_features_used": False', script)
 
     def test_parent_capacity_is_settled_only_after_all_stages_succeed(self):
         stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
