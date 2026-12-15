@@ -17,7 +17,7 @@ class MasterOMIMixedTemporalWorkflowTests(unittest.TestCase):
         self.assertIn("PREMATCH_CAPTURED_BEFORE_KICKOFF", source)
         self.assertIn("unavailable_lane_row(", source)
         self.assertIn("post_kickoff_data_used_as_prematch", source)
-        self.assertIn("set(mi_by)!=set(str(row.get(\"fixture_id\") or \"\") for row in full_spine)", source)
+        self.assertIn("producer MI does not match full temporal fixture cohort", source)
         self.assertIn("set(team_state_by_id)!=set(str(row.get(\"fixture_id\") or \"\") for row in full_spine)", source)
         self.assertIn("persisted upcoming spine contains past/non-future kickoff", source)
 
@@ -38,7 +38,7 @@ class MasterOMIMixedTemporalWorkflowTests(unittest.TestCase):
         self.assertLess(reconciliation_gate, provider_call)
         self.assertIn("ACTUALS_IDENTITY_OR_KICKOFF_MISMATCH", source)
         self.assertIn("provider_kickoff_utc==str(r.get(\"kickoff_utc\") or \"\")", source)
-        self.assertIn('pre_match_home_ppg=""', source)
+        self.assertIn('"pre_match_home_ppg":""', source)
         self.assertIn('pre_match_away_ppg=""', source)
         self.assertIn("NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS", source)
 
