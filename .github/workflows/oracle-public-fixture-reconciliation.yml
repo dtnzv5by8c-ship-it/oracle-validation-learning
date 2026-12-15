@@ -50,6 +50,7 @@ jobs:
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
+          from scripts.validate_omi_active_scope import validate_active_scope
           from scripts.master_omi_temporal_lanes import exact_provider_fixture_identity
 
           API = os.environ["FOOTYSTATS_API_KEY"]
@@ -63,6 +64,10 @@ jobs:
           if not spine_path.exists() or not manifest_path.exists():
               raise SystemExit("FAIL: current rolling 50-league spine/manifest missing.")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          try:
+              validate_active_scope(manifest)
+          except ValueError as exc:
+              raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
           if int(manifest.get("governed_leagues", 0)) != 50:
               raise SystemExit("FAIL: governed_leagues must equal 50.")
           source_generated_utc = str(manifest.get("generated_utc") or "").strip()
@@ -192,12 +197,19 @@ jobs:
               country=country_by_code.get(str(code).strip())
               if not country: return []
               if code in season_cache: return season_cache[code]
-              req=Request("https://api.football-data-api.com/league-list?"+urlencode({"key":API,"chosen_leagues_only":"false"}),headers={"User-Agent":"Oracle-Public-Fixture-Reconciliation/1.1"})
+              req=Request("https://api.football-data-api.com/league-list?"+urlencode({"key":API,"chosen_leagues_only":"true"}),headers={"User-Agent":"Oracle-Public-Fixture-Reconciliation/1.1"})
               for attempt in range(3):
                   try:
                       with budget_client.urlopen(req,timeout=60) as response:
                           payload=json.loads(response.read().decode("utf-8"))
                       if payload.get("success") is not True: raise RuntimeError("FootyStats league-list success=false")
+                      selected_catalogue=payload.get("data") or []
+                      expected_selected=int(manifest.get("provider_selected_leagues") or 0)
+                      if len(selected_catalogue)!=expected_selected:
+                          raise RuntimeError(
+                              f"FootyStats selected catalogue count mismatch: {len(selected_catalogue)} != {expected_selected}"
+                          )
+                      payload["data"]=selected_catalogue
                       break
                   except Exception as exc:
                       if getattr(exc,"code",None)==429 and attempt<2:
