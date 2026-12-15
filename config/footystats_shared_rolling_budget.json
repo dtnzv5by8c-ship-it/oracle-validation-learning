@@ -656,8 +656,16 @@
       "workflow_run_id": "49561522181"
     }
   ],
-  "integrity_sha256": "4f299b75ad0a850b5738ea7800b3a26df7d5e883680712859c44528e9014cac6",
+  "integrity_sha256": "4978c86671f33b9a5aac796cb11cde5d7eda39efc725338fa27e0cb6603412d8",
   "operations": {
+    "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
+      "applied_at_utc": "2026-12-15T14:20:46.788022Z",
+      "result": {
+        "block_id": "0dd04f48-47c7-4044-8464-0869ede345a2",
+        "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "reserved_attempts": 25
+      }
+    },
     "reserve-block:3a6f0c33-4797-4827-a7e9-179271ac64bb": {
       "applied_at_utc": "2026-12-15T14:20:33.695123Z",
       "result": {
@@ -753,6 +761,15 @@
     },
     "7eafddad-f4ed-468c-a096-8b6044ac3883": {
       "blocks": {
+        "0dd04f48-47c7-4044-8464-0869ede345a2": {
+          "block_id": "0dd04f48-47c7-4044-8464-0869ede345a2",
+          "child_run_id": "49561522181",
+          "child_workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+          "created_at_utc": "2026-12-15T14:20:46.788022Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "3a6f0c33-4797-4827-a7e9-179271ac64bb": {
           "block_id": "3a6f0c33-4797-4827-a7e9-179271ac64bb",
           "child_run_id": "49561522181",
@@ -784,7 +801,7 @@
       "max_attempts": 1349,
       "owner_run_id": "49561475952",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1299,
+      "remaining_attempts": 1274,
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
       "settled_attempts": 50,
       "status": "ACTIVE"
@@ -792,5 +809,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:20:45.296253Z"
+  "updated_at_utc": "2026-12-15T14:20:46.788022Z"
 }
