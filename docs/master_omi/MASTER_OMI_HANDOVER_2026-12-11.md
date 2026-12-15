@@ -1,6 +1,6 @@
 # Project Oracle / Master OMI — Continuation Handover
 **Checkpoint date:** 15 December 2026 — superseding operational checkpoint at top; older dated sections retained as history  
-**Last live verification:** 15 December 2026 — main HEAD `c912cabfd1e584d386a8a1e328170ddd0a15a4ad`; see controlling update below  
+**Last live verification:** 15 December 2026 — main HEAD `04c3a050c7f68903c96bacedd3e216e6eecfe6b8`; see controlling update below  
 **Status:** BLOCKED — current 11–23 December cohort not generated; live provider budget ledger NOT_CERTIFIED  
 **Authoritative repository:** \`dtnzv5by8c-ship-it/oracle-validation-learning\`
 
@@ -8,7 +8,7 @@
 
 ## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (POST-MERGE)
 
-**Live main:** `c912cabfd1e584d386a8a1e328170ddd0a15a4ad` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
+**Live main:** `04c3a050c7f68903c96bacedd3e216e6eecfe6b8` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
 
 **Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026, governed 50-league universe. `config/master_omi_reporting_period.json` remains LOCKED. The new exact fixture cohort is `NOT_GENERATED_FOR_THIS_WINDOW`; `provider_dispatch_allowed=false`. Do not reuse the old 533-row 4–16 December cohort or 565-row reconciliation generation.
 
