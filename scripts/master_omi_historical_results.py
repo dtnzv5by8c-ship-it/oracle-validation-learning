@@ -237,7 +237,7 @@ def write_historical_results_sheets(workbook, root: Path) -> dict:
     results, qa = load_and_validate_historical_results(root)
     for name in ("Historical Results", "Historical Results QA"):
         if name in workbook.sheetnames:
-            del workbook[name]
+            raise ValueError(f"MASTER_OMI_BLOCKED_HISTORICAL_SHEET_NAME_COLLISION:{name}")
 
     ws = workbook.create_sheet("Historical Results")
     ws.append(RESULT_FIELDS)
