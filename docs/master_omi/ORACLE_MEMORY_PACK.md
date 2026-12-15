@@ -1645,3 +1645,14 @@ Nolan confirmed that OpenFoot is no longer used. FootyStats is the only approved
 - Live configuration: `config/master_omi_reporting_period.json`. Detailed lock: `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.
 - Historical 4–16 December snapshot validation is preserved using the archived config `config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json`; the offline validator pins that archive, not the active config.
 - No provider requests or provider workflows were dispatched while this scope was locked.
+
+
+## 15 December 2026 — one-click workflow remains blocked
+
+- New report window is locked as \`OMI-2026-12-11_2026-12-23\`, 11–23 December UTC inclusive, 50 leagues.
+- Static audit of nine known FootyStats workflow entry points confirms their fail-closed variable gates and common concurrency grouping, but this is not a shared quota ledger or atomic reservation.
+- \`config/footystats_shared_rolling_budget.json\`, shared request client, actual attempt ledger, reservation propagation, settlement and crash-recovery mechanism are still absent/not certified.
+- The one-click coordinator still contains \`APPROVED_MAX_API_REQUESTS=500\`; replace with full-run atomic reservation based on safe verified global capacity, 1,500 hard cap / 1,350 target / 150 reserve and actual account-side limits.
+- The fixture producer is upcoming-only, removes kickoffs <= generation time. Since 11–14 Dec are past at the 15 Dec checkpoint, a complete period requires a separate actuals/historical lane and future pre-match lane; historical data retrieved after kickoff cannot be treated as pre-match capture.
+- Detailed preflight: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\`; handover Section 42.
+- No provider API calls or workflows were dispatched. All three automations remain paused. User action now: NONE.
