@@ -13,6 +13,7 @@ on:
       - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
       - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_omi_pipeline_orchestration.py"
+      - "tests/test_footystats_provider_workflow_yaml.py"
       - ".github/workflows/footystats-global-queue-contract-tests.yml"
   push:
     branches:
@@ -28,6 +29,7 @@ on:
       - ".github/workflows/oracle-public-footystats-market-intelligence.yml"
       - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
       - "tests/test_omi_pipeline_orchestration.py"
+      - "tests/test_footystats_provider_workflow_yaml.py"
       - ".github/workflows/footystats-global-queue-contract-tests.yml"
 
 permissions:
@@ -42,5 +44,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install workflow YAML validator
+        run: python -m pip install --disable-pip-version-check PyYAML
       - name: Run offline orchestration and provider-queue contracts
-        run: python -m unittest tests/test_omi_pipeline_orchestration.py -v
+        run: python -m unittest tests/test_omi_pipeline_orchestration.py tests/test_footystats_provider_workflow_yaml.py -v

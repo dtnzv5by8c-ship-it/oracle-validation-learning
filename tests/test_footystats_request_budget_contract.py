@@ -5,75 +5,158 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "oracle-50league-upcoming-mi-build.yml"
 COORDINATOR = ROOT / ".github" / "workflows" / "oracle-public-current-cohort-pipeline.yml"
+CLIENT = ROOT / "scripts" / "footystats_shared_budget.py"
 
 
 class FootyStatsRequestBudgetContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
+        cls.coordinator = COORDINATOR.read_text(encoding="utf-8")
+        cls.client = CLIENT.read_text(encoding="utf-8")
 
-    def test_operator_must_supply_a_numeric_hard_ceiling(self):
-        self.assertIn("max_api_requests:", self.source)
-        self.assertIn("required: true", self.source)
-        self.assertIn("type: number", self.source)
-        self.assertNotIn("default: 500", self.source)
-        self.assertIn('raw_request_limit=inputs.get("max_api_requests")', self.source)
-        self.assertIn("max_api_requests must be explicitly supplied; no default is permitted", self.source)
-        self.assertNotIn("raw_request_limit=500", self.source)
-        self.assertIn('isinstance(raw_request_limit,float) and raw_request_limit.is_integer()', self.source)
-        self.assertIn('re.fullmatch(r"\\d+(?:\\.0+)?",raw_request_limit.strip())', self.source)
-        self.assertIn("max_api_requests must be a whole number", self.source)
-        self.assertIn("if not 1 <= api_request_limit <= 5000:", self.source)
+    def test_provider_child_requires_parent_reservation_and_coordinator_identity(self):
+        dispatch = self.source.split("permissions:", 1)[0]
+        self.assertIn("budget_reservation_id:", dispatch)
+        self.assertIn("coordinator_run_id:", dispatch)
+        self.assertIn("required: true", dispatch)
+        self.assertIn("FOOTYSTATS_BUDGET_RESERVATION_ID: ${{ inputs.budget_reservation_id }}", self.source)
+        self.assertIn("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID: ${{ inputs.coordinator_run_id }}", self.source)
+        self.assertIn("github.event_name == 'workflow_dispatch'", self.source)
+        self.assertIn("inputs.budget_reservation_id != ''", self.source)
+        self.assertIn("inputs.coordinator_run_id != ''", self.source)
 
-    def test_one_click_operator_interface_is_dates_only(self):
-        coordinator = COORDINATOR.read_text(encoding="utf-8")
-        dispatch_inputs = coordinator.split("permissions:", 1)[0]
+    def test_producer_no_longer_accepts_a_fixed_per_run_limit(self):
+        self.assertNotIn("max_api_requests:", self.source)
+        self.assertNotIn("api_request_limit", self.source)
+        self.assertNotIn("api_request_count", self.source)
+        self.assertNotIn("api_request_ceiling", self.source)
+        self.assertNotIn("APPROVED_MAX_API_REQUESTS", self.coordinator)
+        self.assertNotIn('"max_api_requests"', self.coordinator)
+        self.assertNotIn("provider_request_ceiling", self.coordinator)
+
+    def test_one_click_operator_interface_remains_dates_only(self):
+        dispatch_inputs = self.coordinator.split("permissions:", 1)[0]
         self.assertIn("report_start_date:", dispatch_inputs)
         self.assertIn("report_end_date:", dispatch_inputs)
+        self.assertNotIn("budget_reservation_id:", dispatch_inputs)
+        self.assertNotIn("coordinator_run_id:", dispatch_inputs)
         self.assertNotIn("max_api_requests:", dispatch_inputs)
         self.assertNotIn("reuse_locked_snapshot:", dispatch_inputs)
-        self.assertNotIn("inputs.max_api_requests", coordinator)
-        self.assertNotIn("inputs.reuse_locked_snapshot", coordinator)
 
-    def test_one_click_owns_a_fixed_hard_provider_ceiling(self):
-        coordinator = COORDINATOR.read_text(encoding="utf-8")
-        self.assertIn("APPROVED_MAX_API_REQUESTS=500", coordinator)
-        self.assertIn('"max_api_requests":str(APPROVED_MAX_API_REQUESTS)', coordinator)
-        self.assertIn("provider_request_ceiling", coordinator)
+    def test_coordinator_reads_the_durable_certified_ledger_before_provider_dispatch(self):
+        self.assertIn("GitHubContentsLedgerStore.from_env()", self.coordinator)
+        self.assertIn("budget_store.read()", self.coordinator)
+        self.assertIn('budget_guard.get("status")=="ACTIVE"', self.coordinator)
+        self.assertIn('budget_guard.get("provider_account_limit_verified") is True', self.coordinator)
+        self.assertIn('evidence.get("provider_usage_baseline_verified") is True', self.coordinator)
+        self.assertIn("all_provider_callers_routed", self.coordinator)
+        self.assertIn("independent_bypass_audit_passed", self.coordinator)
+        self.assertIn("safe_available > 0", self.coordinator)
 
-    def test_pinned_snapshot_mode_is_selected_automatically_for_exact_period(self):
-        coordinator = COORDINATOR.read_text(encoding="utf-8")
-        self.assertIn('PINNED_SNAPSHOT_PERIOD="OMI-2026-12-04_2026-12-16"', coordinator)
-        self.assertIn('report_period_id==PINNED_SNAPSHOT_PERIOD', coordinator)
-        self.assertIn('repo_json("config/master_omi_reporting_period.json")', coordinator)
-        self.assertIn('repo_json("data/fixtures/governed_50league_current_manifest.json")', coordinator)
-        pinned = coordinator.split("if reuse_locked_snapshot:", 1)[1].split("else:", 1)[0]
+    def test_parent_reservation_is_dynamic_and_precedes_child_dispatch(self):
+        reserve = self.coordinator.index("reservation=reserve_parent(")
+        stage_dispatch = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
+        self.assertLess(reserve, stage_dispatch)
+        self.assertIn("requested_attempts=None", self.coordinator)
+        self.assertIn('owner_run_id=coordinator_run_id', self.coordinator)
+        self.assertNotIn("APPROVED_MAX_API_REQUESTS", self.coordinator)
+
+    def test_parent_and_coordinator_ids_are_propagated_to_every_provider_child(self):
+        self.assertIn("PROVIDER_WORKFLOWS={", self.coordinator)
+        self.assertIn("child_inputs[\"budget_reservation_id\"]=parent_reservation_id", self.coordinator)
+        self.assertIn("child_inputs[\"coordinator_run_id\"]=coordinator_run_id", self.coordinator)
+        for workflow in (
+            "oracle-50league-upcoming-mi-build.yml",
+            "oracle-public-fixture-reconciliation.yml",
+            "oracle-public-current-footystats-fixture-intelligence.yml",
+            "oracle-public-fixture-actuals-integrity.yml",
+        ):
+            self.assertIn(workflow, self.coordinator)
+
+    def test_parent_capacity_is_settled_only_after_all_stages_succeed(self):
+        stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
+        settle = self.coordinator.index("settle_parent_reservation(")
+        self.assertLess(stages_loop, settle)
+        self.assertIn("reservation_id=parent_reservation_id", self.coordinator)
+        self.assertIn("coordinator_run_id=coordinator_run_id", self.coordinator)
+
+    def test_each_provider_attempt_is_reserved_and_recorded_before_transport(self):
+        block = self.client.index("result = reserve_attempt_block(")
+        event = self.client.index('self._block_events.append(event)')
+        transport = self.client.index("response = self.transport(request, timeout=timeout)")
+        self.assertLess(block, transport)
+        self.assertLess(event, transport)
+        self.assertIn("ATTEMPT_BLOCK_SIZE = 25", self.client)
+        self.assertIn("PARENT_LEASE_HOURS = 14", self.client)
+        self.assertIn("self._request_lock", self.client)
+
+    def test_retry_and_error_attempts_are_accounted_separately(self):
+        self.assertIn("for attempt in range(8):", self.source)
+        self.assertIn("with budget_client.urlopen(req,timeout=60) as rr:", self.source)
+        self.assertIn("FootyStats API attempt", self.source)
+        self.assertIn("HTTP_ERROR", self.client)
+        self.assertIn("TRANSPORT_ERROR", self.client)
+
+    def test_usage_and_reservation_identity_are_written_to_the_producer_manifest(self):
+        self.assertIn('"api_requests_used":provider_attempts', self.source)
+        self.assertIn('"global_budget_reservation_id":reservation_id', self.source)
+        self.assertIn('"coordinator_run_id":coordinator_run_id', self.source)
+        self.assertIn("budget_client.close()", self.source)
+
+    def test_exact_policy_and_dynamic_account_capacity_are_enforced_by_the_controller(self):
+        self.assertIn("HARD_LIMIT = 1500", self.client)
+        self.assertIn("OPERATING_TARGET = 1350", self.client)
+        self.assertIn("PROTECTED_RESERVE = 150", self.client)
+        self.assertIn("provider_account_limit_verified", self.client)
+        self.assertIn("provider_usage_baseline_verified", self.client)
+        self.assertIn("baseline_age < 3600", self.client)
+        self.assertIn("safe_ceiling = min(OPERATING_TARGET, effective_hard - PROTECTED_RESERVE)", self.client)
+        self.assertIn("active_reserved_attempts(ledger, now)", self.client)
+
+    def test_pinned_snapshot_exception_remains_exact_and_separate(self):
+        self.assertIn('PINNED_SNAPSHOT_PERIOD="OMI-2026-12-04_2026-12-16"', self.coordinator)
+        self.assertIn('report_period_id==PINNED_SNAPSHOT_PERIOD', self.coordinator)
+        pinned = self.coordinator.split("if reuse_locked_snapshot:", 1)[1].split("else:", 1)[0]
         self.assertNotIn("oracle-50league-upcoming-mi-build.yml", pinned)
-        self.assertNotIn("oracle-public-current-footystats-fixture-intelligence.yml", pinned)
         self.assertIn("oracle-master-omi-excel.yml", pinned)
         self.assertIn('"reuse_locked_snapshot":"true"', pinned)
 
-    def test_no_workflow_path_can_silently_reset_to_default_500(self):
-        self.assertNotIn("default: 500", self.source)
-        self.assertIn("max_api_requests must be explicitly supplied; no default is permitted", self.source)
+    def test_all_direct_footystats_call_sites_use_the_shared_budget_client(self):
+        script_paths = (
+            "scripts/oracle_footystats_form_rebuild.py",
+            "scripts/oracle_selected50_one_season_identity_probe.py",
+            "scripts/footystats_match_potential_enrichment.py",
+        )
+        inline_workflows = (
+            ".github/workflows/oracle-50league-upcoming-mi-build.yml",
+            ".github/workflows/oracle-public-fixture-reconciliation.yml",
+            ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
+            ".github/workflows/oracle-public-selected50-current-gap-probe.yml",
+            ".github/workflows/footystats-selected50-catalogue-resolver.yml",
+            ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
+            ".github/workflows/oracle-public-footystats-market-intelligence.yml",
+        )
+        for relative_path in script_paths + inline_workflows:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertIn("BudgetedFootyStatsClient", source, relative_path)
+            self.assertIn("budget_client.urlopen(", source, relative_path)
 
-    def test_every_http_attempt_is_counted_before_urlopen(self):
-        api = self.source[self.source.index("          def api(path,params):"):]
-        ceiling_check = api.index('if api_request_count["value"] >= api_request_limit:')
-        increment = api.index('api_request_count["value"] += 1')
-        request = api.index("with urlopen(req,timeout=60) as rr:")
-        self.assertLess(ceiling_check, increment)
-        self.assertLess(increment, request)
-        self.assertIn("for attempt in range(8):", api)
-        self.assertIn("FootyStats 429 retries are therefore counted against the same ceiling.", api)
+        form_script = (ROOT / "scripts/oracle_footystats_form_rebuild.py").read_text(encoding="utf-8")
+        self.assertNotIn("requests.Session", form_script)
+        self.assertNotIn("session.get(", form_script)
+        identity_script = (ROOT / "scripts/oracle_selected50_one_season_identity_probe.py").read_text(encoding="utf-8")
+        self.assertIn("budget_client.close()", identity_script)
+        potential_script = (ROOT / "scripts/footystats_match_potential_enrichment.py").read_text(encoding="utf-8")
+        self.assertIn("budget_client.close()", potential_script)
 
-    def test_request_usage_and_ceiling_are_persisted_once(self):
-        self.assertEqual(self.source.count('"api_requests_used":api_request_count["value"]'), 1)
-        self.assertEqual(self.source.count('"api_request_ceiling":api_request_limit'), 2)
-
-    def test_budget_exhaustion_fails_closed_without_an_extra_call(self):
-        self.assertIn("FootyStats API request ceiling reached", self.source)
-        self.assertIn("no further call made", self.source)
+    def test_provider_workflow_wrappers_invoke_budgeted_scripts(self):
+        form_workflow = (ROOT / ".github/workflows/oracle-footystats-form-rebuild.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/oracle_footystats_form_rebuild.py", form_workflow)
+        potential_workflow = (
+            ROOT / ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("scripts/footystats_match_potential_enrichment.py", potential_workflow)
 
     def test_refresh_dates_are_explicit_and_period_is_bounded(self):
         self.assertIn("report_start_date:", self.source)

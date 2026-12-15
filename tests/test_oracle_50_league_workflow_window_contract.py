@@ -16,11 +16,17 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
             self.assertIn(field + ":", self.source)
             self.assertIn("required: true", self.source)
 
-    def test_workflow_persists_explicit_locked_reporting_period(self):
+    def test_workflow_reads_but_never_rewrites_the_authoritative_reporting_period_lock(self):
         self.assertIn("config/master_omi_reporting_period.json", self.source)
-        self.assertIn('"status":"LOCKED"', self.source)
-        self.assertIn('"period_id":f"OMI-{start.isoformat()}_{end.isoformat()}"', self.source)
-        self.assertIn("period_path.write_text", self.source)
+        self.assertIn("period=json.loads(period_path.read_text", self.source)
+        self.assertIn('period.get("status")!="LOCKED"', self.source)
+        self.assertIn("expected_period_id=f\"OMI-{start.isoformat()}_{end.isoformat()}\"", self.source)
+        self.assertIn('period.get("fixture_cohort_status")!="NOT_GENERATED_FOR_THIS_WINDOW"', self.source)
+        self.assertIn('period.get("provider_dispatch_allowed") is not True', self.source)
+        self.assertNotIn("period_path.write_text", self.source)
+        period_lock_section = self.source.split("period_path=", 1)[1].split("selected_ids=", 1)[0]
+        self.assertNotIn('"budget_reservation_id":reservation_id', period_lock_section)
+        self.assertNotIn('"coordinator_run_id":coordinator_run_id', period_lock_section)
 
     def test_explicit_dates_are_canonical_and_bounded(self):
         self.assertIn("start.isoformat()!=start_text or end.isoformat()!=end_text", self.source)

@@ -2,6 +2,15 @@ name: Oracle Public Fixture Reconciliation - FootyStats Current
 
 on:
   workflow_dispatch:
+    inputs:
+      budget_reservation_id:
+        description: "Parent FootyStats budget reservation ID supplied by the one-click coordinator."
+        required: true
+        type: string
+      coordinator_run_id:
+        description: "GitHub run ID of the one-click coordinator that owns the reservation."
+        required: true
+        type: string
 permissions:
   contents: write
 
@@ -16,10 +25,13 @@ jobs:
       cancel-in-progress: false
       queue: max
     # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
-    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      FOOTYSTATS_BUDGET_RESERVATION_ID: ${{ inputs.budget_reservation_id }}
+      FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID: ${{ inputs.coordinator_run_id }}
+      GH_TOKEN: ${{ github.token }}
       FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
     steps:
       - name: Checkout public repository
@@ -37,8 +49,14 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
+          from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 
           API = os.environ["FOOTYSTATS_API_KEY"]
+          budget_client=BudgetedFootyStatsClient(
+              os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID",""),
+              os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID",""),
+              workflow_name=os.environ.get("GITHUB_WORKFLOW","Oracle Public Fixture Reconciliation")
+          )
           spine_path = Path("data/fixtures/governed_50league_current.csv")
           manifest_path = Path("data/fixtures/governed_50league_current_manifest.json")
           if not spine_path.exists() or not manifest_path.exists():
@@ -87,7 +105,7 @@ jobs:
               req = Request(url, headers={"User-Agent": "Oracle-Public-Fixture-Reconciliation/1.0"})
               for attempt in range(3):
                   try:
-                      with urlopen(req, timeout=45) as response:
+                      with budget_client.urlopen(req, timeout=45) as response:
                           payload = json.loads(response.read().decode("utf-8"))
                       if payload.get("success") is not True:
                           raise RuntimeError("FootyStats returned success=false")
@@ -175,7 +193,7 @@ jobs:
               req=Request("https://api.football-data-api.com/league-list?"+urlencode({"key":API,"chosen_leagues_only":"false"}),headers={"User-Agent":"Oracle-Public-Fixture-Reconciliation/1.1"})
               for attempt in range(3):
                   try:
-                      with urlopen(req,timeout=60) as response:
+                      with budget_client.urlopen(req,timeout=60) as response:
                           payload=json.loads(response.read().decode("utf-8"))
                       if payload.get("success") is not True: raise RuntimeError("FootyStats league-list success=false")
                       break
@@ -220,7 +238,7 @@ jobs:
                           payload=get_json(target_date.isoformat(),1) if False else None
                           q=urlencode({"key":API,"season_id":sid,"page":page,"max_per_page":1000})
                           req=Request("https://api.football-data-api.com/league-matches?"+q,headers={"User-Agent":"Oracle-Public-Fixture-Reconciliation/1.1"})
-                          with urlopen(req,timeout=60) as response: payload=json.loads(response.read().decode("utf-8"))
+                          with budget_client.urlopen(req,timeout=60) as response: payload=json.loads(response.read().decode("utf-8"))
                           if payload.get("success") is not True: raise RuntimeError("FootyStats league-matches success=false")
                           rows.extend(payload.get("data") or [])
                           pager=payload.get("pager") or {}; max_page=int(pager.get("max_page") or page)
@@ -431,8 +449,13 @@ jobs:
           import hashlib
           spine_sha256 = hashlib.sha256(spine_path.read_bytes()).hexdigest()
           fixture_id_set_sha256 = hashlib.sha256("\n".join(sorted(fixture_ids)).encode("utf-8")).hexdigest()
+          budget_client.close()
+          provider_attempts=budget_client.attempt_count
           summary = {
               "generated_utc": datetime.now(timezone.utc).isoformat(),
+              "provider_attempts": provider_attempts,
+              "global_budget_reservation_id": os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID"),
+              "coordinator_run_id": os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID"),
               "source_generated_utc": source_generated_utc,
               "rolling_spine_sha256": spine_sha256,
               "fixture_id_set_sha256": fixture_id_set_sha256,

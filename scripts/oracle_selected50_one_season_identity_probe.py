@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 
 OUT = Path("oracle-selected50-one-season-identity-probe")
 OUT.mkdir(exist_ok=True)
@@ -32,8 +33,17 @@ key = os.environ.get("FOOTYSTATS_API_KEY", "").strip()
 if not key:
     raise SystemExit("FOOTYSTATS_API_KEY secret missing; zero requests made.")
 
-# User-approved bounded identity investigation: exactly one request per selected season (50 total).
-# No retries, no parallel fan-out, no raw response persisted, and no key written to output.
+reservation_id=os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID", "").strip()
+coordinator_run_id=os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID", "").strip()
+if not reservation_id or not coordinator_run_id:
+    raise SystemExit("FAIL-CLOSED: shared FootyStats parent reservation/coordinator identity missing")
+budget_client=BudgetedFootyStatsClient(
+    reservation_id, coordinator_run_id,
+    workflow_name=os.environ.get("GITHUB_WORKFLOW", "Selected-50 One-Season Identity Probe")
+)
+
+# Exactly one request per selected season, routed through the shared reservation client.
+# The public GitHub registry CSV above is not FootyStats API traffic.
 allow = ("id", "comp_master_id", "parent_competition_id", "parent_id", "league_id", "competition_id",
          "name", "league_name", "competition_name", "country", "country_name", "iso", "type", "division",
          "url", "parent_url", "shortHand", "short_hand", "season", "season_name", "year",
@@ -51,7 +61,7 @@ for item in selected:
     payload = None
     try:
         req = Request(url, headers={"User-Agent": "Oracle-Selected50-Identity-Reconciliation/1.0"})
-        with urlopen(req, timeout=25) as response:
+        with budget_client.urlopen(req, timeout=25) as response:
             row["http_status"] = response.status
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
@@ -99,8 +109,14 @@ for item in selected:
     # Conservative sequential pacing; no retries.
     time.sleep(0.15)
 
+budget_client.close()
+provider_attempts=budget_client.attempt_count
+
 counts = {
     "selected_leagues": len(selected),
+    "provider_attempts": provider_attempts,
+    "global_budget_reservation_id": reservation_id,
+    "global_budget_coordinator_run_id": coordinator_run_id,
     "requests_planned": len(selected),
     "requests_attempted": sum(1 for x in results if x["http_status"] is not None or x["error_class"] is not None),
     "http_200_success": sum(1 for x in results if x["http_status"] == 200 and x["provider_success"]),

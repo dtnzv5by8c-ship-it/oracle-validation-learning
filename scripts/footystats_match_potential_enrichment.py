@@ -18,7 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import Request
+from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 
 ROOT = Path(__file__).resolve().parents[1]
 SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
@@ -111,13 +112,13 @@ def response_object(payload):
     return data
 
 
-def fetch_match_details(api_key: str, fixture_id: str):
+def fetch_match_details(api_key: str, fixture_id: str, budget_client: BudgetedFootyStatsClient):
     url = API_BASE + "?" + urlencode({"key": api_key, "match_id": fixture_id})
     request = Request(url, headers={"User-Agent": "Project-Oracle-Master-OMI/1.0"})
     last_error = None
     for attempt in range(4):
         try:
-            with urlopen(request, timeout=60) as response:
+            with budget_client.urlopen(request, timeout=60) as response:
                 payload = json.loads(response.read().decode("utf-8"))
                 received = datetime.now(timezone.utc)
                 return response_object(payload), received, int(getattr(response, "status", 200))
@@ -306,6 +307,12 @@ def main():
     api_key = norm(os.environ.get("FOOTYSTATS_API_KEY"))
     if not api_key:
         raise SystemExit("FAIL-CLOSED: FOOTYSTATS_API_KEY is not configured")
+    reservation_id = norm(os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID"))
+    coordinator_run_id = norm(os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID"))
+    if not reservation_id or not coordinator_run_id:
+        raise SystemExit("FAIL-CLOSED: shared FootyStats parent reservation/coordinator identity missing")
+    budget_client = BudgetedFootyStatsClient(reservation_id, coordinator_run_id)
+
     for path in (SPINE, MANIFEST, MI):
         if not path.is_file() or path.stat().st_size == 0:
             raise SystemExit(f"FAIL-CLOSED: required current source missing: {path}")
@@ -426,7 +433,7 @@ def main():
                     missing_by_field[field] += 1
         else:
             try:
-                data, received, http_status = fetch_match_details(api_key, fixture_id)
+                data, received, http_status = fetch_match_details(api_key, fixture_id, budget_client)
                 record, direct_count, missing_count, _ = classify_match_response(
                     fixture, data, received, http_status, spine_sha, fixture_set_sha, period_id
                 )
@@ -486,8 +493,12 @@ def main():
                 flush=True,
             )
         if index < len(spine_ids) and not reused_this_row:
-            # Keep request volume below the documented 1,800 requests/hour plan limit.
+            # Quota is governed by the global durable reservation client, not a local
+            # requests-per-hour delay or per-workflow request counter.
             time.sleep(2.05)
+
+    budget_client.close()
+    total_calls = budget_client.attempt_count
 
     temp_path = MI.with_suffix(".match-potential.tmp")
     with temp_path.open("w", encoding="utf-8", newline="") as stream:
@@ -581,6 +592,8 @@ def main():
         "provider": "FootyStats",
         "endpoint": "GET https://api.football-data-api.com/match?match_id=<exact_fixture_id>",
         "provider_calls_made": total_calls,
+        "global_budget_reservation_id": reservation_id,
+        "global_budget_coordinator_run_id": coordinator_run_id,
         "exact_fixture_identity_cache_rows_reused": reused,
         "api_request_rows": total_calls,
         "persistent_cache_rows": len(cache_output_rows),
