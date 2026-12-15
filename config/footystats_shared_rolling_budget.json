@@ -2156,7 +2156,7 @@
       "workflow_run_id": "49561522181"
     }
   ],
-  "integrity_sha256": "dbdd39d026d218a94025acefd6ea183d3ecc41909dadbbca26dfdecdc16d7706",
+  "integrity_sha256": "39bb65e99fe837cd74704a27c76c30f2c4f499bc353388fbdbbbf67c60ba742f",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2194,6 +2194,14 @@
       "applied_at_utc": "2026-12-15T14:21:12.161674Z",
       "result": {
         "block_id": "ac204549-0863-4960-be49-9625dcd6f21c",
+        "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "reserved_attempts": 25
+      }
+    },
+    "reserve-block:f2361d0a-d477-443a-8122-72a44be1cdc9": {
+      "applied_at_utc": "2026-12-15T14:22:26.076242Z",
+      "result": {
+        "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
         "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
         "reserved_attempts": 25
       }
@@ -2398,6 +2406,15 @@
           "settled_event_ids_sha256": "e6c0a5ac57a0eeac58606566a5b8383d89d41d1738ae0885ead990c04bd920f9",
           "status": "SETTLED"
         },
+        "f2361d0a-d477-443a-8122-72a44be1cdc9": {
+          "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+          "child_run_id": "49561522181",
+          "child_workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+          "created_at_utc": "2026-12-15T14:22:26.076242Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "f4adb31a-df6a-4ea1-875a-ff622b171a96": {
           "block_id": "f4adb31a-df6a-4ea1-875a-ff622b171a96",
           "child_run_id": "49561522181",
@@ -2429,7 +2446,7 @@
       "max_attempts": 1349,
       "owner_run_id": "49561475952",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1174,
+      "remaining_attempts": 1149,
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
       "settled_attempts": 175,
       "status": "ACTIVE"
@@ -2437,5 +2454,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:22:24.667081Z"
+  "updated_at_utc": "2026-12-15T14:22:26.076242Z"
 }
