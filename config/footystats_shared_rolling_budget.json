@@ -5001,7 +5001,7 @@
       "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "cc581fe7f0cd5728f74972138525d5bab47e15da0f61b6f120ef5066419923f3",
+  "integrity_sha256": "7aaa142b5e7ce8497e10713ae65514c78ea15d28667c269f3bc7be3dbe2b50a6",
   "operations": {
     "reserve-block:0a8d1506-65bc-4d54-8003-38356db62cbc": {
       "applied_at_utc": "2026-12-15T14:53:58.698503Z",
@@ -5016,6 +5016,14 @@
       "result": {
         "block_id": "0dd04f48-47c7-4044-8464-0869ede345a2",
         "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "reserved_attempts": 25
+      }
+    },
+    "reserve-block:1ac09c1f-34f6-46d8-b54b-de1e13740a02": {
+      "applied_at_utc": "2026-12-15T14:55:55.517450Z",
+      "result": {
+        "block_id": "1ac09c1f-34f6-46d8-b54b-de1e13740a02",
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
         "reserved_attempts": 25
       }
     },
@@ -5439,6 +5447,15 @@
           "settled_event_ids_sha256": "5d66615b47abcd1dc5e9512b945015c9f778ce80552877d5229bad796c15fefa",
           "status": "SETTLED"
         },
+        "1ac09c1f-34f6-46d8-b54b-de1e13740a02": {
+          "block_id": "1ac09c1f-34f6-46d8-b54b-de1e13740a02",
+          "child_run_id": "49568304789",
+          "child_workflow": "Oracle Public Fixture Actuals Integrity",
+          "created_at_utc": "2026-12-15T14:55:55.517450Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "27141062-4074-4610-a31c-4fe2fbce5a9f": {
           "block_id": "27141062-4074-4610-a31c-4fe2fbce5a9f",
           "child_run_id": "49568304789",
@@ -5542,7 +5559,7 @@
       "max_attempts": 1162,
       "owner_run_id": "49568208878",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 937,
+      "remaining_attempts": 912,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
       "settled_attempts": 225,
       "status": "ACTIVE"
@@ -5729,5 +5746,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:55:53.358786Z"
+  "updated_at_utc": "2026-12-15T14:55:55.517450Z"
 }
