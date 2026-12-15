@@ -20,6 +20,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request
 from scripts.footystats_shared_budget import BudgetedFootyStatsClient
+from scripts.validate_omi_active_scope import validate_active_scope
 
 ROOT = Path(__file__).resolve().parents[1]
 SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
@@ -320,6 +321,10 @@ def main():
     spine = load_rows(SPINE)
     intelligence = load_rows(MI)
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    try:
+        validate_active_scope(manifest)
+    except ValueError as exc:
+        raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
     if int(manifest.get("governed_leagues") or 0) != 50:
         raise SystemExit("FAIL-CLOSED: report universe is not 50 leagues")
     if int(manifest.get("fixture_rows") or 0) != len(spine) or len(spine) == 0:
