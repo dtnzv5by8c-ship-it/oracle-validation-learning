@@ -1130,3 +1130,16 @@ All saved prompts include the N3 checkpoint and current A:KB / lifecycle rules. 
 ### Canonical next step
 - Nolan reviews the archived N3 workbook and sends feedback. No user action is currently required.
 - Before every future continuation read `docs/master_omi/N3_RELEASE_LOCK_2026-12-12.md`, then this living handover and `MASTER_OMI_START_HERE.md`; current N3 must not be reconstructed from scratch.
+
+
+## 41. 15 December 2026 — FootyStats-only provider cutover
+
+- Nolan explicitly confirmed OpenFoot is no longer used. FootyStats is now the sole approved active provider for fixture refreshes and current intelligence. This supersedes earlier OpenFoot validation, comparison and fallback instructions. Historical OpenFoot artifacts remain archival only.
+- Public repository baseline inspected: `1fdf23930252db57dc225aa75385022ab241d3ab` (`dtnzv5by8c-ship-it/oracle-validation-learning` only). No private repository access.
+- Current approved producer: `.github/workflows/oracle-50league-upcoming-mi-build.yml` (Oracle 50-League Upcoming Fixture + MI Build). It requires exact start/end dates and an explicit per-run `max_api_requests` value. That per-run counter is not the shared global rolling-hour controller.
+- Retired OpenFoot workflows are being removed from the active default-branch path: `openfoot-27-league-coverage.yml`, `openfoot-target-competition-audit.yml`, and `oracle-50-league-live-fixture-source-validation.yml`. The old audit scripts remain for traceability but are guarded to exit before network access.
+- Current locked report ID remains `OMI-2026-12-04_2026-12-16`, 4–16 December UTC inclusive, 50 leagues, 533 exact provider Fixture IDs. Its source generation is 4 Dec 2026 22:31:22 UTC and is stale against the 60-minute freshness SLA. The separate 565-row generation has 32 out-of-cohort IDs and cannot replace or be fuzzy-trimmed into the locked cohort.
+- N3 remains the only available controlled workbook: `OMI Report 12 Dec 2026 INTERIM STALE N3.xlsx`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`, 533/533 IDs, independently QA-passed for interim analysis only. It is not fresh, production-certified or betting-certified.
+- Live automation registry checked 15 Dec 2026: Build & Forecast V3, Signal & Forecast Validation V3, and Master OMI Artifact QA V3 are all PAUSED. Their stored runs are not evidence of a current fresh build. Keep paused until a safe provider route and quota guard are certified.
+- No FootyStats or OpenFoot requests were made in this cutover review. Do not dispatch the FootyStats producer until a shared, race-safe numerical ledger/reservation controller covers every direct provider caller and is independently certified. Limits: 1,500 actual HTTP attempts maximum per rolling 60 minutes; operate at 1,350 and reserve 150; respect any lower provider-account capacity.
+- Next engineering priority: implement and certify that controller. Then dispatch only the FootyStats producer for an explicitly approved exact window, reconcile same-generation IDs, rebuild all current intelligence, export, independently QA the actual XLSX and update this handover with evidence.
