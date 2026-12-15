@@ -2301,7 +2301,7 @@
       "workflow_run_id": "49566097537"
     }
   ],
-  "integrity_sha256": "2efe655093b24c250bcd8784c0c4137eec3b3af68829c4b61851f69c8245c9dc",
+  "integrity_sha256": "cb5b3536988da8edc773f92ad42751cebdf661879e2f9f832316f2804258a80b",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2381,6 +2381,15 @@
         "block_id": "f97ef09e-9478-4b74-9800-c31d27c4326a",
         "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
         "reserved_attempts": 25
+      }
+    },
+    "reserve-parent:195594e4-3234-4595-a3ad-77a19b251c1a": {
+      "applied_at_utc": "2026-12-15T14:51:51.118521Z",
+      "result": {
+        "lease_expires_at_utc": "2026-12-16T04:51:51.118521Z",
+        "max_attempts": 1162,
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+        "safe_available_before_reservation": 1162
       }
     },
     "reserve-parent:6e7899fc-3e49-4407-b6b8-316c66b0ee09": {
@@ -2563,6 +2572,19 @@
     "verified": false
   },
   "reservations": {
+    "195594e4-3234-4595-a3ad-77a19b251c1a": {
+      "blocks": {},
+      "created_at_utc": "2026-12-15T14:51:51.118521Z",
+      "kind": "PARENT_RUN",
+      "lease_expires_at_utc": "2026-12-16T04:51:51.118521Z",
+      "max_attempts": 1162,
+      "owner_run_id": "49568208878",
+      "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
+      "remaining_attempts": 1162,
+      "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "settled_attempts": 0,
+      "status": "ACTIVE"
+    },
     "6e7899fc-3e49-4407-b6b8-316c66b0ee09": {
       "blocks": {},
       "created_at_utc": "2026-12-15T14:16:21.067561Z",
@@ -2745,5 +2767,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:45:00Z"
+  "updated_at_utc": "2026-12-15T14:51:51.118521Z"
 }
