@@ -2154,9 +2154,105 @@
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
       "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
       "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "da567b4a-633f-469c-9e67-922691f84e6d",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:27.768743Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "0e5daa9b-9f9a-4738-9267-08cc610a424b",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:28.119879Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "5b4ed9ba-047f-4b45-a334-4c28db108669",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:28.407074Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "820b458a-4bb0-4ef9-98b6-15ba191b71e0",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:28.703224Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "23d5860c-c762-4d16-98d0-96b32f8468b0",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:29.017396Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "29cc64ea-b0bd-4af0-9061-941c48270b2a",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:29.359669Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "2723c074-15a7-4b89-96cf-d6050c5923eb",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:29.709697Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "e2605eb2-a211-44c5-87cb-40529e0eaca2",
+      "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+      "endpoint": "/league-matches",
+      "http_status": 200,
+      "occurred_at_utc": "2026-12-15T14:22:30.017886Z",
+      "outcome": "HTTP_RESPONSE",
+      "provider": "FootyStats",
+      "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+      "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
+      "workflow_run_id": "49561522181"
     }
   ],
-  "integrity_sha256": "39bb65e99fe837cd74704a27c76c30f2c4f499bc353388fbdbbbf67c60ba742f",
+  "integrity_sha256": "c37e9db05f8fc3d7e48ceb91ba948e49fdc794d3b66f53984f2fb4866391adbe",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2282,6 +2378,15 @@
         "attempts": 25,
         "block_id": "ac204549-0863-4960-be49-9625dcd6f21c",
         "released_unused": 0,
+        "status": "SETTLED"
+      }
+    },
+    "settle-block:f2361d0a-d477-443a-8122-72a44be1cdc9": {
+      "applied_at_utc": "2026-12-15T14:22:33.587504Z",
+      "result": {
+        "attempts": 8,
+        "block_id": "f2361d0a-d477-443a-8122-72a44be1cdc9",
+        "released_unused": 17,
         "status": "SETTLED"
       }
     },
@@ -2413,7 +2518,10 @@
           "created_at_utc": "2026-12-15T14:22:26.076242Z",
           "events": [],
           "reserved_attempts": 25,
-          "status": "ACTIVE"
+          "settled_at_utc": "2026-12-15T14:22:33.587504Z",
+          "settled_attempts": 8,
+          "settled_event_ids_sha256": "a5ffa3350a724ca1c46c2ffb4c1b50ca0aefe7b7a48387d452ce1fec16bb2086",
+          "status": "SETTLED"
         },
         "f4adb31a-df6a-4ea1-875a-ff622b171a96": {
           "block_id": "f4adb31a-df6a-4ea1-875a-ff622b171a96",
@@ -2446,13 +2554,13 @@
       "max_attempts": 1349,
       "owner_run_id": "49561475952",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1149,
+      "remaining_attempts": 1166,
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
-      "settled_attempts": 175,
+      "settled_attempts": 183,
       "status": "ACTIVE"
     }
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:22:26.076242Z"
+  "updated_at_utc": "2026-12-15T14:22:33.587504Z"
 }
