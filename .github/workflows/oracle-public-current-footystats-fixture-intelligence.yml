@@ -25,7 +25,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
-    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
