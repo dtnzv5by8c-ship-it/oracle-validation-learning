@@ -413,3 +413,9 @@ Canonical lock and full gap register: `docs/master_omi/N3_RELEASE_LOCK_2026-12-1
 Additional date-scope blocker: the current producer is upcoming-only and excludes kickoffs at or before generation time. Since 11–14 December are already past, it cannot by itself create the complete 11–23 December cohort. A validated exact-ID past-actuals lane and future pre-match lane are required; never use post-kickoff retrievals as pre-match captures.
 
 Full evidence, owner actions and release criteria: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\` and handover Section 42. User action currently NONE. All three existing Oracle automations remain paused.
+
+## 15 December 2026 — latest live status
+
+Live main HEAD: 8bb212aa2dfa324e15a301dc4ee5f23b4f7391ba. New reporting period remains OMI-2026-12-11_2026-12-23; 50 leagues; FootyStats only. Shared budget ledger file absent, budget NOT CERTIFIED, provider dispatch BLOCKED. The one-click coordinator still contains legacy 500 cap; producer remains upcoming-only and omits past kickoffs. All three scheduled tasks remain paused (Builder/QA latest stored runs failed 12 Dec, Signal completed 14 Dec). No provider calls or workflow runs were initiated.
+
+Optional user input: offline FootyStats results export for 11–14 Dec with Fixture IDs, ordered Team IDs, league-season IDs, kickoff UTC, final status, scores and export/retrieval provenance. Actuals only; not pre-match features. Full next steps are in handover Section 43 and the 15 Dec preflight report.
