@@ -39,23 +39,6 @@
   "created_at_utc": "2026-12-15T11:36:50Z",
   "events": [
     {
-      "attempt_id": "bootstrap-probe-49557448425-attempt-1",
-      "block_id": "SINGLE_ATTEMPT_BOOTSTRAP_PROBE_49557448425",
-      "bootstrap_exception": true,
-      "endpoint": "/league-list",
-      "http_status": 200,
-      "occurred_at_utc": "2026-12-15T14:00:33.815601Z",
-      "outcome": "HTTP_RESPONSE",
-      "provider": "FootyStats",
-      "request_limit": 1800,
-      "request_remaining": 1800,
-      "reservation_id": "USER_APPROVED_BOOTSTRAP_PROBE_49557448425",
-      "selected_competitions_returned": 48,
-      "user_authorised": true,
-      "workflow": "FootyStats — One-Request Quota Bootstrap Diagnostic",
-      "workflow_run_id": "49557448425"
-    },
-    {
       "attempt_id": "39bfb0bc-f08b-4223-98db-cc204e9306db",
       "block_id": "f97ef09e-9478-4b74-9800-c31d27c4326a",
       "endpoint": "/league-list",
@@ -5421,7 +5404,7 @@
       "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "a1b093c7d0a3ebc6c8e2c3f84f8c3104985531f7da24636e289f064bb28a8a27",
+  "integrity_sha256": "90ecf6d0ae7228efdf22e80271e8727a8249cf6a6fbfd058ed35af6fc2e8ccc2",
   "operations": {
     "reserve-block:0a8d1506-65bc-4d54-8003-38356db62cbc": {
       "applied_at_utc": "2026-12-15T14:53:58.698503Z",
@@ -5825,6 +5808,15 @@
         "status": "SETTLED"
       }
     },
+    "settle-parent:195594e4-3234-4595-a3ad-77a19b251c1a": {
+      "applied_at_utc": "2026-12-15T15:17:27.373648Z",
+      "result": {
+        "released_unused_attempts": 902,
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+        "settled_attempts": 260,
+        "status": "SETTLED"
+      }
+    },
     "settle-parent:6e7899fc-3e49-4407-b6b8-316c66b0ee09": {
       "applied_at_utc": "2026-12-15T14:17:15Z",
       "result": {
@@ -6020,10 +6012,11 @@
       "max_attempts": 1162,
       "owner_run_id": "49568208878",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 902,
+      "remaining_attempts": 0,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+      "settled_at_utc": "2026-12-15T15:17:27.373648Z",
       "settled_attempts": 260,
-      "status": "ACTIVE"
+      "status": "SETTLED"
     },
     "6e7899fc-3e49-4407-b6b8-316c66b0ee09": {
       "blocks": {},
@@ -6207,5 +6200,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:56:29.556632Z"
+  "updated_at_utc": "2026-12-15T15:17:27.373648Z"
 }
