@@ -40,5 +40,13 @@
   "scope_updated_by": "Nolan — explicit instruction to proceed using the 48 selected leagues",
   "selection_change_rule": "The 48-league active scope is approved for this reporting cycle. A change to the active 48 or an expansion toward the full 50 requires explicit user instruction and an updated selected-league reconciliation.",
   "dispatch_authorization_source": "Nolan explicit instruction on 2026-12-15 to make an assumption, run a test and proceed to completion.",
-  "dispatch_authorized_at_utc": "2026-12-15T14:06:00Z"
+  "dispatch_authorized_at_utc": "2026-12-15T14:06:00Z",
+  "match_potential_live_fetch_allowed": false,
+  "match_potential_live_fetch_blocker": "The FootyStats Match Details /match endpoint returned HTTP 500 in the 260-request actuals audit on 2026-12-15. For this reporting cycle, reuse only persisted cache rows with exact Fixture ID, ordered team IDs, league-season ID, exact kickoff and strict pre-kickoff retrieval. Mark all non-cached match-potential fields unavailable; do not requery.",
+  "match_potential_outage_evidence": {
+    "workflow_run_id": 49569299068,
+    "endpoint": "/match",
+    "http_status": 500,
+    "failed_attempts": 260
+  }
 }
