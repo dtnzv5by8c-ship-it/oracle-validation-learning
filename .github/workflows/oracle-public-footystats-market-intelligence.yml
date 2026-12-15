@@ -134,9 +134,15 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
+          from scripts.footystats_shared_budget import BudgetedFootyStatsClient
           import pandas as pd
 
           API=os.environ["FOOTYSTATS_API_KEY"]
+          budget_client=BudgetedFootyStatsClient(
+              os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID",""),
+              os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID",""),
+              workflow_name=os.environ.get("GITHUB_WORKFLOW","Oracle Public FootyStats Market Intelligence")
+          )
           OUT=Path("footystats_market_intelligence")
           OUT.mkdir(parents=True,exist_ok=True)
           wb_path=next(Path("source").glob("*.xlsx"))
@@ -161,7 +167,7 @@ jobs:
               last=None
               for attempt in range(3):
                   try:
-                      with urlopen(req,timeout=45) as r:
+                      with budget_client.urlopen(req,timeout=45) as r:
                           payload=json.loads(r.read().decode("utf-8"))
                       if payload.get("success") is not True:
                           raise RuntimeError(f"{path}: provider success=false")
@@ -449,8 +455,13 @@ jobs:
 
           out_df=pd.DataFrame(rows)
           out_df.to_csv(OUT/"footystats_ppg_fixture_evidence.csv",index=False)
+          budget_client.close()
+          provider_attempts=budget_client.attempt_count
           summary={
               "generated_utc":datetime.now(timezone.utc).isoformat(),
+              "provider_attempts":provider_attempts,
+              "global_budget_reservation_id":os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID"),
+              "coordinator_run_id":os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID"),
               "source_master_omi_run_id":os.environ["SOURCE_RUN_ID"],
               "source_master_omi_head_sha":os.environ["SOURCE_HEAD_SHA"],
               "source_master_omi_created_at":os.environ["SOURCE_CREATED_AT"],
