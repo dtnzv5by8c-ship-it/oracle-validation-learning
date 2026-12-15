@@ -50,6 +50,7 @@ jobs:
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
+          from scripts.master_omi_temporal_lanes import exact_provider_fixture_identity
 
           API = os.environ["FOOTYSTATS_API_KEY"]
           budget_client=BudgetedFootyStatsClient(
@@ -82,13 +83,14 @@ jobs:
           if len(set(fixture_ids)) != expected_ids:
               raise SystemExit(f"FAIL: manifest/spine Fixture-ID count mismatch: manifest={expected_ids} spine={len(set(fixture_ids))}")
           source_dt = datetime.fromisoformat(source_generated_utc.replace("Z","+00:00"))
+          temporal_lanes={str(r.get("temporal_data_lane") or "") for r in spine}
+          if not temporal_lanes.issubset({"HISTORICAL_ACTUALS_ONLY","PREMATCH_CAPTURED_BEFORE_KICKOFF"}):
+              raise SystemExit("FAIL: current spine contains an unknown temporal data lane: "+str(sorted(temporal_lanes)))
           for r in spine:
               kickoff = str(r.get("kickoff_utc","")).strip()
               if not kickoff:
                   raise SystemExit(f"FAIL: missing kickoff_utc for Fixture ID {r.get('fixture_id')}")
-              kdt = datetime.fromisoformat(kickoff.replace("Z","+00:00"))
-              if kdt <= source_dt:
-                  raise SystemExit(f"FAIL: rolling spine contains past/non-future kickoff: {r.get('fixture_id')} kickoff={kickoff} generated={source_generated_utc}")
+              datetime.fromisoformat(kickoff.replace("Z","+00:00"))
 
           def norm(value):
               value = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
@@ -275,7 +277,9 @@ jobs:
                       datetime.fromtimestamp(float(kickoff_unix), tz=timezone.utc).isoformat()
                       if kickoff_unix is not None else ""
                   )
-                  status_counts[status] += 1
+                  exact_ok, exact_reason = exact_provider_fixture_identity(r,m)
+                  admitted_status=status if exact_ok else "UNVERIFIED_EXACT_PROVIDER_IDENTITY_OR_KICKOFF_MISMATCH"
+                  status_counts[admitted_status] += 1
                   output.append({
                       **r,
                       "provider": "FootyStats",
@@ -289,8 +293,8 @@ jobs:
                       "provider_status": m.get("status"),
                       "provider_kickoff_utc": kickoff_utc,
                       "provider_kickoff_unix": kickoff_unix,
-                      "identity_status": status,
-                      "identity_reason": identity_reason,
+                      "identity_status": admitted_status,
+                      "identity_reason": identity_reason if exact_ok else exact_reason,
                   })
                   continue
               if id_candidates and status == "AMBIGUOUS_PROVIDER_FIXTURE_ID":
