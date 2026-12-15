@@ -62,11 +62,11 @@ jobs:
           from concurrent.futures import ThreadPoolExecutor,as_completed
           from datetime import datetime,timezone,timedelta
           from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path.cwd()))
           from urllib.parse import urlencode
           from urllib.request import Request
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
-          import sys
-          sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
           from scripts.footystats_team_stats import flatten_team_stats, get_team_stat
           from scripts.footystats_prematch_state import summarize_team_history
