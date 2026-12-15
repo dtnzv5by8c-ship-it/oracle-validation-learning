@@ -78,6 +78,37 @@ def make_events(reservation_id, block_id, n, at=NOW):
     } for i in range(n)]
 
 
+def assumed_active_store(account_limit=1800, baseline_attempts=0):
+    ledger = new_ledger(
+        provider_account_limit=account_limit,
+        provider_account_limit_verified=True,
+        provider_usage_baseline_attempts=baseline_attempts,
+        provider_usage_baseline_verified=False,
+        provider_usage_baseline_at=NOW,
+        provider_usage_baseline_source="Nolan-authorised zero non-Oracle usage assumption; bounded probe receipt 49557448425.",
+        provider_usage_baseline_assumption_approved=True,
+        provider_usage_baseline_assumption_note="User explicitly directed on 2026-12-15 to make an operational assumption and run a bounded test; not provider-verified.",
+        now=NOW,
+    )
+    activate_ledger(
+        ledger,
+        evidence={
+            "provider_account_limit_verified": True,
+            "provider_usage_baseline_verified": False,
+            "provider_usage_baseline_assumption_approved": True,
+            "all_provider_callers_routed": True,
+            "all_provider_jobs_share_queue": True,
+            "atomic_cas_test_passed": True,
+            "crash_recovery_test_passed": True,
+            "rolling_boundary_test_passed": True,
+            "independent_bypass_audit_passed": True,
+            "integration_tests_passed": True,
+        },
+        now=NOW,
+    )
+    return MemoryLedgerStore(ledger)
+
+
 class FootyStatsSharedBudgetTests(unittest.TestCase):
     def test_policy_is_exactly_1500_1350_150(self):
         self.assertEqual(HARD_LIMIT, 1500)
@@ -95,6 +126,40 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         with self.assertRaises(BudgetError):
             activate_ledger(ledger, evidence={"provider_account_limit_verified": True}, now=NOW)
         self.assertEqual(ledger["status"], "NOT_CERTIFIED")
+
+    def test_user_authorised_assumption_mode_is_explicit_and_keeps_baseline_unverified(self):
+        store = assumed_active_store(baseline_attempts=0)
+        ledger, _ = store.read()
+        self.assertEqual(ledger["status"], "ACTIVE")
+        self.assertIs(ledger["provider_usage_baseline"]["verified"], False)
+        self.assertIs(ledger["provider_usage_baseline"]["assumption_approved"], True)
+        self.assertIs(ledger["activation_evidence"]["provider_usage_baseline_assumption_approved"], True)
+        self.assertEqual(available_attempts(ledger, NOW), 1350)
+
+    def test_assumption_mode_counts_the_one_request_probe_in_rolling_usage(self):
+        store = assumed_active_store(baseline_attempts=0)
+        ledger, version = store.read()
+        ledger["events"] = make_events(
+            "BOOTSTRAP_QUOTA_PROBE_49557448425",
+            "BOOTSTRAP_SINGLE_ATTEMPT_49557448425",
+            1,
+            at=NOW,
+        )
+        seal_ledger(ledger)
+        store.write(ledger, version)
+        ledger, _ = store.read()
+        self.assertEqual(rolling_usage(ledger, NOW), 1)
+        self.assertEqual(available_attempts(ledger, NOW), 1349)
+
+    def test_assumed_baseline_requires_matching_activation_approval(self):
+        store = assumed_active_store()
+        ledger, version = store.read()
+        ledger["activation_evidence"]["provider_usage_baseline_assumption_approved"] = False
+        seal_ledger(ledger)
+        store.write(ledger, version)
+        ledger, _ = store.read()
+        with self.assertRaisesRegex(BudgetError, "no matching activation approval"):
+            available_attempts(ledger, NOW)
 
     def test_available_capacity_preserves_the_150_attempt_reserve(self):
         store = active_store()
