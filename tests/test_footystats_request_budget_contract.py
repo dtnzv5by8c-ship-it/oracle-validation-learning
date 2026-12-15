@@ -91,6 +91,38 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('"provider_quota_observations":provider_quota_observations', self.source)
         self.assertNotIn('url":url', self.source)
 
+    def test_all_provider_children_are_guarded_by_the_shared_parent_reservation(self):
+        workflows = (
+            ".github/workflows/oracle-footystats-form-rebuild.yml",
+            ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
+            ".github/workflows/oracle-public-selected50-current-gap-probe.yml",
+            ".github/workflows/footystats-selected50-catalogue-resolver.yml",
+            ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
+            ".github/workflows/oracle-50league-upcoming-mi-build.yml",
+            ".github/workflows/oracle-public-fixture-reconciliation.yml",
+            ".github/workflows/oracle-public-footystats-market-intelligence.yml",
+            ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml",
+        )
+        for relative_path in workflows:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertNotIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", source, relative_path)
+            self.assertIn("inputs.budget_reservation_id != ''", source, relative_path)
+            self.assertIn("inputs.coordinator_run_id != ''", source, relative_path)
+            self.assertIn("BudgetedFootyStatsClient", source, relative_path)
+
+    def test_one_request_bootstrap_receipt_is_recorded_and_probe_workflow_is_retired(self):
+        probe_workflow = ROOT / ".github" / "workflows" / "oracle-footystats-one-request-quota-probe.yml"
+        receipt_path = ROOT / "reports" / "provider_quota_probe" / "ONE_REQUEST_BOOTSTRAP_RECEIPT.json"
+        self.assertFalse(probe_workflow.exists())
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        self.assertEqual(receipt["result_status"], "PASS_48_SELECTED_LEAGUES_AND_QUOTA_METADATA_CAPTURED")
+        self.assertEqual(receipt["provider_attempts"], 1)
+        self.assertEqual(receipt["retry_cap"], 0)
+        self.assertEqual(receipt["selected_competitions_returned"], 48)
+        self.assertEqual(receipt["request_limit"], "1800")
+        self.assertFalse(receipt["api_key_saved"])
+        self.assertFalse(receipt["raw_provider_payload_saved"])
+
     def test_parent_capacity_is_settled_only_after_all_stages_succeed(self):
         stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
         settle = self.coordinator.index("settle_parent_reservation(")
