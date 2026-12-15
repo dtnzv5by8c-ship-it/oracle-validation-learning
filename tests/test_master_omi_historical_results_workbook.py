@@ -87,7 +87,7 @@ def build_bundle(root: Path, results=None, release_ready=True):
         "window_end": period["report_end_date"],
         "governed_leagues": 50,
         "provider": "FootyStats",
-        "candidate_rows": 1,
+        "candidate_fixture_rows": 1,
         "candidate_manifest_sha256": hashlib.sha256(candidate_manifest_path.read_bytes()).hexdigest(),
         "candidate_csv_sha256": candidate_manifest["candidate_csv_sha256"],
         "result_csv_sha256": hashlib.sha256(results_path.read_bytes()).hexdigest(),
