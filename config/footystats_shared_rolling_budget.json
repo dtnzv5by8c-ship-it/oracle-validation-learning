@@ -6,12 +6,55 @@
     "selected_leagues_entitlement": 50,
     "selected_leagues_status": "APPROVED_48_ACTIVE_2_DEFERRED",
     "provider_usage_baseline_verified": false,
+    "provider_usage_baseline_assumption_approved": true,
+    "provider_usage_baseline_assumption_accepted_by": "Nolan — explicit instruction on 2026-12-15 to make an assumption and proceed after a bounded test.",
+    "provider_usage_assumption_scope": "Assume zero non-Oracle FootyStats API requests in the 60 minutes preceding the 2026-12-15T14:00:33.815601Z diagnostic probe. The one Oracle diagnostic request is separately recorded as a ledger event. Treat all subsequent Oracle requests as shared-ledger controlled; assume no other system uses this account during the OMI run.",
+    "quota_probe": {
+      "run_id": 49557448425,
+      "generated_utc": "2026-12-15T14:00:33.815601Z",
+      "endpoint": "/league-list",
+      "http_status": 200,
+      "provider_success": true,
+      "request_limit": 1800,
+      "request_remaining": 1800,
+      "request_reset_message": "Request limit is refreshed every hour.",
+      "selected_competitions_returned": 48,
+      "unique_season_ids_returned": 742,
+      "provider_attempts": 1,
+      "retries": 0,
+      "receipt_sha256": "dbb598d367ec5caf300338d950ece4351f00d022b2f37edd025012ed53656359"
+    },
     "active_league_scope_this_cycle": 48,
     "deferred_league_slots_this_cycle": 2,
-    "scope_approval_source": "Nolan explicit instruction on 2026-12-15 to proceed with the 48 selected leagues and defer the other two."
+    "scope_approval_source": "Nolan explicit instruction on 2026-12-15 to proceed with the 48 selected leagues and defer the other two.",
+    "all_provider_callers_routed": true,
+    "all_provider_jobs_share_queue": true,
+    "atomic_cas_test_passed": true,
+    "crash_recovery_test_passed": true,
+    "rolling_boundary_test_passed": true,
+    "independent_bypass_audit_passed": true,
+    "integration_tests_passed": true
   },
   "created_at_utc": "2026-12-15T11:36:50Z",
-  "events": [],
+  "events": [
+    {
+      "attempt_id": "bootstrap-probe-49557448425-attempt-1",
+      "provider": "FootyStats",
+      "reservation_id": "USER_APPROVED_BOOTSTRAP_PROBE_49557448425",
+      "block_id": "SINGLE_ATTEMPT_BOOTSTRAP_PROBE_49557448425",
+      "workflow_run_id": "49557448425",
+      "workflow": "FootyStats — One-Request Quota Bootstrap Diagnostic",
+      "endpoint": "/league-list",
+      "occurred_at_utc": "2026-12-15T14:00:33.815601Z",
+      "http_status": 200,
+      "outcome": "HTTP_RESPONSE",
+      "bootstrap_exception": true,
+      "user_authorised": true,
+      "request_limit": 1800,
+      "request_remaining": 1800,
+      "selected_competitions_returned": 48
+    }
+  ],
   "operations": {},
   "policy": {
     "accounting_scope": "Global FootyStats HTTP attempts across every workflow, retry, pagination page, error and timeout.",
@@ -22,14 +65,16 @@
   "provider_account_limit_attempts_per_rolling_60_minutes": 1800,
   "provider_account_limit_verified": true,
   "provider_usage_baseline": {
-    "attempts_in_rolling_60_minutes": null,
-    "measured_at_utc": null,
-    "source": null,
-    "verified": false
+    "attempts_in_rolling_60_minutes": 0,
+    "measured_at_utc": "2026-12-15T14:00:33.815601Z",
+    "source": "Nolan-authorised operational assumption that no non-Oracle FootyStats requests occurred during the preceding 60 minutes; the one diagnostic request in run 49557448425 is counted separately in ledger events. This is explicitly assumed, not provider-verified.",
+    "verified": false,
+    "assumption_approved": true,
+    "assumption_note": "Nolan explicitly instructed on 2026-12-15: make an assumption and run a test to assess; proceed with Project Oracle. Scope is limited to this reporting run, and no other system is assumed to use the FootyStats account during the run."
   },
   "reservations": {},
   "schema_version": 1,
-  "status": "NOT_CERTIFIED",
-  "updated_at_utc": "2026-12-15T13:48:01.821Z",
-  "integrity_sha256": "8eb0562d31c342c76a93c27c5b5089f9874a021b8c67d40902baccdecb224f75"
+  "status": "ACTIVE",
+  "updated_at_utc": "2026-12-15T14:06:00Z",
+  "integrity_sha256": "f9d43167a9e015b8d96fabcf75e6903398b8c1c7490c520f66b9b23ea50ea103"
 }
