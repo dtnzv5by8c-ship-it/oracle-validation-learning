@@ -83,7 +83,8 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn('repo_json("config/master_omi_reporting_period.json")', coordinator)
         self.assertIn('period_control.get("provider_dispatch_allowed") is True', coordinator)
         self.assertIn("BLOCKED_REPORT_PERIOD_DISPATCH_NOT_AUTHORISED", coordinator)
-        self.assertIn("provider_dispatch_allowed={period_control.get(\"provider_dispatch_allowed\")!r}", coordinator)
+        self.assertIn("provider_dispatch_allowed", coordinator)
+        self.assertIn("it must be explicitly true only after quota certification", coordinator)
 
     def test_locked_period_is_not_replaced_by_lookahead_days(self):
         producer = self.read("oracle-50league-upcoming-mi-build.yml")
