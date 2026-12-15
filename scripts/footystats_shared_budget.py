@@ -562,9 +562,14 @@ def settle_parent_reservation(
     operation_id = "settle-parent:" + reservation_id
 
     def mutate(ledger):
+        _expire_due_reservations(ledger, now)
+        _prune_rolling_events(ledger, now)
+        seal_ledger(ledger)
         parent = ledger["reservations"].get(reservation_id)
         if not parent or parent.get("status") != "ACTIVE":
             raise BudgetError("Parent reservation is missing, expired or already settled")
+        if parse_utc(parent["lease_expires_at_utc"]) <= now:
+            raise BudgetError("Parent reservation lease has expired; unused capacity cannot be settled early")
         if str(parent.get("owner_run_id")) != str(coordinator_run_id):
             raise BudgetError("Coordinator run identity does not own this parent reservation")
         active_blocks = [
