@@ -103,6 +103,11 @@ def build_team_o15_rows(
             raise ValueError("TEAM_O15_BLOCKED_DUPLICATE_OR_MISSING_FIXTURE_ID")
         seen_fixture_ids.add(fixture_id)
         kickoff = _utc(fixture.get("kickoff_utc"))
+        if _norm(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY":
+            output.append(_unavailable(
+                fixture, "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            ))
+            continue
         if kickoff is None:
             output.append(_unavailable(fixture, "FIXTURE_KICKOFF_INVALID"))
             continue
