@@ -94,6 +94,8 @@ def new_ledger(
     provider_usage_baseline_verified: bool = False,
     provider_usage_baseline_at: datetime | None = None,
     provider_usage_baseline_source: str | None = None,
+    provider_usage_baseline_assumption_approved: bool = False,
+    provider_usage_baseline_assumption_note: str | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Create a fail-closed ledger. It remains NOT_CERTIFIED until gate approval."""
@@ -116,6 +118,8 @@ def new_ledger(
             "attempts_in_rolling_60_minutes": provider_usage_baseline_attempts,
             "measured_at_utc": iso_utc(provider_usage_baseline_at) if provider_usage_baseline_at else None,
             "source": provider_usage_baseline_source,
+            "assumption_approved": bool(provider_usage_baseline_assumption_approved),
+            "assumption_note": provider_usage_baseline_assumption_note,
         },
         "events": [],
         "reservations": {},
@@ -151,22 +155,29 @@ def validate_ledger(ledger: dict) -> None:
     baseline = ledger.get("provider_usage_baseline")
     if not isinstance(baseline, dict) or not isinstance(baseline.get("verified"), bool):
         raise BudgetError("Provider usage baseline is missing or malformed")
-    if baseline["verified"]:
+    assumption_approved = baseline.get("assumption_approved", False)
+    if not isinstance(assumption_approved, bool):
+        raise BudgetError("Provider usage baseline assumption flag is invalid")
+    if baseline["verified"] and assumption_approved:
+        raise BudgetError("Provider usage baseline cannot be both verified and assumption-approved")
+    if baseline["verified"] or assumption_approved:
         baseline_attempts = baseline.get("attempts_in_rolling_60_minutes")
         if (
             isinstance(baseline_attempts, bool)
             or not isinstance(baseline_attempts, int)
             or baseline_attempts < 0
         ):
-            raise BudgetError("Verified provider usage baseline count is invalid")
+            raise BudgetError("Provider usage baseline count is invalid")
         if not account_limit_verified or account_limit is None:
-            raise BudgetError("Verified provider usage baseline requires a verified provider account limit")
+            raise BudgetError("Provider usage baseline requires a verified provider account limit")
         if baseline_attempts > account_limit:
-            raise BudgetError("Verified provider usage baseline exceeds the verified provider account limit")
+            raise BudgetError("Provider usage baseline exceeds the verified provider account limit")
         parse_utc(baseline.get("measured_at_utc", ""))
         if not str(baseline.get("source") or "").strip():
-            raise BudgetError("Verified provider usage baseline source is missing")
-    elif any(baseline.get(key) is not None for key in ("attempts_in_rolling_60_minutes", "measured_at_utc", "source")):
+            raise BudgetError("Provider usage baseline source is missing")
+        if assumption_approved and not str(baseline.get("assumption_note") or "").strip():
+            raise BudgetError("User-authorised baseline assumption requires an explicit audit note")
+    elif any(baseline.get(key) is not None for key in ("attempts_in_rolling_60_minutes", "measured_at_utc", "source", "assumption_note")):
         raise BudgetError("Unverified provider usage baseline must not carry assumed usage values")
     if ledger.get("status") not in {"NOT_CERTIFIED", "BLOCKED", "ACTIVE"}:
         raise BudgetError("Unknown ledger status")
@@ -248,8 +259,13 @@ def available_attempts(ledger: dict, now: datetime | None = None) -> int:
     if not ledger.get("provider_account_limit_verified") or not isinstance(account_limit, int):
         raise BudgetError("Provider account-side capacity is not independently verified")
     baseline = ledger.get("provider_usage_baseline") or {}
-    if baseline.get("verified") is not True:
-        raise BudgetError("Current rolling-hour provider usage baseline is not verified")
+    baseline_verified = baseline.get("verified") is True
+    baseline_assumption = baseline.get("assumption_approved") is True
+    if not (baseline_verified or baseline_assumption):
+        raise BudgetError("Current rolling-hour provider usage baseline is neither verified nor explicitly user-authorised")
+    activation = ledger.get("activation_evidence") or {}
+    if baseline_assumption and activation.get("provider_usage_baseline_assumption_approved") is not True:
+        raise BudgetError("Ledger baseline assumption has no matching activation approval")
     measured_at = parse_utc(baseline.get("measured_at_utc", ""))
     baseline_age = (now - measured_at).total_seconds()
     if baseline_age < 0:
@@ -272,7 +288,6 @@ def activate_ledger(ledger: dict, *, evidence: dict, now: datetime | None = None
     """Activate only after every independent safety and integration gate passes."""
     required = (
         "provider_account_limit_verified",
-        "provider_usage_baseline_verified",
         "all_provider_callers_routed",
         "all_provider_jobs_share_queue",
         "atomic_cas_test_passed",
@@ -288,8 +303,20 @@ def activate_ledger(ledger: dict, *, evidence: dict, now: datetime | None = None
     if not ledger.get("provider_account_limit_verified") or not isinstance(account_limit, int):
         raise BudgetError("Provider account-side capacity is not verified")
     baseline = ledger.get("provider_usage_baseline") or {}
-    if not evidence.get("provider_usage_baseline_verified") or baseline.get("verified") is not True:
-        raise BudgetError("Current rolling-hour provider usage baseline is not verified")
+    baseline_verified = (
+        evidence.get("provider_usage_baseline_verified") is True
+        and baseline.get("verified") is True
+    )
+    baseline_assumption = (
+        evidence.get("provider_usage_baseline_assumption_approved") is True
+        and baseline.get("assumption_approved") is True
+        and bool(str(baseline.get("assumption_note") or "").strip())
+    )
+    if not (baseline_verified or baseline_assumption):
+        raise BudgetError(
+            "Current rolling-hour provider usage baseline requires provider verification "
+            "or explicit user-authorised assumption evidence"
+        )
     measured_at = parse_utc(baseline.get("measured_at_utc", ""))
     activation_time = now or utc_now()
     age_seconds = (activation_time - measured_at).total_seconds()
