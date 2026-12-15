@@ -1,3 +1,22 @@
+# CURRENT ADDENDUM — 15 DECEMBER 2026, HOBBY SUBSCRIPTION CONFIRMED
+
+**Updated after live main baseline:** `865571637b8305d09ef35809da1df85feda57923`  
+**Current controlling report:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues.
+
+Nolan has confirmed that the FootyStats API subscription is **Hobby**. The official FootyStats pricing page advertises Hobby as £29.99/month, up to 50 selected leagues and 1,800 requests/hour. This updates the subscription-class information in this handover; it does not, by itself, verify the account dashboard's exact selected leagues or the current provider-side rolling-hour usage baseline.
+
+**Quota policy is unchanged:** Oracle hard ceiling 1,500 actual HTTP attempts per rolling 60 minutes; operating target 1,350; protected reserve 150. The shared controller already supports a higher provider-account limit (such as Hobby's published 1,800) while retaining Oracle's lower ceiling. No increase to Oracle's hard cap is approved or required.
+
+**Current release status remains BLOCKED:** the shared ledger branch `budget/footystats-global-ledger` is `NOT_CERTIFIED`; its provider-account limit and provider-side usage baseline remain null/unverified. The locked period config still has `provider_dispatch_allowed=false`, the guard remains off, and all three Oracle automations remain paused. No FootyStats API requests were made in this recalibration.
+
+PRs #101, #104, #105 and #106 are merged; the latest observed main-branch request-budget audit/contract run (49542342664) passed offline. This does not substitute for the outstanding account-dashboard and live-usage evidence.
+
+**Next operator input:** provide a redacted screenshot or written extract from FootyStats API account settings showing (a) active Hobby plan and actual account request limit, (b) the selected governed 50 leagues, and (c) the actual FootyStats request usage in the preceding rolling 60 minutes with observation timestamp. Completely hide the API key/token. Once received, update the ledger as verified, finish independent activation sign-off, and only then authorise the one-click pipeline for 11–23 December. Do not run provider workflows before certification.
+
+Full detail: `docs/master_omi/reliability/FOOTYSTATS_HOBBY_SUBSCRIPTION_RECALIBRATION_2026-12-15.md`.
+
+---
+
 # Project Oracle / Master OMI — Continuation Handover
 **Checkpoint date:** 15 December 2026 — superseding operational checkpoint at top; older dated sections retained as history  
 **Last live verification:** 15 December 2026 — main HEAD `04c3a050c7f68903c96bacedd3e216e6eecfe6b8`; see controlling update below  
