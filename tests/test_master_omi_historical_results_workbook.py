@@ -41,13 +41,21 @@ def build_bundle(root: Path, results=None, release_ready=True):
     candidate_manifest = {
         "status": "CANDIDATES_CAPTURED",
         "report_period_id": period["period_id"],
+        "window_start": period["report_start_date"],
+        "window_end": period["report_end_date"],
+        "as_of_utc": "2026-12-15T11:00:00Z",
         "governed_leagues": 50,
+        "provider": "FootyStats",
         "candidate_rows": 1,
         "unique_fixture_ids": 1,
         "fixture_id_set_sha256": hashlib.sha256(b"9001").hexdigest(),
         "candidate_csv_sha256": hashlib.sha256(candidates_path.read_bytes()).hexdigest(),
         "pre_match_features_included": False,
         "results_verified": False,
+        "exact_fixture_id_required": True,
+        "home_away_order_preserved": True,
+        "season_id_required": True,
+        "kickoff_utc_required": True,
     }
     candidate_manifest_path = history / "period_historical_fixture_candidates_manifest.json"
     candidate_manifest_path.write_text(json.dumps(candidate_manifest))
@@ -75,6 +83,11 @@ def build_bundle(root: Path, results=None, release_ready=True):
     result_manifest = {
         "status": "RESULTS_CAPTURED",
         "report_period_id": period["period_id"],
+        "window_start": period["report_start_date"],
+        "window_end": period["report_end_date"],
+        "governed_leagues": 50,
+        "provider": "FootyStats",
+        "candidate_rows": 1,
         "candidate_manifest_sha256": hashlib.sha256(candidate_manifest_path.read_bytes()).hexdigest(),
         "candidate_csv_sha256": candidate_manifest["candidate_csv_sha256"],
         "result_csv_sha256": hashlib.sha256(results_path.read_bytes()).hexdigest(),
@@ -83,8 +96,11 @@ def build_bundle(root: Path, results=None, release_ready=True):
         "production_prediction_eligible": False,
         "release_ready": release_ready,
         "result_rows": len(results),
+        "unique_fixture_ids": len(set(row["fixture_id"] for row in results)),
         "fixture_id_set_sha256": hashlib.sha256(b"9001").hexdigest(),
         "status_counts": statuses,
+        "verified_actuals": statuses.get("VERIFIED_ACTUALS", 0),
+        "not_completed": statuses.get("NOT_COMPLETED", 0),
         "provider_attempts": 1,
     }
     result_manifest_path = history / "period_historical_results_manifest.json"
