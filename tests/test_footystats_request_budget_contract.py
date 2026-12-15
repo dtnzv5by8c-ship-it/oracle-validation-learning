@@ -152,6 +152,19 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('context=f"league-matches season_id={sid} page={page}"', source)
         self.assertNotIn("session.get(", source)
 
+    def test_reconciliation_revalidates_persisted_exact_provider_spine_without_requery(self):
+        source = (ROOT / ".github" / "workflows" / "oracle-public-fixture-reconciliation.yml").read_text(encoding="utf-8")
+        self.assertIn('source_row.get("fixture_id")', source)
+        self.assertIn('source_row.get("provider_home_id")', source)
+        self.assertIn('source_row.get("provider_away_id")', source)
+        self.assertIn('source_row.get("league_season_id")', source)
+        self.assertIn('source_row.get("kickoff_utc")', source)
+        self.assertIn('"requeried_provider":False', source)
+        self.assertIn('"reconciliation_mode": "PERSISTED_EXACT_PROVIDER_IDENTITY_RECHECK"', source)
+        self.assertIn('"provider_requery_status": "SKIPPED_AFTER_THREE_HTTP_500_RESPONSES"', source)
+        self.assertIn("exact_provider_fixture_identity(r,m)", source)
+        self.assertIn('"provider_attempts": provider_attempts', source)
+
     def test_coordinator_reuses_fresh_exact_48_selected_spine_without_repeating_producer(self):
         self.assertIn("reuse_fresh_current_spine=False", self.coordinator)
         self.assertIn('current_manifest.get("provider_selected_leagues")==48', self.coordinator)
