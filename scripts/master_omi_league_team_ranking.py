@@ -232,6 +232,14 @@ def build_league_form_rank_rows(
     seen_fixture_ids = set()
     for fixture in spine:
         fid = _norm(fixture.get("fixture_id"))
+        if _norm(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY":
+            unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            historical = _blocked(fixture, unavailable)
+            historical["League Roster Size"] = unavailable
+            historical["Status"] = "HISTORICAL_ACTUALS_ONLY"
+            historical["Reason"] = "NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            results.append(historical)
+            continue
         kickoff = _utc(fixture.get("kickoff_utc"))
         league_id = _norm(fixture.get("provider_league_id"))
         season_id = _norm(fixture.get("league_season_id"))

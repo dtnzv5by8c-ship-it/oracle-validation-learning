@@ -396,9 +396,39 @@ def main():
     missing_by_field = {field: 0 for field in POTENTIAL_FIELDS}
     output_rows = []
 
+    historical_only_rows = 0
     for index, fixture_id in enumerate(spine_ids, start=1):
         fixture = fixture_by_id[fixture_id]
         row = dict(old_by_id[fixture_id])
+        if norm(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY":
+            historical_only_rows += 1
+            reason = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            row.update({
+                "fs_match_potential_match_id": fixture_id,
+                "fs_match_potential_home_id": norm(fixture.get("provider_home_id")),
+                "fs_match_potential_away_id": norm(fixture.get("provider_away_id")),
+                "fs_match_potential_season_id": norm(fixture.get("league_season_id")),
+                "fs_match_potential_kickoff_utc": norm(fixture.get("kickoff_utc")),
+                "fs_match_potential_retrieved_utc": "",
+                "fs_match_potential_status": "HISTORICAL_ACTUALS_ONLY",
+                "fs_match_potential_provider_match_status": "NOT_REQUESTED_POST_KICKOFF",
+                "fs_match_potential_provider_no_home_away": "",
+                "fs_match_potential_spine_sha256": spine_sha,
+                "fs_match_potential_fixture_id_set_sha256": fixture_set_sha,
+                "fs_match_potential_report_period_id": period_id,
+                "fs_match_potential_endpoint": "NOT_REQUESTED_HISTORICAL_ONLY",
+                "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                "fs_match_potential_revalidation_report_period_id": period_id,
+                "fs_match_potential_revalidation_status": "HISTORICAL_ACTUALS_ONLY_NO_PREMATCH_CAPTURE",
+            })
+            for field, provider_key in POTENTIAL_FIELDS.items():
+                row[field] = reason
+                row[field + "_status"] = "UNAVAILABLE"
+                row[field + "_source_key"] = provider_key
+                missing_by_field[field] += 1
+            output_rows.append(row)
+            continue
         key = identity_key(fixture)
         cached_candidates = sorted(
             cache_by_identity.get(key, []),
@@ -511,6 +541,8 @@ def main():
     # New cohort rows are upserted by Fixture ID + home/away IDs + season + kickoff;
     # changed kickoff/team identities remain distinct records and cannot be fuzzy-reused.
     for output_row in output_rows:
+        if norm(output_row.get("fs_match_potential_status")) != "VERIFIED_PRE_KICKOFF":
+            continue
         key = identity_key(output_row)
         record_key = cache_record_key(output_row)
         if all(key) and all(record_key[5:]):
@@ -587,6 +619,9 @@ def main():
         "window_end": manifest.get("window_end"),
         "governed_leagues": 50,
         "fixtures": len(spine),
+        "historical_actuals_only_rows": historical_only_rows,
+        "provider_requests_for_historical_only_rows": 0,
+        "post_kickoff_values_admitted": 0,
         "rolling_spine_sha256": spine_sha,
         "fixture_id_set_sha256": fixture_set_sha,
         "provider": "FootyStats",

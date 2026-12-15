@@ -284,6 +284,7 @@ jobs:
                   ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
                    {"report_start_date":report_start_date,"report_end_date":report_end_date}),
                   ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
+                  ("oracle-public-fixture-actuals-integrity.yml","Exact-ID Historical Actuals Integrity",40,None),
                   ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
                   ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
                   ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",40,None),

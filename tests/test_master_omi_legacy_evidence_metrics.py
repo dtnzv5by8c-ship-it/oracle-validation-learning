@@ -160,6 +160,24 @@ class LegacyEvidenceMetricTests(unittest.TestCase):
                 home_position="4", away_position="9",
             )
 
+    def test_historical_only_fixture_has_no_derived_risk_or_zero_sample(self):
+        historic = dict(fixture(), temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        fields, qa = build_legacy_evidence_metrics(
+            historic, intelligence(), team_state(),
+            home_position="4", away_position="9",
+        )
+        unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+        self.assertEqual(fields["Attacking Index"], unavailable)
+        self.assertEqual(fields["Defensive Index"], unavailable)
+        self.assertEqual(fields["TOTAL Index"], unavailable)
+        self.assertEqual(fields["Home Evidence Risk"], "HISTORICAL_ACTUALS_ONLY")
+        self.assertEqual(fields["Away Evidence Risk"], "HISTORICAL_ACTUALS_ONLY")
+        self.assertEqual(qa["Home Last-5 N"], unavailable)
+        self.assertEqual(qa["Away Last-5 N"], unavailable)
+        self.assertEqual(qa["H2H Sample N"], unavailable)
+        self.assertEqual(qa["Risk Profile %"], unavailable)
+        self.assertEqual(qa["Status"], "HISTORICAL_ACTUALS_ONLY")
+
     def test_qa_sheet_is_created_with_one_row_per_fixture(self):
         wb = Workbook()
         _, qa = build_legacy_evidence_metrics(

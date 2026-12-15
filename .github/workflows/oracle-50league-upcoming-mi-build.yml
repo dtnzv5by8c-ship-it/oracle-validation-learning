@@ -72,6 +72,10 @@ jobs:
           from scripts.footystats_prematch_state import summarize_team_history
           from scripts.footystats_h2h import summarize_h2h
           from scripts.footystats_goal_context import build_goal_context
+          from scripts.master_omi_temporal_lanes import (
+              HISTORICAL_ACTUALS_ONLY, FUTURE_PREMATCH, PREMATCH_CAPTURE_UNAVAILABLE,
+              classify_temporal_lane, unavailable_lane_row,
+          )
 
           API=os.environ["FOOTYSTATS_API_KEY"]
           reservation_id=os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID","").strip()
@@ -221,14 +225,12 @@ jobs:
                       fixture_date=date_of(m)
                       if not fixture_date or fixture_date < start.isoformat() or fixture_date > end.isoformat():
                           continue
-                      # The persisted artifact is the governed UPCOMING spine.
-                      # Never admit a fixture whose provider kickoff has already occurred.
-                      # Missing kickoff timestamps are fail-closed and are not admitted.
+                      # Keep every exact-ID fixture inside the locked UTC window in the
+                      # reporting cohort. Past fixtures enter the actuals-only lane; the
+                      # pre-match feature lane is split after exact IDs are deduplicated.
                       try:
-                          kickoff_ts=float(ts)
+                          float(ts)
                       except Exception:
-                          continue
-                      if kickoff_ts <= now.timestamp():
                           continue
                       fixtures.append(m)
                   pager=p.get("pager") or {}
@@ -246,12 +248,12 @@ jobs:
           fixtures=list(unique.values())
           fixtures.sort(key=lambda m:(date_of(m),str(m.get("date_unix") or ""),str(m.get("competition_id") or ""),norm(m.get("home_name")),norm(m.get("away_name"))))
 
-          out=Path("oracle_upcoming_50"); out.mkdir(exist_ok=True)
-          spine=[]
-          for m in fixtures:
+          cohort_fixtures=list(fixtures)
+          cohort_spine=[]
+          for m in cohort_fixtures:
               ts=m.get("date_unix")
               kickoff=datetime.fromtimestamp(float(ts),tz=timezone.utc).isoformat() if ts is not None else ""
-              spine.append({
+              cohort_spine.append({
                 "fixture_id":str(m.get("id")),
                 "date":date_of(m),
                 "kickoff_utc":kickoff,
@@ -272,8 +274,36 @@ jobs:
                 "identity_status":"EXACT_PROVIDER_FIXTURE_ID",
               })
 
+          capture_reference_utc=datetime.now(timezone.utc).isoformat()
+          historical_spine=[]
+          spine=[]
+          future_fixtures=[]
+          for fixture_row,provider_match in zip(cohort_spine,cohort_fixtures):
+              lane=classify_temporal_lane(fixture_row["kickoff_utc"],capture_reference_utc)
+              if lane==HISTORICAL_ACTUALS_ONLY:
+                  fixture_row.update({
+                      "temporal_data_lane":HISTORICAL_ACTUALS_ONLY,
+                      "pre_match_capture_status":PREMATCH_CAPTURE_UNAVAILABLE,
+                      "pre_match_unavailable_reason":PREMATCH_CAPTURE_UNAVAILABLE,
+                      "post_kickoff_data_used_as_prematch":False,
+                  })
+                  historical_spine.append(fixture_row)
+              else:
+                  fixture_row.update({
+                      "temporal_data_lane":FUTURE_PREMATCH,
+                      "pre_match_capture_status":"PENDING_STRICT_PREKICKOFF_CAPTURE",
+                      "pre_match_unavailable_reason":"",
+                      "post_kickoff_data_used_as_prematch":False,
+                  })
+                  spine.append(fixture_row)
+                  future_fixtures.append(provider_match)
+          fixtures=future_fixtures
+          if not spine:
+              raise SystemExit("FAIL-CLOSED: no future fixtures remain for a strictly pre-kickoff capture lane")
+
+          out=Path("oracle_upcoming_50"); out.mkdir(exist_ok=True)
           with (out/"governed_50league_upcoming_fixtures.csv").open("w",encoding="utf-8",newline="") as f:
-              w=csv.DictWriter(f,fieldnames=list(spine[0].keys()) if spine else ["fixture_id"])
+              w=csv.DictWriter(f,fieldnames=list(spine[0].keys()))
               w.writeheader(); w.writerows(spine)
 
           # Pull one point-in-time league-team snapshot per exact season and fixture date.
@@ -456,8 +486,23 @@ jobs:
               for r in spine
               if float(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")).timestamp())<=history_retrieved_ts
           ]
-          if elapsed_targets:
-              raise SystemExit("FAIL-CLOSED: one or more target fixtures kicked off before historical FootyStats retrieval completed: "+json.dumps(elapsed_targets[:10]))
+          elapsed_ids={fixture_id for fixture_id,_ in elapsed_targets}
+          if elapsed_ids:
+              # If the shared history snapshot completed after kickoff, no value from
+              # that retrieval is admissible as pre-match evidence for that fixture.
+              elapsed_by_id={row["fixture_id"]:row for row in spine if row["fixture_id"] in elapsed_ids}
+              for fixture_row in elapsed_by_id.values():
+                  fixture_row.update({
+                      "temporal_data_lane":HISTORICAL_ACTUALS_ONLY,
+                      "pre_match_capture_status":PREMATCH_CAPTURE_UNAVAILABLE,
+                      "pre_match_unavailable_reason":PREMATCH_CAPTURE_UNAVAILABLE,
+                      "post_kickoff_data_used_as_prematch":False,
+                  })
+                  historical_spine.append(fixture_row)
+              spine=[row for row in spine if row["fixture_id"] not in elapsed_ids]
+              fixtures=[m for m in fixtures if str(m.get("id") or "") not in elapsed_ids]
+          if not spine:
+              raise SystemExit("FAIL-CLOSED: no fixtures remain with a verified strictly pre-kickoff feature capture")
 
           season_matches={}
           for current_sid,history_ids in history_seasons_by_current.items():
@@ -583,14 +628,18 @@ jobs:
                   "team_provider_name":z["team_provider_name"]
               }
 
-          # Provider retrieval may cross an upcoming kickoff. The earlier
-          # admission check avoids wasted work; this final cutoff is authoritative
-          # for the persisted spine and the manifest.
+          # The feature lane has already passed the strict per-fixture source-time
+          # gate after all provider history retrievals. A later report-generation
+          # timestamp may follow kickoff; it does not invalidate evidence captured
+          # before kickoff. Preserve those exact pre-match captures for backtesting.
           snap_dt=datetime.now(timezone.utc)
           snap=snap_dt.isoformat()
-          spine,final_cutoff_excluded=filter_future_spine(spine,snap_dt)
-          if not spine:
-              raise SystemExit("FAIL-CLOSED: no future fixtures remain at final producer cutoff")
+          final_cutoff_excluded=[]
+          for fixture_row in spine:
+              fixture_row["temporal_data_lane"]="PREMATCH_CAPTURED_BEFORE_KICKOFF"
+              fixture_row["pre_match_capture_status"]="VERIFIED_PRE_KICKOFF"
+              fixture_row["pre_match_unavailable_reason"]=""
+              fixture_row["post_kickoff_data_used_as_prematch"]=False
           keep_fixture_ids={r["fixture_id"] for r in spine}
           intel_by_fixture={k:v for k,v in intel_by_fixture.items() if k[0] in keep_fixture_ids}
           # The first CSV is provisional; rewrite it to exactly match the final spine.
@@ -774,6 +823,48 @@ jobs:
                 "provenance_manifest_generated_utc":snap
               })
 
+          # Add identity-only historical rows. They retain the fixture, but do not
+          # acquire post-kickoff team form, H2H, xG or market-potential values.
+          historical_mi=[]
+          if mi:
+              mi_headers=list(mi[0].keys())
+              for historical_fixture in historical_spine:
+                  unavailable=unavailable_lane_row(
+                      mi_headers,historical_fixture,
+                      identity_fields=(
+                          "fixture_id","date","kickoff_utc","home_team","away_team",
+                          "league_season_id","league_code","provider_home_id","provider_away_id",
+                          "provider","provider_status","provider_season","identity_status",
+                      ),
+                  )
+                  unavailable["provider"]="FootyStats"
+                  unavailable["intelligence_status"]=HISTORICAL_ACTUALS_ONLY
+                  unavailable["last5_status"]=PREMATCH_CAPTURE_UNAVAILABLE
+                  unavailable["h2h_status"]=PREMATCH_CAPTURE_UNAVAILABLE
+                  unavailable["pre_match_capture_status"]=PREMATCH_CAPTURE_UNAVAILABLE
+                  unavailable["pre_match_unavailable_reason"]=PREMATCH_CAPTURE_UNAVAILABLE
+                  for field in mi_headers:
+                      if field.startswith(("fs_home_","fs_away_")) and field.endswith("_status"):
+                          unavailable[field]="PROVIDER_FIELD_MISSING"
+                      if field.startswith(("fs_home_","fs_away_")) and not field.endswith(("_status","_source_key","_provider_team_id","_provider_team_name","_missingness_reason","_snapshot_cutoff_utc","_snapshot_retrieved_utc")):
+                          unavailable[field]="UNAVAILABLE"
+                      if field.endswith("_missingness_reason") and field.startswith(("fs_home_","fs_away_")):
+                          unavailable[field]=PREMATCH_CAPTURE_UNAVAILABLE
+                  for field,provider_key in (
+                      ("fs_btts_potential","btts_potential"),
+                      ("fs_o15_potential","o15_potential"),
+                      ("fs_o25_potential","o25_potential"),
+                      ("fs_u45_potential","u45_potential"),
+                  ):
+                      if field in unavailable:
+                          unavailable[field]="UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+                      if field+"_status" in unavailable:
+                          unavailable[field+"_status"]="UNAVAILABLE"
+                      if field+"_source_key" in unavailable:
+                          unavailable[field+"_source_key"]=provider_key
+                  historical_mi.append(unavailable)
+          mi.extend(historical_mi)
+
           # The first MI construction above is authoritative.
           # Do not overwrite it with a second path that referenced an undefined LastX cache.
           with (out/"footystats_market_intelligence.csv").open("w",encoding="utf-8",newline="") as f:
@@ -792,8 +883,31 @@ jobs:
               "away_last5_n","away_last5_form","away_last5_points","away_last5_source_fixture_ids","away_venue_source_fixture_ids","away_last5_ppg","away_last5_gf_m","away_last5_ga_m",
               "away_last5_btts","away_last5_fts","away_last5_cs","away_last5_shots","away_last5_sot",
               "away_venue_sample","away_venue_last5_form","away_venue_ppg","away_venue_gf_m","away_venue_ga_m","away_venue_cutoff_utc",
-              "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc"
+              "source_provider","source_scope","provenance_spine_sha256","provenance_manifest_generated_utc",
+              "temporal_data_lane","pre_match_capture_status","pre_match_unavailable_reason"
           ]
+          historical_team_state=[]
+          for historical_fixture in historical_spine:
+              unavailable=unavailable_lane_row(
+                  team_state_fields,historical_fixture,
+                  identity_fields=(
+                      "fixture_id","kickoff_utc","league_code","league_season_id",
+                      "provider_home_id","provider_away_id","home_team","away_team",
+                  ),
+              )
+              unavailable["source_provider"]="FootyStats"
+              unavailable["source_scope"]=PREMATCH_CAPTURE_UNAVAILABLE
+              unavailable["temporal_data_lane"]=HISTORICAL_ACTUALS_ONLY
+              unavailable["pre_match_capture_status"]=PREMATCH_CAPTURE_UNAVAILABLE
+              unavailable["pre_match_unavailable_reason"]=PREMATCH_CAPTURE_UNAVAILABLE
+              historical_team_state.append(unavailable)
+          team_state_rows.extend(historical_team_state)
+          for row in team_state_rows:
+              if row.get("temporal_data_lane") in ("",None):
+                  row["temporal_data_lane"]="PREMATCH_CAPTURED_BEFORE_KICKOFF"
+                  row["pre_match_capture_status"]="VERIFIED_PRE_KICKOFF"
+                  row["pre_match_unavailable_reason"]=""
+
           team_state_path=Path("database/current_prematch_team_state.csv")
           team_state_path.parent.mkdir(parents=True,exist_ok=True)
           with team_state_path.open("w",encoding="utf-8",newline="") as fh:
@@ -803,7 +917,32 @@ jobs:
 
           budget_client.close()
           provider_attempts=budget_client.attempt_count
-          actual_dates=sorted({r["date"] for r in spine if r.get("date")})
+          full_spine=sorted(
+              [*spine,*historical_spine],
+              key=lambda row:(row.get("date",""),row.get("kickoff_utc",""),row.get("fixture_id",""))
+          )
+          mi_by_id={str(row.get("fixture_id") or ""):row for row in mi}
+          team_state_by_id={str(row.get("fixture_id") or ""):row for row in team_state_rows}
+          if set(mi_by_id)!=set(str(row.get("fixture_id") or "") for row in full_spine):
+              raise SystemExit("FAIL-CLOSED: producer MI does not match full temporal fixture cohort")
+          if set(team_state_by_id)!=set(str(row.get("fixture_id") or "") for row in full_spine):
+              raise SystemExit("FAIL-CLOSED: Team State does not match full temporal fixture cohort")
+          mi=[mi_by_id[str(row["fixture_id"])] for row in full_spine]
+          team_state_rows=[team_state_by_id[str(row["fixture_id"])] for row in full_spine]
+          # Rewrite the MI CSV in exactly the same fixture order as the unified spine.
+          with (out/"footystats_market_intelligence.csv").open("w",encoding="utf-8",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=list(mi[0].keys()))
+              w.writeheader();w.writerows(mi)
+          full_spine_path=out/"governed_50league_reporting_cohort.csv"
+          with full_spine_path.open("w",encoding="utf-8",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=list(full_spine[0].keys()))
+              w.writeheader();w.writerows(full_spine)
+          actual_dates=sorted({r["date"] for r in full_spine if r.get("date")})
+          temporal_lane_counts={
+              FUTURE_PREMATCH:sum(1 for r in full_spine if r.get("temporal_data_lane")==FUTURE_PREMATCH),
+              "PREMATCH_CAPTURED_BEFORE_KICKOFF":sum(1 for r in full_spine if r.get("temporal_data_lane")=="PREMATCH_CAPTURED_BEFORE_KICKOFF"),
+              HISTORICAL_ACTUALS_ONLY:sum(1 for r in full_spine if r.get("temporal_data_lane")==HISTORICAL_ACTUALS_ONLY),
+          }
           summary={
             "window_start":start.isoformat(),"window_end":end.isoformat(),
             "report_period_id":period["period_id"],"report_period_status":period["status"],
@@ -811,8 +950,13 @@ jobs:
             "fixture_date_min":actual_dates[0] if actual_dates else "",
             "fixture_date_max":actual_dates[-1] if actual_dates else "",
             "governed_leagues":50,
-            "fixture_rows":len(spine),"unique_provider_fixture_ids":len({r["fixture_id"] for r in spine}),
-            "season_ids_with_fixtures":len({r["league_season_id"] for r in spine}),
+            "fixture_rows":len(full_spine),"unique_provider_fixture_ids":len({r["fixture_id"] for r in full_spine}),
+            "season_ids_with_fixtures":len({r["league_season_id"] for r in full_spine}),
+            "temporal_lane_counts":temporal_lane_counts,
+            "pre_match_verified_rows":len(spine),
+            "historical_actuals_only_rows":len(historical_spine),
+            "post_kickoff_data_used_as_prematch":False,
+            "pre_match_capture_rule":"Each admitted pre-match source cutoff and retrieval timestamp is strictly before the exact fixture kickoff; historical-only rows have no pre-match feature values.",
             "retrievals":retrievals,"provider":"FootyStats",
             "private_repository_used":False,"fuzzy_matching_used":False,
             "historical_fallback_used":False,"production_model_logic_changed":False,
@@ -834,7 +978,7 @@ jobs:
           # The period itself is never silently advanced by runtime date.
           import shutil
           Path("data/fixtures").mkdir(parents=True,exist_ok=True)
-          shutil.copyfile(out/"governed_50league_upcoming_fixtures.csv","data/fixtures/governed_50league_current.csv")
+          shutil.copyfile(out/"governed_50league_reporting_cohort.csv","data/fixtures/governed_50league_current.csv")
           summary["current_fixture_spine_path"]="data/fixtures/governed_50league_current.csv"
           summary["current_mi_path"]="oracle_upcoming_50/footystats_market_intelligence.csv"
           (Path("data/fixtures")/"governed_50league_current_manifest.json").write_text(
@@ -844,7 +988,7 @@ jobs:
           # Bind Team State to the exact bytes and report generation of this fixture spine.
           rolling_spine_sha256=hashlib.sha256(Path("data/fixtures/governed_50league_current.csv").read_bytes()).hexdigest()
           team_state_ids=[str(x.get("fixture_id") or "").strip() for x in team_state_rows]
-          spine_ids=[str(x.get("fixture_id") or "").strip() for x in spine]
+          spine_ids=[str(x.get("fixture_id") or "").strip() for x in full_spine]
           missing_league_names=[x["fixture_id"] for x in spine if str(x.get("league_code") or "").startswith("UNAVAILABLE")]
           if missing_league_names:
               raise SystemExit("FAIL-CLOSED: provider league-name resolution missing for Fixture IDs "+",".join(missing_league_names[:10]))
@@ -852,18 +996,24 @@ jobs:
               raise SystemExit("FAIL-CLOSED: current Team State contains blank or duplicate Fixture IDs")
           if set(team_state_ids)!=set(spine_ids) or len(team_state_ids)!=len(spine_ids):
               raise SystemExit("FAIL-CLOSED: current Team State Fixture-ID set does not exactly equal current spine")
-          for state_row,fixture_row in zip(team_state_rows,spine):
+          for state_row,fixture_row in zip(team_state_rows,full_spine):
               for key in ("fixture_id","home_team","away_team","league_season_id","provider_home_id","provider_away_id","kickoff_utc"):
                   if str(state_row.get(key) or "")!=str(fixture_row.get(key) or ""):
                       raise SystemExit(f"FAIL-CLOSED: Team State identity mismatch {key} for Fixture ID {fixture_row['fixture_id']}")
-              kickoff_unix=float(datetime.fromisoformat(state_row["kickoff_utc"].replace("Z","+00:00")).timestamp())
-              for side in ("home","away"):
-                  cutoff=state_row.get(f"{side}_last5_cutoff_utc") or ""
-                  if int(float(state_row.get(f"{side}_last5_n") or 0))==5:
-                      cutoff_unix=datetime.fromisoformat(cutoff.replace("Z","+00:00")).timestamp()
-                      if cutoff_unix>=kickoff_unix:
-                          raise SystemExit(f"FAIL-CLOSED: Team State {side} Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
-                  state_row["provenance_spine_sha256"]=rolling_spine_sha256
+              if fixture_row.get("temporal_data_lane")==HISTORICAL_ACTUALS_ONLY:
+                  if state_row.get("pre_match_capture_status")!=PREMATCH_CAPTURE_UNAVAILABLE:
+                      raise SystemExit(f"FAIL-CLOSED: historical-only row has no explicit pre-match unavailable status: {fixture_row['fixture_id']}")
+                  if any(str(state_row.get(f"{side}_{field}") or "").strip() for side in ("home","away") for field in ("last3_n","last5_n","last5_ppg","last5_gf_m","last5_ga_m","venue_sample")):
+                      raise SystemExit(f"FAIL-CLOSED: historical-only row contains fabricated/sample pre-match values: {fixture_row['fixture_id']}")
+              else:
+                  kickoff_unix=float(datetime.fromisoformat(state_row["kickoff_utc"].replace("Z","+00:00")).timestamp())
+                  for side in ("home","away"):
+                      cutoff=state_row.get(f"{side}_last5_cutoff_utc") or ""
+                      if int(float(state_row.get(f"{side}_last5_n") or 0))==5:
+                          cutoff_unix=datetime.fromisoformat(cutoff.replace("Z","+00:00")).timestamp()
+                          if cutoff_unix>=kickoff_unix:
+                              raise SystemExit(f"FAIL-CLOSED: Team State {side} Last-5 cutoff not before kickoff: {state_row['fixture_id']}")
+              state_row["provenance_spine_sha256"]=rolling_spine_sha256
           with team_state_path.open("w",encoding="utf-8",newline="") as fh:
               writer=csv.DictWriter(fh,fieldnames=team_state_fields)
               writer.writeheader()
@@ -881,6 +1031,9 @@ jobs:
               "rolling_spine_sha256":rolling_spine_sha256,
               "fixture_id_set_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
               "strict_pre_kickoff":True,
+              "pre_match_verified_rows":len(spine),
+              "historical_actuals_only_rows":len(historical_spine),
+              "post_kickoff_data_used_as_prematch":False,
               "fuzzy_matching_used":False,
               "historical_fallback_used":False,
               "source":"FootyStats league-matches by exact season/team provider IDs",
@@ -915,7 +1068,17 @@ jobs:
           assert generated, "FAIL-CLOSED: manifest generated_utc missing"
           from datetime import datetime, timezone
           generated_dt=datetime.fromisoformat(generated.replace("Z","+00:00"))
-          assert all(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")) > generated_dt for r in rows), "FAIL-CLOSED: persisted upcoming spine contains past/non-future kickoff"
+          lane_reason="UNAVAILABLE_NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+          for row in rows:
+              kickoff_dt=datetime.fromisoformat(row["kickoff_utc"].replace("Z","+00:00"))
+              lane=row.get("temporal_data_lane")
+              if lane=="HISTORICAL_ACTUALS_ONLY":
+                  assert row.get("pre_match_capture_status")==lane_reason, f"FAIL-CLOSED: historical fixture lacks explicit unavailable pre-match status: {row.get('fixture_id')}"
+                  assert row.get("post_kickoff_data_used_as_prematch") in (False,"False","FALSE"), f"FAIL-CLOSED: historical fixture post-kickoff features were admitted: {row.get('fixture_id')}"
+              elif lane=="PREMATCH_CAPTURED_BEFORE_KICKOFF":
+                  assert row.get("pre_match_capture_status")=="VERIFIED_PRE_KICKOFF", f"FAIL-CLOSED: pre-match fixture is not verified: {row.get('fixture_id')}"
+              else:
+                  raise SystemExit(f"FAIL-CLOSED: unknown temporal lane for {row.get('fixture_id')}: {lane}")
           dates=sorted(r["date"] for r in rows if r.get("date"))
           assert manifest.get("fixture_rows")==len(rows), "FAIL-CLOSED: manifest row count mismatch"
           assert manifest.get("unique_provider_fixture_ids")==len(set(ids)), "FAIL-CLOSED: manifest fixture-ID count mismatch"

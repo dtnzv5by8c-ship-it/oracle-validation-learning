@@ -72,6 +72,23 @@ jobs:
               )
               if not identity_ok:identity_failures.append(fid)
               kickoff=dt(f.get("kickoff_utc"))
+              if norm(f.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY":
+                  output.append({
+                      "fixture_id":fid,"provider_fixture_id":fid,"date":f.get("date"),
+                      "league":f.get("league_season_id"),"league_season_id":f.get("league_season_id"),
+                      "home_team":f.get("home_team"),"away_team":f.get("away_team"),
+                      "provider_home_id":f.get("provider_home_id"),"provider_away_id":f.get("provider_away_id"),
+                      "kickoff_utc":f.get("kickoff_utc"),"same_league_only":True,"h2h_count":"",
+                      "home_wins":"","draws":"","away_wins":"","btts_pct":"","over25_pct":"",
+                      "average_total_goals":"","last_meeting_utc":"",
+                      "sample_status":"HISTORICAL_ACTUALS_ONLY","strict_pre_kickoff":False,
+                      "source":"No pre-match H2H capture; actuals use separate exact-ID results lane",
+                      "source_spine_sha256":spine_sha,"source_fixture_id_set_sha256":fixture_sha,
+                      "report_period_id":manifest.get("report_period_id"),
+                      "source_generated_utc":manifest.get("generated_utc"),
+                      "status":"HISTORICAL_ACTUALS_ONLY_NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+                  })
+                  continue
               last_meeting=dt(m.get("h2h_last_meeting_utc"))
               try:n=int(float(m.get("h2h_sample_n") or 0))
               except Exception:n=0
@@ -121,6 +138,8 @@ jobs:
               "small_sample":sum(x["sample_status"]=="SMALL_SAMPLE" for x in output),
               "no_sample":sum(x["sample_status"]=="NO_SAMPLE" for x in output),
               "same_league_only":True,"strict_pre_kickoff":True,
+              "historical_actuals_only_rows":sum(1 for x in output if x["sample_status"]=="HISTORICAL_ACTUALS_ONLY"),
+              "post_kickoff_data_used_as_prematch":False,
               "fuzzy_matching_used":False,"historical_fallback_used":False,"oracle_v1_6_changed":False
           }
           (OUT/"h2h_same_league_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")

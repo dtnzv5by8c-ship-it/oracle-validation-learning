@@ -62,28 +62,31 @@ def verified_actuals_by_fixture(
         fixture = spine[fixture_id]
         if _norm(source.get("provider_status")).lower() != "complete":
             raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_MATCH_NOT_COMPLETE:{fixture_id}")
-        if _norm(source.get("kickoff_chronology_status")) != "MATCH_DATE_CONFIRMED":
+        if _norm(source.get("kickoff_chronology_status")) != "EXACT_KICKOFF_CONFIRMED":
             raise ValueError(f"OMI_ACTUALS_BLOCKED_KICKOFF_CHRONOLOGY:{fixture_id}")
         if _norm(source.get("source")) != "FootyStats Match Details API":
             raise ValueError(f"OMI_ACTUALS_BLOCKED_SOURCE_NOT_APPROVED:{fixture_id}")
 
-        identity_fields = ("date", "league_code", "home_team", "away_team")
+        identity_fields = (
+            "date", "league_code", "home_team", "away_team",
+            "league_season_id", "provider_home_id", "provider_away_id",
+        )
         for field in identity_fields:
             if _norm(source.get(field)) != _norm(fixture.get(field)):
                 raise ValueError(f"OMI_ACTUALS_BLOCKED_FIXTURE_IDENTITY_MISMATCH:{fixture_id}:{field}")
+        if _norm(source.get("provider_competition_id")) != _norm(fixture.get("league_season_id")):
+            raise ValueError(f"OMI_ACTUALS_BLOCKED_FIXTURE_IDENTITY_MISMATCH:{fixture_id}:provider_competition_id")
 
         kickoff = _utc(fixture.get("kickoff_utc"), f"{fixture_id}.kickoff_utc")
+        provider_kickoff = _utc(source.get("provider_kickoff_utc"), f"{fixture_id}.provider_kickoff_utc")
+        if provider_kickoff != kickoff:
+            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:{fixture_id}")
         try:
-            provider_kickoff = datetime.fromtimestamp(int(_norm(source.get("provider_kickoff_unix"))), tz=timezone.utc)
-        except (TypeError, ValueError, OverflowError, OSError):
+            provider_kickoff_unix = int(_norm(source.get("provider_kickoff_unix")))
+        except (TypeError, ValueError, OverflowError):
             raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_INVALID:{fixture_id}") from None
-        # A fixture may be rescheduled on the same UTC date after the original
-        # spine snapshot. The provider-confirmed kickoff time is authoritative for
-        # post-match result chronology; the exact Fixture ID plus unchanged date,
-        # league and team identity still anchors the result to this fixture.
-        # Keep the original spine kickoff for pre-match feature cutoffs.
-        if provider_kickoff.date().isoformat() != _norm(fixture.get("date")):
-            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_DATE_MISMATCH:{fixture_id}")
+        if int(provider_kickoff.timestamp()) != provider_kickoff_unix:
+            raise ValueError(f"OMI_ACTUALS_BLOCKED_PROVIDER_KICKOFF_MISMATCH:{fixture_id}")
 
         retrieved = _utc(source.get("retrieved_utc"), f"{fixture_id}.retrieved_utc")
         if not provider_kickoff < retrieved <= now:

@@ -105,6 +105,17 @@ class LeagueTeamRankingTests(unittest.TestCase):
             match_meta if match_meta is not None else match_manifest(),
         )
 
+    def test_historical_only_fixture_does_not_create_zero_roster_or_form_sample(self):
+        historic = dict(fixture(), temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        rows = build_league_form_rank_rows([historic], [], [], [], [])
+        row = rows[0]
+        unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+        self.assertEqual(row["Status"], "HISTORICAL_ACTUALS_ONLY")
+        self.assertEqual(row["League Roster Size"], unavailable)
+        self.assertEqual(row["League Form Sample (Teams)"], unavailable)
+        self.assertEqual(row["Home Form Rank (League)"], unavailable)
+        self.assertEqual(row["Away Form Rank (League)"], unavailable)
+
     def test_full_roster_rank_and_quartiles_follow_approved_tie_breaks(self):
         row = self.calculate()[0]
         self.assertEqual(row["Status"], "VERIFIED_FULL_PROVIDER_COHORT_LAST5")
