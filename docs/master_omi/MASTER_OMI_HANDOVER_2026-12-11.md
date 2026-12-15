@@ -24,6 +24,11 @@
 
 **Offline CI:** [FootyStats Request Budget Contract run 49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed all stages: repository-wide caller/bypass audit, request-budget contract, locked reporting-period/48-league contract, and upstream/downstream active-scope contract. This run made **zero FootyStats requests**.
 
+**Additional controller validation — 15 December 2026:** [FootyStats Shared Budget Controller Offline Tests run 49554520724](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49554520724), attempt 2, passed. It fetched and validated the durable ledger, verified fail-closed state, compiled the shared controller, and passed the full durable reservation/recovery unit suite. The first attempt caught an invalid integrity seal after the selected-scope metadata edit; the canonical SHA-256 seal was corrected and the second attempt passed. No provider API requests were made.
+
+The current ledger remains `NOT_CERTIFIED`: account-side Hobby limit 1,800/hour is verified; active selection is recorded as `APPROVED_48_ACTIVE_2_DEFERRED`; provider rolling-60-minute usage baseline remains unverified; provider dispatch remains blocked. Latest ledger reseal commit: `7ceef12f653397669ba5209b7a086aac56f5d6c1`.
+
+
 **Quota remains the one live release blocker:** The ledger branch `budget/footystats-global-ledger` records the verified account-side limit as 1,800/hour, but the provider-side rolling-60-minute usage baseline remains null/unverified. The ledger status remains `NOT_CERTIFIED`; provider guard remains OFF; locked config retains `provider_dispatch_allowed=false`. FootyStats' sample response includes `request_limit`, `request_remaining` and `request_reset_message` and says the limit refreshes every hour; this is useful quota telemetry but does not prove the precise prior rolling-60-minute usage required by Oracle's stricter controller. Do not treat an empty internal ledger as proof of zero provider usage.
 
 **Reporting data state:** The exact 11–23 December fixture cohort has not been generated. Do not reuse the 533-row 4–16 December cohort or the incompatible 565-row generation. Historical actuals and future pre-match lanes must remain separate, using exact IDs and strict pre-kickoff cutoffs.
