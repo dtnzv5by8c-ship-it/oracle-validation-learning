@@ -20,7 +20,8 @@ from openpyxl.comments import Comment
 from openpyxl.formula.translate import Translator
 from openpyxl.styles import Font, Alignment
 from scripts.master_omi_ooxml import xlsx_sheet_part
-from scripts.master_omi_excel_values import excel_cell_value
+from scripts.master_omi_excel_values import excel_cell_value, excel_integer_value
+from scripts.master_omi_sheet_protection import protect_xlsx_sheets
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
     footystats_team_intelligence_fields, team_strength_fields,
@@ -146,7 +147,7 @@ numeric_headers = {
     "Research Total Goals Probability %","Research Match Outcome Probability %",
     "Research Scoring Profile Probability %",
     # H2H summaries and samples.
-    "H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
+    "H2H N","H2H Avg Total Goals","H2H Current Home Avg Goals","H2H Current Away Avg Goals",
     "H2H Avg Total Goals (2Y Available)","H2H Sample N (2Y Available)",
     # Last-5 / venue / last-3 numeric inputs.
     "Home Last-5 N","Home Goals For Avg","Home Goals Against Avg","Home Points Per Game",
@@ -205,7 +206,7 @@ numeric_headers = {
     "Home Form PPG","Away Form PPG","Form PPG Differential",
 }
 integer_headers = {
-    "H2H Sample N (2Y Available)","Home Last-5 N","Home-at-Home N","Away Last-5 N","Away-Away N",
+    "H2H N","H2H Sample N (2Y Available)","Home Last-5 N","Home-at-Home N","Away Last-5 N","Away-Away N",
     "FootyStats Home Overall Sample N","FootyStats Away Overall Sample N",
     "FootyStats Home Venue Sample N","FootyStats Away Venue Sample N",
     "FootyStats League Sample N (2Y)","FootyStats Latest Season League Sample N",
@@ -244,12 +245,12 @@ def excel_typed_value(header, value):
                 if not numeric.is_integer():
                     die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",
                         header=header,value=stripped)
-                return int(numeric)
+                return excel_integer_value(numeric, header)
             return numeric
     elif header in integer_headers and isinstance(value,(int,float)):
         if int(value)!=value:
             die("MASTER_OMI_BLOCKED_NON_INTEGER_VALUE_IN_COUNT_FIELD",header=header,value=value)
-        return int(value)
+        return excel_integer_value(value, header)
     return value
 
 
@@ -1616,6 +1617,10 @@ with ZipFile(CANONICAL, "r") as canonical_zip, ZipFile(OUT, "r") as candidate_zi
             out_zip.writestr(info, data)
 locked_tmp.replace(OUT)
 
+# Apply OOXML worksheet protection only after restoring the canonical worksheet part.
+# This preserves existing cell/formula payloads and avoids a second openpyxl save.
+worksheet_protection_audit=protect_xlsx_sheets(OUT)
+
 sha=hashlib.sha256(OUT.read_bytes()).hexdigest()
 STATUS.write_text(json.dumps({
     "status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","fixture_ids_sha256":hashlib.sha256("\n".join(sorted(spine_ids)).encode()).hexdigest(),
@@ -1623,14 +1628,14 @@ STATUS.write_text(json.dumps({
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False,"lifecycle":{"report_as_of_utc":report_as_of_utc.isoformat(),**actuals_lifecycle_counts}},
     "data_currency_map":data_currency_map_summary,"interim_release":{"stale_snapshot_mode":stale_interim_mode,"pre_match_source_generated_utc":pre_match_source_generated_utc,"pre_match_source_age_hours":pre_match_source_age_hours,"latest_verified_actuals_retrieved_utc":latest_verified_actuals_retrieved_utc,"verified_actuals":len(actuals_by_fixture),"fixture_rows":len(spine_ids),"freshness_note":freshness_note},
-    "market_implied_1x2":market_implied_summary,
+    "market_implied_1x2":market_implied_summary,"worksheet_protection":worksheet_protection_audit,
     "league_goal_environment":goal_environment_summary,
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "canonical_worksheet_contract":"LOCKED_CANONICAL_SHEET_FULL_WIDTH_UNCHANGED","canonical_locked_sheet_value_sha256":canonical_locked_sheet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","worksheet_protection":worksheet_protection_audit,"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
