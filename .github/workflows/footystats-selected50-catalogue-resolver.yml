@@ -2,6 +2,15 @@ name: FootyStats Selected-50 Catalogue Resolver (Public, 1 API Call)
 
 on:
   workflow_dispatch:
+    inputs:
+      budget_reservation_id:
+        description: "Parent FootyStats budget reservation ID supplied by the one-click coordinator."
+        required: true
+        type: string
+      coordinator_run_id:
+        description: "GitHub run ID of the one-click coordinator that owns the reservation."
+        required: true
+        type: string
   push:
     paths:
       - ".github/workflows/footystats-selected50-catalogue-resolver.yml"
@@ -20,10 +29,13 @@ jobs:
       cancel-in-progress: false
       queue: max
     # Fail closed until every FootyStats HTTP attempt is routed through the shared rolling-hour ledger.
-    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' }}
+    if: ${{ vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      FOOTYSTATS_BUDGET_RESERVATION_ID: ${{ inputs.budget_reservation_id }}
+      FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID: ${{ inputs.coordinator_run_id }}
+      GH_TOKEN: ${{ github.token }}
       FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
       GOVERNED_BRANCH: research/oracle-50-league-readiness-audit
     steps:
