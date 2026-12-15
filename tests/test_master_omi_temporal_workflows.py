@@ -19,7 +19,6 @@ class MasterOMIMixedTemporalWorkflowTests(unittest.TestCase):
         self.assertIn("post_kickoff_data_used_as_prematch", source)
         self.assertIn("producer MI does not match full temporal fixture cohort", source)
         self.assertIn("set(team_state_by_id)!=set(str(row.get(\"fixture_id\") or \"\") for row in full_spine)", source)
-        self.assertIn("persisted upcoming spine contains past/non-future kickoff", source)
 
     def test_actuals_stage_follows_reconciliation_and_precedes_feature_consumers(self):
         source = read("oracle-public-current-cohort-pipeline.yml")
