@@ -18,5 +18,8 @@
   "bootstrap_probe_run_id": 49557448425,
   "approval_source": "Nolan explicitly instructed on 2026-12-15 to make an assumption, run a bounded test, and proceed with Project Oracle using the 48 selected leagues.",
   "max_concurrent_runs": 1,
-  "created_utc": "2026-12-15T14:12:50Z"
+  "created_utc": "2026-12-15T14:12:50Z",
+  "retry_attempt": 2,
+  "retry_reason": "First coordinator attempt stopped before child dispatch due missing urlopen import in GitHubContentsLedgerStore; import fix and active-ledger controller CI now passed.",
+  "retry_utc": "2026-12-15T14:15:40Z"
 }
