@@ -40,6 +40,11 @@ class LockedSnapshotValidationTests(unittest.TestCase):
             "386ea9974a57ed525f2954366ae2ca2432690515",
         )
 
+    def test_historical_snapshot_validator_uses_archived_reporting_config(self):
+        archived_config = "config/archive/master_omi_reporting_period_2026-12-04_2026-12-16.json"
+        self.assertIn(archived_config, PINNED_GIT_BLOBS)
+        self.assertNotIn("config/master_omi_reporting_period.json", PINNED_GIT_BLOBS)
+
     def test_current_provider_budget_is_rolling_hour_not_legacy_cumulative_cap(self):
         self.assertEqual(CURRENT_PROVIDER_MAX_REQUESTS_PER_ROLLING_60_MINUTES, 1500)
         self.assertEqual(CURRENT_PROVIDER_OPERATING_TARGET, 1350)
