@@ -2250,9 +2250,22 @@
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
       "workflow": "Oracle 50-League Upcoming Fixture + MI Build",
       "workflow_run_id": "49561522181"
+    },
+    {
+      "attempt_id": "recovered-http500-run49564473364-attempt-1",
+      "provider": "FootyStats",
+      "reservation_id": "93b38c86-82cb-4a5b-987b-ff943aea7d90",
+      "block_id": "3237ef75-8aed-4eef-9b35-a86e0f038b30",
+      "workflow_run_id": "49564473364",
+      "workflow": "Oracle Public Fixture Reconciliation - FootyStats Current",
+      "endpoint": "/todays-matches",
+      "occurred_at_utc": "2026-12-15T14:34:20.875658Z",
+      "http_status": 500,
+      "outcome": "HTTP_ERROR",
+      "recovery_note": "Recovered from failed workflow trace. Trace proves this was the first get_json(date_text,page) call in the date loop and it terminated on HTTP 500; no prior provider request occurred in this child before this call."
     }
   ],
-  "integrity_sha256": "c99cb52307ab68a5d90598b70a6585572e2380e88aaa12beb97e418e75fc87cc",
+  "integrity_sha256": "9d8e6d204b53883301ff6f3f6d11743d442daeaa849ccbd1edf9bcb9302f45da",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2442,6 +2455,24 @@
         "settled_attempts": 183,
         "status": "SETTLED"
       }
+    },
+    "settle-block:3237ef75-8aed-4eef-9b35-a86e0f038b30": {
+      "result": {
+        "block_id": "3237ef75-8aed-4eef-9b35-a86e0f038b30",
+        "attempts": 1,
+        "released_unused": 24,
+        "status": "SETTLED"
+      },
+      "applied_at_utc": "2026-12-15T14:36:00Z"
+    },
+    "settle-parent:93b38c86-82cb-4a5b-987b-ff943aea7d90": {
+      "result": {
+        "reservation_id": "93b38c86-82cb-4a5b-987b-ff943aea7d90",
+        "settled_attempts": 1,
+        "released_unused_attempts": 1165,
+        "status": "SETTLED"
+      },
+      "applied_at_utc": "2026-12-15T14:36:00Z"
     }
   },
   "policy": {
@@ -2595,7 +2626,10 @@
           "created_at_utc": "2026-12-15T14:34:18.965020Z",
           "events": [],
           "reserved_attempts": 25,
-          "status": "ACTIVE"
+          "status": "SETTLED",
+          "settled_at_utc": "2026-12-15T14:36:00Z",
+          "settled_attempts": 1,
+          "settled_event_ids_sha256": "bf6b8665c85dd4fe75c1f61c80c6f2bae34f8774622ff855d59c84e7dfa303fc"
         }
       },
       "created_at_utc": "2026-12-15T14:34:07.890457Z",
@@ -2604,13 +2638,14 @@
       "max_attempts": 1166,
       "owner_run_id": "49564427236",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1141,
+      "remaining_attempts": 0,
       "reservation_id": "93b38c86-82cb-4a5b-987b-ff943aea7d90",
-      "settled_attempts": 0,
-      "status": "ACTIVE"
+      "settled_attempts": 1,
+      "status": "SETTLED",
+      "settled_at_utc": "2026-12-15T14:36:00Z"
     }
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:34:18.965020Z"
+  "updated_at_utc": "2026-12-15T14:36:00Z"
 }
