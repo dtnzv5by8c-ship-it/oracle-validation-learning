@@ -9,6 +9,7 @@ from pathlib import Path
 
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font, PatternFill
+from scripts.footystats_historical_results import validate_historical_candidates, parse_utc
 
 
 HISTORY_DIR = Path("recovery/fixtures/current/historical")
@@ -98,6 +99,8 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
     results = _read_csv(result_csv)
     result_manifest = _read_json(result_manifest_path)
 
+    validate_historical_candidates(candidates, candidate_manifest, period)
+
     candidate_hash = hashlib.sha256(candidate_csv.read_bytes()).hexdigest()
     if candidate_hash != candidate_manifest.get("candidate_csv_sha256"):
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_CSV_HASH")
@@ -113,6 +116,10 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_STATUS")
     if candidate_manifest.get("report_period_id") != expected_period_id:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_PERIOD")
+    if candidate_manifest.get("provider") != "FootyStats" or candidate_manifest.get("governed_leagues") != 50:
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_PROVIDER_OR_UNIVERSE")
+    if candidate_manifest.get("window_start") != period.get("report_start_date") or candidate_manifest.get("window_end") != period.get("report_end_date"):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_WINDOW")
     if candidate_manifest.get("pre_match_features_included") is not False or candidate_manifest.get("results_verified") is not False:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_LANE_CONTAMINATION")
     if candidate_manifest.get("candidate_rows") != len(candidates):
@@ -127,12 +134,20 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_STATUS")
     if result_manifest.get("report_period_id") != expected_period_id:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_PERIOD")
+    if result_manifest.get("provider") != "FootyStats" or result_manifest.get("governed_leagues") != 50:
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_PROVIDER_OR_UNIVERSE")
+    if result_manifest.get("window_start") != period.get("report_start_date") or result_manifest.get("window_end") != period.get("report_end_date"):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_WINDOW")
     if result_manifest.get("candidate_manifest_sha256") != candidate_manifest_hash:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_MANIFEST_LINK")
     if result_manifest.get("candidate_csv_sha256") != candidate_hash:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_LINK")
     if result_manifest.get("result_csv_sha256") != result_hash:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_CSV_HASH")
+    if result_manifest.get("candidate_rows") != len(candidates):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_ROW_COUNT")
+    if result_manifest.get("unique_fixture_ids") != len(set(candidate_ids)):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_UNIQUE_ID_COUNT")
     if result_manifest.get("pre_match_features_included") is not False or result_manifest.get("pre_match_features_used") is not False:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_LANE_CONTAMINATION")
     if result_manifest.get("production_prediction_eligible") is not False:
@@ -152,6 +167,15 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
     for row in results:
         status = str(row.get("actuals_status") or "")
         counts[status] += 1
+        try:
+            retrieved = parse_utc(row.get("retrieved_utc"), "retrieved_utc")
+            kickoff = parse_utc(row.get("kickoff_utc"), "kickoff_utc")
+        except ValueError as exc:
+            raise ValueError(f"MASTER_OMI_BLOCKED_HISTORICAL_RESULT_TIMESTAMPS:{row.get('fixture_id')}") from exc
+        if retrieved <= kickoff:
+            raise ValueError(f"MASTER_OMI_BLOCKED_HISTORICAL_RESULT_NOT_POST_KICKOFF:{row.get('fixture_id')}")
+        if row.get("source") != "FootyStats Match Details API":
+            raise ValueError(f"MASTER_OMI_BLOCKED_HISTORICAL_RESULT_SOURCE:{row.get('fixture_id')}")
         if _as_bool(row.get("pre_match_features_used")):
             raise ValueError(f"MASTER_OMI_BLOCKED_HISTORICAL_PREMATCH_CONTAMINATION:{row.get('fixture_id')}")
         if _as_bool(row.get("production_prediction_eligible")):
@@ -178,6 +202,10 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
 
     if dict(counts) != result_manifest.get("status_counts"):
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_STATUS_COUNTS")
+    if result_manifest.get("verified_actuals") != counts.get("VERIFIED_ACTUALS", 0):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_VERIFIED_RESULT_COUNT")
+    if result_manifest.get("not_completed") != counts.get("NOT_COMPLETED", 0):
+        raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_NOT_COMPLETED_COUNT")
     if counts.get("IDENTITY_MISMATCH", 0) or counts.get("RETRIEVAL_FAILED", 0) or counts.get("ACTUALS_MISSING", 0):
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_UNRESOLVED_RESULTS")
     qa = {
