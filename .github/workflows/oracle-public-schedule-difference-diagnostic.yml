@@ -56,6 +56,9 @@ jobs:
 
           rows = list(csv.DictReader(open(src, encoding="utf-8")))
           diffs = [r for r in rows if r.get("classification") == "PROVIDER_SCHEDULE_DIFFERENCE"]
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
           import urllib.parse, urllib.request, time
           from urllib.request import Request
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
