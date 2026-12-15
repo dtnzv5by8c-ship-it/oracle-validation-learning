@@ -1,0 +1,22 @@
+{
+  "status": "APPROVED_TO_RUN_ONCE",
+  "report_period_id": "OMI-2026-12-11_2026-12-23",
+  "report_start_date": "2026-12-11",
+  "report_end_date": "2026-12-23",
+  "timezone": "UTC",
+  "provider": "FootyStats",
+  "governed_leagues": 50,
+  "provider_selected_leagues": 48,
+  "provider_selection_mode": "chosen_leagues_only",
+  "deferred_provider_league_slots": 2,
+  "quota_mode": "ACTIVE_USER_AUTHORISED_ASSUMPTION",
+  "provider_account_limit_per_hour": 1800,
+  "oracle_hard_limit_attempts_per_rolling_60_minutes": 1500,
+  "oracle_operating_target_attempts_per_rolling_60_minutes": 1350,
+  "oracle_protected_reserve_attempts": 150,
+  "quota_baseline_assumption": "Zero non-Oracle account usage during preceding 60 minutes; bootstrap request already recorded in shared ledger as one attempt. No other application may use this FootyStats API key during this run.",
+  "bootstrap_probe_run_id": 49557448425,
+  "approval_source": "Nolan explicitly instructed on 2026-12-15 to make an assumption, run a bounded test, and proceed with Project Oracle using the 48 selected leagues.",
+  "max_concurrent_runs": 1,
+  "created_utc": "2026-12-15T14:12:50Z"
+}
