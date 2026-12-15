@@ -4701,7 +4701,7 @@
       "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "27fa1fcf4f29a1fa64843520a4363e8fe4c4bab7e4515c30e9009eaad3ee4752",
+  "integrity_sha256": "98e5ba7be001f1d39fd132cdb17df0fdbb973805fb19c81205498889d3176304",
   "operations": {
     "reserve-block:0a8d1506-65bc-4d54-8003-38356db62cbc": {
       "applied_at_utc": "2026-12-15T14:53:58.698503Z",
@@ -4787,6 +4787,14 @@
       "applied_at_utc": "2026-12-15T14:54:45.971938Z",
       "result": {
         "block_id": "77db5a66-184f-4504-8644-fb89fca4c580",
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+        "reserved_attempts": 25
+      }
+    },
+    "reserve-block:984115dd-9bde-4236-aabc-41fd7f8a153e": {
+      "applied_at_utc": "2026-12-15T14:55:32.306409Z",
+      "result": {
+        "block_id": "984115dd-9bde-4236-aabc-41fd7f8a153e",
         "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
         "reserved_attempts": 25
       }
@@ -5182,6 +5190,15 @@
           "settled_event_ids_sha256": "a5fe2c80808199d557580bce85b6beddbeeccb26da905221de0d5810fce7a91b",
           "status": "SETTLED"
         },
+        "984115dd-9bde-4236-aabc-41fd7f8a153e": {
+          "block_id": "984115dd-9bde-4236-aabc-41fd7f8a153e",
+          "child_run_id": "49568304789",
+          "child_workflow": "Oracle Public Fixture Actuals Integrity",
+          "created_at_utc": "2026-12-15T14:55:32.306409Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "9a143af7-3cd8-472d-8455-0807e225982f": {
           "block_id": "9a143af7-3cd8-472d-8455-0807e225982f",
           "child_run_id": "49568304789",
@@ -5213,7 +5230,7 @@
       "max_attempts": 1162,
       "owner_run_id": "49568208878",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 962,
+      "remaining_attempts": 937,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
       "settled_attempts": 200,
       "status": "ACTIVE"
@@ -5400,5 +5417,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:55:30.112918Z"
+  "updated_at_utc": "2026-12-15T14:55:32.306409Z"
 }
