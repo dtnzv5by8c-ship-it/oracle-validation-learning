@@ -675,7 +675,7 @@ jobs:
               "provider":"FootyStats",
               "candidate_rows":len(historical_candidates),
               "unique_fixture_ids":len(set(history_ids)),
-              "fixture_id_set_sha256":hashlib.sha256("\\n".join(sorted(history_ids)).encode()).hexdigest(),
+              "fixture_id_set_sha256":hashlib.sha256("\n".join(sorted(history_ids)).encode()).hexdigest(),
               "candidate_csv_sha256":hashlib.sha256(history_csv.read_bytes()).hexdigest(),
               "candidate_source":"FootyStats todays-matches exact date query",
               "exact_fixture_id_required":True,
@@ -687,7 +687,7 @@ jobs:
               "historical_actuals_retrieval_pending":True
           }
           history_manifest_path=history_dir/"period_historical_fixture_candidates_manifest.json"
-          history_manifest_path.write_text(json.dumps(history_manifest,indent=2)+"\\n",encoding="utf-8")
+          history_manifest_path.write_text(json.dumps(history_manifest,indent=2)+"\n",encoding="utf-8")
 
           keep_fixture_ids={r["fixture_id"] for r in spine}
           intel_by_fixture={k:v for k,v in intel_by_fixture.items() if k[0] in keep_fixture_ids}
