@@ -3,7 +3,19 @@
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
 
-**Current operating checkpoint — 15 December 2026 08:07 SAST:** Live main at review baseline `1fdf23930252db57dc225aa75385022ab241d3ab`; FootyStats is the only approved active provider, OpenFoot is retired; the three Project Oracle automations are currently paused. N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 39 for current manifest hashes, CI/PR state, automation states, source gaps and next action.
+**Current operating checkpoint — 15 December 2026 08:07 SAST:** Live main includes the 15 December reporting-window lock commits; recheck HEAD before execution; FootyStats is the only approved active provider, OpenFoot is retired; the three Project Oracle automations are currently paused. N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 41 for the current reporting window, lock status and next action; earlier Sections 39–40 are historical checkpoints.
+
+## Current reporting window lock — 15 December 2026
+
+- **Current report:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive.
+- **Governed universe:** 50 leagues.
+- **Provider:** FootyStats only; OpenFoot retired.
+- **New fixture cohort:** NOT GENERATED. The previous 533 IDs belong to the historical 4–16 December cohort and must not be reused.
+- **Provider dispatch:** BLOCKED until the shared race-safe rolling-hour ledger, atomic reservation controller and all-caller coverage are independently certified.
+- **Request policy:** 1,500 hard cap / rolling 60 minutes; 1,350 operating target; 150 protected reserve. The former 500 cumulative cap is superseded.
+- **Live config:** `config/master_omi_reporting_period.json`.
+- **Detailed lock and next steps:** `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.
+- **Historical preservation:** 4–16 December config archived; offline historical validator pinned to archived config.
 
 ## Provider source lock — 15 December 2026
 
