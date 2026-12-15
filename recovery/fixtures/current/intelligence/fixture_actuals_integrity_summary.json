@@ -1,15 +1,23 @@
 {
-  "generated_utc": "2026-12-15T14:56:31.343935+00:00",
+  "generated_utc": "2026-12-15T15:19:53.705086+00:00",
   "governed_fixture_rows": 508,
-  "provider_attempts": 260,
-  "global_budget_reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
-  "coordinator_run_id": "49568208878",
+  "provider_attempts": 0,
+  "global_budget_reservation_id": "f32d9333-dca9-4855-a9ef-c5f5e424bf5f",
+  "coordinator_run_id": "49574166443",
   "verified_actuals_rows": 0,
-  "not_completed_rows": 508,
+  "not_completed_rows": 245,
   "actuals_missing_rows": 0,
+  "actuals_unavailable_rows": 257,
+  "past_status_unconfirmed_rows": 6,
+  "actuals_lookup_mode": "PERSISTED_RECONCILIATION_IDENTITY_ONLY",
+  "match_details_requery_performed": false,
+  "match_details_outage_evidence": {
+    "failed_workflow_run_id": 49568304789,
+    "http_500_attempts": 260
+  },
   "kickoff_chronology_counts": {
-    "EXACT_KICKOFF_OR_FIXTURE_IDENTITY_MISMATCH": 262,
-    "FUTURE_FIXTURE_NO_ACTUALS_REQUEST": 246
+    "EXACT_KICKOFF_CONFIRMED_FROM_RECONCILIATION": 263,
+    "FUTURE_FIXTURE_NO_ACTUALS_REQUEST": 245
   },
   "pre_match_ppg_fields_captured": 0,
   "governance": "Actuals/chronology audit only. Completed fixture goals and BTTS are sourced from provider match details; pre-match PPG is captured separately from provider pre_match fields; provider kickoff timestamp is retained for chronology review. No synthetic actuals, no inferred results, no post-match current PPG used as pre-match evidence, no Oracle V1.6 changes, no Master OMI A:ET changes.",
