@@ -128,6 +128,9 @@ jobs:
                   and period_control.get("report_end_date")==report_end_date
                   and period_control.get("timezone")=="UTC"
                   and period_control.get("governed_leagues")==50
+                  and period_control.get("provider_selected_leagues")==48
+                  and period_control.get("provider_selection_mode")=="chosen_leagues_only"
+                  and period_control.get("deferred_provider_league_slots")==2
                   and period_control.get("provider")=="FootyStats"
                   and period_control.get("fixture_cohort_status")=="NOT_GENERATED_FOR_THIS_WINDOW"
                   and period_control.get("provider_dispatch_allowed") is True
