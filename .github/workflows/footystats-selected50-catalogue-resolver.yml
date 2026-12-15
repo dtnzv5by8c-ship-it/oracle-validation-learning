@@ -51,8 +51,9 @@ jobs:
           set -euo pipefail
           test -n "${FOOTYSTATS_API_KEY:-}"
           python -c 'import sys; exec(sys.stdin.read())' <<'PY'
-          import csv,json,re,os
+          import csv,json,re,os,sys
           from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
           from urllib.parse import urlencode
           from urllib.request import Request,urlopen
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
