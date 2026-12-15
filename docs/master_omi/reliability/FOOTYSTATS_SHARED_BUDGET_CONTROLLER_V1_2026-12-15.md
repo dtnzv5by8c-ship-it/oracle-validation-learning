@@ -9,7 +9,7 @@
 - Provider jobs consume durable 25-attempt blocks from the parent reservation before sending HTTP. The block remains fully charged if a runner stops before settlement. Successful settlement records actual timestamps and outcomes and releases unused block capacity. Retries, pagination, errors, 429 responses and timeouts are separate attempts.
 - A 14-hour parent lease outlasts the currently governed coordinator/child execution envelope plus the rolling-hour window. An interrupted parent is not released early.
 - The client accepts only the FootyStats API host and stores endpoint paths, never query strings or API credentials.
-- The provider guard remains disabled. The ledger starts NOT_CERTIFIED and cannot be activated until account capacity, every caller, common queue, CAS, rolling-boundary, crash-recovery and independent bypass-audit evidence all pass.
+- The provider guard remains disabled. The ledger starts NOT_CERTIFIED and cannot be activated until the provider account cap and a fresh provider-side rolling-hour usage snapshot are verified, every caller and common queue are covered, and CAS, rolling-boundary, crash-recovery, integration and independent bypass-audit tests pass. An empty local event list is never treated as proof of zero provider usage.
 
 ## Non-goals
 - This controller does not call FootyStats during testing.
