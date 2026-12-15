@@ -85,8 +85,43 @@ jobs:
               except: return None
 
           out=[]
+          now_utc=datetime.now(timezone.utc)
           for r in rows:
               mid=r.get("provider_fixture_id") or r.get("fixture_id") or ""
+              lane=str(r.get("temporal_data_lane") or "")
+              kickoff_text=str(r.get("kickoff_utc") or "")
+              try:
+                  kickoff_dt=datetime.fromisoformat(kickoff_text.replace("Z","+00:00"))
+                  if kickoff_dt.tzinfo is None or kickoff_dt.utcoffset() is None:
+                      raise ValueError("timezone-naive kickoff")
+                  kickoff_dt=kickoff_dt.astimezone(timezone.utc)
+              except (TypeError,ValueError):
+                  raise SystemExit("FAIL-CLOSED: actuals lane kickoff is invalid for Fixture ID "+str(mid))
+              reconciliation_status=str(r.get("identity_status") or "")
+              base={
+                  "league_code":r.get("league_code",""),"date":r.get("date",""),
+                  "home_team":r.get("home_team",""),"away_team":r.get("away_team",""),
+                  "league_season_id":r.get("league_season_id",""),
+                  "provider_fixture_id":mid,"provider_home_id":"","provider_away_id":"",
+                  "provider_competition_id":"","provider_status":"",
+                  "provider_kickoff_unix":"","provider_kickoff_utc":"",
+                  "provider_kickoff_utc_date":"",
+                  "kickoff_chronology_status":"UNVERIFIED_RECONCILIATION_IDENTITY",
+                  "pre_match_home_ppg":"","pre_match_away_ppg":"",
+                  "pre_match_capture_status":"NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS",
+                  "home_goals_actual":"","away_goals_actual":"","total_goals_actual":"",
+                  "btts_actual":"","source":"FootyStats Match Details API",
+                  "retrieved_utc":now_utc.isoformat(),"production_model_logic_changed":"FALSE",
+                  "master_omi_a_et_changed":"FALSE",
+              }
+              # This is a results-only endpoint. Do not call it for future fixtures,
+              # or for any row whose prior reconciliation failed exact fixture identity.
+              if kickoff_dt>now_utc:
+                  out.append({**base,"actuals_status":"NOT_COMPLETED","kickoff_chronology_status":"FUTURE_FIXTURE_NO_ACTUALS_REQUEST"})
+                  continue
+              if reconciliation_status!="MATCHED_EXACT_PROVIDER_FIXTURE_ID":
+                  out.append({**base,"actuals_status":"RECONCILIATION_IDENTITY_NOT_VERIFIED"})
+                  continue
               d=get(mid)
               status=str(d.get("status") or "").strip().lower()
 
@@ -133,12 +168,7 @@ jobs:
                   actuals_status="NOT_COMPLETED"
 
               out.append({
-                "league_code":r.get("league_code",""),
-                "date":r.get("date",""),
-                "home_team":r.get("home_team",""),
-                "away_team":r.get("away_team",""),
-                "league_season_id":r.get("league_season_id",""),
-                "provider_fixture_id":mid,
+                **base,
                 "provider_home_id":provider_home_id,
                 "provider_away_id":provider_away_id,
                 "provider_competition_id":provider_competition_id,
@@ -155,10 +185,7 @@ jobs:
                 "away_goals_actual":ag if ag is not None else "",
                 "total_goals_actual":total if total is not None else "",
                 "btts_actual":("" if hg is None or ag is None else ("YES" if num(hg)>0 and num(ag)>0 else "NO")),
-                "source":"FootyStats Match Details API",
                 "retrieved_utc":datetime.now(timezone.utc).isoformat(),
-                "production_model_logic_changed":"FALSE",
-                "master_omi_a_et_changed":"FALSE"
               })
 
           budget_client.close()
