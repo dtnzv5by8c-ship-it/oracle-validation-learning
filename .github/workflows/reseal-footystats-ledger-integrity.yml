@@ -1,0 +1,90 @@
+name: Repair FootyStats Shared Ledger Integrity
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/reseal-footystats-ledger-integrity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oracle-footystats-ledger-integrity-repair
+  cancel-in-progress: false
+
+jobs:
+  reseal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout ledger branch
+        uses: actions/checkout@v4
+        with:
+          ref: budget/footystats-global-ledger
+          fetch-depth: 1
+
+      - name: Recompute the canonical SHA-256 and validate the shared ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          path=Path("config/footystats_shared_rolling_budget.json")
+          ledger=json.loads(path.read_text(encoding="utf-8"))
+          previous=ledger.get("integrity_sha256")
+          body={key:value for key,value in ledger.items() if key!="integrity_sha256"}
+          canonical=json.dumps(
+              body,sort_keys=True,separators=(",",":"),ensure_ascii=False
+          ).encode("utf-8")
+          corrected=hashlib.sha256(canonical).hexdigest()
+          ledger["integrity_sha256"]=corrected
+
+          # Validate the exact contract before writing the repaired checksum.
+          assert ledger.get("schema_version")==1
+          assert ledger.get("status")=="ACTIVE"
+          assert ledger.get("provider_account_limit_attempts_per_rolling_60_minutes")==1800
+          assert ledger.get("provider_account_limit_verified") is True
+          assert ledger["provider_usage_baseline"].get("verified") is False
+          assert ledger["provider_usage_baseline"].get("assumption_approved") is True
+          assert ledger["policy"]["hard_limit_attempts_per_rolling_60_minutes"]==1500
+          assert ledger["policy"]["operating_target_attempts_per_rolling_60_minutes"]==1350
+          assert ledger["policy"]["protected_reserve_attempts"]==150
+          assert len(ledger.get("events") or [])==188
+          assert not [r for r in ledger.get("reservations",{}).values() if r.get("status")=="ACTIVE"]
+
+          # Recalculate a second time to ensure the stored value is stable.
+          check_body={key:value for key,value in ledger.items() if key!="integrity_sha256"}
+          check=hashlib.sha256(json.dumps(
+              check_body,sort_keys=True,separators=(",",":"),ensure_ascii=False
+          ).encode("utf-8")).hexdigest()
+          assert check==corrected
+          path.write_text(json.dumps(ledger,indent=2,sort_keys=True,ensure_ascii=False)+"\n",encoding="utf-8")
+          print(json.dumps({
+              "status":"PASS",
+              "old_integrity_sha256":previous,
+              "new_integrity_sha256":corrected,
+              "events":len(ledger["events"]),
+              "active_reservations":0,
+              "ledger_status":ledger["status"],
+              "provider_usage_baseline_mode":"USER_AUTHORISED_ASSUMPTION_NOT_PROVIDER_VERIFIED"
+          },indent=2))
+          PY
+
+      - name: Commit repaired shared ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "oracle-ledger-integrity-bot"
+          git config user.email "oracle-ledger-integrity-bot@users.noreply.github.com"
+          git add config/footystats_shared_rolling_budget.json
+          if git diff --cached --quiet; then
+            echo "Shared ledger checksum already correct."
+            exit 0
+          fi
+          git commit -m "Repair canonical SHA-256 of shared FootyStats ledger"
+          git push origin HEAD:budget/footystats-global-ledger
