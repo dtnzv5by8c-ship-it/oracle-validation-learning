@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 
 OUT = Path("oracle-selected50-one-season-identity-probe")
