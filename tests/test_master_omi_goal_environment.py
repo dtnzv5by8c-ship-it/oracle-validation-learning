@@ -40,6 +40,21 @@ def intelligence(fx, average):
 
 
 class GoalEnvironmentTests(unittest.TestCase):
+    def test_historical_only_fixture_has_no_goal_environment_quartile_or_reference_count(self):
+        historic = dict(fixture(1), temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        output = build_goal_environment_rows(
+            [historic], [intelligence(historic, 2.5)]
+        )
+        row = output[0]
+        unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+        self.assertEqual(row["Status"], "HISTORICAL_ACTUALS_ONLY")
+        self.assertEqual(row["Target League 2Y Avg Total Goals"], unavailable)
+        self.assertEqual(row["Reference League-Seasons N"], unavailable)
+        self.assertEqual(row["Reference Q1"], unavailable)
+        self.assertEqual(row["Reference Q3"], unavailable)
+        self.assertEqual(row["Target Source Fixture IDs N"], unavailable)
+        self.assertEqual(row["Reason"], unavailable)
+
     def test_excel_inclusive_quartile_interpolation(self):
         values = [float(n) for n in range(1, 11)]
         self.assertEqual(_linear_quantile(values, 0.25), 3.25)
