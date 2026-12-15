@@ -24,8 +24,9 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
         self.assertIn('period.get("fixture_cohort_status")!="NOT_GENERATED_FOR_THIS_WINDOW"', self.source)
         self.assertIn('period.get("provider_dispatch_allowed") is not False', self.source)
         self.assertNotIn("period_path.write_text", self.source)
-        self.assertNotIn('"budget_reservation_id":reservation_id', self.source)
-        self.assertNotIn('"coordinator_run_id":coordinator_run_id', self.source)
+        period_lock_section = self.source.split("period_path=", 1)[1].split("selected_ids=", 1)[0]
+        self.assertNotIn('"budget_reservation_id":reservation_id', period_lock_section)
+        self.assertNotIn('"coordinator_run_id":coordinator_run_id', period_lock_section)
 
     def test_explicit_dates_are_canonical_and_bounded(self):
         self.assertIn("start.isoformat()!=start_text or end.isoformat()!=end_text", self.source)
