@@ -2601,7 +2601,7 @@
       "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "b5badda8ec6fe975db19a66f2f400a9ac860eb74f944a65acadecd9f3120159b",
+  "integrity_sha256": "f812e5e17898c478ebd70eb6cd64129a83147a95e74bf959ba55e23fabd8eb66",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2632,6 +2632,14 @@
       "result": {
         "block_id": "5bb5d401-0845-4e9d-9afa-ad17f596e2bc",
         "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "reserved_attempts": 25
+      }
+    },
+    "reserve-block:5f36eda5-9c88-4034-b7ce-80691ebb9119": {
+      "applied_at_utc": "2026-12-15T14:52:49.712612Z",
+      "result": {
+        "block_id": "5f36eda5-9c88-4034-b7ce-80691ebb9119",
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
         "reserved_attempts": 25
       }
     },
@@ -2891,6 +2899,15 @@
   "reservations": {
     "195594e4-3234-4595-a3ad-77a19b251c1a": {
       "blocks": {
+        "5f36eda5-9c88-4034-b7ce-80691ebb9119": {
+          "block_id": "5f36eda5-9c88-4034-b7ce-80691ebb9119",
+          "child_run_id": "49568304789",
+          "child_workflow": "Oracle Public Fixture Actuals Integrity",
+          "created_at_utc": "2026-12-15T14:52:49.712612Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "6f28ac68-5021-4edf-8441-0c4e7c9ae4c4": {
           "block_id": "6f28ac68-5021-4edf-8441-0c4e7c9ae4c4",
           "child_run_id": "49568304789",
@@ -2910,7 +2927,7 @@
       "max_attempts": 1162,
       "owner_run_id": "49568208878",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1137,
+      "remaining_attempts": 1112,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
       "settled_attempts": 25,
       "status": "ACTIVE"
@@ -3097,5 +3114,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:52:47.840287Z"
+  "updated_at_utc": "2026-12-15T14:52:49.712612Z"
 }
