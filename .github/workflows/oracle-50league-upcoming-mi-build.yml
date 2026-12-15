@@ -115,7 +115,7 @@ jobs:
               or period.get("governed_leagues")!=50
               or period.get("provider")!="FootyStats"
               or period.get("fixture_cohort_status")!="NOT_GENERATED_FOR_THIS_WINDOW"
-              or period.get("provider_dispatch_allowed") is not False
+              or period.get("provider_dispatch_allowed") is not True
           ):
               raise SystemExit("FAIL-CLOSED: producer inputs do not match the authoritative locked 11–23 December reporting control")
           # Keep the governance config immutable. Provider IDs are transient reservation
