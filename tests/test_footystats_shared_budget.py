@@ -3,7 +3,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 import base64
 import json
 from urllib.request import Request
@@ -477,7 +477,7 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         transport.assert_not_called()
 
     def test_github_contents_store_api_uses_imported_urlopen_transport(self):
-        response = Mock()
+        response = MagicMock()
         response.__enter__.return_value = response
         response.status = 200
         response.read.return_value = b'{"ok":true}'
