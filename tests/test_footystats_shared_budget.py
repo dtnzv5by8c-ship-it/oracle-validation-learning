@@ -145,6 +145,30 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         ledger, _ = store.read()
         self.assertEqual(available_attempts(ledger, NOW), 850)
 
+    def test_provider_account_limit_above_oracle_hard_cap_is_preserved_without_raising_oracle_ceiling(self):
+        store = active_store(account_limit=1800)
+        ledger, _ = store.read()
+        self.assertEqual(
+            ledger["provider_account_limit_attempts_per_rolling_60_minutes"],
+            1800,
+        )
+        self.assertEqual(available_attempts(ledger, NOW), 1350)
+
+    def test_provider_usage_baseline_above_oracle_hard_cap_blocks_new_capacity(self):
+        store = active_store(account_limit=1800, baseline_attempts=1650)
+        ledger, _ = store.read()
+        self.assertEqual(
+            ledger["provider_usage_baseline"]["attempts_in_rolling_60_minutes"],
+            1650,
+        )
+        self.assertEqual(available_attempts(ledger, NOW), 0)
+
+    def test_verified_provider_usage_baseline_cannot_exceed_verified_account_limit(self):
+        store = active_store(account_limit=1800, baseline_attempts=1801)
+        ledger, _ = store.read()
+        with self.assertRaisesRegex(BudgetError, "exceeds the verified provider account limit"):
+            validate_ledger(ledger)
+
     def test_parent_reservation_is_dynamic_not_a_fixed_500_or_1350(self):
         store = active_store()
         ledger, version = store.read()

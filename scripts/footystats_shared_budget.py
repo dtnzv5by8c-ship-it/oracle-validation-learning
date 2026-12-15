@@ -139,19 +139,30 @@ def validate_ledger(ledger: dict) -> None:
     if ledger.get("policy") != expected_policy:
         raise BudgetError("Ledger policy differs from the approved 1,500 / 1,350 / 150 policy")
     account_limit = ledger.get("provider_account_limit_attempts_per_rolling_60_minutes")
+    account_limit_verified = ledger.get("provider_account_limit_verified")
     if account_limit is not None and (
-        isinstance(account_limit, bool) or not isinstance(account_limit, int) or not 1 <= account_limit <= HARD_LIMIT
+        isinstance(account_limit, bool) or not isinstance(account_limit, int) or account_limit <= 0
     ):
-        raise BudgetError("Provider account-side limit is invalid")
-    if not isinstance(ledger.get("provider_account_limit_verified"), bool):
+        raise BudgetError("Provider account-side limit must be a positive whole number")
+    if not isinstance(account_limit_verified, bool):
         raise BudgetError("Provider account-side verification flag is invalid")
+    if account_limit_verified and account_limit is None:
+        raise BudgetError("Verified provider account-side limit is missing")
     baseline = ledger.get("provider_usage_baseline")
     if not isinstance(baseline, dict) or not isinstance(baseline.get("verified"), bool):
         raise BudgetError("Provider usage baseline is missing or malformed")
     if baseline["verified"]:
         baseline_attempts = baseline.get("attempts_in_rolling_60_minutes")
-        if isinstance(baseline_attempts, bool) or not isinstance(baseline_attempts, int) or not 0 <= baseline_attempts <= HARD_LIMIT:
+        if (
+            isinstance(baseline_attempts, bool)
+            or not isinstance(baseline_attempts, int)
+            or baseline_attempts < 0
+        ):
             raise BudgetError("Verified provider usage baseline count is invalid")
+        if not account_limit_verified or account_limit is None:
+            raise BudgetError("Verified provider usage baseline requires a verified provider account limit")
+        if baseline_attempts > account_limit:
+            raise BudgetError("Verified provider usage baseline exceeds the verified provider account limit")
         parse_utc(baseline.get("measured_at_utc", ""))
         if not str(baseline.get("source") or "").strip():
             raise BudgetError("Verified provider usage baseline source is missing")
