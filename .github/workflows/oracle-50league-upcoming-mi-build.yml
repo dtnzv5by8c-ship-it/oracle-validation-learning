@@ -117,6 +117,9 @@ jobs:
               or period.get("report_end_date")!=end.isoformat()
               or period.get("timezone")!="UTC"
               or period.get("governed_leagues")!=50
+              or period.get("provider_selected_leagues")!=48
+              or period.get("provider_selection_mode")!="chosen_leagues_only"
+              or period.get("deferred_provider_league_slots")!=2
               or period.get("provider")!="FootyStats"
               or period.get("fixture_cohort_status")!="NOT_GENERATED_FOR_THIS_WINDOW"
               or period.get("provider_dispatch_allowed") is not True
@@ -128,19 +131,16 @@ jobs:
               "report_period_id":period["period_id"],
               "report_start_date":start.isoformat(),
               "report_end_date":end.isoformat(),
+              "governed_leagues":period["governed_leagues"],
+              "provider_selected_leagues":period["provider_selected_leagues"],
+              "deferred_provider_league_slots":period["deferred_provider_league_slots"],
               "period_locked_at_utc":period["locked_at_utc"]
           }))
 
-          selected_ids={
-            "16571","17326","17181","17171","16544","16741","16615","16789","16614","17087",
-            "17157","17091","16714","17146","17184","17180","16572","17102","17117","17210",
-            "17212","17356","17964","17084","17404","17115","17099","17097","16558","16533",
-            "16905","17112","17215","16537","17247","17178","17426","17148","17119","17444",
-            "16627","17199","17269","16576","17129","17265","16504","17191","16708","16617"
-          }
-
           def norm(x):
               return re.sub(r"[^a-z0-9]+","",unicodedata.normalize("NFKD",str(x or "")).encode("ascii","ignore").decode().lower())
+
+          provider_quota_observations=[]
 
           def api(path,params):
               url="https://api.football-data-api.com/"+path+"?"+urlencode({"key":API,**params})
@@ -156,6 +156,15 @@ jobs:
                   try:
                       with budget_client.urlopen(req,timeout=60) as rr:
                           p=json.loads(rr.read().decode("utf-8"))
+                      metadata=p.get("metadata") or {}
+                      if any(k in metadata for k in ("request_limit","request_remaining","request_reset_message")):
+                          provider_quota_observations.append({
+                              "endpoint":path,
+                              "observed_utc":datetime.now(timezone.utc).isoformat(),
+                              "request_limit":metadata.get("request_limit"),
+                              "request_remaining":metadata.get("request_remaining"),
+                              "request_reset_message":metadata.get("request_reset_message"),
+                          })
                       if p.get("success") is not True:
                           raise RuntimeError(path+" success=false")
                       return p
@@ -172,12 +181,19 @@ jobs:
                           continue
                       raise
 
-          # Resolve provider league names from the FootyStats catalogue once.
-          # IDs are exact provider season IDs; no team-name or country-based inference.
-          catalogue=api("league-list",{"chosen_leagues_only":"false"}).get("data") or []
+          # Resolve only the leagues selected in the user's FootyStats account.
+          # Each season ID is an exact provider ID; no static account selection is baked into code.
+          catalogue=api("league-list",{"chosen_leagues_only":"true"}).get("data") or []
+          expected_selected_count=int(period.get("provider_selected_leagues") or 0)
+          if len(catalogue)!=expected_selected_count:
+              raise SystemExit(
+                  f"FAIL-CLOSED: FootyStats returned {len(catalogue)} account-selected leagues; "
+                  f"the locked run scope expects {expected_selected_count}. No unselected league will be substituted."
+              )
           league_name_by_season={}
           seasons_by_exact_league={}
           season_year_by_id={}
+          selected_league_names=[]
           for competition in catalogue:
               league_name=(
                   competition.get("name")
@@ -187,7 +203,8 @@ jobs:
               )
               league_name=str(league_name or "").strip()
               if not league_name:
-                  continue
+                  raise SystemExit("FAIL-CLOSED: selected FootyStats league has no provider name")
+              selected_league_names.append(league_name)
               for season_entry in competition.get("season") or []:
                   sid=str(season_entry.get("id") or "").strip()
                   raw_year=season_entry.get("year") or season_entry.get("season")
@@ -203,6 +220,18 @@ jobs:
                   league_name_by_season[sid]=league_name
                   season_year_by_id[sid]=season_year
                   seasons_by_exact_league.setdefault(league_name,{})[sid]=season_year
+
+          selected_ids=set(league_name_by_season.keys())
+          if not selected_ids:
+              raise SystemExit("FAIL-CLOSED: chosen_leagues_only returned no season IDs")
+          selected_league_names=sorted(set(selected_league_names))
+          selected_league_catalogue_sha256=hashlib.sha256(
+              json.dumps(
+                  [{"name":name,"season_ids":sorted(sid for sid,n in league_name_by_season.items() if n==name)}
+                   for name in selected_league_names],
+                  sort_keys=True,separators=(",",":")
+              ).encode("utf-8")
+          ).hexdigest()
 
           def date_of(m):
               ts=m.get("date_unix")
@@ -950,6 +979,11 @@ jobs:
             "fixture_date_min":actual_dates[0] if actual_dates else "",
             "fixture_date_max":actual_dates[-1] if actual_dates else "",
             "governed_leagues":50,
+            "provider_selected_leagues":len(selected_league_names),
+            "deferred_provider_league_slots":int(period.get("deferred_provider_league_slots") or 0),
+            "provider_selection_mode":"chosen_leagues_only",
+            "selected_league_names":selected_league_names,
+            "selected_league_catalogue_sha256":selected_league_catalogue_sha256,
             "fixture_rows":len(full_spine),"unique_provider_fixture_ids":len({r["fixture_id"] for r in full_spine}),
             "season_ids_with_fixtures":len({r["league_season_id"] for r in full_spine}),
             "temporal_lane_counts":temporal_lane_counts,
@@ -963,6 +997,7 @@ jobs:
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
             "season_match_rows":sum(len(v) for v in season_matches.values()),"last5_fully_verified_fixtures":sum(1 for x in mi if x["last5_status"]=="VERIFIED_PRE_KICKOFF"),
             "api_requests_used":provider_attempts,
+            "provider_quota_observations":provider_quota_observations,
             "global_budget_reservation_id":reservation_id,
             "coordinator_run_id":coordinator_run_id,
             "generated_utc":snap,
@@ -1026,6 +1061,9 @@ jobs:
               "report_start_date":start.isoformat(),
               "report_end_date":end.isoformat(),
               "governed_leagues":50,
+              "provider_selected_leagues":len(selected_league_names),
+              "deferred_provider_league_slots":int(period.get("deferred_provider_league_slots") or 0),
+              "provider_selection_mode":"chosen_leagues_only",
               "rows":len(team_state_rows),
               "unique_fixture_ids":len(set(team_state_ids)),
               "rolling_spine_sha256":rolling_spine_sha256,
