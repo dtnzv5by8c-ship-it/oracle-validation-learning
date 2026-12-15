@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -33,8 +34,18 @@ def protect_xlsx_sheets(workbook_path: str | Path) -> dict:
         replacements = {}
         for part in sheet_parts:
             payload = source.read(part)
-            if b"<sheetProtection" in payload:
-                already_protected.append(part)
+            existing = re.search(rb"<sheetProtection\\b[^>]*>", payload)
+            if existing:
+                tag = existing.group(0)
+                if re.search(rb'\\bsheet\\s*=\\s*"1"', tag):
+                    already_protected.append(part)
+                    continue
+                if re.search(rb'\\bsheet\\s*=\\s*"[^"]*"', tag):
+                    protected_tag = re.sub(rb'\\bsheet\\s*=\\s*"[^"]*"', b'sheet="1"', tag, count=1)
+                else:
+                    protected_tag = tag[:-1] + b' sheet="1">'
+                replacements[part] = payload[:existing.start()] + protected_tag + payload[existing.end():]
+                newly_protected.append(part)
                 continue
             marker = b"</sheetData>"
             position = payload.find(marker)
