@@ -17,6 +17,9 @@ on:
       - ".github/workflows/oracle-public-h2h-intelligence.yml"
       - ".github/workflows/oracle-public-final-gate-audit.yml"
       - ".github/workflows/oracle-master-omi-excel.yml"
+      - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
+      - ".github/workflows/oracle-public-risk-coverage-reconciliation.yml"
+      - ".github/workflows/oracle-public-omi-export-resume.yml"
       - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   pull_request:
@@ -35,6 +38,9 @@ on:
       - ".github/workflows/oracle-public-h2h-intelligence.yml"
       - ".github/workflows/oracle-public-final-gate-audit.yml"
       - ".github/workflows/oracle-master-omi-excel.yml"
+      - ".github/workflows/oracle-public-v1-6-fixture-integration-v2.yml"
+      - ".github/workflows/oracle-public-risk-coverage-reconciliation.yml"
+      - ".github/workflows/oracle-public-omi-export-resume.yml"
       - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   workflow_dispatch:
