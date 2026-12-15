@@ -64,7 +64,8 @@ jobs:
           from datetime import datetime,timezone,timedelta
           from pathlib import Path
           from urllib.parse import urlencode
-          from urllib.request import Request,urlopen
+          from urllib.request import Request
+          from scripts.footystats_shared_budget import BudgetedFootyStatsClient
           import sys
           sys.path.insert(0, str(Path.cwd()))
           from scripts.oracle_upcoming_spine import filter_future_spine
@@ -74,6 +75,14 @@ jobs:
           from scripts.footystats_goal_context import build_goal_context
 
           API=os.environ["FOOTYSTATS_API_KEY"]
+          reservation_id=os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID","").strip()
+          coordinator_run_id=os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID","").strip()
+          if not reservation_id or not coordinator_run_id:
+              raise SystemExit("FAIL-CLOSED: shared FootyStats parent reservation/coordinator identity missing")
+          budget_client=BudgetedFootyStatsClient(
+              reservation_id,coordinator_run_id,
+              workflow_name=os.environ.get("GITHUB_WORKFLOW","Oracle 50-League Upcoming Fixture + MI Build")
+          )
           now=datetime.now(timezone.utc)
 
           # The workflow dispatcher must supply the two user-selected dates.
@@ -93,26 +102,6 @@ jobs:
               raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
-          # Every provider-backed run must supply its own explicit hard ceiling.
-          # Never silently reset a previous period's request budget to 500.
-          raw_request_limit=inputs.get("max_api_requests")
-          if raw_request_limit in (None, ""):
-              raise SystemExit("FAIL-CLOSED: max_api_requests must be explicitly supplied; no default is permitted")
-          # GitHub's numeric workflow_dispatch input can arrive as 500.0.
-          # Accept only whole-number representations; never round or truncate a fraction.
-          if isinstance(raw_request_limit,bool):
-              raise SystemExit("FAIL-CLOSED: max_api_requests must be a whole number")
-          elif isinstance(raw_request_limit,int):
-              api_request_limit=raw_request_limit
-          elif isinstance(raw_request_limit,float) and raw_request_limit.is_integer():
-              api_request_limit=int(raw_request_limit)
-          elif isinstance(raw_request_limit,str) and re.fullmatch(r"\d+(?:\.0+)?",raw_request_limit.strip()):
-              api_request_limit=int(float(raw_request_limit.strip()))
-          else:
-              raise SystemExit("FAIL-CLOSED: max_api_requests must be a whole number")
-          if not 1 <= api_request_limit <= 5000:
-              raise SystemExit("FAIL-CLOSED: max_api_requests must be between 1 and 5000")
-          api_request_count={"value":0}
           period={
               "status":"LOCKED",
               "report_start_date":start.isoformat(),
@@ -124,7 +113,8 @@ jobs:
               "control_rule":"Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
               "refresh_rule":"All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
               "change_rule":"A new report window requires explicit workflow dispatch inputs.",
-              "api_request_ceiling":api_request_limit
+              "budget_reservation_id":reservation_id,
+              "coordinator_run_id":coordinator_run_id
           }
           period_path=Path("config/master_omi_reporting_period.json")
           period_path.parent.mkdir(parents=True,exist_ok=True)
@@ -150,23 +140,16 @@ jobs:
           def api(path,params):
               url="https://api.football-data-api.com/"+path+"?"+urlencode({"key":API,**params})
               req=Request(url,headers={"User-Agent":"Oracle-50-League-Upcoming-MI/1.1"})
-              # Every actual HTTP attempt, including retries, consumes one unit of the
-              # operator-supplied hard request ceiling. Stop before making an over-budget call.
-              # FootyStats 429 retries are therefore counted against the same ceiling.
+              # Every attempt, including retries and provider errors, is recorded
+              # against a durable attempt block from the coordinator-owned reservation.
               for attempt in range(8):
-                  if api_request_count["value"] >= api_request_limit:
-                      raise SystemExit(
-                          f"FAIL-CLOSED: FootyStats API request ceiling reached "
-                          f"({api_request_count['value']}/{api_request_limit}); no further call made"
-                      )
-                  api_request_count["value"] += 1
                   print(
-                      f"FootyStats API request {api_request_count['value']}/{api_request_limit}: "
+                      f"FootyStats API attempt {budget_client.attempt_count+1}: "
                       f"{path} attempt {attempt+1}/8",
                       flush=True
                   )
                   try:
-                      with urlopen(req,timeout=60) as rr:
+                      with budget_client.urlopen(req,timeout=60) as rr:
                           p=json.loads(rr.read().decode("utf-8"))
                       if p.get("success") is not True:
                           raise RuntimeError(path+" success=false")
@@ -817,6 +800,8 @@ jobs:
               writer.writeheader()
               writer.writerows(team_state_rows)
 
+          budget_client.close()
+          provider_attempts=budget_client.attempt_count
           actual_dates=sorted({r["date"] for r in spine if r.get("date")})
           summary={
             "window_start":start.isoformat(),"window_end":end.isoformat(),
@@ -832,7 +817,9 @@ jobs:
             "historical_fallback_used":False,"production_model_logic_changed":False,
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
             "season_match_rows":sum(len(v) for v in season_matches.values()),"last5_fully_verified_fixtures":sum(1 for x in mi if x["last5_status"]=="VERIFIED_PRE_KICKOFF"),
-            "api_requests_used":api_request_count["value"],"api_request_ceiling":api_request_limit,
+            "api_requests_used":provider_attempts,
+            "global_budget_reservation_id":reservation_id,
+            "coordinator_run_id":coordinator_run_id,
             "generated_utc":snap,
             "final_cutoff_excluded_fixture_rows":len(final_cutoff_excluded)
           }
