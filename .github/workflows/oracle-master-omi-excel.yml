@@ -380,8 +380,21 @@ jobs:
               raise SystemExit("MASTER_OMI_BLOCKED_WORKBOOK_MISSING")
           spine=list(csv.DictReader(Path("data/fixtures/governed_50league_current.csv").open(newline="",encoding="utf-8-sig")))
           wb=load_workbook(out,data_only=False,read_only=False)
-          if any(name not in wb.sheetnames for name in ("Market Intelligence","Market Intelligence CURRENT","OMI REBUILD")):
+          if any(name not in wb.sheetnames for name in ("Market Intelligence","Market Intelligence CURRENT","OMI REBUILD","Historical Results","Historical Results QA")):
               raise SystemExit("MASTER_OMI_BLOCKED_REQUIRED_SHEETS_MISSING")
+          history_status=status.get("historical_results") or {}
+          if history_status.get("status")!="PASS":
+              raise SystemExit("MASTER_OMI_BLOCKED_HISTORICAL_RESULTS_QA_STATUS")
+          history=wb["Historical Results"]
+          history_qa=wb["Historical Results QA"]
+          if history.max_row-1!=history_status.get("result_rows"):
+              raise SystemExit("MASTER_OMI_BLOCKED_HISTORICAL_RESULTS_ROW_PARITY")
+          if history_status.get("candidate_rows")!=history_status.get("result_rows"):
+              raise SystemExit("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_RESULT_PARITY")
+          if history_qa["B2"].value!="PASS":
+              raise SystemExit("MASTER_OMI_BLOCKED_HISTORICAL_RESULTS_QA_TAB")
+          if history_status.get("pre_match_features_used") is not False or history_status.get("production_prediction_eligible") is not False:
+              raise SystemExit("MASTER_OMI_BLOCKED_HISTORICAL_PREMATCH_CONTAMINATION")
           locked=wb["Market Intelligence"]
           current=wb["Market Intelligence CURRENT"]
           rb=wb["OMI REBUILD"]
