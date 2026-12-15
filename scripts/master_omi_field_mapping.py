@@ -699,7 +699,11 @@ def current_summary_fields(
         "H2H Current Home Avg Goals": h2h_home_avg,
         "H2H Current Away Avg Goals": h2h_away_avg,
         "H2H Avg Total Goals (2Y Available)": h2h_avg,
-        "H2H Sample N (2Y Available)": h2h_n if h2h_has_data else 0,
+        "H2H Sample N (2Y Available)": (
+            "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            if _text(fixture.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY"
+            else h2h_n if h2h_has_data else 0
+        ),
         "H2H Goal Trend": h2h_trend,
         "Home League Position": home_pos,
         "Away League Position": away_pos,
