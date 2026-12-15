@@ -42,17 +42,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Audit completed actuals and pre-match chronology
-        env:
-          FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
         shell: bash
         run: |
           python - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd()))
-          import csv,json,os,urllib.parse,urllib.request,time
+          import atexit,csv,json,os
           from datetime import datetime,timezone
-          from urllib.request import Request
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
           from scripts.validate_omi_active_scope import validate_active_scope_files
           budget_client=BudgetedFootyStatsClient(
@@ -60,6 +57,7 @@ jobs:
               os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID",""),
               workflow_name=os.environ.get("GITHUB_WORKFLOW","Oracle Public Fixture Actuals Integrity")
           )
+          atexit.register(budget_client.close)
 
           src="recovery/fixtures/current/governed_fixture_reconciliation.csv"
           out_csv="recovery/fixtures/current/intelligence/fixture_actuals_integrity.csv"
