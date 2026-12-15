@@ -1,15 +1,24 @@
 import sys, os, json, pathlib, zipfile, shutil, re
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import urlencode
+from urllib.request import Request
+from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 from datetime import datetime, timezone
-import requests
 import openpyxl
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment
 
 src_root=pathlib.Path(sys.argv[1]); out_root=pathlib.Path(sys.argv[2]); out_root.mkdir(parents=True,exist_ok=True)
 api_key=os.environ.get("FOOTYSTATS_API_KEY")
+reservation_id=os.environ.get("FOOTYSTATS_BUDGET_RESERVATION_ID", "").strip()
+coordinator_run_id=os.environ.get("FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID", "").strip()
 if not api_key:
     raise SystemExit("FOOTYSTATS_API_KEY secret is missing")
+if not reservation_id or not coordinator_run_id:
+    raise SystemExit("FAIL-CLOSED: shared FootyStats parent reservation/coordinator identity missing")
+budget_client=BudgetedFootyStatsClient(
+    reservation_id, coordinator_run_id,
+    workflow_name=os.environ.get("GITHUB_WORKFLOW", "Oracle FootyStats Form Rebuild QA")
+)
 
 xlsx_files=list(src_root.rglob("*.xlsx"))
 if not xlsx_files:
@@ -33,8 +42,7 @@ if missing:
 
 team_ids=sorted({int(tf.cell(r,t["team_id"]).value) for r in range(2,tf.max_row+1)
                  if str(tf.cell(r,t["team_id"]).value).strip().isdigit() and int(tf.cell(r,t["team_id"]).value)>0})
-session=requests.Session()
-session.headers.update({"User-Agent":"Oracle-Master-OMI/2.1 FootyStats form rebuild"})
+user_agent="Oracle-Master-OMI/2.1 FootyStats form rebuild"
 
 def flatten_nodes(obj, path="root"):
     if isinstance(obj, dict):
@@ -46,11 +54,11 @@ def flatten_nodes(obj, path="root"):
             yield from flatten_nodes(v, f"{path}[{i}]")
 
 def get_last5(team_id):
-    url="https://api.football-data-api.com/lastx"
+    url="https://api.football-data-api.com/lastx?"+urlencode({"key":api_key,"team_id":team_id})
     try:
-        rr=session.get(url,params={"key":api_key,"team_id":team_id},timeout=30)
-        rr.raise_for_status()
-        data=rr.json()
+        request=Request(url,headers={"User-Agent":user_agent})
+        with budget_client.urlopen(request,timeout=30) as response:
+            data=json.loads(response.read().decode("utf-8"))
         candidates=[]
         for path,node in flatten_nodes(data):
             if not isinstance(node,dict): continue
@@ -82,10 +90,13 @@ def get_last5(team_id):
         return team_id,{"status":"ERROR","error":str(e)[:300]}
 
 results={}
-with ThreadPoolExecutor(max_workers=10) as ex:
-    futs=[ex.submit(get_last5,tid) for tid in team_ids]
-    for fut in as_completed(futs):
-        tid,res=fut.result(); results[tid]=res
+# One client instance owns durable attempt-block state. Keep this legacy form
+# rebuild serial so no parallel worker can race the client's block accounting.
+for tid in team_ids:
+    team_id,result=get_last5(tid)
+    results[team_id]=result
+budget_client.close()
+provider_attempts=budget_client.attempt_count
 
 ok={tid:r for tid,r in results.items() if r.get("status")=="OK"}
 coverage=len(ok)/len(team_ids) if team_ids else 0
@@ -241,6 +252,8 @@ with open(out_root/"footystats_last5_team_evidence.csv","w",newline="",encoding=
 
 summary={"snapshot_utc":snap,"unique_teams":len(team_ids),"exact_5_match_teams":len(ok),"coverage":coverage,
          "endpoint":"https://api.football-data-api.com/lastx","form_order":"OLDEST_TO_NEWEST",
+         "provider_attempts":provider_attempts,"global_budget_reservation_id":reservation_id,
+         "global_budget_coordinator_run_id":coordinator_run_id,
          "market_intelligence_protected_A_to_ET":True,"oracle_v1_6_changed":False,
          "qa":"PASS"}
 (out_root/"footystats_last5_rebuild_summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
