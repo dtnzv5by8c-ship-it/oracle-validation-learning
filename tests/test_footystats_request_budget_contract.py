@@ -74,6 +74,22 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         ):
             self.assertIn(workflow, self.coordinator)
 
+    def test_producer_uses_only_the_48_account_selected_leagues(self):
+        self.assertIn('"chosen_leagues_only":"true"', self.source)
+        self.assertIn('expected_selected_count=int(period.get("provider_selected_leagues") or 0)', self.source)
+        self.assertIn("selected_ids=set(league_name_by_season.keys())", self.source)
+        self.assertIn('"provider_selected_leagues":len(selected_league_names)', self.source)
+        self.assertIn('"deferred_provider_league_slots":int(period.get("deferred_provider_league_slots") or 0)', self.source)
+        self.assertNotIn('"16571","17326","17181"', self.source)
+
+    def test_provider_quota_response_metadata_is_captured_without_credentials(self):
+        self.assertIn("provider_quota_observations=[]", self.source)
+        self.assertIn('metadata.get("request_limit")', self.source)
+        self.assertIn('metadata.get("request_remaining")', self.source)
+        self.assertIn('metadata.get("request_reset_message")', self.source)
+        self.assertIn('"provider_quota_observations":provider_quota_observations', self.source)
+        self.assertNotIn('url":url', self.source)
+
     def test_parent_capacity_is_settled_only_after_all_stages_succeed(self):
         stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
         settle = self.coordinator.index("settle_parent_reservation(")
