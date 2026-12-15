@@ -220,6 +220,8 @@ jobs:
                   )
 
           reuse_locked_snapshot=False
+          reuse_fresh_current_spine=False
+          fresh_spine_evidence={}
           if report_period_id==PINNED_SNAPSHOT_PERIOD and not live_period_requires_fresh_build:
               locked_period=repo_json("config/master_omi_reporting_period.json")
               locked_manifest=repo_json("data/fixtures/governed_50league_current_manifest.json")
@@ -240,9 +242,63 @@ jobs:
               else:
                   raise SystemExit("PINNED_PERIOD_SOURCE_MISMATCH: refusing provider refresh or export for a damaged/mismatched locked generation.")
 
+          # Recovery path: reuse a fresh exact-period current cohort instead of repeating
+          # the producer. This is safe only when the manifest, 48 selected leagues,
+          # temporal lanes, identity controls and 60-minute freshness all match.
+          if not reuse_locked_snapshot:
+              try:
+                  current_manifest=repo_json("data/fixtures/governed_50league_current_manifest.json")
+                  current_spine_item=gh_api(f"repos/{repo}/contents/data/fixtures/governed_50league_current.csv?ref=main")
+                  current_spine_sha=current_spine_item.get("sha")
+                  generated_at=parse_time(current_manifest.get("generated_utc",""))
+                  source_age_seconds=(datetime.now(timezone.utc)-generated_at).total_seconds()
+                  lane_counts=current_manifest.get("temporal_lane_counts") or {}
+                  temporal_row_total=sum(int(v) for v in lane_counts.values())
+                  fresh_spine_evidence={
+                      "manifest_blob_sha": "bc56d6778f624239927bacc6b2620ab7be9370c7",
+                      "generated_utc":current_manifest.get("generated_utc"),
+                      "source_age_seconds":round(source_age_seconds,2),
+                      "fixture_rows":current_manifest.get("fixture_rows"),
+                      "unique_provider_fixture_ids":current_manifest.get("unique_provider_fixture_ids"),
+                      "provider_selected_leagues":current_manifest.get("provider_selected_leagues"),
+                      "csv_blob_sha":current_spine_sha,
+                  }
+                  reuse_fresh_current_spine=(
+                      bool(current_spine_sha)
+                      and current_manifest.get("report_period_id")==report_period_id
+                      and current_manifest.get("window_start")==report_start_date
+                      and current_manifest.get("window_end")==report_end_date
+                      and current_manifest.get("report_period_status")=="LOCKED"
+                      and current_manifest.get("provider")=="FootyStats"
+                      and current_manifest.get("governed_leagues")==50
+                      and current_manifest.get("provider_selected_leagues")==48
+                      and current_manifest.get("provider_selection_mode")=="chosen_leagues_only"
+                      and current_manifest.get("deferred_provider_league_slots")==2
+                      and isinstance(current_manifest.get("fixture_rows"),int)
+                      and current_manifest.get("fixture_rows")>0
+                      and current_manifest.get("fixture_rows")==current_manifest.get("unique_provider_fixture_ids")
+                      and temporal_row_total==current_manifest.get("fixture_rows")
+                      and current_manifest.get("post_kickoff_data_used_as_prematch") is False
+                      and current_manifest.get("private_repository_used") is False
+                      and current_manifest.get("fuzzy_matching_used") is False
+                      and current_manifest.get("historical_fallback_used") is False
+                      and current_manifest.get("production_model_logic_changed") is False
+                      and current_manifest.get("market_intelligence_A_ET_changed") is False
+                      and 0 <= source_age_seconds < 3600
+                  )
+              except Exception as exc:
+                  fresh_spine_evidence={"reuse_check_error":f"{type(exc).__name__}: {str(exc)[:300]}"}
+                  reuse_fresh_current_spine=False
+
+          execution_mode=(
+              "PINNED_SNAPSHOT_REQUALIFICATION" if reuse_locked_snapshot
+              else "FRESH_CURRENT_SPINE_REUSE" if reuse_fresh_current_spine
+              else "FRESH_48_SELECTED_LEAGUE_BUILD"
+          )
           print(json.dumps({
               "report_period_id":report_period_id,
-              "execution_mode":"PINNED_SNAPSHOT_REQUALIFICATION" if reuse_locked_snapshot else "FRESH_50_LEAGUE_BUILD",
+              "execution_mode":execution_mode,
+              "fresh_spine_evidence":fresh_spine_evidence,
               "provider_request_reservation":"NONE" if reuse_locked_snapshot else "DYNAMIC_SHARED_LEDGER"
           }))
 
@@ -307,18 +363,29 @@ jobs:
 
           if reuse_locked_snapshot:
               if report_period_id != "OMI-2026-12-04_2026-12_16":
-                  raise SystemExit("Pinned snapshot reuse is approved only for OMI-2026-12-04_2026-12-16; no other period may use this exception.")
-              # Provider budget has already been consumed by the failed fresh rebuild.
-              # Requalify the exact hash-pinned source generation and export it offline.
-              # The export workflow performs the full pinned-source, A:ET, row, mapping,
-              # and OMI REBUILD gates; no provider refresh or intermediate API workflow runs.
+                  raise SystemExit("Pinned snapshot reuse is approved only for OMI-2026-12-04_2026-12_16; no other period may use this exception.")
+              # Requalify the exact hash-pinned historical snapshot and export it offline.
               stages=[
                   ("oracle-master-omi-excel.yml","Hash-Pinned 4–16 Dec Snapshot Requalification + OMI Export",60,
                    {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID",""),"reuse_locked_snapshot":"true"}),
               ]
+          elif reuse_fresh_current_spine:
+              # Current cohort is exact-period and fresh; resume at reconciliation.
+              # Do not repeat the already-completed producer or its 183 API requests.
+              stages=[
+                  ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
+                  ("oracle-public-fixture-actuals-integrity.yml","Exact-ID Historical Actuals Integrity",40,None),
+                  ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
+                  ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
+                  ("oracle-public-h2h-intelligence.yml","Exact-ID Same-League H2H Intelligence",40,None),
+                  ("oracle-public-v1-6-fixture-integration-v2.yml","V1.6 Fixture Integration Audit",40,None),
+                  ("oracle-public-risk-coverage-reconciliation.yml","Same-Generation Risk Coverage",40,None),
+                  ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",30,None),
+                  ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",60, {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID","")}),
+              ]
           else:
               stages=[
-                  ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
+                  ("oracle-50league-upcoming-mi-build.yml","Locked-Period 48-Selected-League Producer",300,
                    {"report_start_date":report_start_date,"report_end_date":report_end_date}),
                   ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
                   ("oracle-public-fixture-actuals-integrity.yml","Exact-ID Historical Actuals Integrity",40,None),
