@@ -284,9 +284,9 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         report = audit_repository(ROOT)
         self.assertEqual(report["status"], "PASS")
         self.assertEqual(report["network_requests_made"], 0)
-        self.assertEqual(len(report["expected_budgeted_direct_callers"]), 10)
-        self.assertEqual(len(report["discovered_provider_host_references"]), 11)
-        self.assertEqual(len(report["discovered_provider_secret_references"]), 13)
+        self.assertEqual(len(report["expected_budgeted_direct_callers"]), 9)
+        self.assertEqual(len(report["discovered_provider_host_references"]), 10)
+        self.assertEqual(len(report["discovered_provider_secret_references"]), 12)
         self.assertIn(
             ".github/workflows/oracle-secrets-presence-check.yml",
             report["discovered_provider_secret_references"],
