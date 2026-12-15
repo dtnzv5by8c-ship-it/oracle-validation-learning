@@ -13,7 +13,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 concurrency:
@@ -25,12 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
       - name: Dispatch and await reconciliation, FootyStats intelligence, then V1.6 audit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           REPORT_START_DATE: ${{ inputs.report_start_date }}
           REPORT_END_DATE: ${{ inputs.report_end_date }}
+          FOOTYSTATS_BUDGET_STATE_REF: budget/footystats-global-ledger
         shell: bash
         run: |
           python - <<'PY'
@@ -72,9 +77,8 @@ jobs:
           report_end_date=end_date.isoformat()
           report_period_id=f"OMI-{report_start_date}_{report_end_date}"
 
-          # Operator interface is deliberately dates-only. The coordinator chooses
-          # reuse vs refresh and owns the existing hard request ceiling.
-          APPROVED_MAX_API_REQUESTS=500
+          # Operator interface is dates-only. The shared ledger, not an operator
+          # input or per-run constant, determines dynamically available request capacity.
           PINNED_SNAPSHOT_PERIOD="OMI-2026-12-04_2026-12-16"
 
           def repo_json(path):
@@ -110,33 +114,43 @@ jobs:
           # The pinned 4–16 Dec snapshot is a historical pre-match archive, not a
           # current refresh. Never let its hash-pinned export bypass live-source QA.
           live_period_requires_fresh_build = report_end_date >= datetime.now(timezone.utc).date().isoformat()
+          budget_store=None
           if live_period_requires_fresh_build:
               try:
-                  budget_guard=repo_json("config/footystats_shared_rolling_budget.json")
-              except Exception:
+                  from scripts.footystats_shared_budget import (
+                      BudgetError, GitHubContentsLedgerStore, available_attempts,
+                  )
+                  budget_store=GitHubContentsLedgerStore.from_env()
+                  budget_guard,_=budget_store.read()
+                  evidence=budget_guard.get("activation_evidence") or {}
+                  safe_available=available_attempts(budget_guard,datetime.now(timezone.utc))
+                  guard_ready=(
+                      budget_guard.get("status")=="ACTIVE"
+                      and budget_guard.get("provider_account_limit_verified") is True
+                      and evidence.get("all_provider_callers_routed") is True
+                      and evidence.get("all_provider_jobs_share_queue") is True
+                      and evidence.get("atomic_cas_test_passed") is True
+                      and evidence.get("crash_recovery_test_passed") is True
+                      and evidence.get("rolling_boundary_test_passed") is True
+                      and evidence.get("independent_bypass_audit_passed") is True
+                      and evidence.get("integration_tests_passed") is True
+                      and safe_available > 0
+                  )
+              except Exception as exc:
+                  guard_ready=False
+                  safe_available=0
                   budget_guard={}
-              guard_ready=(
-                  budget_guard.get("status")=="ACTIVE"
-                  and budget_guard.get("limit_attempts_per_rolling_60_minutes")==1500
-                  and budget_guard.get("operating_target_attempts_per_rolling_60_minutes")==1350
-                  and budget_guard.get("reserve_attempts")==150
-                  and budget_guard.get("race_safe") is True
-                  and budget_guard.get("all_provider_callers_guarded") is True
-                  and budget_guard.get("contract_tests_passed") is True
-                  and budget_guard.get("ledger_as_of_utc")
-                  and isinstance(budget_guard.get("attempts_in_rolling_60_minutes"),int)
-                  and 0 <= budget_guard.get("attempts_in_rolling_60_minutes") <= 1350
-                  and isinstance(budget_guard.get("safe_attempts_remaining"),int)
-                  and budget_guard.get("safe_attempts_remaining") >= 0
-              )
+                  budget_error=f"{type(exc).__name__}: {str(exc)[:400]}"
               if not guard_ready:
                   stop_blocked(
                       "BLOCKED_SHARED_FOOTYSTATS_BUDGET_GUARD_NOT_ACTIVE",
                       [
-                          "No verified race-safe shared rolling-60-minute FootyStats budget guard is present.",
-                          "A per-workflow request counter is not an aggregate guard across concurrent workflows.",
-                          "Required controls: 1,500 hard rolling-hour limit, 1,350 operating target, 150 reserve, every provider caller guarded, serialized reservations, a fresh usage ledger, and passing contract tests.",
+                          "The durable shared FootyStats ledger is missing, unverified or not ACTIVE.",
+                          "Provider-account capacity and all-caller/crash/CAS/bypass certification must be evidenced in the ledger.",
+                          "The policy remains 1,500 hard attempts per rolling 60 minutes, 1,350 operating target and 150 protected reserve.",
+                          f"Safe dynamically available attempts: {safe_available}. Ledger status: {budget_guard.get('status','UNREADABLE')}.",
                           "No provider call or export was started; do not bypass this block by dispatching a child workflow directly.",
+                          budget_error if 'budget_error' in locals() else "Ledger activation evidence is incomplete.",
                       ],
                   )
 
@@ -164,14 +178,21 @@ jobs:
           print(json.dumps({
               "report_period_id":report_period_id,
               "execution_mode":"PINNED_SNAPSHOT_REQUALIFICATION" if reuse_locked_snapshot else "FRESH_50_LEAGUE_BUILD",
-              "provider_request_ceiling":0 if reuse_locked_snapshot else APPROVED_MAX_API_REQUESTS
+              "provider_request_reservation":"NONE" if reuse_locked_snapshot else "DYNAMIC_SHARED_LEDGER"
           }))
 
           def dispatch_and_wait(workflow_file, label, timeout_minutes=65, workflow_inputs=None):
               before=datetime.now(timezone.utc)-timedelta(seconds=5)
               endpoint=f"repos/{repo}/actions/workflows/{workflow_file}/dispatches"
               payload={"ref":"main"}
-              if workflow_inputs:
+              if workflow_file in PROVIDER_WORKFLOWS:
+                  if not parent_reservation_id or not coordinator_run_id:
+                      raise RuntimeError("Provider child dispatch blocked: parent budget reservation is missing")
+                  child_inputs=dict(workflow_inputs or {})
+                  child_inputs["budget_reservation_id"]=parent_reservation_id
+                  child_inputs["coordinator_run_id"]=coordinator_run_id
+                  payload["inputs"]=child_inputs
+              elif workflow_inputs:
                   payload["inputs"]=workflow_inputs
               gh_api(
                   "--method","POST",endpoint,"--input","-",
@@ -207,8 +228,20 @@ jobs:
                   f"last_run={selected.get('id') if selected else 'not observed'}"
               )
 
+          PROVIDER_WORKFLOWS={
+              "oracle-50league-upcoming-mi-build.yml",
+              "oracle-public-fixture-reconciliation.yml",
+              "oracle-public-current-footystats-fixture-intelligence.yml",
+              "oracle-public-selected50-current-gap-probe.yml",
+              "footystats-selected50-catalogue-resolver.yml",
+              "oracle-public-schedule-difference-diagnostic.yml",
+              "oracle-public-fixture-actuals-integrity.yml",
+              "oracle-public-footystats-market-intelligence.yml",
+              "oracle-footystats-form-rebuild.yml",
+          }
+
           if reuse_locked_snapshot:
-              if report_period_id != "OMI-2026-12-04_2026-12-16":
+              if report_period_id != "OMI-2026-12-04_2026-12_16":
                   raise SystemExit("Pinned snapshot reuse is approved only for OMI-2026-12-04_2026-12-16; no other period may use this exception.")
               # Provider budget has already been consumed by the failed fresh rebuild.
               # Requalify the exact hash-pinned source generation and export it offline.
@@ -221,7 +254,7 @@ jobs:
           else:
               stages=[
                   ("oracle-50league-upcoming-mi-build.yml","Locked-Period 50-League Producer",300,
-                   {"report_start_date":report_start_date,"report_end_date":report_end_date,"max_api_requests":str(APPROVED_MAX_API_REQUESTS)}),
+                   {"report_start_date":report_start_date,"report_end_date":report_end_date}),
                   ("oracle-public-fixture-reconciliation.yml","Current Fixture-ID Reconciliation",40,None),
                   ("oracle-public-current-footystats-fixture-intelligence.yml","Current FootyStats Market Intelligence",65,None),
                   ("oracle-public-recent-form-intelligence.yml","Exact-ID Recent Form Intelligence",40,None),
@@ -231,6 +264,31 @@ jobs:
                   ("oracle-public-final-gate-audit.yml","Independent Final Gate Audit",30,None),
                   ("oracle-master-omi-excel.yml","Named Master OMI Workbook Export",60, {"coordinated_pipeline_run_id":os.environ.get("GITHUB_RUN_ID","")}),
               ]
+          parent_reservation_id=None
+          coordinator_run_id=str(os.environ.get("GITHUB_RUN_ID") or "")
+          if not reuse_locked_snapshot:
+              from scripts.footystats_shared_budget import reserve_parent
+              try:
+                  reservation=reserve_parent(
+                      budget_store,
+                      owner_run_id=coordinator_run_id,
+                      owner_workflow="Oracle Master OMI — One-Click Public Pipeline",
+                      requested_attempts=None,
+                  )
+                  parent_reservation_id=reservation["reservation_id"]
+              except Exception as exc:
+                  stop_blocked(
+                      "BLOCKED_FOOTYSTATS_PARENT_RESERVATION_FAILED",
+                      [f"Durable parent reservation could not be committed: {type(exc).__name__}: {str(exc)[:400]}"],
+                  )
+              print(json.dumps({
+                  "report_period_id":report_period_id,
+                  "coordinator_run_id":coordinator_run_id,
+                  "budget_reservation_id":parent_reservation_id,
+                  "dynamically_reserved_attempts":reservation["max_attempts"],
+                  "safe_available_before_reservation":reservation["safe_available_before_reservation"],
+                  "reservation_lease_expires_utc":reservation["lease_expires_at_utc"]
+              }))
           print(json.dumps({
               "report_start_date":report_start_date,
               "report_end_date":report_end_date,
@@ -326,5 +384,18 @@ jobs:
           if reuse_locked_snapshot:
               print("PINNED_HISTORICAL_SNAPSHOT_REQUALIFIED_AND_OMI_EXPORT_COMPLETED_NO_PROVIDER_REFRESH")
           else:
+              from scripts.footystats_shared_budget import settle_parent_reservation
+              settled=settle_parent_reservation(
+                  budget_store,
+                  reservation_id=parent_reservation_id,
+                  coordinator_run_id=coordinator_run_id,
+              )
+              print(json.dumps({
+                  "stage":"Shared FootyStats budget reservation settled",
+                  "reservation_id":parent_reservation_id,
+                  "actual_attempts":settled["settled_attempts"],
+                  "unused_capacity_released":settled["released_unused_attempts"],
+                  "status":settled["status"]
+              }))
               print("CURRENT_COHORT_PIPELINE_DISPATCHED_AND_PRE_EXPORT_GATE_PASSED")
           PY
