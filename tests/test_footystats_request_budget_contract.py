@@ -100,7 +100,6 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
     def test_all_provider_children_are_guarded_by_the_shared_parent_reservation(self):
         workflows = (
             ".github/workflows/oracle-footystats-form-rebuild.yml",
-            ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
             ".github/workflows/oracle-public-selected50-current-gap-probe.yml",
             ".github/workflows/footystats-selected50-catalogue-resolver.yml",
             ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
@@ -164,6 +163,18 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn('"provider_requery_status": "SKIPPED_AFTER_THREE_HTTP_500_RESPONSES"', source)
         self.assertIn("exact_provider_fixture_identity(r,m)", source)
         self.assertIn('"provider_attempts": provider_attempts', source)
+
+    def test_actuals_stage_uses_persisted_identity_and_does_not_requery_match_api(self):
+        source = (ROOT / ".github" / "workflows" / "oracle-public-fixture-actuals-integrity.yml").read_text(encoding="utf-8")
+        self.assertIn('lookup_mode=period.get("actuals_lookup_mode")', source)
+        self.assertIn('"PERSISTED_RECONCILIATION_IDENTITY_ONLY"', source)
+        self.assertIn('r.get("provider_home_id")', source)
+        self.assertIn('r.get("provider_away_id")', source)
+        self.assertIn('r.get("provider_kickoff_unix")', source)
+        self.assertIn('r.get("provider_kickoff_utc")', source)
+        self.assertIn('"ACTUALS_UNAVAILABLE_PROVIDER_MATCH_ENDPOINT_HTTP_500"', source)
+        self.assertIn('"match_details_requery_performed":False', source)
+        self.assertNotIn('budget_client.urlopen(', source)
 
     def test_coordinator_reuses_fresh_exact_48_selected_spine_without_repeating_producer(self):
         self.assertIn("reuse_fresh_current_spine=False", self.coordinator)
