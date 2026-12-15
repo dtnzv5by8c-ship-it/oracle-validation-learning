@@ -3501,8 +3501,16 @@
       "workflow_run_id": "49568304789"
     }
   ],
-  "integrity_sha256": "480253194a9b596f003d12a90ee66987dc6e5d8a4a285bba0bbc3185b7d36821",
+  "integrity_sha256": "ebe3961338dc341206bd0bad51146bfe83735b012faed832b9094718e57f330f",
   "operations": {
+    "reserve-block:0a8d1506-65bc-4d54-8003-38356db62cbc": {
+      "applied_at_utc": "2026-12-15T14:53:58.698503Z",
+      "result": {
+        "block_id": "0a8d1506-65bc-4d54-8003-38356db62cbc",
+        "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+        "reserved_attempts": 25
+      }
+    },
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
       "result": {
@@ -3842,6 +3850,15 @@
   "reservations": {
     "195594e4-3234-4595-a3ad-77a19b251c1a": {
       "blocks": {
+        "0a8d1506-65bc-4d54-8003-38356db62cbc": {
+          "block_id": "0a8d1506-65bc-4d54-8003-38356db62cbc",
+          "child_run_id": "49568304789",
+          "child_workflow": "Oracle Public Fixture Actuals Integrity",
+          "created_at_utc": "2026-12-15T14:53:58.698503Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        },
         "294f9212-f582-41fe-b0a9-79b32bda0353": {
           "block_id": "294f9212-f582-41fe-b0a9-79b32bda0353",
           "child_run_id": "49568304789",
@@ -3897,7 +3914,7 @@
       "max_attempts": 1162,
       "owner_run_id": "49568208878",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1062,
+      "remaining_attempts": 1037,
       "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
       "settled_attempts": 100,
       "status": "ACTIVE"
@@ -4084,5 +4101,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:53:56.737542Z"
+  "updated_at_utc": "2026-12-15T14:53:58.698503Z"
 }
