@@ -39,7 +39,7 @@ class MasterOMIMixedTemporalWorkflowTests(unittest.TestCase):
         self.assertIn("ACTUALS_IDENTITY_OR_KICKOFF_MISMATCH", source)
         self.assertIn("provider_kickoff_utc==str(r.get(\"kickoff_utc\") or \"\")", source)
         self.assertIn('"pre_match_home_ppg":""', source)
-        self.assertIn('pre_match_away_ppg=""', source)
+        self.assertIn('"pre_match_away_ppg":""', source)
         self.assertIn("NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS", source)
 
     def test_match_potential_enrichment_does_not_call_provider_for_historical_lane(self):
