@@ -103,8 +103,8 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("prior_successful_reports_today", exporter)
         self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} N{sequence}"', exporter)
         self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} INTERIM STALE N{sequence}"', exporter)
-        self.assertIn("github.event_name == 'push' || inputs.reuse_locked_snapshot", exporter)
-        self.assertIn('REUSE_LOCKED_SNAPSHOT: ${{ github.event_name == \'push\' || inputs.reuse_locked_snapshot }}', exporter)
+        self.assertIn("REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}", exporter)
+        self.assertNotIn("github.event_name == 'push'", exporter)
         self.assertIn("REPORT_FILE_NAME", exporter)
         self.assertIn("${{ env.REPORT_LABEL }}", exporter)
         self.assertIn("${{ env.REPORT_FILE_NAME }}", exporter)
@@ -116,8 +116,8 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("prior_successful_reports_today", exporter)
         self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} N{sequence}"', exporter)
         self.assertIn('f"OMI Report {today.strftime(\'%d %b %Y\')} INTERIM STALE N{sequence}"', exporter)
-        self.assertIn("github.event_name == 'push' || inputs.reuse_locked_snapshot", exporter)
-        self.assertIn('REUSE_LOCKED_SNAPSHOT: ${{ github.event_name == \'push\' || inputs.reuse_locked_snapshot }}', exporter)
+        self.assertIn("REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}", exporter)
+        self.assertNotIn("github.event_name == 'push'", exporter)
         self.assertIn("REPORT_FILE_NAME", exporter)
         self.assertIn("${{ env.REPORT_LABEL }}", exporter)
         self.assertIn("${{ env.REPORT_FILE_NAME }}", exporter)
@@ -130,25 +130,18 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("UNAVAILABLE: NO_AUTHORITATIVE_PREMATCH_EVIDENCE", builder)
 
 
-    def test_export_offline_push_trigger_is_narrow_and_forces_stale_snapshot(self):
+    def test_export_requires_explicit_dispatch_and_never_auto_reuses_stale_snapshot(self):
         exporter = self.read("oracle-master-omi-excel.yml")
         self.assertIn("workflow_dispatch:", exporter)
-        self.assertIn("on:\n  push:\n    branches:\n      - main", exporter)
-        self.assertIn('      - ".github/workflows/oracle-master-omi-excel.yml"', exporter)
-        self.assertIn('      - "scripts/build_master_omi_current.py"', exporter)
-        self.assertIn('      - "scripts/master_omi_actuals.py"', exporter)
-        self.assertIn('      - "scripts/validate_master_omi_actuals_lifecycle.py"', exporter)
-        self.assertIn("github.event_name == 'push' || inputs.reuse_locked_snapshot", exporter)
-        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.coordinated_pipeline_run_id || ''", exporter)
-        self.assertNotIn("schedule:", exporter)
-        self.assertNotIn("workflow_run:", exporter)
+        self.assertNotIn("push:", exporter)
+        self.assertNotIn("github.event_name == 'push'", exporter)
+        self.assertIn("reuse_locked_snapshot:", exporter)
+        self.assertIn("REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}", exporter)
+        self.assertNotIn("on:\\n  push:", exporter)
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
-        fresh_branch = coordinator.split("          else:\n              stages=[", 1)[1].split(
-            '          print(json.dumps({\n              "report_start_date":', 1
-        )[0]
         self.assertLess(
-            fresh_branch.index("oracle-public-final-gate-audit.yml"),
-            fresh_branch.index("oracle-master-omi-excel.yml")
+            coordinator.index('("oracle-public-final-gate-audit.yml","Independent Final Gate Audit"'),
+            coordinator.index('("oracle-master-omi-excel.yml","Named Master OMI Workbook Export"')
         )
 
     def test_date_inputs_are_required_not_silently_defaulted(self):

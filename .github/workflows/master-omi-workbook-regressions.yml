@@ -1,0 +1,39 @@
+name: Master OMI Workbook Regression Gates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_excel_values.py"
+      - "scripts/master_omi_sheet_protection.py"
+      - ".github/workflows/oracle-master-omi-excel.yml"
+      - ".github/workflows/master-omi-workbook-regressions.yml"
+      - "tests/test_master_omi_numeric_protection_contract.py"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build_master_omi_current.py"
+      - "scripts/master_omi_excel_values.py"
+      - "scripts/master_omi_sheet_protection.py"
+      - ".github/workflows/oracle-master-omi-excel.yml"
+      - ".github/workflows/master-omi-workbook-regressions.yml"
+      - "tests/test_master_omi_numeric_protection_contract.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workbook-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile changed workbook builder and helpers
+        run: python -m py_compile scripts/build_master_omi_current.py scripts/master_omi_excel_values.py scripts/master_omi_sheet_protection.py
+      - name: Run offline workbook type and protection regression tests
+        run: python -m unittest tests/test_master_omi_numeric_protection_contract.py -v
