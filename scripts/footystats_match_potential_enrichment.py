@@ -19,10 +19,11 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request
-from scripts.footystats_shared_budget import BudgetedFootyStatsClient
-from scripts.validate_omi_active_scope import validate_active_scope
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.footystats_shared_budget import BudgetedFootyStatsClient
+from scripts.validate_omi_active_scope import validate_active_scope
 SPINE = ROOT / "data/fixtures/governed_50league_current.csv"
 MANIFEST = ROOT / "data/fixtures/governed_50league_current_manifest.json"
 MI = ROOT / "oracle_upcoming_50/footystats_market_intelligence.csv"
