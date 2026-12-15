@@ -2301,7 +2301,7 @@
       "workflow_run_id": "49566097537"
     }
   ],
-  "integrity_sha256": "264fd8949d99c6f479f14e8a48452701d9b7e50ee9293a5f6a26c8e4578644d3",
+  "integrity_sha256": "2efe655093b24c250bcd8784c0c4137eec3b3af68829c4b61851f69c8245c9dc",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2527,6 +2527,15 @@
         "status": "SETTLED"
       }
     },
+    "settle-parent:87a80e9d-0508-4d13-ac48-cb74abed006a": {
+      "applied_at_utc": "2026-12-15T14:45:00Z",
+      "result": {
+        "released_unused_attempts": 1162,
+        "reservation_id": "87a80e9d-0508-4d13-ac48-cb74abed006a",
+        "settled_attempts": 3,
+        "status": "SETTLED"
+      }
+    },
     "settle-parent:93b38c86-82cb-4a5b-987b-ff943aea7d90": {
       "applied_at_utc": "2026-12-15T14:36:00Z",
       "result": {
@@ -2535,15 +2544,6 @@
         "settled_attempts": 1,
         "status": "SETTLED"
       }
-    },
-    "settle-parent:87a80e9d-0508-4d13-ac48-cb74abed006a": {
-      "result": {
-        "reservation_id": "87a80e9d-0508-4d13-ac48-cb74abed006a",
-        "settled_attempts": 3,
-        "released_unused_attempts": 1162,
-        "status": "SETTLED"
-      },
-      "applied_at_utc": "2026-12-15T14:45:00Z"
     }
   },
   "policy": {
@@ -2711,9 +2711,9 @@
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
       "remaining_attempts": 0,
       "reservation_id": "87a80e9d-0508-4d13-ac48-cb74abed006a",
+      "settled_at_utc": "2026-12-15T14:45:00Z",
       "settled_attempts": 3,
-      "status": "SETTLED",
-      "settled_at_utc": "2026-12-15T14:45:00Z"
+      "status": "SETTLED"
     },
     "93b38c86-82cb-4a5b-987b-ff943aea7d90": {
       "blocks": {
