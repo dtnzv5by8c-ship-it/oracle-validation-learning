@@ -25,14 +25,14 @@ jobs:
       group: oracle-footystats-global-budget
       cancel-in-progress: false
       queue: max
-    if: \${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      FOOTYSTATS_BUDGET_RESERVATION_ID: \${{ inputs.budget_reservation_id }}
-      FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID: \${{ inputs.coordinator_run_id }}
-      GH_TOKEN: \${{ github.token }}
-      FOOTYSTATS_API_KEY: \${{ secrets.FOOTYSTATS_API_KEY }}
+      FOOTYSTATS_BUDGET_RESERVATION_ID: ${{ inputs.budget_reservation_id }}
+      FOOTYSTATS_BUDGET_COORDINATOR_RUN_ID: ${{ inputs.coordinator_run_id }}
+      GH_TOKEN: ${{ github.token }}
+      FOOTYSTATS_API_KEY: ${{ secrets.FOOTYSTATS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,7 +76,7 @@ jobs:
       - name: Upload historical results evidence
         uses: actions/upload-artifact@v4
         with:
-          name: oracle-historical-results-\${{ github.run_id }}
+          name: oracle-historical-results-${{ github.run_id }}
           path: |
             recovery/fixtures/current/historical/period_historical_results.csv
             recovery/fixtures/current/historical/period_historical_results_manifest.json
