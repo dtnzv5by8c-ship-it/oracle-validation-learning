@@ -238,6 +238,20 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         self.assertEqual(active_reserved_attempts(ledger, NOW + timedelta(hours=13, minutes=59)), 100)
         self.assertEqual(active_reserved_attempts(ledger, NOW + timedelta(hours=14, seconds=1)), 0)
 
+    def test_parent_reservation_cannot_be_settled_after_its_lease_expires(self):
+        store = active_store()
+        parent = reserve_parent(
+            store, owner_run_id="run", owner_workflow="coord",
+            requested_attempts=40, now=NOW,
+        )
+        with self.assertRaises(BudgetError):
+            settle_parent_reservation(
+                store,
+                reservation_id=parent["reservation_id"],
+                coordinator_run_id="run",
+                now=NOW + timedelta(hours=PARENT_LEASE_HOURS, seconds=1),
+            )
+
     def test_integrity_hash_corruption_fails_closed(self):
         ledger = new_ledger(provider_account_limit=1500, provider_account_limit_verified=True, now=NOW)
         ledger["policy"]["hard_limit_attempts_per_rolling_60_minutes"] = 1700
