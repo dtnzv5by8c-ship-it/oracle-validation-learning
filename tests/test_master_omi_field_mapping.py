@@ -4,6 +4,7 @@ import unittest
 from scripts.master_omi_field_mapping import (
     current_summary_fields,
     footystats_empirical_fields,
+    footystats_match_potential_fields,
     footystats_provider_xg_fields,
     footystats_team_intelligence_fields,
     prediction_release_gate,
@@ -411,6 +412,28 @@ class MasterOMIFieldMappingTests(unittest.TestCase):
         fields = current_summary_fields(self.fixture, intel, self.team)
         self.assertEqual(fields["H2H Last 5 Summary"], "UNAVAILABLE: NO MATCHED SAME-LEAGUE H2H")
         self.assertEqual(fields["H2H Avg Total Goals"], "UNAVAILABLE: NO_VERIFIED_SOURCE_VALUE")
+
+    def test_historical_only_fixture_has_no_footystats_prematch_match_potentials(self):
+        historic = dict(self.fixture, temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        fields = footystats_match_potential_fields(historic, {})
+        self.assertEqual(
+            set(fields.values()),
+            {"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"},
+        )
+
+    def test_historical_only_fixture_does_not_show_zero_h2h_sample(self):
+        historic = dict(self.fixture, temporal_data_lane="HISTORICAL_ACTUALS_ONLY")
+        historic_intel = dict(
+            self.intel,
+            h2h_status="HISTORICAL_ACTUALS_ONLY",
+            h2h_sample_n="",
+            h2h_last5_summary="",
+        )
+        fields = current_summary_fields(historic, historic_intel, self.team)
+        self.assertEqual(
+            fields["H2H Sample N (2Y Available)"],
+            "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+        )
 
     def test_production_forecasts_require_same_generation_certification(self):
         manifest = {"report_period_id":"OMI-X", "generated_utc":"2026-11-29T00:00:00Z"}
