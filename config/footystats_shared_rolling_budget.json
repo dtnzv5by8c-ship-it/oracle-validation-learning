@@ -4,8 +4,11 @@
     "provider_account_limit_verified_on_utc": "2026-12-15",
     "selected_leagues_count_observed": 48,
     "selected_leagues_entitlement": 50,
-    "selected_leagues_status": "INCOMPLETE_TWO_SELECTIONS_REMAIN",
-    "provider_usage_baseline_verified": false
+    "selected_leagues_status": "APPROVED_48_ACTIVE_2_DEFERRED",
+    "provider_usage_baseline_verified": false,
+    "active_league_scope_this_cycle": 48,
+    "deferred_league_slots_this_cycle": 2,
+    "scope_approval_source": "Nolan explicit instruction on 2026-12-15 to proceed with the 48 selected leagues and defer the other two."
   },
   "created_at_utc": "2026-12-15T11:36:50Z",
   "events": [],
@@ -28,5 +31,5 @@
   "schema_version": 1,
   "status": "NOT_CERTIFIED",
   "updated_at_utc": "2026-12-15T13:06:00Z",
-  "integrity_sha256": "3232c76f4d7029bf0ed4328f4097d0870cae6371a2124b59e2881afc24ec4c4f"
+  "integrity_sha256": "b139c5e9097f2cc2fab9073bc02fa68de8eba29f8c0e29dadf470a91c5c3ecc1"
 }
