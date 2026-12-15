@@ -1,13 +1,29 @@
 {
   "status": "LOCKED",
-  "report_start_date": "2026-12-04",
-  "report_end_date": "2026-12-16",
+  "report_start_date": "2026-12-11",
+  "report_end_date": "2026-12-23",
   "timezone": "UTC",
-  "period_id": "OMI-2026-12-04_2026-12-16",
-  "locked_at_utc": "2026-12-04T22:28:39.791043+00:00",
-  "locked_by": "dtnzv5by8c-ship-it",
-  "control_rule": "Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
-  "refresh_rule": "All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
-  "change_rule": "A new report window requires explicit workflow dispatch inputs.",
-  "api_request_ceiling": 500
+  "period_id": "OMI-2026-12-11_2026-12-23",
+  "locked_at_utc": "2026-12-15T06:07:00+00:00",
+  "locked_by": "Nolan — explicit user instruction",
+  "governed_leagues": 50,
+  "provider": "FootyStats",
+  "retired_provider": "OpenFoot",
+  "fixture_scope": "Every fixture in the governed 50-league universe with kickoff date from 2026-12-11 through 2026-12-23 inclusive, using UTC dates.",
+  "fixture_cohort_status": "NOT_GENERATED_FOR_THIS_WINDOW",
+  "fixture_cohort_rule": "Do not reuse the previous 533-fixture cohort or any older fixture generation. Establish the new exact fixture ID set and source-generation manifest only after provider access is authorised.",
+  "provider_dispatch_allowed": false,
+  "provider_dispatch_blocker": "Do not dispatch provider requests until the shared race-safe rolling-60-minute FootyStats quota ledger, reservation controller and all-caller coverage are independently certified.",
+  "provider_request_budget": {
+    "hard_limit_attempts_per_rolling_60_minutes": 1500,
+    "operating_target_attempts_per_rolling_60_minutes": 1350,
+    "protected_reserve_attempts": 150,
+    "accounting_scope": "Global across every FootyStats caller, workflow, pagination page, retry and failed HTTP attempt.",
+    "certification_status": "NOT_CERTIFIED",
+    "active_guard_status": "BLOCKED"
+  },
+  "control_rule": "The exact dates supplied by the user are authoritative. Never expand or replace them using runtime date.",
+  "refresh_rule": "After the shared budget controller is independently certified, refresh only the exact inclusive dates above, all 50 governed leagues, with strictly pre-kickoff intelligence and exact provider fixture identity.",
+  "change_rule": "A different report window requires explicit user approval and an updated locked config.",
+  "legacy_note": "The prior 4–16 December config is archived for historical 533-fixture snapshot validation. The old 500 cumulative request allowance is superseded and is not an active allowance."
 }
