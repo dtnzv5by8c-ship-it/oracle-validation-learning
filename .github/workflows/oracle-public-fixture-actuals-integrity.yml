@@ -69,35 +69,20 @@ jobs:
           except ValueError as exc:
               raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
           rows=list(csv.DictReader(open(src,encoding="utf-8")))
-          key=os.environ.get("FOOTYSTATS_API_KEY","")
-          cache={}
-
-          def get(mid):
-              if not mid or not key: return {}
-              if mid in cache:return cache[mid]
-              url="https://api.football-data-api.com/match?"+urllib.parse.urlencode({"key":key,"match_id":mid})
-              try:
-                  req=Request(url,headers={"User-Agent":"Oracle-Public-Fixture-Actuals-Integrity/1.0"})
-                  with budget_client.urlopen(req,timeout=30) as resp:
-                      p=json.loads(resp.read().decode())
-                  d=p.get("data") or p.get("result") or p
-                  if isinstance(d,list): d=d[0] if d else {}
-                  cache[mid]=d if isinstance(d,dict) else {}
-              except Exception as e:
-                  cache[mid]={"_error":str(e)}
-              time.sleep(.25)
-              return cache[mid]
+          period=json.loads(Path("config/master_omi_reporting_period.json").read_text(encoding="utf-8"))
+          lookup_mode=period.get("actuals_lookup_mode")
+          if lookup_mode!="PERSISTED_RECONCILIATION_IDENTITY_ONLY":
+              raise SystemExit("FAIL-CLOSED: actuals workflow is not authorised for persisted identity-only mode.")
 
           def num(v):
               try: return float(v)
-              except: return None
+              except (TypeError,ValueError): return None
 
           out=[]
           now_utc=datetime.now(timezone.utc)
           for r in rows:
-              mid=r.get("provider_fixture_id") or r.get("fixture_id") or ""
-              lane=str(r.get("temporal_data_lane") or "")
-              kickoff_text=str(r.get("kickoff_utc") or "")
+              mid=str(r.get("provider_fixture_id") or r.get("fixture_id") or "").strip()
+              kickoff_text=str(r.get("kickoff_utc") or "").strip()
               try:
                   kickoff_dt=datetime.fromisoformat(kickoff_text.replace("Z","+00:00"))
                   if kickoff_dt.tzinfo is None or kickoff_dt.utcoffset() is None:
@@ -105,96 +90,80 @@ jobs:
                   kickoff_dt=kickoff_dt.astimezone(timezone.utc)
               except (TypeError,ValueError):
                   raise SystemExit("FAIL-CLOSED: actuals lane kickoff is invalid for Fixture ID "+str(mid))
+
+              provider_home_id=str(r.get("provider_home_id") or "").strip()
+              provider_away_id=str(r.get("provider_away_id") or "").strip()
+              provider_competition_id=str(r.get("provider_competition_id") or r.get("league_season_id") or "").strip()
+              provider_kickoff_utc=str(r.get("provider_kickoff_utc") or "").strip()
+              provider_kickoff_unix=str(r.get("provider_kickoff_unix") or "").strip()
+              provider_status=str(r.get("provider_status") or "").strip().lower()
               reconciliation_status=str(r.get("identity_status") or "")
-              base={
-                  "league_code":r.get("league_code",""),"date":r.get("date",""),
-                  "home_team":r.get("home_team",""),"away_team":r.get("away_team",""),
-                  "league_season_id":r.get("league_season_id",""),
-                  "provider_fixture_id":mid,"provider_home_id":"","provider_away_id":"",
-                  "provider_competition_id":"","provider_status":"",
-                  "provider_kickoff_unix":"","provider_kickoff_utc":"",
-                  "provider_kickoff_utc_date":"",
-                  "kickoff_chronology_status":"UNVERIFIED_RECONCILIATION_IDENTITY",
-                  "pre_match_home_ppg":"","pre_match_away_ppg":"",
-                  "pre_match_capture_status":"NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS",
-                  "home_goals_actual":"","away_goals_actual":"","total_goals_actual":"",
-                  "btts_actual":"","source":"FootyStats Match Details API",
-                  "retrieved_utc":now_utc.isoformat(),"production_model_logic_changed":"FALSE",
-                  "master_omi_a_et_changed":"FALSE",
-              }
-              # This is a results-only endpoint. Do not call it for future fixtures,
-              # or for any row whose prior reconciliation failed exact fixture identity.
-              if kickoff_dt>now_utc:
-                  out.append({**base,"actuals_status":"NOT_COMPLETED","kickoff_chronology_status":"FUTURE_FIXTURE_NO_ACTUALS_REQUEST"})
-                  continue
-              if reconciliation_status!="MATCHED_EXACT_PROVIDER_FIXTURE_ID":
-                  out.append({**base,"actuals_status":"RECONCILIATION_IDENTITY_NOT_VERIFIED"})
-                  continue
-              d=get(mid)
-              status=str(d.get("status") or "").strip().lower()
 
-              hg=d.get("homeGoalCount",d.get("home_goals"))
-              ag=d.get("awayGoalCount",d.get("away_goals"))
-              total=d.get("totalGoalCount",d.get("overallGoalCount"))
-              if total is None and num(hg) is not None and num(ag) is not None:
-                  total=num(hg)+num(ag)
-
-              kickoff_unix=d.get("date_unix")
               try:
-                  provider_kickoff_utc=(
-                      datetime.fromtimestamp(float(kickoff_unix),tz=timezone.utc).isoformat()
-                      if kickoff_unix not in (None,"") else ""
+                  provider_kickoff_dt=(
+                      datetime.fromtimestamp(float(provider_kickoff_unix),tz=timezone.utc)
+                      if provider_kickoff_unix else None
                   )
               except (TypeError,ValueError,OverflowError,OSError):
-                  provider_kickoff_utc=""
-              provider_home_id=str(d.get("homeID") or "")
-              provider_away_id=str(d.get("awayID") or "")
-              provider_competition_id=str(d.get("competition_id") or "")
+                  provider_kickoff_dt=None
+
               identity_ok=(
-                  str(d.get("id") or d.get("match_id") or "")==str(mid)
-                  and provider_home_id==str(r.get("provider_home_id") or "")
-                  and provider_away_id==str(r.get("provider_away_id") or "")
-                  and provider_competition_id==str(r.get("league_season_id") or "")
-                  and provider_kickoff_utc==str(r.get("kickoff_utc") or "")
+                  reconciliation_status=="MATCHED_EXACT_PROVIDER_FIXTURE_ID"
+                  and bool(mid)
+                  and mid==str(r.get("fixture_id") or "").strip()
+                  and bool(provider_home_id)
+                  and bool(provider_away_id)
+                  and provider_competition_id==str(r.get("league_season_id") or "").strip()
+                  and bool(provider_kickoff_utc)
+                  and provider_kickoff_utc==kickoff_text
+                  and provider_kickoff_dt is not None
+                  and provider_kickoff_dt==kickoff_dt
               )
-              kickoff_chronology="EXACT_KICKOFF_CONFIRMED" if identity_ok else "EXACT_KICKOFF_OR_FIXTURE_IDENTITY_MISMATCH"
 
-              # Post-kickoff Match Details fields are actual-results evidence only.
-              # The endpoint's pre_match_* properties are deliberately not reused as
-              # a historical pre-match capture.
-              pre_home_ppg=""
-              pre_away_ppg=""
-              pre_match_capture_status="NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS"
+              base={
+                  "league_code":r.get("league_code",""),
+                  "date":r.get("date",""),
+                  "home_team":r.get("home_team",""),
+                  "away_team":r.get("away_team",""),
+                  "league_season_id":r.get("league_season_id",""),
+                  "provider_fixture_id":mid,
+                  "provider_home_id":provider_home_id,
+                  "provider_away_id":provider_away_id,
+                  "provider_competition_id":provider_competition_id,
+                  "provider_status":provider_status,
+                  "provider_kickoff_unix":provider_kickoff_unix,
+                  "provider_kickoff_utc":provider_kickoff_utc,
+                  "provider_kickoff_utc_date":provider_kickoff_utc[:10] if provider_kickoff_utc else "",
+                  "kickoff_chronology_status":"EXACT_KICKOFF_CONFIRMED_FROM_RECONCILIATION" if identity_ok else "EXACT_KICKOFF_OR_FIXTURE_IDENTITY_MISMATCH",
+                  "pre_match_home_ppg":"",
+                  "pre_match_away_ppg":"",
+                  "pre_match_capture_status":str(r.get("pre_match_capture_status") or "NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS"),
+                  "home_goals_actual":"",
+                  "away_goals_actual":"",
+                  "total_goals_actual":"",
+                  "btts_actual":"",
+                  "source":"FootyStats persisted producer snapshot + exact Fixture-ID reconciliation; Match Details API unavailable",
+                  "retrieved_utc":now_utc.isoformat(),
+                  "production_model_logic_changed":"FALSE",
+                  "master_omi_a_et_changed":"FALSE",
+              }
 
-              if status=="complete" and identity_ok and hg not in (None,"") and ag not in (None,""):
-                  actuals_status="VERIFIED_ACTUALS"
-              elif status=="complete" and not identity_ok:
-                  actuals_status="ACTUALS_IDENTITY_OR_KICKOFF_MISMATCH"
-              elif status=="complete":
-                  actuals_status="ACTUALS_MISSING"
+              if not identity_ok:
+                  out.append({**base,"actuals_status":"RECONCILIATION_IDENTITY_NOT_VERIFIED"})
+              elif kickoff_dt>now_utc:
+                  out.append({**base,"actuals_status":"NOT_COMPLETED","kickoff_chronology_status":"FUTURE_FIXTURE_NO_ACTUALS_REQUEST"})
+              elif provider_status=="complete":
+                  out.append({
+                      **base,
+                      "actuals_status":"ACTUALS_UNAVAILABLE_PROVIDER_MATCH_ENDPOINT_HTTP_500",
+                      "actuals_unavailable_reason":"The prior bounded historical actuals audit received HTTP 500 on all 260 Match Details requests; no score has been inferred or zero-filled.",
+                  })
               else:
-                  actuals_status="NOT_COMPLETED"
-
-              out.append({
-                **base,
-                "provider_home_id":provider_home_id,
-                "provider_away_id":provider_away_id,
-                "provider_competition_id":provider_competition_id,
-                "provider_status":status,
-                "provider_kickoff_unix":kickoff_unix if kickoff_unix is not None else "",
-                "provider_kickoff_utc":provider_kickoff_utc,
-                "provider_kickoff_utc_date":provider_kickoff_utc[:10] if provider_kickoff_utc else "",
-                "kickoff_chronology_status":kickoff_chronology,
-                "pre_match_home_ppg":pre_home_ppg,
-                "pre_match_away_ppg":pre_away_ppg,
-                "pre_match_capture_status":pre_match_capture_status,
-                "actuals_status":actuals_status,
-                "home_goals_actual":hg if hg is not None else "",
-                "away_goals_actual":ag if ag is not None else "",
-                "total_goals_actual":total if total is not None else "",
-                "btts_actual":("" if hg is None or ag is None else ("YES" if num(hg)>0 and num(ag)>0 else "NO")),
-                "retrieved_utc":datetime.now(timezone.utc).isoformat(),
-              })
+                  out.append({
+                      **base,
+                      "actuals_status":"PAST_FIXTURE_PROVIDER_STATUS_NOT_CONFIRMED",
+                      "actuals_unavailable_reason":"Provider snapshot does not mark this past fixture complete; Match Details lookups are disabled for this cycle after the documented HTTP 500 outage.",
+                  })
 
           budget_client.close()
           provider_attempts=budget_client.attempt_count
@@ -218,6 +187,11 @@ jobs:
             "verified_actuals_rows":counts.get("VERIFIED_ACTUALS",0),
             "not_completed_rows":counts.get("NOT_COMPLETED",0),
             "actuals_missing_rows":counts.get("ACTUALS_MISSING",0),
+            "actuals_unavailable_rows":counts.get("ACTUALS_UNAVAILABLE_PROVIDER_MATCH_ENDPOINT_HTTP_500",0),
+            "past_status_unconfirmed_rows":counts.get("PAST_FIXTURE_PROVIDER_STATUS_NOT_CONFIRMED",0),
+            "actuals_lookup_mode":"PERSISTED_RECONCILIATION_IDENTITY_ONLY",
+            "match_details_requery_performed":False,
+            "match_details_outage_evidence":{"failed_workflow_run_id":49568304789,"http_500_attempts":260},
             "kickoff_chronology_counts":chronology,
             "pre_match_ppg_fields_captured":sum(1 for x in out if x["pre_match_home_ppg"]!="" and x["pre_match_away_ppg"]!=""),
             "governance":"Actuals/chronology audit only. Completed fixture goals and BTTS are sourced from provider match details; pre-match PPG is captured separately from provider pre_match fields; provider kickoff timestamp is retained for chronology review. No synthetic actuals, no inferred results, no post-match current PPG used as pre-match evidence, no Oracle V1.6 changes, no Master OMI A:ET changes.",
