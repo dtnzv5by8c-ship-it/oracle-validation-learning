@@ -76,6 +76,11 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         ):
             self.assertIn(workflow, self.coordinator)
 
+    def test_producer_bootstraps_repository_module_path_before_budget_import(self):
+        path_setup = self.source.index("sys.path.insert(0, str(Path.cwd()))")
+        budget_import = self.source.index("from scripts.footystats_shared_budget import BudgetedFootyStatsClient")
+        self.assertLess(path_setup, budget_import)
+
     def test_producer_uses_only_the_48_account_selected_leagues(self):
         self.assertIn('"chosen_leagues_only":"true"', self.source)
         self.assertIn('expected_selected_count=int(period.get("provider_selected_leagues") or 0)', self.source)
