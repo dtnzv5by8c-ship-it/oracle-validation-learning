@@ -13,22 +13,28 @@ Use GitHub Actions as the repeatable execution layer so Oracle work does not dep
 5. Confirm new fields begin at EU or later.
 6. Only then modify/populate data.
 
-## Current research repository
+## Authorised repository boundary
 
-`dtnzv5by8c-ship-it/oracle-validation-learning`
+Use only `dtnzv5by8c-ship-it/oracle-validation-learning` for the current Project Oracle / Master OMI work. The private `oracle-football-data` repository is prohibited for this workflow.
 
-## Production repository
+## Approved data provider
 
-`dtnzv5by8c-ship-it/oracle-football-data`
+FootyStats is the only approved active provider. OpenFoot has been retired and must not be called, configured as a fallback, or used by any scheduled or manual workflow. Legacy OpenFoot scripts and reports are retained solely as historical audit evidence; the old scripts fail closed. See `FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md`.
 
 ## Existing recurring Oracle work
 
-Three scheduled workstreams are used:
-- Coverage & Data Repair
-- Accuracy / Recalibration
-- Master OMI Progress
+Three scheduled workstreams are governed:
+- Oracle OMI Build & Forecast V3 (:00 SAST; single writer)
+- Oracle Signal & Forecast Validation V3 (:20 SAST; read-only)
+- Oracle Master OMI Artifact QA V3 (:40 SAST; read-only)
 
-Their job is to advance the project from durable GitHub state rather than restarting research.
+Live registry audit on 15 December 2026 found all three currently PAUSED. Do not reactivate them merely to create activity: first repair/certify the FootyStats global quota controller and remove the remaining source/reconciliation blockers. Each run must continue from durable GitHub state and must not repeat unchanged N3 work.
+
+## FootyStats fixture refresh path
+
+The approved producer is `.github/workflows/oracle-50league-upcoming-mi-build.yml` (GitHub Actions workflow: **Oracle 50-League Upcoming Fixture + MI Build**). It requires explicit `report_start_date`, `report_end_date`, and numeric `max_api_requests` inputs. Its per-run request ceiling is not a substitute for the shared global ledger. The workflow is guarded by `FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE`; do not enable that guard or dispatch provider work until every direct caller uses the shared atomic rolling-hour ledger and the complete reservation/retry/pagination/crash-recovery tests pass.
+
+For every live provider request, enforce no more than 1,500 actual requests in any rolling 60-minute window (operating target 1,350, protected reserve 150), and always respect a lower account/provider quota. Use the exact user-approved reporting dates; never infer rolling dates. The workflow only admits future kickoffs, so a new refresh later in an existing reporting window will not recreate already-past fixtures from the prior cohort.
 
 ## If a workflow cannot be dispatched by the assistant
 
