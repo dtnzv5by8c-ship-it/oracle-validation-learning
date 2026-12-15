@@ -48,5 +48,14 @@
     "endpoint": "/match",
     "http_status": 500,
     "failed_attempts": 260
+  },
+  "actuals_lookup_mode": "PERSISTED_RECONCILIATION_IDENTITY_ONLY",
+  "actuals_lookup_live_fetch_allowed": false,
+  "actuals_lookup_blocker": "FootyStats /match returned HTTP 500 in the prior historical actuals audit (260 attempts). Current cycle uses exact persisted producer and reconciliation identity only. Historical scores remain explicitly unavailable where no trusted score payload exists; no post-kickoff data is repurposed.",
+  "actuals_lookup_outage_evidence": {
+    "workflow_run_id": 49568304789,
+    "endpoint": "/match",
+    "http_status": 500,
+    "failed_attempts": 260
   }
 }
