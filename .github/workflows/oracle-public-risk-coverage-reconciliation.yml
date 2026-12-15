@@ -99,6 +99,7 @@ jobs:
           import csv,json,hashlib,os
           from pathlib import Path
           from datetime import datetime,timezone
+          from scripts.validate_omi_active_scope import validate_active_scope
           root=Path(".")
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
           fts=next(Path("/tmp/footystats").rglob("footystats_current_fixture_intelligence_summary.json"),None)
@@ -110,6 +111,10 @@ jobs:
           fixtures=list(csv.DictReader(fix.open(encoding="utf-8",newline="")))
           f=json.loads(fts.read_text())
           s=json.loads(src.read_text())
+          try:
+              validate_active_scope(s)
+          except ValueError as exc:
+              raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
           i=json.loads(integ.read_text())
           spine_path=root/"data/fixtures/governed_50league_current.csv"
           spine=list(csv.DictReader(spine_path.open(encoding="utf-8",newline="")))
