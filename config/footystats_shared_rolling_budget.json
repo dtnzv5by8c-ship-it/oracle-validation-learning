@@ -1,8 +1,14 @@
 {
-  "activation_evidence": {},
+  "activation_evidence": {
+    "provider_account_limit_source": "User-provided redacted FootyStats API Settings screenshot dated 2026-12-15; account header shows Hobby Package and the request panel states 'Your limit: 1,800 requests / hour'.",
+    "provider_account_limit_verified_on_utc": "2026-12-15",
+    "selected_leagues_count_observed": 48,
+    "selected_leagues_entitlement": 50,
+    "selected_leagues_status": "INCOMPLETE_TWO_SELECTIONS_REMAIN",
+    "provider_usage_baseline_verified": false
+  },
   "created_at_utc": "2026-12-15T11:36:50Z",
   "events": [],
-  "integrity_sha256": "6509f0a8ed218a8aea6d11284272c26420a0bc151df660a384b6b5c23092c4c5",
   "operations": {},
   "policy": {
     "accounting_scope": "Global FootyStats HTTP attempts across every workflow, retry, pagination page, error and timeout.",
@@ -10,8 +16,8 @@
     "operating_target_attempts_per_rolling_60_minutes": 1350,
     "protected_reserve_attempts": 150
   },
-  "provider_account_limit_attempts_per_rolling_60_minutes": null,
-  "provider_account_limit_verified": false,
+  "provider_account_limit_attempts_per_rolling_60_minutes": 1800,
+  "provider_account_limit_verified": true,
   "provider_usage_baseline": {
     "attempts_in_rolling_60_minutes": null,
     "measured_at_utc": null,
@@ -21,5 +27,6 @@
   "reservations": {},
   "schema_version": 1,
   "status": "NOT_CERTIFIED",
-  "updated_at_utc": "2026-12-15T11:36:50Z"
+  "updated_at_utc": "2026-12-15T13:06:00Z",
+  "integrity_sha256": "3232c76f4d7029bf0ed4328f4097d0870cae6371a2124b59e2881afc24ec4c4f"
 }
