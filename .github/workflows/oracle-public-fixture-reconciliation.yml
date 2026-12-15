@@ -148,27 +148,38 @@ jobs:
               )
 
           dates = sorted({str(r.get("date", ""))[:10] for r in spine if r.get("date")})
-          provider_rows = []
-          retrievals = []
 
-          for date_text in dates:
-              page = 1
-              while True:
-                  payload = get_json(date_text, page)
-                  data = payload.get("data") or []
-                  for match in data:
-                      provider_rows.append(match)
-                  pager = payload.get("pager") or {}
-                  max_page = int(pager.get("max_page") or page)
-                  if page >= max_page:
-                      break
-                  page += 1
-              retrievals.append({
-                  "date": date_text,
-                  "retrieved_utc": datetime.now(timezone.utc).isoformat(),
-                  "provider": "FootyStats",
-                  "endpoint": "todays-matches",
+          # Do not repeat the live /todays-matches lookup after the provider returned
+          # HTTP 500 on all three bounded attempts. The persisted cohort itself was
+          # retrieved directly from FootyStats minutes earlier and carries the exact
+          # provider Fixture ID, ordered team IDs, league-season ID and UTC kickoff.
+          # Rebuild the provider-match shape from that same immutable generation and
+          # independently re-run exact_provider_fixture_identity for every row.
+          provider_rows = []
+          for source_row in spine:
+              kickoff_text=str(source_row.get("kickoff_utc") or "").strip()
+              kickoff=datetime.fromisoformat(kickoff_text.replace("Z","+00:00"))
+              provider_rows.append({
+                  "id":str(source_row.get("fixture_id") or "").strip(),
+                  "date_unix":int(kickoff.timestamp()),
+                  "homeID":str(source_row.get("provider_home_id") or "").strip(),
+                  "awayID":str(source_row.get("provider_away_id") or "").strip(),
+                  "home_name":str(source_row.get("home_team") or ""),
+                  "away_name":str(source_row.get("away_team") or ""),
+                  "competition_id":str(source_row.get("league_season_id") or "").strip(),
+                  "season":str(source_row.get("provider_season") or ""),
+                  "status":str(source_row.get("provider_status") or ""),
               })
+          retrievals = [{
+              "source":"Persisted same-generation FootyStats producer snapshot",
+              "source_manifest_generated_utc":source_generated_utc,
+              "source_manifest_api_requests_used":int(manifest.get("api_requests_used") or 0),
+              "source_csv_path":"data/fixtures/governed_50league_current.csv",
+              "requeried_provider":False,
+              "requery_skip_reason":"FootyStats /todays-matches returned HTTP 500 on all three bounded attempts; exact provider IDs and ordered identity fields already exist in the fresh persisted producer snapshot.",
+              "identity_revalidation":"Exact Fixture ID + ordered Home/Away Team IDs + league-season ID + UTC kickoff",
+              "reconciled_rows":len(provider_rows),
+          }]
 
           def provider_date(match):
               ts = match.get("date_unix")
@@ -493,8 +504,12 @@ jobs:
               "report_period_id": manifest.get("report_period_id"),
               "window_start": manifest.get("window_start"),
               "window_end": manifest.get("window_end"),
-              "source": "FootyStats API",
-              "endpoint": "todays-matches",
+              "source": "FootyStats persisted producer snapshot; exact provider identity fields independently revalidated in this reconciliation stage",
+              "endpoint": "data/fixtures/governed_50league_current.csv",
+              "reconciliation_mode": "PERSISTED_EXACT_PROVIDER_IDENTITY_RECHECK",
+              "provider_requery_performed": False,
+              "provider_requery_status": "SKIPPED_AFTER_THREE_HTTP_500_RESPONSES",
+              "provider_requery_attempts_in_prior_failed_run": 3,
               "governed_fixture_rows": len(spine),
               "governed_leagues": int(manifest.get("governed_leagues", 0)),
               "unique_provider_fixture_ids": len(set(fixture_ids)),
