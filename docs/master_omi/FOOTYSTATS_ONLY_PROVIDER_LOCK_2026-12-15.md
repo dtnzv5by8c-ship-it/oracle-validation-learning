@@ -11,17 +11,20 @@
 
 ## Current source and report state verified 15 December 2026
 
-- Live public `main` verification baseline: `1fdf23930252db57dc225aa75385022ab241d3ab`.
-- Locked report configuration: `OMI-2026-12-04_2026-12-16`, 4–16 December 2026 UTC inclusive, 50 governed leagues.
-- Locked fixture cohort: 533 unique exact FootyStats provider Fixture IDs.
-- Current pinned pre-match source manifest: 533 rows, generated `2026-12-04T22:31:22.951470Z`; this is far outside the 60-minute source-freshness SLA.
-- The old 565-row reconciliation is a different generation. It contains 32 IDs outside the locked 533-ID cohort; it is not acceptable as a substitute and must not be fixed by fuzzy matching or silently trimming rows.
-- N3 remains the available, independently QA-passed **INTERIM — STALE SOURCE SNAPSHOT — ANALYSIS ONLY** workbook. It is not a live refresh or a production/betting-certified report.
-- The three scheduled automations (Build :00, Signal :20, Artifact QA :40; Africa/Johannesburg) were verified PAUSED on 15 December 2026. Keep them paused until their provider and source gates are safe.
+- Live public `main` baseline: `b8d825dc70a0e5b6e9f2220c212730da40ebc98c`.
+- Authoritative report configuration: `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues.
+- New 11–23 December fixture cohort: **NOT GENERATED**. The old 533-fixture cohort is for 4–16 December and must not be reused, trimmed or mixed into the new period. The separate 565-row generation is not a substitute.
+- Provider: FootyStats only. OpenFoot is retired.
+- `config/footystats_shared_rolling_budget.json` is absent from main (404). Budget certification remains NOT CERTIFIED; active guard remains BLOCKED.
+- No provider dispatch is authorised. The coordinator still contains the legacy `APPROVED_MAX_API_REQUESTS=500`; the current contract test asserts that obsolete design. The producer is future/upcoming-only and cannot by itself construct the whole period because 11–14 December are already past.
+- The three Oracle automations (Builder, Signal and Artifact QA) are PAUSED. Their saved prompts have been consolidated to the current report and their separate roles.
+- N3 remains an immutable, independently QA-passed *interim stale-source / analysis-only* workbook for the old 4–16 December cohort. It is not fresh, production-certified or betting-certified.
+- The four review workbooks inspected on 15 December have no worksheet protection. N1/N3 have 533 text-typed H2H-N values in BK; the 6-Dec numeric-correction copy has those 533 values as native numbers. This fix must be implemented in generation code and tested; it must not be manually patched only in a delivery artifact.
 
-## Approved FootyStats refresh workflow
 
-Use **Oracle 50-League Upcoming Fixture + MI Build**:
+## Existing FootyStats producer — blocked, not authorised to dispatch
+
+The repository contains **Oracle 50-League Upcoming Fixture + MI Build**:
 `.github/workflows/oracle-50league-upcoming-mi-build.yml`
 
 Inputs:
@@ -29,7 +32,7 @@ Inputs:
 - `report_end_date`: exact end date in YYYY-MM-DD.
 - `max_api_requests`: explicit integer run ceiling.
 
-This workflow calls FootyStats and only admits future kickoffs. It is the approved fixture-spine and current FootyStats intelligence producer. Do not use the retired OpenFoot 50-league validation workflow or either historical OpenFoot audit workflow.
+This workflow calls FootyStats and only admits future kickoffs. It can eventually supply the future-fixture pre-match lane, but it is **not authorised to dispatch now** and cannot build the full 11–23 December cohort by itself. The reporting design must separately ingest past-fixture actuals by exact provider Fixture ID and retain strict no-post-kickoff leakage. Do not use retired OpenFoot entry points.
 
 **Important:** the producer's `max_api_requests` field is only a per-run ceiling. It does not implement safe global rolling-hour accounting and must not be treated as a replacement for the shared controller.
 
@@ -54,15 +57,16 @@ No provider request or provider workflow dispatch is permitted until a durable, 
 
 ## Required sequence before the next fresh report
 
-1. Retire all remaining OpenFoot workflow entry points and add fail-closed guards to their legacy scripts.
-2. Implement the shared global FootyStats ledger, atomic reservation, retry/page accounting and crash/recovery behavior across all direct callers.
-3. Independently certify the full budget contract and only then enable the FootyStats provider guard.
-4. Confirm the provider account's actual remaining capacity and verify the exact reporting dates.
-5. Dispatch the FootyStats producer once for that exact date window.
-6. Reconcile the newly generated same-generation fixture IDs, league/season IDs and ordered teams; resolve the 533-versus-565 lineage issue without fuzzy matching.
-7. Rebuild Team State, Recent Form, H2H and FootyStats current Market Intelligence from the same source generation.
-8. Generate a controlled XLSX, then run independent read-only QA on the actual binary, including exact fixture parity, provenance/freshness, formulas/caches, dynamic per-sheet protection and canonical-sheet immutability.
-9. Update the living handover and memory pack with exact SHAs, source timestamps, request counts, run IDs, QA results and unresolved gaps.
+1. Implement a durable shared numerical rolling-60-minute ledger, atomic full-run reservations, child reservation propagation, actual-attempt recording, lease settlement and crash/interruption recovery.
+2. Route every FootyStats caller through the common budgeted HTTP client. Static code scans and tests must prove that no direct caller bypasses it. The 500 cap is superseded; do not replace it with a hard-coded 1,350 per-run allowance.
+3. Replace the old request-budget contract tests that currently assert the 500 coordinator constant with race, concurrency, rolling-window, 1,500 hard-boundary, 1,350 target/150 reserve, retry, pagination, timeout, 429, failure, recovery and bypass tests.
+4. Independently certify the controller and all-caller coverage while all provider calls remain blocked.
+5. Implement the exact 11–23 December cohort as two separate data lanes: verified final actuals for past fixtures, and strict pre-kickoff intelligence for future fixtures. The union must produce a complete exact-ID cohort without fuzzy joins or cross-generation mixing.
+6. Confirm the actual provider-account capacity is sufficient and below any provider-side lower limit. Do not guess current account usage or available requests.
+7. Only after the above gates pass, enable the provider guard and dispatch the one-click build for the exact locked UTC dates. Do not dispatch child workflows individually.
+8. Reconcile exact provider Fixture IDs, ordered Team IDs, league-season IDs and kickoff UTC; rebuild Current Market Intelligence, Team State, Recent Form and H2H from the same generation.
+9. Produce a controlled XLSX with native numeric values, text identifiers, formula recalculation/caches and dynamic worksheet-specific protection. Run independent QA on the actual binary and preserve the canonical sheet.
+10. Record exact SHAs, source timestamps, actual attempt counts, reservation evidence, workflow run IDs, test results and any unavailable fields in the living handover. Keep V1.6 production/betting unavailable until the authentic engine and prediction provenance pass separate certification.
 
 ## Retired OpenFoot entry points
 
@@ -72,3 +76,13 @@ These entry points are removed from the active default branch by the cutover cha
 - `.github/workflows/oracle-50-league-live-fixture-source-validation.yml`
 
 Their historical report/code evidence is retained for traceability; the legacy audit scripts now exit before any network request.  
+
+
+## 15 December 2026 — verified implementation blockers
+
+- Direct FootyStats request code was located in these scripts: `scripts/oracle_footystats_form_rebuild.py`, `scripts/oracle_selected50_one_season_identity_probe.py`, `scripts/footystats_match_potential_enrichment.py`.
+- Direct request code was located in these workflows: `oracle-public-selected50-current-gap-probe.yml`, `oracle-public-fixture-reconciliation.yml`, `oracle-public-fixture-actuals-integrity.yml`, `footystats-selected50-catalogue-resolver.yml`, `oracle-public-schedule-difference-diagnostic.yml`, `oracle-50league-upcoming-mi-build.yml`, and `oracle-public-footystats-market-intelligence.yml`.
+- These workflow entry points have an environment-variable guard and some use a shared concurrency group, but no single request client/ledger intercepts every actual HTTP call. Concurrency is not quota accounting.
+- Existing `tests/test_footystats_request_budget_contract.py` explicitly expects `APPROVED_MAX_API_REQUESTS=500`; it is a regression test for the obsolete per-run design, not proof of the approved rolling-hour policy.
+- The scheduled actuals-integrity workflow on 15 December completed as `skipped`; no current provider actuals were retrieved.
+- No provider calls were made during this audit. Keep the provider guard OFF.
