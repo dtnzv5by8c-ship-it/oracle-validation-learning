@@ -714,6 +714,31 @@ class BudgetedFootyStatsClient:
         self._block_limit = result["reserved_attempts"]
         self._block_events = []
 
+    def _assert_active_block(self):
+        """Revalidate the live parent lease before every HTTP attempt in a child block."""
+        if not self._block_id:
+            raise BudgetError("No durable FootyStats attempt block is active")
+        ledger, _ = self.store.read()
+        now = utc_now()
+        if ledger.get("status") != "ACTIVE":
+            raise BudgetError("Shared FootyStats ledger is no longer ACTIVE")
+        parent = ledger.get("reservations", {}).get(self.reservation_id)
+        if not parent or parent.get("status") != "ACTIVE":
+            raise BudgetError("Parent FootyStats reservation is missing, expired or inactive")
+        if str(parent.get("owner_run_id")) != self.coordinator_run_id:
+            raise BudgetError("Coordinator run identity no longer owns the active parent reservation")
+        if parse_utc(parent.get("lease_expires_at_utc", "")) <= now:
+            raise BudgetError("Parent FootyStats reservation lease expired; refusing further HTTP attempts")
+        block = parent.get("blocks", {}).get(self._block_id)
+        if not block or block.get("status") != "ACTIVE":
+            raise BudgetError("Child FootyStats attempt block is missing, expired or inactive")
+        if str(block.get("child_run_id")) != self.workflow_run_id:
+            raise BudgetError("Child workflow run identity does not own this attempt block")
+        if str(block.get("child_workflow")) != self.workflow_name:
+            raise BudgetError("Child workflow name does not match the reserved attempt block")
+        if int(block.get("reserved_attempts", 0)) != self._block_limit:
+            raise BudgetError("Local attempt-block allowance differs from the durable reservation")
+
     def urlopen(self, request, timeout=60):
         """Thread-safe provider attempt. Caller retries must call this again."""
         with self._request_lock:
@@ -732,6 +757,7 @@ class BudgetedFootyStatsClient:
         ):
             raise BudgetError("BudgetedFootyStatsClient only permits direct HTTPS requests to the FootyStats API host")
         self._ensure_block()
+        self._assert_active_block()
         self.attempt_count += 1
         event = {
             "attempt_id": str(uuid.uuid4()),
