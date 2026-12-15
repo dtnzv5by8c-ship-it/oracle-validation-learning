@@ -404,3 +404,12 @@ Canonical lock and full gap register: `docs/master_omi/N3_RELEASE_LOCK_2026-12-1
 **Safety remains locked:** no provider requests until the shared atomic rolling-hour budget controller is implemented and independently certified; max 1,500 requests / 60 minutes, target 1,350, reserve 150. Historical 500/317/183 values are superseded provenance only. Use ONLY `dtnzv5by8c-ship-it/oracle-validation-learning`. Builder is the only writer; Signal and Artifact QA are read-only. Preserve canonical A:JD and existing CURRENT A:JN; append only beyond each sheet's live last populated column.
 
 **Automation correction — verified after update at 12:01 SAST:** all three existing automations are now ENABLED / ACTIVE. Builder :00 (next 13:00), Signal :20 (next 12:20), Artifact QA :40 (next 12:40), Africa/Johannesburg. Builder's last stored run and QA's last stored run remain FAILED from their previous 07:00 / 07:40 runs; Signal's latest recorded run completed. Do not claim those historical runs passed. All three prompts now point to the N3 release lock. Builder must not re-export the same stale snapshot; it only creates a new workbook after Nolan's feedback or a genuinely changed upstream generation.
+
+
+## 15 December 2026 — workflow run-readiness preflight
+
+**DO NOT RUN THE ONE-CLICK PIPELINE YET.** The new period remains \`OMI-2026-12-11_2026-12-23\`, 11–23 December UTC inclusive, 50 leagues. The shared FootyStats ledger/client/reservation controller is still absent and the old coordinator still hardcodes a 500-attempt run ceiling. Its required ACTIVE guard manifest is not present.
+
+Additional date-scope blocker: the current producer is upcoming-only and excludes kickoffs at or before generation time. Since 11–14 December are already past, it cannot by itself create the complete 11–23 December cohort. A validated exact-ID past-actuals lane and future pre-match lane are required; never use post-kickoff retrievals as pre-match captures.
+
+Full evidence, owner actions and release criteria: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\` and handover Section 42. User action currently NONE. All three existing Oracle automations remain paused.
