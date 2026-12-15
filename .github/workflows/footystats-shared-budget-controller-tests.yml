@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile shared budget controller
-        run: python -m py_compile scripts/footystats_shared_budget.py
+      - name: Compile shared budget and historical results modules
+        run: python -m py_compile scripts/footystats_shared_budget.py scripts/footystats_historical_results.py scripts/build_footystats_historical_results.py
       - name: Run durable reservation and recovery tests without provider access
-        run: python -m unittest tests/test_footystats_shared_budget.py -v
+        run: python -m unittest tests/test_footystats_shared_budget.py tests/test_footystats_historical_results.py -v
