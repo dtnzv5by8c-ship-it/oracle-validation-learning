@@ -173,6 +173,51 @@ def build_legacy_evidence_metrics(
     """Return recovered AA:AC / AG:AJ fields and an auditable per-fixture risk QA row."""
     validate_exact_fixture_identity(fixture, intelligence, team_state)
 
+    if _text(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY":
+        unavailable = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+        fields = {
+            "Attacking Index": unavailable,
+            "Defensive Index": unavailable,
+            "TOTAL Index": unavailable,
+            "Home Evidence Risk": "HISTORICAL_ACTUALS_ONLY",
+            "Away Evidence Risk": "HISTORICAL_ACTUALS_ONLY",
+            "Home Risk Rationale": unavailable,
+            "Away Risk Rationale": unavailable,
+        }
+        qa = {
+            "Fixture ID": _text(fixture.get("fixture_id")),
+            "Fixture Date": _text(fixture.get("date")),
+            "League Season ID": _text(fixture.get("league_season_id")),
+            "Fixture": f"{_text(fixture.get('home_team'))} vs {_text(fixture.get('away_team'))}",
+            "Home Team ID": _text(fixture.get("provider_home_id")),
+            "Away Team ID": _text(fixture.get("provider_away_id")),
+            "Home Last-5 N": unavailable,
+            "Away Last-5 N": unavailable,
+            "Home League Position": unavailable,
+            "Away League Position": unavailable,
+            "Pre-Fixture League Avg Goals / Team-Match": unavailable,
+            "Home Attacking Index": unavailable,
+            "Home Defensive Index": unavailable,
+            "Away Attacking Index": unavailable,
+            "Away Defensive Index": unavailable,
+            "Home Evidence Risk": "HISTORICAL_ACTUALS_ONLY",
+            "Away Evidence Risk": "HISTORICAL_ACTUALS_ONLY",
+            "H2H Sample N": unavailable,
+            "H2H Status": "HISTORICAL_ACTUALS_ONLY",
+            "Risk Profile %": unavailable,
+            "Failed Evidence Checks": "NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+            "Risk Profile Basis": unavailable,
+            "Last-5 Source Status": unavailable,
+            "League Baseline Status": unavailable,
+            "League Baseline Sample N": unavailable,
+            "League Baseline Source Fixture IDs": "",
+            "League Baseline Max-Time UTC": "",
+            "League Baseline Retrieved UTC": "",
+            "Status": "HISTORICAL_ACTUALS_ONLY",
+            "Reason": "NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+        }
+        return fields, qa
+
     kickoff = _utc(fixture.get("kickoff_utc"))
     if kickoff is None or _text(fixture.get("date")) != kickoff.date().isoformat():
         identity_valid = False
