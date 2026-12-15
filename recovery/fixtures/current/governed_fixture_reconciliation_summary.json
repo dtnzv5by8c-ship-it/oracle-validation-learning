@@ -1,8 +1,8 @@
 {
-  "generated_utc": "2026-12-15T14:52:00.870656+00:00",
+  "generated_utc": "2026-12-15T15:19:20.797656+00:00",
   "provider_attempts": 0,
-  "global_budget_reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
-  "coordinator_run_id": "49568208878",
+  "global_budget_reservation_id": "f32d9333-dca9-4855-a9ef-c5f5e424bf5f",
+  "coordinator_run_id": "49574166443",
   "source_generated_utc": "2026-12-15T14:22:30.346257+00:00",
   "rolling_spine_sha256": "9219d6d9adc5dc875008a796837126721e8fcad467c1565ad57db4afa6cbea4e",
   "fixture_id_set_sha256": "e3a633aef82dd8ec09e0fdee0a72b60bf68f6656386eedad4301d4d19bfb5a7e",
