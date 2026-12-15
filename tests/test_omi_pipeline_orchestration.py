@@ -139,12 +139,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         self.assertIn("REUSE_LOCKED_SNAPSHOT: ${{ inputs.reuse_locked_snapshot }}", exporter)
         self.assertNotIn("on:\\n  push:", exporter)
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
-        fresh_branch = coordinator.split("          else:\\n              stages=[", 1)[1].split(
-            '          print(json.dumps({\\n              "report_start_date":', 1
-        )[0]
         self.assertLess(
-            fresh_branch.index("oracle-public-final-gate-audit.yml"),
-            fresh_branch.index("oracle-master-omi-excel.yml")
+            coordinator.index('("oracle-public-final-gate-audit.yml","Independent Final Gate Audit"'),
+            coordinator.index('("oracle-master-omi-excel.yml","Named Master OMI Workbook Export"')
         )
 
     def test_date_inputs_are_required_not_silently_defaulted(self):
