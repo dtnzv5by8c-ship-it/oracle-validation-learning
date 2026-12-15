@@ -117,6 +117,33 @@ jobs:
           budget_store=None
           if live_period_requires_fresh_build:
               try:
+                  period_control=repo_json("config/master_omi_reporting_period.json")
+              except Exception as exc:
+                  period_control={}
+                  period_control_error=f"{type(exc).__name__}: {str(exc)[:300]}"
+              period_ready=(
+                  period_control.get("status")=="LOCKED"
+                  and period_control.get("period_id")==report_period_id
+                  and period_control.get("report_start_date")==report_start_date
+                  and period_control.get("report_end_date")==report_end_date
+                  and period_control.get("timezone")=="UTC"
+                  and period_control.get("governed_leagues")==50
+                  and period_control.get("provider")=="FootyStats"
+                  and period_control.get("fixture_cohort_status")=="NOT_GENERATED_FOR_THIS_WINDOW"
+                  and period_control.get("provider_dispatch_allowed") is True
+              )
+              if not period_ready:
+                  stop_blocked(
+                      "BLOCKED_REPORT_PERIOD_DISPATCH_NOT_AUTHORISED",
+                      [
+                          "The locked reporting-period control is missing, mismatched or does not explicitly authorise provider dispatch.",
+                          f"Locked period ID: {period_control.get('period_id','UNREADABLE')}; requested: {report_period_id}.",
+                          f"provider_dispatch_allowed={period_control.get('provider_dispatch_allowed')!r}; it must be explicitly true only after quota certification.",
+                          period_control_error if 'period_control_error' in locals() else "No configuration read error.",
+                      ],
+                  )
+          if live_period_requires_fresh_build:
+              try:
                   from scripts.footystats_shared_budget import (
                       BudgetError, GitHubContentsLedgerStore, available_attempts,
                   )
