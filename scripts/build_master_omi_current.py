@@ -22,6 +22,7 @@ from openpyxl.styles import Font, Alignment
 from scripts.master_omi_ooxml import xlsx_sheet_part
 from scripts.master_omi_excel_values import excel_cell_value, excel_integer_value
 from scripts.master_omi_sheet_protection import protect_xlsx_sheets
+from scripts.master_omi_historical_results import write_historical_results_sheets
 from scripts.master_omi_field_mapping import (
     current_summary_fields, footystats_match_potential_fields,
     footystats_team_intelligence_fields, team_strength_fields,
@@ -1593,6 +1594,11 @@ data_currency_map_summary = build_data_currency_map(
     freshness_note=freshness_note,
 )
 
+# Historical post-kickoff results are a separate reporting surface. The strict
+# validation gate blocks export if the exact-ID candidate/results generation is
+# missing, stale, mismatched or contaminated with pre-match features.
+historical_results_audit=write_historical_results_sheets(wb, ROOT)
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 wb.save(OUT)
 
@@ -1628,14 +1634,14 @@ STATUS.write_text(json.dumps({
     "footystats_match_potential_cache_audit":potential_cache_audit,
     "actuals_integrity":{"verified_current_fixture_rows":len(actuals_by_fixture),"source_path":str(ACTUALS),"exact_fixture_id_join":True,"pre_match_features_modified":False,"lifecycle":{"report_as_of_utc":report_as_of_utc.isoformat(),**actuals_lifecycle_counts}},
     "data_currency_map":data_currency_map_summary,"interim_release":{"stale_snapshot_mode":stale_interim_mode,"pre_match_source_generated_utc":pre_match_source_generated_utc,"pre_match_source_age_hours":pre_match_source_age_hours,"latest_verified_actuals_retrieved_utc":latest_verified_actuals_retrieved_utc,"verified_actuals":len(actuals_by_fixture),"fixture_rows":len(spine_ids),"freshness_note":freshness_note},
-    "market_implied_1x2":market_implied_summary,"worksheet_protection":worksheet_protection_audit,
+    "market_implied_1x2":market_implied_summary,"historical_results":historical_results_audit,"worksheet_protection":worksheet_protection_audit,
     "league_goal_environment":goal_environment_summary,
     "league_form_cohort":league_form_summary,
     "team_o15_derivation":team_o15_summary,
     "legacy_evidence_metrics":legacy_evidence_metrics_summary,
     "canonical_worksheet_contract":"LOCKED_CANONICAL_SHEET_FULL_WIDTH_UNCHANGED","canonical_locked_sheet_value_sha256":canonical_locked_sheet_value_sha256,"canonical_a_et_historical_serializer_sha256":HISTORICAL_A_ET_SERIALIZER_SHA256,"canonical_workbook_sha256":actual_canonical_sha256,"current_surface":"Market Intelligence CURRENT","locked_canonical_surface":"Market Intelligence","model_logic_changed":False
 },indent=2),encoding="utf-8")
-print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","worksheet_protection":worksheet_protection_audit,"workbook":str(OUT),"sha256":sha}))
+print(json.dumps({"status":"PASS","rows":len(spine_ids),"columns":len(current_headers),"base_columns":264,"v1_append_columns":10,"research_forecast_append_columns":6,"supplemental_append_columns":14,"current_surface_extent":"A:KB","historical_results":historical_results_audit,"worksheet_protection":worksheet_protection_audit,"workbook":str(OUT),"sha256":sha}))
 
 # 2026-11-28: permanent prediction-ledger alias fix — presentation headings now resolve from authoritative machine-readable ledger fields before provider fallback.
 
