@@ -7,7 +7,7 @@ on:
       - "data/dispatch/SETTLE-OMI-PARENT-19568208878.json"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   settle:
