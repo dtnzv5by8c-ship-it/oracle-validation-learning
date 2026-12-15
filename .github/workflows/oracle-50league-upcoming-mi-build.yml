@@ -921,6 +921,18 @@ jobs:
               [*spine,*historical_spine],
               key=lambda row:(row.get("date",""),row.get("kickoff_utc",""),row.get("fixture_id",""))
           )
+          mi_by_id={str(row.get("fixture_id") or ""):row for row in mi}
+          team_state_by_id={str(row.get("fixture_id") or ""):row for row in team_state_rows}
+          if set(mi_by_id)!=set(str(row.get("fixture_id") or "") for row in full_spine):
+              raise SystemExit("FAIL-CLOSED: producer MI does not match full temporal fixture cohort")
+          if set(team_state_by_id)!=set(str(row.get("fixture_id") or "") for row in full_spine):
+              raise SystemExit("FAIL-CLOSED: Team State does not match full temporal fixture cohort")
+          mi=[mi_by_id[str(row["fixture_id"])] for row in full_spine]
+          team_state_rows=[team_state_by_id[str(row["fixture_id"])] for row in full_spine]
+          # Rewrite the MI CSV in exactly the same fixture order as the unified spine.
+          with (out/"footystats_market_intelligence.csv").open("w",encoding="utf-8",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=list(mi[0].keys()))
+              w.writeheader();w.writerows(mi)
           full_spine_path=out/"governed_50league_reporting_cohort.csv"
           with full_spine_path.open("w",encoding="utf-8",newline="") as f:
               w=csv.DictWriter(f,fieldnames=list(full_spine[0].keys()))
@@ -1056,7 +1068,17 @@ jobs:
           assert generated, "FAIL-CLOSED: manifest generated_utc missing"
           from datetime import datetime, timezone
           generated_dt=datetime.fromisoformat(generated.replace("Z","+00:00"))
-          assert all(datetime.fromisoformat(r["kickoff_utc"].replace("Z","+00:00")) > generated_dt for r in rows), "FAIL-CLOSED: persisted upcoming spine contains past/non-future kickoff"
+          lane_reason="UNAVAILABLE_NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+          for row in rows:
+              kickoff_dt=datetime.fromisoformat(row["kickoff_utc"].replace("Z","+00:00"))
+              lane=row.get("temporal_data_lane")
+              if lane=="HISTORICAL_ACTUALS_ONLY":
+                  assert row.get("pre_match_capture_status")==lane_reason, f"FAIL-CLOSED: historical fixture lacks explicit unavailable pre-match status: {row.get('fixture_id')}"
+                  assert row.get("post_kickoff_data_used_as_prematch") in (False,"False","FALSE"), f"FAIL-CLOSED: historical fixture post-kickoff features were admitted: {row.get('fixture_id')}"
+              elif lane=="PREMATCH_CAPTURED_BEFORE_KICKOFF":
+                  assert row.get("pre_match_capture_status")=="VERIFIED_PRE_KICKOFF", f"FAIL-CLOSED: pre-match fixture is not verified: {row.get('fixture_id')}"
+              else:
+                  raise SystemExit(f"FAIL-CLOSED: unknown temporal lane for {row.get('fixture_id')}: {lane}")
           dates=sorted(r["date"] for r in rows if r.get("date"))
           assert manifest.get("fixture_rows")==len(rows), "FAIL-CLOSED: manifest row count mismatch"
           assert manifest.get("unique_provider_fixture_ids")==len(set(ids)), "FAIL-CLOSED: manifest fixture-ID count mismatch"
