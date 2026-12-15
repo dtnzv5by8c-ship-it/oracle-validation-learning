@@ -93,6 +93,9 @@ class OMIActiveScopeValidationTests(unittest.TestCase):
             "oracle-public-h2h-intelligence.yml": "validate_active_scope(manifest)",
             "oracle-public-final-gate-audit.yml": "validate_active_scope(manifest)",
             "oracle-master-omi-excel.yml": "validate_active_scope(m)",
+            "oracle-public-v1-6-fixture-integration-v2.yml": "validate_active_scope(current_manifest)",
+            "oracle-public-risk-coverage-reconciliation.yml": "validate_active_scope(s)",
+            "oracle-public-omi-export-resume.yml": "validate_active_scope(manifest)",
         }
         for filename, marker in expected.items():
             source = (WORKFLOWS / filename).read_text(encoding="utf-8")
