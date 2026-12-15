@@ -65,6 +65,10 @@ def audit_repository(root: Path = ROOT) -> dict:
 
     for path in _runtime_sources(root):
         relative = path.relative_to(root).as_posix()
+        # The auditor necessarily contains provider-host and secret-name patterns;
+        # it is policy code, not a provider caller or credential consumer.
+        if relative == "scripts/audit_footystats_callsite_coverage.py":
+            continue
         try:
             source = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
