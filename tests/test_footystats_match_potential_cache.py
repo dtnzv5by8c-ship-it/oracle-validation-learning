@@ -136,6 +136,15 @@ class FootyStatsPersistentCacheTests(unittest.TestCase):
         self.assertIn("MATCH_DETAILS_ENDPOINT_HTTP_500_NO_REQUERY", source)
         self.assertIn('"live_match_details_fetch_skipped": live_fetch_skipped', source)
 
+    def test_current_intelligence_inline_audit_adds_repository_root_before_project_import(self):
+        root = __import__("pathlib").Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "oracle-public-current-footystats-fixture-intelligence.yml").read_text(encoding="utf-8")
+        section = workflow.split("Audit persisted producer FootyStats intelligence by exact Fixture and Team IDs", 1)[1]
+        path_setup = section.index("sys.path.insert(0, str(Path.cwd()))")
+        project_import = section.index("from scripts.validate_omi_active_scope import validate_active_scope")
+        self.assertLess(path_setup, project_import)
+        self.assertIn("validate_active_scope(manifest)", section)
+
     def test_record_key_preserves_distinct_source_generations(self):
         first=cache_row()
         second=dict(first)
