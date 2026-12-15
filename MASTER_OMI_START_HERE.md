@@ -3,23 +3,23 @@
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
 
-**Current operating checkpoint — 15 December 2026 (Hobby and 48-league scope confirmed):** The live public repository is `dtnzv5by8c-ship-it/oracle-validation-learning`; always recheck main HEAD before work. The current report remains `OMI-2026-12-11_2026-12-23`, UTC inclusive. Nolan has approved use of the **48 leagues currently selected** in the Hobby account; two remaining slots are deferred. The config preserves the 50-league entitlement ceiling while explicitly scoping this run to 48 selected leagues. Hobby account limit is confirmed at 1,800 requests/hour. Oracle limits remain 1,500 hard / 1,350 target / 150 reserve. Producer now uses FootyStats `chosen_leagues_only=true`, verifies 48 and derives IDs dynamically; quota-response metadata is captured for authorised requests. Offline contract/caller-audit CI passed. The live quota ledger is still NOT_CERTIFIED because the actual provider-side rolling-60-minute usage baseline is missing. No provider calls or refresh have been dispatched; `provider_dispatch_allowed=false`. Builder, Signal and Artifact QA automations are paused. N3 remains stale-source / analysis-only; no new 11–23 December workbook exists. Follow the living handover and recalibration document for next steps. Older dated sections below are historical where they conflict with this checkpoint.
+**Current operating checkpoint — 15 December 2026 (48 selected / downstream scope gates pass):** The current report is `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive. Nolan approved use of the **48 FootyStats leagues already selected** in the Hobby account; two remaining slots are deferred and do not block this cycle. Keep the 50-league entitlement ceiling distinct from 48 active selections. Hobby limit is verified at 1,800 requests/hour; Oracle quota remains 1,500 hard / 1,350 target / 150 reserve. Producer uses `league-list?chosen_leagues_only=true`, dynamically derives season IDs and requires exactly 48. A shared active-scope validator now guards reconciliation, actuals, Market Intelligence, Recent Form, H2H, V1.6, risk, final QA and Excel export. CI run [49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed all budget, bypass and 48-scope tests offline. **The live rolling-hour usage baseline is still missing**; ledger remains NOT_CERTIFIED and `provider_dispatch_allowed=false`. No provider requests or refresh have been dispatched. Builder, Signal and Artifact QA automations remain paused. N3 is still stale-source / analysis-only; no new 11–23 December workbook exists. See the living handover and Hobby recalibration for the single remaining release gate.
 
 ## Current reporting window and active account scope
 
 - **Report:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive.
-- **Governed entitlement ceiling:** 50 leagues.
-- **Active provider selection this cycle:** 48 currently selected FootyStats leagues.
+- **Entitlement/governance ceiling:** 50 leagues.
+- **Active provider selection this cycle:** 48 selected FootyStats leagues.
 - **Deferred:** 2 unused Hobby selection slots; no action required this cycle.
 - **Provider:** FootyStats only; OpenFoot retired.
-- **Fixture cohort:** NOT GENERATED for this window; do not reuse 533 or 565 historical generations.
-- **Provider dispatch:** BLOCKED pending shared controller certification and actual provider-side rolling-hour usage baseline.
-- **Budget:** 1,500 hard attempts/rolling 60 minutes; 1,350 operating target; 150 reserve. Hobby allowance 1,800/hour.
-- **Current config:** `config/master_omi_reporting_period.json`.
+- **New cohort:** NOT GENERATED; do not reuse 533- or 565-row historical generations.
+- **Budget:** 1,500 hard actual attempts per rolling 60 minutes; 1,350 operating target; 150 reserve. Hobby allowance 1,800/hour.
+- **Remaining gate:** provider-side rolling-60-minute usage evidence / exact provider clarification; ledger remains NOT_CERTIFIED.
+- **Config:** `config/master_omi_reporting_period.json`.
 
-## Provider source and execution lock
+## Provider and downstream execution lock
 
-The approved producer is the one-click public pipeline only, after quota certification. The producer resolves selected competitions dynamically through FootyStats `league-list?chosen_leagues_only=true`, requires exactly 48, and records the selection names/hash. Never directly dispatch child workflows or bypass the shared budget ledger.
+The approved producer queries FootyStats `league-list?chosen_leagues_only=true`, requires exactly 48 selected competitions and records the names/hash. Reconciliation, actuals, MI, Recent Form, H2H, V1.6 integration, risk, final gate and Excel export all validate the same active-scope manifest. Do not dispatch provider work until the shared quota ledger is independently certified.
 
 ## Latest continuation checkpoint — 11 December 2026
 
