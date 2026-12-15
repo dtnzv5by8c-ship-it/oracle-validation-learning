@@ -3,7 +3,7 @@
 **Purpose:** This is the first file to read whenever Project Oracle / Master OMI is resumed.
 
 
-**Current operating checkpoint — 15 December 2026 08:07 SAST:** Live main includes the 15 December reporting-window lock commits; recheck HEAD before execution; FootyStats is the only approved active provider, OpenFoot is retired; the three Project Oracle automations are currently paused. N3 remains the QA-passed interim workbook (artifact `16604255712`, SHA-256 `c89f345194e471928c9e52e0b6c4ac89683674bef1708450d7768d91998c1e8e`). It is stale-source / analysis-only. No same-snapshot re-export and no provider calls until the shared rolling-hour ledger is independently certified. See handover Section 41 for the current reporting window, lock status and next action; earlier Sections 39–40 are historical checkpoints.
+**Current operating checkpoint — 15 December 2026:** Live main verified at `b8d825dc70a0e5b6e9f2220c212730da40ebc98c`. Current report is `OMI-2026-12-11_2026-12-23`, 50 leagues, cohort NOT GENERATED; FootyStats only, no provider dispatch; shared rolling-hour controller absent/not certified; all three Oracle automations paused. N3 remains an immutable historical stale-source analysis-only review artifact. See handover Section 45 for the live code, workbook and automation audit. Do not act on old 4–16 December / 533-fixture / 500-cap / A:ET instructions below unless explicitly studying historical evidence.
 
 ## Current reporting window lock — 15 December 2026
 
@@ -21,7 +21,23 @@
 
 Read `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md` before any fixture refresh. FootyStats is the sole approved provider. OpenFoot workflows have been retired; legacy scripts and reports are archival only and fail closed. Do not dispatch the FootyStats producer until the shared atomic 1,500-per-rolling-60-minute budget controller is independently certified.
 
-## Latest continuation checkpoint — 11 December 2026
+## Live operating audit — 15 December 2026
+
+**Latest verified public main:** `b8d825dc70a0e5b6e9f2220c212730da40ebc98c` (documentation checkpoint; recheck live HEAD before any future execution).
+
+- **Report:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues. The new cohort is **NOT GENERATED**. Do not reuse the historical 533-fixture 4–16 December cohort or the separate 565-row generation.
+- **Provider:** FootyStats only. OpenFoot is retired. The shared budget manifest `config/footystats_shared_rolling_budget.json` is absent; provider dispatch remains blocked.
+- **Budget:** 1,500 actual HTTP attempts maximum per rolling 60 minutes; 1,350 operating target; 150 protected reserve. The controller must account for every caller, page, retry, failure, timeout and concurrent request. A concurrency queue or per-run counter is not sufficient.
+- **Coordinator defect:** `.github/workflows/oracle-public-current-cohort-pipeline.yml` still hardcodes `APPROVED_MAX_API_REQUESTS=500`. The existing request-budget test currently asserts that obsolete value. Neither must be treated as the active approved allowance.
+- **Producer limitation:** `.github/workflows/oracle-50league-upcoming-mi-build.yml` excludes kickoffs at or before generation time. The exact report needs separate past-fixture actuals and future-fixture pre-match lanes. Never use post-kickoff retrieval as pre-match evidence.
+- **Direct caller coverage:** the live code search identifies direct FootyStats calls in three scripts and seven workflows. All must route through one shared, tested client before the provider guard can be enabled.
+- **Workbook QA:** in the four uploaded review workbooks, no worksheet is protected. In N1 and N3, all 533 `BK` H2H-N values are stored as text; the 6 December numeric-type-fixed copy stores these 533 values as native numbers. N3 has `Market Intelligence CURRENT` through KB and `OMI REBUILD` through KC with 153,504 formula cells. XML inspection found no cached formula-error cells, but did not recalculate the formulas.
+- **Automation:** Builder, Signal and Artifact QA task prompts have been consolidated to the current scope and all three remain paused. Do not resume them until the upstream provider/date gates are certified.
+- **User data request:** an offline completed-results export covering already-played fixtures in the 11–23 December period is useful if already available. Required identity/provenance: Fixture ID, ordered Home/Away Team IDs, league-season ID, kickoff UTC, final status, scores, source/export provenance and retrieval timestamp. It is actuals-only; it does not restore missing pre-kickoff snapshots.
+
+The older dated checkpoints below are retained for audit history. Their old reporting-period, 500-cap, A:ET and automation-active instructions are historical and are superseded by this current operating audit and the current locked config.
+
+## Historical continuation checkpoint — 11 December 2026
 
 **Code/evidence baseline verified at 11 Dec 2026 16:56 UTC:** `515e435c06a5a3fb6e62a2876d72228501c5ea7c`. Subsequent commits in this checkpoint update documentation only; always recheck live main.
 
@@ -53,18 +69,17 @@ Read `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md` before any fi
 - Description-complete template SHA-256: `781bfba120751e1a5995f762729639e1cc3b7317c4e44aa42dc5c77eae152c19`
 - GitHub template path: `docs/master_omi/templates/Oracle_Master_OMI_Report_FINAL_14Nov2026_FOOTYSTATS_APPENDED_ET_FIXED.xlsx`
 
-## Non-negotiable schema contract
+## Non-negotiable workbook contract — current rule
 
-1. Market Intelligence **A:ET is protected**.
-2. Existing cell addresses and formulas are part of the contract.
-3. Never insert, delete, rename or reorder columns inside A:ET.
-4. New intelligence is append-only after ET, beginning at **EU**.
-5. Never rebuild the workbook from scratch using a new layout.
-6. Preserve all existing sheets, formulas, headings and cell positions unless Nolan explicitly authorizes a structural change.
-7. FootyStats values must retain provenance and must never be fabricated.
-8. xG is quarantined for predictive use until point-in-time provenance is proven.
-9. Oracle V1.6 production logic remains unchanged.
-10. Every non-empty Market Intelligence heading must have an Excel comment description.
+1. Preserve the canonical workbook structure, existing values, formulas, headings, types, formatting, metadata and column order.
+2. Measure each candidate worksheet's actual last populated column independently. Protect that worksheet through its own measured extent; do not assume one universal A:ET, A:JD or other boundary.
+3. Append new intelligence only after the relevant worksheet's protected existing extent. Never insert, delete, rename or reorder existing columns.
+4. Keep Fixture IDs, Team IDs and league-season IDs as text. Store numeric measures and numeric model outputs as native numeric cells, not numeric-looking text.
+5. Require source provenance, source/retrieval timestamps and strict pre-kickoff cutoffs for all pre-match fields. Actual results must remain in the actuals lane.
+6. Preserve unavailable values with explicit status/reason; do not fabricate or zero-fill.
+7. Do not alter Oracle V1.6 logic, probabilities, thresholds, calibration or eligibility without separate approval.
+8. Every non-empty Market Intelligence heading must retain its documented description/comment.
+9. The uploaded N3 workbook is a historical interim review artifact, not the source template for the new reporting period.
 
 ## What to read next
 
