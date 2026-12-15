@@ -6,11 +6,13 @@ on:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
+      - "scripts/audit_footystats_callsite_coverage.py"
   pull_request:
     paths:
       - ".github/workflows/oracle-50league-upcoming-mi-build.yml"
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
+      - "scripts/audit_footystats_callsite_coverage.py"
   workflow_dispatch:
 
 permissions:
@@ -25,5 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Audit every executable FootyStats caller and provider-secret reference
+        run: python scripts/audit_footystats_callsite_coverage.py
       - name: Test required cap, retry accounting and fail-closed enforcement
         run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
