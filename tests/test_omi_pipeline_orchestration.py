@@ -287,7 +287,16 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
                 filename,
             )
             self.assertNotIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", workflow, filename)
-            self.assertIn("BudgetedFootyStatsClient", workflow, filename)
+            wrapper_scripts = {
+                "oracle-footystats-form-rebuild.yml": "scripts/oracle_footystats_form_rebuild.py",
+                "oracle-public-current-footystats-fixture-intelligence.yml": "scripts/footystats_match_potential_enrichment.py",
+            }
+            if filename in wrapper_scripts:
+                provider_script = self.read(wrapper_scripts[filename])
+                self.assertIn("BudgetedFootyStatsClient", provider_script, filename)
+                self.assertIn("budget_client.urlopen(", provider_script, filename)
+            else:
+                self.assertIn("BudgetedFootyStatsClient", workflow, filename)
             self.assertNotIn("cancel-in-progress: true", workflow, filename)
 
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
