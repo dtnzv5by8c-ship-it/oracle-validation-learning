@@ -78,6 +78,13 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
             self.assertNotIn("workflow_run:", content, name)
             self.assertNotIn("schedule:", content, name)
 
+    def test_live_provider_dispatch_requires_explicit_locked_period_permission(self):
+        coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
+        self.assertIn('repo_json("config/master_omi_reporting_period.json")', coordinator)
+        self.assertIn('period_control.get("provider_dispatch_allowed") is True', coordinator)
+        self.assertIn("BLOCKED_REPORT_PERIOD_DISPATCH_NOT_AUTHORISED", coordinator)
+        self.assertIn("provider_dispatch_allowed={period_control.get(\"provider_dispatch_allowed\")!r}", coordinator)
+
     def test_locked_period_is_not_replaced_by_lookahead_days(self):
         producer = self.read("oracle-50league-upcoming-mi-build.yml")
         self.assertNotIn("LOOKAHEAD_DAYS", producer)
