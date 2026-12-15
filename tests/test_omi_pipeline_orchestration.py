@@ -23,8 +23,9 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
     def test_weekly_coordinator_and_provider_children_are_manual_only(self):
         coordinator = self.read("oracle-public-current-cohort-pipeline.yml")
         self.assertIn("workflow_dispatch:", coordinator)
+        self.assertIn("push:", coordinator)
+        self.assertIn("START_OMI-2026-12-11_2026-12-23_48_SELECTED.json", coordinator)
         self.assertNotIn("schedule:", coordinator)
-        self.assertNotIn("push:", coordinator)
         for name in (
             "oracle-50league-upcoming-mi-build.yml",
             "oracle-public-current-footystats-fixture-intelligence.yml",
@@ -236,7 +237,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         )
         self.assertIn("The pinned 4–16 Dec snapshot is a historical pre-match archive", coordinator)
 
-    def test_every_direct_footystats_workflow_requires_shared_budget_release_switch(self):
+    def test_every_direct_footystats_workflow_requires_shared_parent_reservation(self):
         guarded_workflows = (
             "oracle-public-fixture-reconciliation.yml",
             "oracle-public-fixture-actuals-integrity.yml",
@@ -281,10 +282,12 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
                 filename,
             )
             self.assertIn(
-                "if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
+                "if: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
                 workflow,
                 filename,
             )
+            self.assertNotIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", workflow, filename)
+            self.assertIn("BudgetedFootyStatsClient", workflow, filename)
             self.assertNotIn("cancel-in-progress: true", workflow, filename)
 
     def test_coordinator_never_dispatches_private_current_data_workflow(self):
