@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import unittest
 
 
@@ -103,12 +104,23 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
             ".github/workflows/oracle-public-footystats-market-intelligence.yml",
             ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml",
         )
+        wrapper_scripts = {
+            ".github/workflows/oracle-footystats-form-rebuild.yml": "scripts/oracle_footystats_form_rebuild.py",
+            ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml": "scripts/footystats_match_potential_enrichment.py",
+        }
         for relative_path in workflows:
             source = (ROOT / relative_path).read_text(encoding="utf-8")
             self.assertNotIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", source, relative_path)
             self.assertIn("inputs.budget_reservation_id != ''", source, relative_path)
             self.assertIn("inputs.coordinator_run_id != ''", source, relative_path)
-            self.assertIn("BudgetedFootyStatsClient", source, relative_path)
+            if relative_path in wrapper_scripts:
+                script_path = wrapper_scripts[relative_path]
+                self.assertIn(script_path, source, relative_path)
+                provider_source = (ROOT / script_path).read_text(encoding="utf-8")
+                self.assertIn("BudgetedFootyStatsClient", provider_source, script_path)
+                self.assertIn("budget_client.urlopen(", provider_source, script_path)
+            else:
+                self.assertIn("BudgetedFootyStatsClient", source, relative_path)
 
     def test_one_request_bootstrap_receipt_is_recorded_and_probe_workflow_is_retired(self):
         probe_workflow = ROOT / ".github" / "workflows" / "oracle-footystats-one-request-quota-probe.yml"
