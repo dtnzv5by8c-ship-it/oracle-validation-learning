@@ -37,7 +37,7 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
     def test_exact_provider_fixtures_are_appended_to_the_cohort_before_lane_split(self):
         build_block = self.source.split("cohort_spine=[]", 1)[1].split("capture_reference_utc=", 1)[0]
         self.assertIn("cohort_spine.append({", build_block)
-        self.assertNotIn("spine.append({", build_block)
+        self.assertNotIn("\n              spine.append({", build_block)
         self.assertIn("zip(cohort_spine,cohort_fixtures)", self.source)
 
     def test_producer_preserves_historical_and_future_lanes_without_postkickoff_features(self):
