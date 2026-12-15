@@ -1189,3 +1189,22 @@ The previous 500 cumulative allowance is superseded. The archived 500 ceiling an
 Detailed source audit and preflight contract: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\`. Original budget design superseding addendum: \`docs/master_omi/reliability/FOOTYSTATS_GLOBAL_BUDGET_DESIGN_2026-12-11.md\`.
 
 **User action required now: NONE.** Keep the three automations paused and provider switch OFF. Do not ask Nolan to launch a workflow until the gates above are independently evidenced.
+
+## 43. 15 December 2026 — live follow-up check and user-assistance request
+
+Live main HEAD was rechecked: 8bb212aa2dfa324e15a301dc4ee5f23b4f7391ba. The authoritative reporting config remains OMI-2026-12-11_2026-12-23, 50 leagues, FootyStats only, cohort NOT_GENERATED, provider dispatch false and budget controller NOT_CERTIFIED. The required shared ledger file is absent. The coordinator still contains its legacy 500-attempt constant; the producer is upcoming-only.
+
+All three Project Oracle automations remain paused. Latest stored results: Builder FAILED (12 Dec), Signal completed (14 Dec), QA FAILED (12 Dec). Their saved prompts contain the current reporting window and the no-dispatch readiness override. No automation was enabled or run. No provider call was made.
+
+Open PRs #81 and #83 remain drafts and do not resolve the provider controller or new-period readiness. No push-triggered Actions run was returned for the latest documentation-only HEAD.
+
+Authorized Library search returned:
+- N3 interim stale workbook, whose admitted actual-results retrieval timestamp is 2026-12-09T06:06:12.733880Z;
+- old Run100 fixture spine for 4–16 December, not the new 11–23 December cohort.
+No newer results export for 11–14 December was identified in the relevant returned Library records.
+
+Optional useful user input: an offline FootyStats completed-fixture/results export for 11–14 December. Required identity/provenance fields: provider Fixture ID, ordered home/away Team IDs, league-season ID, kickoff UTC, final status, home/away goals, source/export provenance and retrieval timestamp. It can populate actuals only after exact identity validation; it cannot create pre-match features or substitute for original pre-kickoff captures. Do not request or upload API secrets.
+
+Next actions: implement shared ledger/client/reservations; replace the legacy coordinator cap and propagate atomic reservations; implement exact-ID historical-actual plus future-pre-match cohort handling; offline tests and independent certification; only then dispatch the one-click pipeline for 11–23 December. Detailed report: docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md.
+
+Nolan: no workflow is required now. Upload the 11–14 December results export only if you already have one; otherwise no additional action is needed while the software gates are built.
