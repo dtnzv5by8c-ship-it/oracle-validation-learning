@@ -1,0 +1,8 @@
+{
+  "reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+  "coordinator_run_id": "49568208878",
+  "settled_attempts_expected": 260,
+  "unused_attempts_expected": 902,
+  "reason": "Coordinator stopped at Match Potential cache provenance failure. All 11 actuals child blocks are SETTLED with 260 recorded failed /match attempts; no child blocks remain active. Release only unused parent capacity. No API calls.",
+  "requested_at_utc": "2026-12-15T15:15:30Z"
+}
