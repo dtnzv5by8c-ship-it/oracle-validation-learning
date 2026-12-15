@@ -11,6 +11,7 @@ import copy
 import hashlib
 import json
 import os
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
@@ -614,6 +615,7 @@ class BudgetedFootyStatsClient:
         self._block_events = []
         self.attempt_count = 0
         self._closed = False
+        self._request_lock = threading.RLock()
 
     def _settle_current_block(self):
         if self._block_id is None:
@@ -648,7 +650,11 @@ class BudgetedFootyStatsClient:
         self._block_events = []
 
     def urlopen(self, request, timeout=60):
-        """Make exactly one provider attempt. Caller retries must call this again."""
+        """Thread-safe provider attempt. Caller retries must call this again."""
+        with self._request_lock:
+            return self._urlopen_locked(request, timeout=timeout)
+
+    def _urlopen_locked(self, request, timeout=60):
         url = request.full_url if isinstance(request, Request) else str(request)
         parsed = urlsplit(url)
         if parsed.hostname not in {"api.football-data-api.com", "www.api.football-data-api.com"}:
@@ -692,10 +698,11 @@ class BudgetedFootyStatsClient:
                 self._settle_current_block()
 
     def close(self):
-        if self._closed:
-            return
-        self._settle_current_block()
-        self._closed = True
+        with self._request_lock:
+            if self._closed:
+                return
+            self._settle_current_block()
+            self._closed = True
 
     def __enter__(self):
         return self
