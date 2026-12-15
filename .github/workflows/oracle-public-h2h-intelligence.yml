@@ -21,6 +21,7 @@ jobs:
         run: |
           import csv,hashlib,json
           from pathlib import Path
+          from scripts.validate_omi_active_scope import validate_active_scope
           from datetime import datetime,timezone
 
           SPINE=Path("data/fixtures/governed_50league_current.csv")
@@ -45,6 +46,10 @@ jobs:
           def norm(v):return str(v or "").strip()
 
           manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
+          try:
+              validate_active_scope(manifest)
+          except ValueError as exc:
+              raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
           spine=read(SPINE); mi=read(MI)
           ids=[norm(x.get("fixture_id")) for x in spine]
           mi_ids=[norm(x.get("fixture_id")) for x in mi]
