@@ -19,9 +19,9 @@
   "approval_source": "Nolan explicitly instructed on 2026-12-15 to make an assumption, run a bounded test, and proceed with Project Oracle using the 48 selected leagues.",
   "max_concurrent_runs": 1,
   "created_utc": "2026-12-15T14:12:50Z",
-  "retry_attempt": 5,
-  "retry_reason": "Reconciliation failed on first /todays-matches call with HTTP 500. The confirmed call was recovered in the ledger; the unused 24 slots from its 25-attempt block were released. Reconciliation now flushes events on process exit and performs bounded, separately metered 429/5xx retries. Budget and alignment CI pass.",
-  "retry_utc": "2026-12-15T14:41:00Z",
+  "retry_attempt": 6,
+  "retry_reason": "Canonical ledger checksum repaired and live ACTIVE controller validation passed (run 49568011114). Reconciliation now revalidates all 508 persisted same-generation FootyStats fixture IDs and ordered identity fields locally; no /todays-matches requery. Three HTTP500 attempts are fully recorded.",
+  "retry_utc": "2026-12-15T14:51:50Z",
   "resume_mode": "FRESH_CURRENT_SPINE_REUSE",
   "producer_run_id": 49561522181,
   "producer_manifest_blob_sha": "bc56d6778f624239927bacc6b2620ab7be9370c7"
