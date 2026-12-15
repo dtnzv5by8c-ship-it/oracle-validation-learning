@@ -7,6 +7,16 @@ on:
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
       - "tests/test_oracle_50_league_workflow_window_contract.py"
+      - "tests/test_omi_active_scope_validation.py"
+      - "scripts/validate_omi_active_scope.py"
+      - "scripts/footystats_match_potential_enrichment.py"
+      - ".github/workflows/oracle-public-fixture-reconciliation.yml"
+      - ".github/workflows/oracle-public-fixture-actuals-integrity.yml"
+      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+      - ".github/workflows/oracle-public-recent-form-intelligence.yml"
+      - ".github/workflows/oracle-public-h2h-intelligence.yml"
+      - ".github/workflows/oracle-public-final-gate-audit.yml"
+      - ".github/workflows/oracle-master-omi-excel.yml"
       - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   pull_request:
@@ -15,6 +25,16 @@ on:
       - ".github/workflows/footystats-request-budget-contract-tests.yml"
       - "tests/test_footystats_request_budget_contract.py"
       - "tests/test_oracle_50_league_workflow_window_contract.py"
+      - "tests/test_omi_active_scope_validation.py"
+      - "scripts/validate_omi_active_scope.py"
+      - "scripts/footystats_match_potential_enrichment.py"
+      - ".github/workflows/oracle-public-fixture-reconciliation.yml"
+      - ".github/workflows/oracle-public-fixture-actuals-integrity.yml"
+      - ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+      - ".github/workflows/oracle-public-recent-form-intelligence.yml"
+      - ".github/workflows/oracle-public-h2h-intelligence.yml"
+      - ".github/workflows/oracle-public-final-gate-audit.yml"
+      - ".github/workflows/oracle-master-omi-excel.yml"
       - "config/master_omi_reporting_period.json"
       - "scripts/audit_footystats_callsite_coverage.py"
   workflow_dispatch:
@@ -37,3 +57,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_footystats_request_budget_contract.py' -v
       - name: Test locked period and 48-league active account scope
         run: python -m unittest discover -s tests -p 'test_oracle_50_league_workflow_window_contract.py' -v
+      - name: Test 48-selected-league scope across upstream and downstream consumers
+        run: python -m unittest discover -s tests -p 'test_omi_active_scope_validation.py' -v
