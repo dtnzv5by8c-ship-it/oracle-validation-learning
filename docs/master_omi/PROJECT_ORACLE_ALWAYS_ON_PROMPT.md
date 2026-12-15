@@ -1,27 +1,22 @@
 # Project Oracle — Always-On Continuation Prompt
 
-## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (POST-MERGE)
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (HOBBY / 48 SELECTED)
 
-**Live main:** `04c3a050c7f68903c96bacedd3e216e6eecfe6b8` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
+**Authoritative repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only. Recheck live main and the dedicated budget branch before every execution.
 
-**Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026, governed 50-league universe. `config/master_omi_reporting_period.json` remains LOCKED. The new exact fixture cohort is `NOT_GENERATED_FOR_THIS_WINDOW`; `provider_dispatch_allowed=false`. Do not reuse the old 533-row 4–16 December cohort or 565-row reconciliation generation.
+**Delivery target:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive. The new cohort is NOT GENERATED; `provider_dispatch_allowed=false`.
 
-**Merged code safeguards:**
-- PR #100 — native numeric/integer `H2H N`, safe OOXML worksheet protection after canonical XML restore, all-sheet export protection gate, and explicit export-only dispatch (no stale automatic export on push).
-- PR #101/#102 — shared durable rolling-hour quota ledger, atomic parent/child reservations, common FootyStats HTTP client, attempt logging, settlement and crash leases, with offline CI.
-- PR #104 — exact-ID reporting cohort split into historical actuals-only and future pre-match lanes; exact chronology/identity checks; actuals-integrity stage after reconciliation and before downstream consumers.
-- PR #105 — preserve the actual provider account limit even when above Oracle's cap (e.g. 1,800/hour); effective Oracle hard cap remains 1,500, target 1,350, reserve 150.
-- PR #106 — automated repository-wide FootyStats caller/secret-reference bypass audit; scanner and request-budget contract tests pass.
+**Active account scope:** The FootyStats settings screenshot confirms Hobby, 1,800 requests/hour, and 48/50 league selections. Nolan explicitly approved the current report using the **48 selected leagues**; defer the two unselected slots. Preserve `governed_leagues=50` as the entitlement ceiling, but require `provider_selected_leagues=48`, `provider_selection_mode=chosen_leagues_only`, and `deferred_provider_league_slots=2` for this report. Never claim coverage for deferred leagues.
 
-**What is not certified:** The live ledger on branch `budget/footystats-global-ledger`, file `config/footystats_shared_rolling_budget.json`, remains `NOT_CERTIFIED`. Provider account limit is null/unverified; rolling 60-minute provider usage baseline is null/unverified; there are zero ledger events and zero reservations. The controller is implemented but must remain inactive until the user's actual plan/league entitlement and a fresh provider-side rolling-60-minute usage baseline are verified, and all activation evidence is signed off. A public pricing page is not proof of the user's subscription. Never assume an empty ledger means provider usage is zero.
+**Producer update:** Use FootyStats `league-list?chosen_leagues_only=true`, dynamically derive exact season IDs, require exactly 48 selected competitions and fail closed on mismatch. Do not use the retired hard-coded 50-ID list. Record the selected names/hash and quota response metadata. The response fields `request_limit`, `request_remaining` and `request_reset_message` are telemetry only; do not treat them as exact rolling-60-minute usage evidence without provider confirmation.
 
-**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified. Do not call the current delivery complete.
+**Budget:** Keep Oracle hard limit 1,500 actual attempts/rolling 60 minutes, operating target 1,350, reserve 150. Hobby's 1,800/hour allowance does not increase Oracle's lower limit. Account allowance is verified, but the provider-side rolling-hour usage baseline is still missing; shared ledger remains NOT_CERTIFIED and provider guard OFF. No provider calls, dispatch or refresh until the full gate is independently certified.
 
-**Automations:** Builder V3, Signal V3 and Artifact QA V3 are all paused. Do not enable them until the current exact cohort, complete workbook build and independent QA/release gates pass.
+**Current workbook:** N3 remains stale-source, analysis-only. No new 11–23 December workbook has been built or independently QA-certified. Preserve canonical formulas, sheet layout, locked A:ET content, protection extents and Oracle V1.6 production logic.
 
-**Next actions:** (1) Verify the provider plan and selected 50-league entitlement from the FootyStats API account settings; (2) capture a provider-side usage count for the preceding rolling 60 minutes, with timestamp/source; (3) activate the ledger only after independent gate sign-off; (4) dispatch the single one-click pipeline for the locked 11–23 December dates; (5) inspect the XLSX and run independent QA; (6) restore schedules only after release.
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 remain paused. Do not enable or dispatch them until quota certification, current cohort, workbook build and independent final QA all pass.
 
-**Required operator evidence:** Provide a screenshot or written extract from FootyStats API account settings showing the subscription/request limit and selected leagues, plus the actual usage over the preceding rolling 60 minutes. Redact the API key/license token completely. Never paste the API key into chat. The public pricing information lists a Hobby tier with 50 leagues and 1,800 requests/hour, but the user's own entitlement and live usage remain unverified.
+**Required next sequence:** certify a trustworthy current provider-side rolling usage baseline (or an independently reviewed, strictly metered bootstrap); activate ledger; authorise one-click pipeline; build the 48-selected-league cohort with historical actuals and future pre-match lanes; QA the resulting workbook; only then restore automations. Never dispatch provider child workflows directly.
 
 Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
 
