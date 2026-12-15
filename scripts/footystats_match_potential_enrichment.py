@@ -536,40 +536,40 @@ def main():
                         else:
                             missing_by_field[field] += 1
                 except SystemExit:
-                raise
-            except Exception as exc:
-                api_errors += 1
-                total_calls += 1
-                now = datetime.now(timezone.utc).isoformat()
-                row.update({
-                    "fs_match_potential_match_id": fixture_id,
-                    "fs_match_potential_home_id": norm(fixture.get("provider_home_id")),
-                    "fs_match_potential_away_id": norm(fixture.get("provider_away_id")),
-                    "fs_match_potential_season_id": norm(fixture.get("league_season_id")),
-                    "fs_match_potential_kickoff_utc": norm(fixture.get("kickoff_utc")),
-                    "fs_match_potential_retrieved_utc": now,
-                    "fs_match_potential_status": "UNAVAILABLE",
-                    "fs_match_potential_provider_match_status": "UNAVAILABLE",
-                    "fs_match_potential_provider_no_home_away": "UNAVAILABLE",
-                    "fs_match_potential_spine_sha256": spine_sha,
-                    "fs_match_potential_fixture_id_set_sha256": fixture_set_sha,
-                    "fs_match_potential_report_period_id": period_id,
-                    "fs_match_potential_endpoint": "GET /match?match_id=<exact_fixture_id>",
-                    "fs_match_potential_revalidation_spine_sha256": spine_sha,
-                    "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
-                    "fs_match_potential_revalidation_report_period_id": period_id,
-                    "fs_match_potential_revalidation_status": "BLOCKED_PROVIDER_REQUEST_FAILURE",
-                })
-                for field, provider_key in POTENTIAL_FIELDS.items():
-                    row[field] = "UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED"
-                    row[field + "_status"] = "UNAVAILABLE"
-                    row[field + "_source_key"] = provider_key
-                    missing_by_field[field] += 1
-                print(
-                    f"Match potential unavailable for Fixture ID {fixture_id}: "
-                    f"{type(exc).__name__}: {str(exc)[:240]}",
-                    flush=True,
-                )
+                    raise
+                except Exception as exc:
+                    api_errors += 1
+                    total_calls += 1
+                    now = datetime.now(timezone.utc).isoformat()
+                    row.update({
+                        "fs_match_potential_match_id": fixture_id,
+                        "fs_match_potential_home_id": norm(fixture.get("provider_home_id")),
+                        "fs_match_potential_away_id": norm(fixture.get("provider_away_id")),
+                        "fs_match_potential_season_id": norm(fixture.get("league_season_id")),
+                        "fs_match_potential_kickoff_utc": norm(fixture.get("kickoff_utc")),
+                        "fs_match_potential_retrieved_utc": now,
+                        "fs_match_potential_status": "UNAVAILABLE",
+                        "fs_match_potential_provider_match_status": "UNAVAILABLE",
+                        "fs_match_potential_provider_no_home_away": "UNAVAILABLE",
+                        "fs_match_potential_spine_sha256": spine_sha,
+                        "fs_match_potential_fixture_id_set_sha256": fixture_set_sha,
+                        "fs_match_potential_report_period_id": period_id,
+                        "fs_match_potential_endpoint": "GET /match?match_id=<exact_fixture_id>",
+                        "fs_match_potential_revalidation_spine_sha256": spine_sha,
+                        "fs_match_potential_revalidation_fixture_id_set_sha256": fixture_set_sha,
+                        "fs_match_potential_revalidation_report_period_id": period_id,
+                        "fs_match_potential_revalidation_status": "BLOCKED_PROVIDER_REQUEST_FAILURE",
+                    })
+                    for field, provider_key in POTENTIAL_FIELDS.items():
+                        row[field] = "UNAVAILABLE: MATCH_DETAILS_REQUEST_FAILED"
+                        row[field + "_status"] = "UNAVAILABLE"
+                        row[field + "_source_key"] = provider_key
+                        missing_by_field[field] += 1
+                    print(
+                        f"Match potential unavailable for Fixture ID {fixture_id}: "
+                        f"{type(exc).__name__}: {str(exc)[:240]}",
+                        flush=True,
+                    )
         output_rows.append(row)
         if index % 25 == 0 or index == len(spine_ids):
             print(
@@ -577,7 +577,7 @@ def main():
                 f"API calls={total_calls}; reused={reused}; errors={api_errors}",
                 flush=True,
             )
-        if index < len(spine_ids) and not reused_this_row:
+        if allow_live_fetch and index < len(spine_ids) and not reused_this_row:
             # Quota is governed by the global durable reservation client, not a local
             # requests-per-hour delay or per-workflow request counter.
             time.sleep(2.05)
