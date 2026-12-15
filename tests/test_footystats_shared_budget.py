@@ -27,7 +27,7 @@ from scripts.footystats_shared_budget import (
     validate_ledger,
 )
 
-NOW = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
 
 
 def active_store(account_limit=1500):
@@ -262,7 +262,7 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
             client.urlopen(request)
         client.close()
         ledger, _ = store.read()
-        self.assertEqual(rolling_usage(ledger, NOW + timedelta(seconds=5)), 2)
+        self.assertEqual(rolling_usage(ledger, datetime.now(timezone.utc) + timedelta(seconds=5)), 2)
         self.assertTrue(all("key=" not in event["endpoint"] for event in ledger["events"]))
         self.assertEqual({event["outcome"] for event in ledger["events"]}, {"HTTP_ERROR", "TRANSPORT_ERROR"})
 
