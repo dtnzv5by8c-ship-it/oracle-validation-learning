@@ -487,6 +487,8 @@ def settle_attempt_block(
     operation_id = "settle-block:" + block_id
 
     def mutate(ledger):
+        _expire_due_reservations(ledger, now)
+        seal_ledger(ledger)
         parent = ledger["reservations"].get(reservation_id)
         if not parent:
             raise BudgetError("Parent run reservation not found during block settlement")
@@ -633,11 +635,11 @@ class BudgetedFootyStatsClient:
 
     def urlopen(self, request, timeout=60):
         """Make exactly one provider attempt. Caller retries must call this again."""
-        self._ensure_block()
         url = request.full_url if isinstance(request, Request) else str(request)
         parsed = urlsplit(url)
         if parsed.hostname not in {"api.football-data-api.com", "www.api.football-data-api.com"}:
             raise BudgetError("BudgetedFootyStatsClient only permits the FootyStats API host")
+        self._ensure_block()
         event = {
             "attempt_id": str(uuid.uuid4()),
             "provider": "FootyStats",
