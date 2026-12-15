@@ -90,6 +90,13 @@ def footystats_match_potential_fields(
     """
     output={}
     fixture_id=_text(fixture.get("fixture_id"))
+    if _text(fixture.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY":
+        return {
+            "FootyStats BTTS Potential %":"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+            "FootyStats Over 1.5 Potential %":"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+            "FootyStats Over 2.5 Potential %":"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+            "FootyStats Under 4.5 Potential %":"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+        }
     kickoff=_parse_utc(fixture.get("kickoff_utc"))
     retrieved=_parse_utc(intelligence.get("fs_match_potential_retrieved_utc"))
     # The original provider capture may belong to an earlier, larger cohort.
