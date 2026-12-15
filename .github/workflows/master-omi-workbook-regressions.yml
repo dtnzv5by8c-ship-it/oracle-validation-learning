@@ -33,5 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Compile changed workbook builder and helpers
+        run: python -m py_compile scripts/build_master_omi_current.py scripts/master_omi_excel_values.py scripts/master_omi_sheet_protection.py
       - name: Run offline workbook type and protection regression tests
         run: python -m unittest tests/test_master_omi_numeric_protection_contract.py -v
