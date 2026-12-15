@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from scripts.footystats_match_potential_enrichment import (
@@ -122,6 +123,18 @@ class FootyStatsPersistentCacheTests(unittest.TestCase):
                 {(OLD_SPINE,OLD_SET,OLD_PERIOD)},
             )
         )
+
+    def test_current_report_disables_match_details_calls_after_documented_500_outage(self):
+        root = __import__("pathlib").Path(__file__).resolve().parents[1]
+        control = json.loads((root / "config" / "master_omi_reporting_period.json").read_text(encoding="utf-8"))
+        source = (root / "scripts" / "footystats_match_potential_enrichment.py").read_text(encoding="utf-8")
+        self.assertIs(control["match_potential_live_fetch_allowed"], False)
+        self.assertEqual(control["match_potential_outage_evidence"]["failed_attempts"], 260)
+        self.assertIn('["git","rev-parse",f"HEAD:{cache_git_path}"]', source)
+        self.assertIn("if not allow_live_fetch:", source)
+        self.assertIn("NOT_REQUESTED_HTTP_500_OUTAGE_GUARD", source)
+        self.assertIn("MATCH_DETAILS_ENDPOINT_HTTP_500_NO_REQUERY", source)
+        self.assertIn('"live_match_details_fetch_skipped": live_fetch_skipped', source)
 
     def test_record_key_preserves_distinct_source_generations(self):
         first=cache_row()
