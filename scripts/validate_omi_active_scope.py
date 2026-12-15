@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any, Mapping
 
 
-DEFAULT_CONTROL = Path("config/master_omi_reporting_period.json")
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONTROL = ROOT / "config/master_omi_reporting_period.json"
 
 
 def validate_active_scope(
@@ -82,7 +83,7 @@ def validate_active_scope(
 
 
 def validate_active_scope_files(
-    manifest_path: str | Path = "data/fixtures/governed_50league_current_manifest.json",
+    manifest_path: str | Path = ROOT / "data/fixtures/governed_50league_current_manifest.json",
     control_path: str | Path = DEFAULT_CONTROL,
 ) -> dict[str, Any]:
     manifest_file = Path(manifest_path)
