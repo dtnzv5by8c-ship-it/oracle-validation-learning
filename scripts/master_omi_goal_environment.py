@@ -128,7 +128,13 @@ def build_goal_environment_rows(
         target_season = _norm(fixture.get("league_season_id"))
         target_value = _number(target_row.get(FIELD_AVG))
 
-        if kickoff is None:
+        if _norm(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY":
+            status = "HISTORICAL_ACTUALS_ONLY"
+            reason = "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+            target_value = reason
+            q1 = q3 = ref_count = reason
+            references = []
+        elif kickoff is None:
             status, reason, q1, q3, ref_count = (
                 "BLOCKED", "UNAVAILABLE: FIXTURE_KICKOFF_INVALID", None, None, 0
             )
@@ -224,7 +230,11 @@ def build_goal_environment_rows(
             "Reference Max-Time UTC Max": max(reference_max_times) if reference_max_times else "",
             "Reference Retrieved UTC Min": min(reference_retrievals) if reference_retrievals else "",
             "Reference Retrieved UTC Max": max(reference_retrievals) if reference_retrievals else "",
-            "Target Source Fixture IDs N": len([v for v in _norm(target_row.get(FIELD_IDS)).split("|") if v]),
+            "Target Source Fixture IDs N": (
+                "UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+                if _norm(fixture.get("temporal_data_lane")) == "HISTORICAL_ACTUALS_ONLY"
+                else len([v for v in _norm(target_row.get(FIELD_IDS)).split("|") if v])
+            ),
         })
     return output
 
