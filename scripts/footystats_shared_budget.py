@@ -77,6 +77,10 @@ def new_ledger(
     *,
     provider_account_limit: int | None = None,
     provider_account_limit_verified: bool = False,
+    provider_usage_baseline_attempts: int | None = None,
+    provider_usage_baseline_verified: bool = False,
+    provider_usage_baseline_at: datetime | None = None,
+    provider_usage_baseline_source: str | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Create a fail-closed ledger. It remains NOT_CERTIFIED until gate approval."""
@@ -94,6 +98,12 @@ def new_ledger(
         },
         "provider_account_limit_attempts_per_rolling_60_minutes": provider_account_limit,
         "provider_account_limit_verified": bool(provider_account_limit_verified),
+        "provider_usage_baseline": {
+            "verified": bool(provider_usage_baseline_verified),
+            "attempts_in_rolling_60_minutes": provider_usage_baseline_attempts,
+            "measured_at_utc": iso_utc(provider_usage_baseline_at) if provider_usage_baseline_at else None,
+            "source": provider_usage_baseline_source,
+        },
         "events": [],
         "reservations": {},
         "operations": {},
@@ -122,6 +132,18 @@ def validate_ledger(ledger: dict) -> None:
         raise BudgetError("Provider account-side limit is invalid")
     if not isinstance(ledger.get("provider_account_limit_verified"), bool):
         raise BudgetError("Provider account-side verification flag is invalid")
+    baseline = ledger.get("provider_usage_baseline")
+    if not isinstance(baseline, dict) or not isinstance(baseline.get("verified"), bool):
+        raise BudgetError("Provider usage baseline is missing or malformed")
+    if baseline["verified"]:
+        baseline_attempts = baseline.get("attempts_in_rolling_60_minutes")
+        if isinstance(baseline_attempts, bool) or not isinstance(baseline_attempts, int) or not 0 <= baseline_attempts <= HARD_LIMIT:
+            raise BudgetError("Verified provider usage baseline count is invalid")
+        parse_utc(baseline.get("measured_at_utc", ""))
+        if not str(baseline.get("source") or "").strip():
+            raise BudgetError("Verified provider usage baseline source is missing")
+    elif any(baseline.get(key) is not None for key in ("attempts_in_rolling_60_minutes", "measured_at_utc", "source")):
+        raise BudgetError("Unverified provider usage baseline must not carry assumed usage values")
     if ledger.get("status") not in {"NOT_CERTIFIED", "BLOCKED", "ACTIVE"}:
         raise BudgetError("Unknown ledger status")
     if not isinstance(ledger.get("events"), list):
@@ -196,20 +218,37 @@ def available_attempts(ledger: dict, now: datetime | None = None) -> int:
     """Calculate safe new capacity after real rolling use and all active reservations."""
     now = now or utc_now()
     validate_ledger(ledger)
+    if ledger.get("status") != "ACTIVE":
+        raise BudgetError("Shared FootyStats ledger is not ACTIVE")
     account_limit = ledger.get("provider_account_limit_attempts_per_rolling_60_minutes")
     if not ledger.get("provider_account_limit_verified") or not isinstance(account_limit, int):
         raise BudgetError("Provider account-side capacity is not independently verified")
+    baseline = ledger.get("provider_usage_baseline") or {}
+    if baseline.get("verified") is not True:
+        raise BudgetError("Current rolling-hour provider usage baseline is not verified")
+    measured_at = parse_utc(baseline.get("measured_at_utc", ""))
+    baseline_age = (now - measured_at).total_seconds()
+    if baseline_age < 0:
+        raise BudgetError("Provider usage baseline timestamp is in the future")
+    baseline_used = (
+        int(baseline["attempts_in_rolling_60_minutes"])
+        if baseline_age < 3600 else 0
+    )
     effective_hard = min(HARD_LIMIT, account_limit)
     safe_ceiling = min(OPERATING_TARGET, effective_hard - PROTECTED_RESERVE)
     if safe_ceiling <= 0:
         return 0
-    return max(0, safe_ceiling - rolling_usage(ledger, now) - active_reserved_attempts(ledger, now))
+    return max(
+        0,
+        safe_ceiling - baseline_used - rolling_usage(ledger, now) - active_reserved_attempts(ledger, now),
+    )
 
 
 def activate_ledger(ledger: dict, *, evidence: dict, now: datetime | None = None) -> None:
     """Activate only after every independent safety and integration gate passes."""
     required = (
         "provider_account_limit_verified",
+        "provider_usage_baseline_verified",
         "all_provider_callers_routed",
         "all_provider_jobs_share_queue",
         "atomic_cas_test_passed",
@@ -224,6 +263,14 @@ def activate_ledger(ledger: dict, *, evidence: dict, now: datetime | None = None
     account_limit = ledger.get("provider_account_limit_attempts_per_rolling_60_minutes")
     if not ledger.get("provider_account_limit_verified") or not isinstance(account_limit, int):
         raise BudgetError("Provider account-side capacity is not verified")
+    baseline = ledger.get("provider_usage_baseline") or {}
+    if not evidence.get("provider_usage_baseline_verified") or baseline.get("verified") is not True:
+        raise BudgetError("Current rolling-hour provider usage baseline is not verified")
+    measured_at = parse_utc(baseline.get("measured_at_utc", ""))
+    activation_time = now or utc_now()
+    age_seconds = (activation_time - measured_at).total_seconds()
+    if age_seconds < 0 or age_seconds >= 3600:
+        raise BudgetError("Provider usage baseline is not fresh for the current rolling hour")
     ledger["activation_evidence"] = dict(evidence)
     ledger["status"] = "ACTIVE"
     ledger["updated_at_utc"] = iso_utc(now or utc_now())
