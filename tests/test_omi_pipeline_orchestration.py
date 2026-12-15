@@ -292,7 +292,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
                 "oracle-public-current-footystats-fixture-intelligence.yml": "scripts/footystats_match_potential_enrichment.py",
             }
             if filename in wrapper_scripts:
-                provider_script = self.read(wrapper_scripts[filename])
+                provider_script = (ROOT / wrapper_scripts[filename]).read_text(encoding="utf-8")
                 self.assertIn("BudgetedFootyStatsClient", provider_script, filename)
                 self.assertIn("budget_client.urlopen(", provider_script, filename)
             else:
