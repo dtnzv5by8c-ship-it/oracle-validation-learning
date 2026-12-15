@@ -101,23 +101,25 @@ jobs:
               raise SystemExit("FAIL-CLOSED: dates must use canonical YYYY-MM-DD format")
           if end < start or (end-start).days > 14:
               raise SystemExit("FAIL-CLOSED: report period must be ordered and no longer than 15 calendar dates")
-          period={
-              "status":"LOCKED",
-              "report_start_date":start.isoformat(),
-              "report_end_date":end.isoformat(),
-              "timezone":"UTC",
-              "period_id":f"OMI-{start.isoformat()}_{end.isoformat()}",
-              "locked_at_utc":datetime.now(timezone.utc).isoformat(),
-              "locked_by":os.environ.get("GITHUB_ACTOR","workflow_dispatch"),
-              "control_rule":"Dates supplied by the user for this weekly OMI run are authoritative. Never expand or replace them using runtime date.",
-              "refresh_rule":"All provider extraction is constrained to the explicitly supplied start and end dates and strictly pre-kickoff data.",
-              "change_rule":"A new report window requires explicit workflow dispatch inputs.",
-              "budget_reservation_id":reservation_id,
-              "coordinator_run_id":coordinator_run_id
-          }
           period_path=Path("config/master_omi_reporting_period.json")
-          period_path.parent.mkdir(parents=True,exist_ok=True)
-          period_path.write_text(json.dumps(period,indent=2)+"\n",encoding="utf-8")
+          if not period_path.is_file() or period_path.stat().st_size==0:
+              raise SystemExit("FAIL-CLOSED: authoritative locked reporting-period config is missing")
+          period=json.loads(period_path.read_text(encoding="utf-8"))
+          expected_period_id=f"OMI-{start.isoformat()}_{end.isoformat()}"
+          if (
+              period.get("status")!="LOCKED"
+              or period.get("period_id")!=expected_period_id
+              or period.get("report_start_date")!=start.isoformat()
+              or period.get("report_end_date")!=end.isoformat()
+              or period.get("timezone")!="UTC"
+              or period.get("governed_leagues")!=50
+              or period.get("provider")!="FootyStats"
+              or period.get("fixture_cohort_status")!="NOT_GENERATED_FOR_THIS_WINDOW"
+              or period.get("provider_dispatch_allowed") is not False
+          ):
+              raise SystemExit("FAIL-CLOSED: producer inputs do not match the authoritative locked 11–23 December reporting control")
+          # Keep the governance config immutable. Provider IDs are transient reservation
+          # metadata and must never be written into the reporting-period lock.
           print(json.dumps({
               "report_period_id":period["period_id"],
               "report_start_date":start.isoformat(),
