@@ -55,8 +55,8 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
 
     def test_parent_reservation_is_dynamic_and_precedes_child_dispatch(self):
         reserve = self.coordinator.index("reservation=reserve_parent(")
-        dispatch = self.coordinator.index('gh_api(\n                  "--method","POST",endpoint')
-        self.assertLess(reserve, dispatch)
+        stage_dispatch = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
+        self.assertLess(reserve, stage_dispatch)
         self.assertIn("requested_attempts=None", self.coordinator)
         self.assertIn('owner_run_id=coordinator_run_id', self.coordinator)
         self.assertNotIn("APPROVED_MAX_API_REQUESTS", self.coordinator)
@@ -77,7 +77,7 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
         settle = self.coordinator.index("settle_parent_reservation(")
         self.assertLess(stages_loop, settle)
-        self.assertIn("parent_reservation_id=parent_reservation_id", self.coordinator)
+        self.assertIn("reservation_id=parent_reservation_id", self.coordinator)
         self.assertIn("coordinator_run_id=coordinator_run_id", self.coordinator)
 
     def test_each_provider_attempt_is_reserved_and_recorded_before_transport(self):
