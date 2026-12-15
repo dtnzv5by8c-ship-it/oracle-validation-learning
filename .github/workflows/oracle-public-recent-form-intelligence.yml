@@ -85,6 +85,26 @@ jobs:
               identity_ok=(expected==mi_identity==team_identity)
               if not identity_ok: identity_failures.append(fid)
               kickoff=dt(f.get("kickoff_utc"))
+              if norm(f.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY":
+                  for side in ("HOME","AWAY"):
+                      prefix="home_" if side=="HOME" else "away_"
+                      output.append({
+                          "fixture_id":fid,"provider_fixture_id":fid,"date":f.get("date"),
+                          "league_season_id":f.get("league_season_id"),"league":f.get("league_code"),
+                          "home_team":f.get("home_team"),"away_team":f.get("away_team"),
+                          "provider_home_id":f.get("provider_home_id"),"provider_away_id":f.get("provider_away_id"),
+                          "team_side":side,"team_provider_id":t.get("provider_home_id" if side=="HOME" else "provider_away_id"),
+                          "team_name":t.get("home_team" if side=="HOME" else "away_team"),
+                          "sample_size":"","sample_required":5,"sample_status":"HISTORICAL_ACTUALS_ONLY",
+                          "form_sequence":"","ppg":"","gf_m":"","ga_m":"","cutoff_utc":"",
+                          "kickoff_utc":f.get("kickoff_utc"),"strict_pre_kickoff":False,
+                          "source":"No pre-match capture; actuals are maintained in the separate exact-ID results lane",
+                          "source_spine_sha256":spine_sha,"source_fixture_id_set_sha256":fixture_sha,
+                          "report_period_id":manifest.get("report_period_id"),
+                          "source_generated_utc":manifest.get("generated_utc"),
+                          "status":"HISTORICAL_ACTUALS_ONLY_NO_PREMATCH_CAPTURE_AFTER_KICKOFF"
+                      })
+                  continue
               for side in ("HOME","AWAY"):
                   prefix="home_" if side=="HOME" else "away_"
                   cutoff=dt(t.get(prefix+"last5_cutoff_utc"))
@@ -148,8 +168,10 @@ jobs:
               "exact_fixture_id_rows":len(spine),
               "validated_team_rows":sum(x["status"]=="VALIDATED" for x in output),
               "insufficient_team_rows":sum(x["status"]=="INSUFFICIENT_DATA" for x in output),
-              "strict_pre_kickoff":True,"fuzzy_matching_used":False,
-              "historical_fallback_used":False,"oracle_v1_6_changed":False
+              "strict_pre_kickoff":True,
+              "historical_actuals_only_rows":sum(1 for x in spine if norm(x.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY"),
+              "post_kickoff_data_used_as_prematch":False,
+              "fuzzy_matching_used":False,"historical_fallback_used":False,"oracle_v1_6_changed":False
           }
           (OUT/"recent_form_last5_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
           print(json.dumps(summary,indent=2))
