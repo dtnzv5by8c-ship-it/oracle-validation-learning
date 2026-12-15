@@ -162,11 +162,16 @@ jobs:
           import csv, json, hashlib, os
           from datetime import datetime, timezone
           from pathlib import Path
+          from scripts.validate_omi_active_scope import validate_active_scope
           manifest_path=Path("data/fixtures/governed_50league_current_manifest.json")
           spine_path=Path("data/fixtures/governed_50league_current.csv")
           if not manifest_path.is_file() or not spine_path.is_file():
               raise SystemExit("MASTER_OMI_BLOCKED_CURRENT_SPINE_OR_MANIFEST_MISSING")
           m=json.loads(manifest_path.read_text(encoding="utf-8"))
+          try:
+              validate_active_scope(m)
+          except ValueError as exc:
+              raise SystemExit(f"MASTER_OMI_BLOCKED_ACTIVE_SCOPE:{exc}") from exc
           if m.get("governed_leagues") != 50:
               raise SystemExit("MASTER_OMI_BLOCKED_GOVERNED_LEAGUES_NOT_50")
           if m.get("private_repository_used") is not False or m.get("fuzzy_matching_used") is not False or m.get("historical_fallback_used") is not False:
