@@ -157,7 +157,10 @@ jobs:
                   guard_ready=(
                       budget_guard.get("status")=="ACTIVE"
                       and budget_guard.get("provider_account_limit_verified") is True
-                      and evidence.get("provider_usage_baseline_verified") is True
+                      and (
+                          evidence.get("provider_usage_baseline_verified") is True
+                          or evidence.get("provider_usage_baseline_assumption_approved") is True
+                      )
                       and evidence.get("all_provider_callers_routed") is True
                       and evidence.get("all_provider_jobs_share_queue") is True
                       and evidence.get("atomic_cas_test_passed") is True
@@ -177,7 +180,7 @@ jobs:
                       "BLOCKED_SHARED_FOOTYSTATS_BUDGET_GUARD_NOT_ACTIVE",
                       [
                           "The durable shared FootyStats ledger is missing, unverified or not ACTIVE.",
-                          "Provider-account capacity and all-caller/crash/CAS/bypass certification must be evidenced in the ledger.",
+                          "Provider-account capacity, an explicitly verified or user-authorised assumed usage baseline, and all-caller/crash/CAS/bypass certification must be evidenced in the ledger.",
                           "The policy remains 1,500 hard attempts per rolling 60 minutes, 1,350 operating target and 150 protected reserve.",
                           f"Safe dynamically available attempts: {safe_available}. Ledger status: {budget_guard.get('status','UNREADABLE')}.",
                           "No provider call or export was started; do not bypass this block by dispatching a child workflow directly.",
