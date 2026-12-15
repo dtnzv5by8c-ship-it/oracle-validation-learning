@@ -111,9 +111,22 @@ jobs:
           unavailable={k:0 for k in fields}
           chronology_failures=[]
           identity_failures=[]
+          historical_only_rows=0
           for fixture in spine:
               fid=norm(fixture.get("fixture_id"))
               row=mi_by[fid]
+              if norm(fixture.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY":
+                  historical_only_rows+=1
+                  for field in fields:
+                      value=norm(row.get(field))
+                      status=norm(row.get(field+"_status"))
+                      if status!="UNAVAILABLE" or not value.startswith("UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF"):
+                          identity_failures.append(fid+":"+field+":HISTORICAL_PREMATCH_FIELD_NOT_EXPLICITLY_UNAVAILABLE")
+                      else:
+                          unavailable[field]+=1
+                  if norm(row.get("intelligence_status"))!="HISTORICAL_ACTUALS_ONLY":
+                      identity_failures.append(fid+":HISTORICAL_LANE_STATUS_MISMATCH")
+                  continue
               kickoff=utc(fixture.get("kickoff_utc"))
               retrieved=utc(row.get("fs_match_potential_retrieved_utc"))
               verified=norm(row.get("fs_match_potential_status"))=="VERIFIED_PRE_KICKOFF"
@@ -170,6 +183,8 @@ jobs:
               "report_period_id":manifest.get("report_period_id"),
               "governed_leagues":50,
               "fixtures":len(spine),
+              "historical_actuals_only_rows":historical_only_rows,
+              "post_kickoff_values_admitted":0,
               "rolling_spine_sha256":spine_sha,
               "fixture_id_set_sha256":id_sha,
               "direct_provider_values_by_field":direct,
@@ -282,6 +297,7 @@ jobs:
           fixture_audit=[]
           identity_mismatches=[]
           chronology_failures=[]
+          historical_only_rows=0
           for fixture in spine:
               fid=norm(fixture["fixture_id"])
               row=mi_by[fid]
@@ -290,6 +306,49 @@ jobs:
                   if norm(row.get(key))!=norm(fixture.get(key)):
                       identity_mismatches.append({"fixture_id":fid,"field":key,"spine":fixture.get(key),"mi":row.get(key)})
               kickoff=utc(fixture.get("kickoff_utc"))
+              if norm(fixture.get("temporal_data_lane"))=="HISTORICAL_ACTUALS_ONLY":
+                  historical_only_rows+=1
+                  for side in ("HOME","AWAY"):
+                      prefix="home_" if side=="HOME" else "away_"
+                      expected_id=norm(fixture.get("provider_home_id" if side=="HOME" else "provider_away_id"))
+                      expected_name=norm(fixture.get("home_team" if side=="HOME" else "away_team"))
+                      for label,code,field_suffix,denom_suffix in source_metrics:
+                          field=f"fs_{prefix}{field_suffix}"
+                          value=norm(row.get(field))
+                          status=norm(row.get(field+"_status"))
+                          if status!="PROVIDER_FIELD_MISSING" or value!="UNAVAILABLE":
+                              identity_mismatches.append({"fixture_id":fid,"side":side,"metric":code,"reason":"HISTORICAL_FIELD_NOT_EXPLICITLY_UNAVAILABLE","status":status,"value":value})
+                          evidence.append({
+                              "Fixture ID":fid,"date":fixture.get("date"),"league":fixture.get("league_code") or "",
+                              "home_team":fixture.get("home_team"),"away_team":fixture.get("away_team"),
+                              "provider":"FootyStats","provider_fixture_id":fid,
+                              "provider_home_id":fixture.get("provider_home_id"),"provider_away_id":fixture.get("provider_away_id"),
+                              "provider_season":fixture.get("league_season_id"),"provider_league":fixture.get("league_code") or "",
+                              "side":"Home" if side=="HOME" else "Away",
+                              "team_provider_id":expected_id,"team_provider_name":expected_name,
+                              "metric":label,"metric_code":code,
+                              "value":"UNAVAILABLE: NO_PREMATCH_CAPTURE_AFTER_KICKOFF","denominator_sample":"",
+                              "source_timestamp":"","source_timestamp_utc":"","provider_max_time_cutoff_utc":"",
+                              "provider_retrieved_utc":"","kickoff_utc":fixture.get("kickoff_utc"),
+                              "pre_match_status":"HISTORICAL_ACTUALS_ONLY","freshness":"HISTORICAL_ACTUALS_ONLY",
+                              "provenance":"No admissible pre-match capture exists for this fixture; post-kickoff values are prohibited.",
+                              "source_quality":"HISTORICAL_ACTUALS_ONLY","substitution_flag":"FALSE",
+                              "missingness_reason":"UNAVAILABLE_NO_PREMATCH_CAPTURE_AFTER_KICKOFF",
+                              "source_key":"","status":"HISTORICAL_ACTUALS_ONLY",
+                              "provider_team_name_match":True,"report_period_id":manifest.get("report_period_id"),
+                              "source_generated_utc":manifest.get("generated_utc"),
+                              "rolling_spine_sha256":spine_sha,"fixture_id_set_sha256":id_sha
+                          })
+                  fixture_audit.append({
+                      "fixture_id":fid,"home_team":fixture.get("home_team"),"away_team":fixture.get("away_team"),
+                      "provider_home_id":fixture.get("provider_home_id"),"provider_away_id":fixture.get("provider_away_id"),
+                      "identity_status":"EXACT_PROVIDER_FIXTURE_ID",
+                      "intelligence_status":"HISTORICAL_ACTUALS_ONLY",
+                      "report_period_id":manifest.get("report_period_id"),
+                      "source_generated_utc":manifest.get("generated_utc"),
+                      "rolling_spine_sha256":spine_sha,"fixture_id_set_sha256":id_sha
+                  })
+                  continue
               snapshot_retrieved=utc(row.get("footystats_snapshot_utc"))
               max_time=utc(row.get("footystats_max_time_utc"))
               history_retrieved=utc(row.get("footystats_matches_retrieved_utc"))
@@ -298,8 +357,7 @@ jobs:
                   or snapshot_retrieved>=kickoff or max_time>=kickoff or history_retrieved>=kickoff
               ):
                   chronology_failures.append({
-                      "fixture_id":fid,
-                      "provider_retrieved_utc":row.get("footystats_snapshot_utc"),
+                      "fixture_id":fid,"provider_retrieved_utc":row.get("footystats_snapshot_utc"),
                       "provider_max_time_utc":row.get("footystats_max_time_utc"),
                       "history_retrieved_utc":row.get("footystats_matches_retrieved_utc"),
                       "kickoff":fixture.get("kickoff_utc")
@@ -320,9 +378,6 @@ jobs:
                       missing_reason=norm(row.get(field+"_missingness_reason"))
                       source_cutoff=utc(source_time)
                       source_retrieved=utc(retrieved_time)
-                      # Provider Team ID is the authoritative join key. Provider display
-                      # names can vary in punctuation/transliteration; record the variance,
-                      # but never allow a different provider ID into the row.
                       expected_identity=(team_id==expected_id)
                       provider_name_match=(team_name==expected_name)
                       if not expected_identity:
@@ -335,11 +390,7 @@ jobs:
                       ):
                           metric_status="UNVERIFIED"
                           reason="SOURCE_CUTOFF_OR_RETRIEVAL_ORDER_OR_PIT_INVALID"
-                          chronology_failures.append({
-                              "fixture_id":fid,"side":side,"metric":code,
-                              "source_cutoff":source_time,"source_retrieved":retrieved_time,
-                              "kickoff":fixture.get("kickoff_utc")
-                          })
+                          chronology_failures.append({"fixture_id":fid,"side":side,"metric":code,"source_cutoff":source_time,"source_retrieved":retrieved_time,"kickoff":fixture.get("kickoff_utc")})
                       elif status=="DIRECT_PROVIDER" and value not in ("","UNAVAILABLE") and source_key:
                           metric_status="FOOTYSTATS_DIRECT"
                           reason=""
@@ -364,42 +415,32 @@ jobs:
                           reason="DIRECT_PROVIDER_VALUE_WITHOUT_DIRECT_MATCH_COUNT"
 
                       evidence.append({
-                          "Fixture ID":fid,"date":fixture.get("date"),
-                          "league":fixture.get("league_code") or "",
+                          "Fixture ID":fid,"date":fixture.get("date"),"league":fixture.get("league_code") or "",
                           "home_team":fixture.get("home_team"),"away_team":fixture.get("away_team"),
                           "provider":"FootyStats","provider_fixture_id":fid,
-                          "provider_home_id":fixture.get("provider_home_id"),
-                          "provider_away_id":fixture.get("provider_away_id"),
-                          "provider_season":fixture.get("league_season_id"),
-                          "provider_league":fixture.get("league_code") or "",
-                          "side":"Home" if side=="HOME" else "Away",
-                          "team_provider_id":team_id,"team_provider_name":row.get(f"{field}_provider_team_name") or "",
-                          "metric":label,"metric_code":code,
-                          "value":value if value not in ("","UNAVAILABLE") else "UNAVAILABLE",
-                          "denominator_sample":denom,
-                          "source_timestamp":source_time,"source_timestamp_utc":source_time,
-                          "provider_max_time_cutoff_utc":source_time,
-                          "provider_retrieved_utc":retrieved_time,
+                          "provider_home_id":fixture.get("provider_home_id"),"provider_away_id":fixture.get("provider_away_id"),
+                          "provider_season":fixture.get("league_season_id"),"provider_league":fixture.get("league_code") or "",
+                          "side":"Home" if side=="HOME" else "Away","team_provider_id":team_id,
+                          "team_provider_name":row.get(f"{field}_provider_team_name") or "",
+                          "metric":label,"metric_code":code,"value":value if value not in ("","UNAVAILABLE") else "UNAVAILABLE",
+                          "denominator_sample":denom,"source_timestamp":source_time,"source_timestamp_utc":source_time,
+                          "provider_max_time_cutoff_utc":source_time,"provider_retrieved_utc":retrieved_time,
                           "kickoff_utc":fixture.get("kickoff_utc"),
                           "pre_match_status":"VERIFIED_PRE_KICKOFF" if source_cutoff and source_retrieved and kickoff and source_cutoff<kickoff and source_retrieved<kickoff else "UNVERIFIED",
                           "freshness":"PREMATCH_SNAPSHOT" if source_cutoff and source_retrieved and kickoff and source_cutoff<kickoff and source_retrieved<kickoff else "UNVERIFIED",
                           "provenance":"Persisted same-generation FootyStats producer MI snapshot",
                           "source_quality":"DIRECT_PROVIDER_VALUE" if metric_status.startswith("FOOTYSTATS_DIRECT") else metric_status,
-                          "substitution_flag":"FALSE","missingness_reason":reason,
-                          "source_key":source_key,"status":metric_status,
-                          "provider_team_name_match":provider_name_match,
-                          "report_period_id":manifest.get("report_period_id"),
-                          "source_generated_utc":manifest.get("generated_utc"),
-                          "rolling_spine_sha256":spine_sha,
-                          "fixture_id_set_sha256":id_sha
+                          "substitution_flag":"FALSE","missingness_reason":reason,"source_key":source_key,
+                          "status":metric_status,"provider_team_name_match":provider_name_match,
+                          "report_period_id":manifest.get("report_period_id"),"source_generated_utc":manifest.get("generated_utc"),
+                          "rolling_spine_sha256":spine_sha,"fixture_id_set_sha256":id_sha
                       })
               fixture_audit.append({
                   "fixture_id":fid,"home_team":fixture.get("home_team"),"away_team":fixture.get("away_team"),
                   "provider_home_id":fixture.get("provider_home_id"),"provider_away_id":fixture.get("provider_away_id"),
                   "identity_status":"EXACT_PROVIDER_FIXTURE_ID",
                   "intelligence_status":"DIRECT_PROVIDER_SNAPSHOT" if snapshot_retrieved and max_time and kickoff and snapshot_retrieved<kickoff and max_time<kickoff else "UNVERIFIED",
-                  "report_period_id":manifest.get("report_period_id"),
-                  "source_generated_utc":manifest.get("generated_utc"),
+                  "report_period_id":manifest.get("report_period_id"),"source_generated_utc":manifest.get("generated_utc"),
                   "rolling_spine_sha256":spine_sha,"fixture_id_set_sha256":id_sha
               })
 
@@ -416,7 +457,7 @@ jobs:
               writer.writeheader();writer.writerows(fixture_audit)
 
           direct=sum(x["status"]=="FOOTYSTATS_DIRECT" for x in evidence)
-          unavailable=sum(x["status"]=="UNAVAILABLE" for x in evidence)
+          unavailable=sum(x["status"] in {"UNAVAILABLE","HISTORICAL_ACTUALS_ONLY"} for x in evidence)
           denom_missing=sum(x["status"]=="FOOTYSTATS_DIRECT_DENOMINATOR_UNAVAILABLE" for x in evidence)
           unverified=sum(x["status"]=="UNVERIFIED" for x in evidence)
           summary={
@@ -429,6 +470,8 @@ jobs:
               "window_end":manifest.get("window_end"),
               "governed_fixture_rows":len(spine),
               "unique_provider_fixture_ids":len(set(ids)),
+              "historical_actuals_only_rows":historical_only_rows,
+              "post_kickoff_data_used_as_prematch":False,
               "governed_leagues":int(manifest.get("governed_leagues") or 0),
               "season_ids_with_fixtures":int(manifest.get("season_ids_with_fixtures") or 0),
               "exact_fixture_rows":len(fixture_audit),
