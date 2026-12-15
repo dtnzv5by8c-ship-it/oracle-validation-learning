@@ -661,10 +661,12 @@ jobs:
               history_writer.writeheader()
               history_writer.writerows(historical_candidates)
           history_ids=[row["fixture_id"] for row in historical_candidates]
+          if not historical_candidates:
+              raise SystemExit("FAIL-CLOSED: elapsed dates exist in the locked reporting period but no historical fixture candidates were returned")
           if len(history_ids)!=len(set(history_ids)):
               raise SystemExit("FAIL-CLOSED: duplicate IDs remain in historical candidate lane")
           history_manifest={
-              "status":"CANDIDATES_CAPTURED" if historical_candidates else "NO_PAST_FIXTURES_AS_OF_CAPTURE",
+              "status":"CANDIDATES_CAPTURED",
               "report_period_id":period["period_id"],
               "window_start":start.isoformat(),
               "window_end":end.isoformat(),
