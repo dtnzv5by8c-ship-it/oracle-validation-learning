@@ -1,70 +1,42 @@
-# CURRENT ADDENDUM — 15 DECEMBER 2026, HOBBY ACCOUNT EVIDENCE REVIEWED
-
-**Reporting window:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive; governed 50-league universe.  
-**Provider:** FootyStats only. OpenFoot is retired.
-
-A redacted FootyStats API Settings screenshot supplied by Nolan on 15 December 2026 confirms:
-- Active package: **Hobby**.
-- Account request allowance: **1,800 requests/hour**.
-- League selection: **48 of 50 selected**; two selections remain.
-- The active API key is redacted and was not collected.
-
-The screenshot does **not** display request usage over the preceding rolling 60 minutes. The provider-side usage baseline remains unknown and unverified.
-
-The dedicated shared-ledger branch `budget/footystats-global-ledger` has been updated to record the verified 1,800/hour account limit and the observed 48/50 league-selection state. The ledger remains **NOT_CERTIFIED** because the rolling-hour usage baseline is missing. Its zero internal events do not establish zero provider-side usage. Ledger update commit: `e4727794b767bb44d9111e9ccb830d69105cf4c5`.
-
-**Quota policy remains unchanged:** Oracle hard ceiling 1,500 actual HTTP attempts in any rolling 60 minutes; operating target 1,350; protected reserve 150. The higher Hobby limit does not increase Oracle's approved cap.
-
-The main-branch request-budget contract and repository-wide caller audit passed in run [49542342664](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49542342664). This is offline CI evidence, not proof of current provider usage.
-
-**Release remains BLOCKED:** `provider_dispatch_allowed=false`; provider guard remains off; Builder V3, Signal V3 and Artifact QA V3 remain paused. No FootyStats calls or provider workflow dispatches were made during this screenshot reconciliation.
-
-FootyStats documents API response metadata fields `request_limit`, `request_remaining` and `request_reset_message` in its sample responses ([API response example](https://footystats.org/api/documentations/try-all-endpoints)). This may help capture provider-side quota state on a future explicitly authorised, budgeted probe. The documentation example does not establish that the field represents an exact rolling-60-minute historical count, so it must not be treated as such without verification.
-
-**Next actions:**
-1. Reconcile the user's 48 selected leagues against the governed 50 and select the two missing governed leagues. Do not choose arbitrary competitions.
-2. Obtain a timestamped preceding-60-minute usage baseline if the account provides one. If it does not, design a separate, strictly metered quota-bootstrap procedure and obtain explicit approval before its first provider request.
-3. Keep all provider calls blocked until the controller's remaining activation evidence is independently certified.
-4. After certification, use only the one-click public pipeline for the locked 11–23 December dates, then independently QA the workbook before restoring schedules.
-
-Full evidence and operating details: `docs/master_omi/reliability/FOOTYSTATS_HOBBY_SUBSCRIPTION_RECALIBRATION_2026-12-15.md`.
-
----
-
 # Project Oracle / Master OMI — Continuation Handover
-**Checkpoint date:** 15 December 2026 — superseding operational checkpoint at top; older dated sections retained as history  
-**Last live verification:** 15 December 2026 — main HEAD `04c3a050c7f68903c96bacedd3e216e6eecfe6b8`; see controlling update below  
-**Status:** BLOCKED — current 11–23 December cohort not generated; live provider budget ledger NOT_CERTIFIED  
-**Authoritative repository:** \`dtnzv5by8c-ship-it/oracle-validation-learning\`
 
-> This checkpoint supersedes older conversational status summaries where they conflict with the live repository and evidence listed here. Start by rechecking live GitHub state; do not assume any recorded SHA remains current.
+**Current checkpoint:** 15 December 2026  
+**Live main before this handover update:** `6bb63820e9854d65b9e6d843b2ea0df45befb6a6`  
+**Authoritative repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only  
+**Provider:** FootyStats only. OpenFoot retired.
 
-## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (POST-MERGE)
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026
 
-**Live main:** `04c3a050c7f68903c96bacedd3e216e6eecfe6b8` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
+**Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026.
 
-**Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026, governed 50-league universe. `config/master_omi_reporting_period.json` remains LOCKED. The new exact fixture cohort is `NOT_GENERATED_FOR_THIS_WINDOW`; `provider_dispatch_allowed=false`. Do not reuse the old 533-row 4–16 December cohort or 565-row reconciliation generation.
+**League scope decision:** Nolan has approved proceeding with the **48 FootyStats leagues already selected in the Hobby account**. The two remaining account selection slots are explicitly deferred and are not a blocker for this reporting cycle. The config preserves `governed_leagues=50` as the entitlement/governance ceiling and records `provider_selected_leagues=48`, `provider_selection_mode=chosen_leagues_only`, and `deferred_provider_league_slots=2`. The report must disclose 48 selected leagues; it must never claim that the two deferred slots were covered.
 
-**Merged code safeguards:**
-- PR #100 — native numeric/integer `H2H N`, safe OOXML worksheet protection after canonical XML restore, all-sheet export protection gate, and explicit export-only dispatch (no stale automatic export on push).
-- PR #101/#102 — shared durable rolling-hour quota ledger, atomic parent/child reservations, common FootyStats HTTP client, attempt logging, settlement and crash leases, with offline CI.
-- PR #104 — exact-ID reporting cohort split into historical actuals-only and future pre-match lanes; exact chronology/identity checks; actuals-integrity stage after reconciliation and before downstream consumers.
-- PR #105 — preserve the actual provider account limit even when above Oracle's cap (e.g. 1,800/hour); effective Oracle hard cap remains 1,500, target 1,350, reserve 150.
-- PR #106 — automated repository-wide FootyStats caller/secret-reference bypass audit; scanner and request-budget contract tests pass.
+**Account evidence:** A redacted FootyStats settings screenshot supplied 15 December confirms Hobby Package and an account request allowance of **1,800 requests/hour**, with 48 of 50 league slots selected. The account limit is recorded as verified in the dedicated ledger.
 
-**Current certification position:** The Hobby account limit of 1,800 requests/hour is now confirmed from Nolan's redacted FootyStats account screenshot and recorded in the shared ledger. The account currently has 48 of 50 leagues selected. The preceding rolling-60-minute provider usage baseline remains missing/unverified, so the ledger is still `NOT_CERTIFIED`. Its zero internal events/reservations are not evidence that provider-side usage is zero. Keep the provider guard OFF.
+**Quota policy:** Oracle's stricter limits remain unchanged:
+- 1,500 actual HTTP attempts maximum in any rolling 60-minute window;
+- 1,350 operating target;
+- 150 protected reserve;
+- all pages, retries, errors, 429s, timeouts and concurrent attempts counted;
+- lower provider-side limits take precedence.
 
-**Merged safeguards:** PR #101/#102 — shared durable quota controller and CI validation; PR #104 — exact-ID historical actuals/future pre-match lanes; PR #105 — account allowance above Oracle's cap; PR #106 — repository-wide caller/secret bypass audit. Latest request-budget CI run #49542342664 passed offline tests. No live provider call was made.
+**Producer recalibration now on main:** The static 50-season ID allowlist has been removed. The producer now queries FootyStats `league-list` with `chosen_leagues_only=true`, verifies exactly 48 selected competitions, derives exact season IDs from that returned account list, and fails closed on a mismatch. The build manifest records the account-selected competition names/hash and FootyStats quota metadata (`request_limit`, `request_remaining`, `request_reset_message`) on authorised API responses. Quota response metadata is telemetry only; it does not prove an exact rolling-60-minute usage baseline.
 
-**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified.
+**Offline validation:** Request-budget contract and repository-wide caller audit passed after the producer change:
+- [Run 49549106736](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49549106736)
+- [Run 49549125907](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49549125907)
 
-**Automations:** Builder V3, Signal V3 and Artifact QA V3 remain paused until current cohort generation, workbook build and independent release QA pass.
+**What remains uncertified:** The ledger branch `budget/footystats-global-ledger` records the verified provider account limit as 1,800/hour, but its provider-side rolling-60-minute usage baseline remains null/unverified. Its zero internal events do not prove zero provider usage. Ledger status remains `NOT_CERTIFIED`; provider guard remains OFF; report config retains `provider_dispatch_allowed=false`. Do not dispatch a provider workflow, manual API request or scheduled provider task until the usage baseline/bootstrap evidence and independent activation sign-off are complete.
 
-**Next actions:** (1) Complete the account's 50-league selection by reconciling the two missing selections against the governed universe; (2) obtain a timestamped actual rolling-60-minute usage baseline, or design and obtain approval for a separate strictly metered quota-bootstrap request if FootyStats does not expose this value; (3) complete independent controller activation sign-off; (4) only then authorise the single one-click pipeline for the locked 11–23 December period; (5) inspect and independently QA the XLSX; (6) restore schedules only after release.
+**Reporting data state:** The new exact 11–23 December fixture cohort has not been generated. The old 533-row 4–16 December cohort and incompatible 565-row generation must not be reused. Historical actual-results and future pre-match lanes must remain separate, with exact IDs and strict pre-kickoff source cutoffs.
 
-**Required operator evidence:** The Hobby package and 1,800 requests/hour allowance have already been evidenced by the supplied screenshot. The remaining account item is two missing league selections; the remaining quota item is actual provider usage in the preceding rolling 60 minutes (or an approved alternative bootstrap method). Never share the API key or token.
+**Workbook state:** N3 remains a historical stale-source, analysis-only reference. No workbook for 11–23 December has been built or independently QA-certified.
 
-Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
+**Automations:** Oracle Master OMI Build & Forecast V3, Oracle Signal & Forecast Validation V3 and Oracle Master OMI Artifact QA V3 are all confirmed paused. Keep them paused until provider budget certification, a fresh same-generation cohort, workbook build and independent QA/release gates pass. Their saved prompts are being aligned to the 48-league cycle scope without enabling them.
+
+**Next actions:** (1) Resolve and certify a fresh provider-side rolling-60-minute usage baseline, using an independently reviewed metered bootstrap only if the provider offers no suitable usage view; (2) complete independent ledger activation sign-off; (3) authorise the locked 11–23 December/48-selected-league pipeline; (4) generate and reconcile its exact cohort; (5) build and independently QA the XLSX; (6) restore schedules only after release.
+
+**No provider requests or workflow dispatches were made during this checkpoint.** No API key or credential was collected.
 
 ---
 
