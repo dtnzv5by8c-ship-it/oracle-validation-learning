@@ -1656,3 +1656,12 @@ Nolan confirmed that OpenFoot is no longer used. FootyStats is the only approved
 - The fixture producer is upcoming-only, removes kickoffs <= generation time. Since 11–14 Dec are past at the 15 Dec checkpoint, a complete period requires a separate actuals/historical lane and future pre-match lane; historical data retrieved after kickoff cannot be treated as pre-match capture.
 - Detailed preflight: \`docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md\`; handover Section 42.
 - No provider API calls or workflows were dispatched. All three automations remain paused. User action now: NONE.
+
+## 15 December 2026 — live recheck and optional user data input
+- Live main HEAD: 8bb212aa2dfa324e15a301dc4ee5f23b4f7391ba.
+- Current OMI-2026-12-11_2026-12-23 config remains locked; cohort not generated; provider dispatch blocked.
+- Shared budget ledger file absent; coordinator retains 500 legacy constant; producer is upcoming-only.
+- All three Project Oracle automations remain paused; Builder/QA latest stored run failed 12 Dec and Signal completed 14 Dec.
+- Library search results include N3 actuals retrieved through 9 Dec and an old 4–16 Dec Run100 fixture spine. No newer results export for 11–14 Dec was identified in the relevant returned records.
+- Optional user upload: offline FootyStats results export for 11–14 Dec with exact Fixture ID, ordered Team IDs, league-season ID, kickoff UTC, final status, scores and provenance/retrieval timestamp. Actuals only, never pre-match input.
+- No provider requests or workflows run.
