@@ -1,5 +1,33 @@
 # Project Oracle — Always-On Continuation Prompt
 
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (POST-MERGE)
+
+**Live main:** `c912cabfd1e584d386a8a1e328170ddd0a15a4ad` in `dtnzv5by8c-ship-it/oracle-validation-learning`. Recheck live HEAD before any future execution.
+
+**Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026, governed 50-league universe. `config/master_omi_reporting_period.json` remains LOCKED. The new exact fixture cohort is `NOT_GENERATED_FOR_THIS_WINDOW`; `provider_dispatch_allowed=false`. Do not reuse the old 533-row 4–16 December cohort or 565-row reconciliation generation.
+
+**Merged code safeguards:**
+- PR #100 — native numeric/integer `H2H N`, safe OOXML worksheet protection after canonical XML restore, all-sheet export protection gate, and explicit export-only dispatch (no stale automatic export on push).
+- PR #101/#102 — shared durable rolling-hour quota ledger, atomic parent/child reservations, common FootyStats HTTP client, attempt logging, settlement and crash leases, with offline CI.
+- PR #104 — exact-ID reporting cohort split into historical actuals-only and future pre-match lanes; exact chronology/identity checks; actuals-integrity stage after reconciliation and before downstream consumers.
+- PR #105 — preserve the actual provider account limit even when above Oracle's cap (e.g. 1,800/hour); effective Oracle hard cap remains 1,500, target 1,350, reserve 150.
+- PR #106 — automated repository-wide FootyStats caller/secret-reference bypass audit; scanner and request-budget contract tests pass.
+
+**What is not certified:** The live ledger on branch `budget/footystats-global-ledger`, file `config/footystats_shared_rolling_budget.json`, remains `NOT_CERTIFIED`. Provider account limit is null/unverified; rolling 60-minute provider usage baseline is null/unverified; there are zero ledger events and zero reservations. The controller is implemented but must remain inactive until the user's actual plan/league entitlement and a fresh provider-side rolling-60-minute usage baseline are verified, and all activation evidence is signed off. A public pricing page is not proof of the user's subscription. Never assume an empty ledger means provider usage is zero.
+
+**Workbook state:** The latest N3 file is a historical stale-source, analysis-only reference. No new workbook for 11–23 December has been generated or independently QA-certified. Do not call the current delivery complete.
+
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 are all paused. Do not enable them until the current exact cohort, complete workbook build and independent QA/release gates pass.
+
+**Next actions:** (1) Verify the provider plan and selected 50-league entitlement from the FootyStats API account settings; (2) capture a provider-side usage count for the preceding rolling 60 minutes, with timestamp/source; (3) activate the ledger only after independent gate sign-off; (4) dispatch the single one-click pipeline for the locked 11–23 December dates; (5) inspect the XLSX and run independent QA; (6) restore schedules only after release.
+
+**Required operator evidence:** Provide a screenshot or written extract from FootyStats API account settings showing the subscription/request limit and selected leagues, plus the actual usage over the preceding rolling 60 minutes. Redact the API key/license token completely. Never paste the API key into chat. The public pricing information lists a Hobby tier with 50 leagues and 1,800 requests/hour, but the user's own entitlement and live usage remain unverified.
+
+Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
+
+---
+
+
 ## Superseding live reporting scope — locked 15 December 2026
 
 The authoritative current report window is now **`OMI-2026-12-11_2026-12-23`**, 11–23 December 2026 UTC inclusive, across the governed **50 leagues**. The authoritative config is `config/master_omi_reporting_period.json`; see `docs/master_omi/checkpoints/2026-12-15-reporting-window-lock-2026-12-11-to-2026-12-23.md`.
@@ -12,7 +40,7 @@ Use this prompt at the start of every Project Oracle / Master OMI chat and every
 
 ## Mandatory provider lock — effective 15 December 2026
 
-FootyStats is the sole approved active data provider for Project Oracle fixture discovery, current fixture intelligence, form, H2H and Market Intelligence extraction. OpenFoot is retired: never call its API, use its credentials, dispatch its workflows, or use it as a fallback. Historical OpenFoot reports/scripts are retained only for audit history and must not be treated as current evidence. Follow `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md`. Do not make any FootyStats request until the shared race-safe numerical rolling-hour ledger/reservation controller is implemented across every caller and independently certified. Enforce Nolan's maximum of 1,500 actual requests per rolling 60 minutes, 1,350 operating target and 150 reserve, subject to lower provider-account limits.
+FootyStats is the sole approved active data provider for Project Oracle fixture discovery, current fixture intelligence, form, H2H and Market Intelligence extraction. OpenFoot is retired: never call its API, use its credentials, dispatch its workflows, or use it as a fallback. Historical OpenFoot reports/scripts are retained only for audit history and must not be treated as current evidence. Follow `docs/master_omi/FOOTYSTATS_ONLY_PROVIDER_LOCK_2026-12-15.md`. The shared race-safe numerical rolling-hour ledger/reservation controller, common HTTP client and repository-wide caller audit are now implemented in main, but the live ledger remains NOT_CERTIFIED because the user's actual account entitlement and a fresh provider-side rolling-hour usage baseline are unverified. Do not make any FootyStats request until those external facts and all activation evidence are independently certified. Enforce Nolan's maximum of 1,500 actual requests per rolling 60 minutes, 1,350 operating target and 150 reserve, subject to lower provider-account limits.
 
 ## Mandatory first reads and live verification
 
@@ -48,7 +76,7 @@ The V1.6 production gate is separate. The original approved engine and matching 
 
 The authorised upper bound is 1,500 HTTP attempts in any rolling 60-minute window. Normal operating target is no more than 1,350, preserving at least 150 attempts as reserve. Count every HTTP attempt, including retries, pagination, failures and concurrent workflows. Respect any lower provider allowance. Do not spend money, increase a plan, or exceed the approved run ceiling.
 
-A shared race-safe rolling-hour budget ledger is not yet certified. A per-run counter or unit test is not sufficient. Do not dispatch any FootyStats/API-calling workflow, child producer, one-click pipeline or Excel export until:
+The shared race-safe rolling-hour budget ledger/controller is implemented but not yet certified or active. A per-run counter or unit test is not sufficient. The live ledger on `budget/footystats-global-ledger` remains `NOT_CERTIFIED`; account limit and rolling-hour usage baseline are unverified. Do not dispatch any FootyStats/API-calling workflow, child producer, one-click pipeline or Excel export until:
 - one atomic shared ledger/reservation mechanism protects every provider caller;
 - the full approved run ceiling is reserved before child dispatch;
 - reservation state and attempts are timestamped and reconciled;
