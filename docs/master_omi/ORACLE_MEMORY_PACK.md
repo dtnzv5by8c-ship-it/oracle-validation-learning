@@ -1665,3 +1665,21 @@ Nolan confirmed that OpenFoot is no longer used. FootyStats is the only approved
 - Library search results include N3 actuals retrieved through 9 Dec and an old 4–16 Dec Run100 fixture spine. No newer results export for 11–14 Dec was identified in the relevant returned records.
 - Optional user upload: offline FootyStats results export for 11–14 Dec with exact Fixture ID, ordered Team IDs, league-season ID, kickoff UTC, final status, scores and provenance/retrieval timestamp. Actuals only, never pre-match input.
 - No provider requests or workflows run.
+
+## SUPERSEDING CURRENT OPERATING STATE — 15 DECEMBER 2026
+
+This section is authoritative over all older period, provider, budget, cohort and automation instructions earlier in this memory pack. Historical entries are preserved for audit, not execution.
+
+- Authorised repository: `dtnzv5by8c-ship-it/oracle-validation-learning` only. Private `oracle-football-data` is prohibited.
+- Live main at this checkpoint: `b8d825dc70a0e5b6e9f2220c212730da40ebc98c`.
+- Current report: `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive, 50 governed leagues. New exact cohort NOT GENERATED. The 533-fixture set is historical for 4–16 December, not this report.
+- FootyStats is the sole approved provider; OpenFoot retired.
+- No provider/API calls or provider workflow dispatch until the shared numerical rolling-60-minute ledger, race-safe atomic reservations, common HTTP client for every caller, child budget propagation, all-attempt logging, settlement and crash/recovery controls are independently certified.
+- Request policy: 1,500 hard actual HTTP attempts per rolling 60 minutes; 1,350 operating target; 150 reserve; a lower actual provider-account limit takes precedence. The old 500 cap is superseded and cannot be used as the current limit. Never substitute a static 1,350 per-run ceiling.
+- The shared config `config/footystats_shared_rolling_budget.json` and common client `scripts/footystats_request_budget.py` are absent from main. Coordinator still hardcodes 500. Existing request-budget test asserts that obsolete design. Direct provider calls remain in 3 scripts and 7 workflows.
+- The existing producer is upcoming-only; build separate exact-ID past-results and future pre-match lanes. Do not use post-kickoff retrieval as pre-match evidence.
+- Four uploaded workbook review files showed no protected worksheets. N1/N3 store all 533 H2H-N `BK2:BK534` values as text; 6-Dec numeric correction stores them as numbers. Fix upstream generator and regression tests. N3 has CURRENT A:KB, REBUILD A:KC and 153,504 formulas; static Market Intelligence A:JD. XML cache scan did not recalculate the formulas.
+- Protect every worksheet through its own actual populated extent; do not use a fixed A:ET/A:JD assumption.
+- Oracle V1.6 production/betting remains unavailable unless authentic engine output and strict pre-match prediction provenance are independently proven. Research outputs are not substitutes.
+- Builder V3, Signal V3 and Artifact QA V3 prompts were updated on 15 December. All three remain PAUSED. Builder is sole writer; the other two are read-only.
+- No provider requests or provider workflow dispatch occurred during the 15 December review. The current 11–23 December report remains unbuilt.
