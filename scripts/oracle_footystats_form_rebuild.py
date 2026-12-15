@@ -1,6 +1,7 @@
 import sys, os, json, pathlib, zipfile, shutil, re
 from urllib.parse import urlencode
 from urllib.request import Request
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from scripts.footystats_shared_budget import BudgetedFootyStatsClient
 from datetime import datetime, timezone
 import openpyxl
