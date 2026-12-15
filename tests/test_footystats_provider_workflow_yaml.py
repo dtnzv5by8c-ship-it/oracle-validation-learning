@@ -72,12 +72,15 @@ class FootyStatsProviderWorkflowYAMLTests(unittest.TestCase):
             self.assertTrue(inputs["budget_reservation_id"].get("required") == "true", name)
             self.assertTrue(inputs["coordinator_run_id"].get("required") == "true", name)
 
-    def test_provider_jobs_require_guard_switch_and_shared_parent_identity(self):
+    def test_provider_jobs_require_shared_parent_identity_and_budget_client_guard(self):
         for name, (source, parsed) in self.workflows.items():
             job = parsed["jobs"][WORKFLOWS[name]]
             condition = str(job.get("if") or "")
             self.assertIn("workflow_dispatch", condition, name)
-            self.assertIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", condition, name)
+            self.assertNotIn("FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE", condition, name)
+            self.assertIn("budget_reservation_id !=", condition, name)
+            self.assertIn("coordinator_run_id !=", condition, name)
+            self.assertIn("BudgetedFootyStatsClient", source, name)
             self.assertIn("inputs.budget_reservation_id", condition, name)
             self.assertIn("inputs.coordinator_run_id", condition, name)
             env = job.get("env") or {}
