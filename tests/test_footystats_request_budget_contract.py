@@ -49,6 +49,7 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("budget_store.read()", self.coordinator)
         self.assertIn('budget_guard.get("status")=="ACTIVE"', self.coordinator)
         self.assertIn('budget_guard.get("provider_account_limit_verified") is True', self.coordinator)
+        self.assertIn('evidence.get("provider_usage_baseline_verified") is True', self.coordinator)
         self.assertIn("all_provider_callers_routed", self.coordinator)
         self.assertIn("independent_bypass_audit_passed", self.coordinator)
         self.assertIn("safe_available > 0", self.coordinator)
@@ -108,6 +109,8 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("OPERATING_TARGET = 1350", self.client)
         self.assertIn("PROTECTED_RESERVE = 150", self.client)
         self.assertIn("provider_account_limit_verified", self.client)
+        self.assertIn("provider_usage_baseline_verified", self.client)
+        self.assertIn("baseline_age < 3600", self.client)
         self.assertIn("safe_ceiling = min(OPERATING_TARGET, effective_hard - PROTECTED_RESERVE)", self.client)
         self.assertIn("active_reserved_attempts(ledger, now)", self.client)
 
