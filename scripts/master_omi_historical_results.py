@@ -144,7 +144,7 @@ def load_and_validate_historical_results(root: Path) -> tuple[list[dict], dict]:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_LINK")
     if result_manifest.get("result_csv_sha256") != result_hash:
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_CSV_HASH")
-    if result_manifest.get("candidate_rows") != len(candidates):
+    if result_manifest.get("candidate_fixture_rows") != len(candidates):
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_CANDIDATE_ROW_COUNT")
     if result_manifest.get("unique_fixture_ids") != len(set(candidate_ids)):
         raise ValueError("MASTER_OMI_BLOCKED_HISTORICAL_RESULT_UNIQUE_ID_COUNT")
