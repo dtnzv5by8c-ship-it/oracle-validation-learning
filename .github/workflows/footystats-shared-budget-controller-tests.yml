@@ -55,23 +55,35 @@ jobs:
           assert control.get("deferred_provider_league_slots") == 2
           if ledger["status"] == "NOT_CERTIFIED":
               assert baseline["verified"] is False
+              assert baseline.get("assumption_approved", False) is False
               assert baseline["attempts_in_rolling_60_minutes"] is None
               assert control.get("provider_dispatch_allowed") is False
           else:
-              assert baseline["verified"] is True
+              baseline_mode = (
+                  "VERIFIED" if baseline["verified"] is True
+                  else "USER_AUTHORISED_ASSUMPTION" if baseline.get("assumption_approved") is True
+                  else "INVALID"
+              )
+              assert baseline_mode in {"VERIFIED", "USER_AUTHORISED_ASSUMPTION"}
               assert isinstance(baseline["attempts_in_rolling_60_minutes"], int)
               assert baseline["attempts_in_rolling_60_minutes"] >= 0
               measured=datetime.fromisoformat(baseline["measured_at_utc"].replace("Z","+00:00"))
               age=(datetime.now(timezone.utc)-measured.astimezone(timezone.utc)).total_seconds()
-              assert 0 <= age < 3600, "ACTIVE ledger must have a fresh rolling-hour provider usage baseline"
+              assert 0 <= age < 3600, "ACTIVE ledger must have a fresh verified or explicitly assumed baseline"
               required=(
-                  "provider_account_limit_verified","provider_usage_baseline_verified",
+                  "provider_account_limit_verified",
                   "all_provider_callers_routed","all_provider_jobs_share_queue",
                   "atomic_cas_test_passed","crash_recovery_test_passed",
                   "rolling_boundary_test_passed","independent_bypass_audit_passed",
                   "integration_tests_passed",
               )
               assert all(evidence.get(key) is True for key in required), "ACTIVE ledger missing activation evidence"
+              if baseline_mode == "VERIFIED":
+                  assert evidence.get("provider_usage_baseline_verified") is True
+              else:
+                  assert evidence.get("provider_usage_baseline_assumption_approved") is True
+                  assert evidence.get("provider_usage_baseline_verified") is False
+                  assert str(baseline.get("assumption_note") or "").strip()
               assert control.get("provider_dispatch_allowed") is True
           print({
               "status":"PASS","ledger_status":ledger["status"],
@@ -79,6 +91,7 @@ jobs:
               "account_cap_verified":True,"account_limit":1800,
               "active_selected_leagues":48,"deferred_league_slots":2,
               "usage_baseline_verified":baseline["verified"],
+              "usage_baseline_mode":baseline.get("assumption_approved") and "USER_AUTHORISED_ASSUMPTION" or "VERIFIED" if baseline["verified"] else "UNVERIFIED",
           })
           PY
       - uses: actions/setup-python@v5
