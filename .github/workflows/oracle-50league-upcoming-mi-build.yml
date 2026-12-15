@@ -205,6 +205,7 @@ jobs:
               return datetime.fromtimestamp(float(ts),tz=timezone.utc).date().isoformat() if ts is not None else ""
 
           fixtures=[]
+          period_fixtures=[]
           retrievals=[]
           d=start
           while d<=end:
@@ -228,6 +229,9 @@ jobs:
                           kickoff_ts=float(ts)
                       except Exception:
                           continue
+                      # Retain the full exact-ID schedule result set separately.
+                      # Only the future subset may flow into pre-match intelligence.
+                      period_fixtures.append(m)
                       if kickoff_ts <= now.timestamp():
                           continue
                       fixtures.append(m)
@@ -591,6 +595,98 @@ jobs:
           spine,final_cutoff_excluded=filter_future_spine(spine,snap_dt)
           if not spine:
               raise SystemExit("FAIL-CLOSED: no future fixtures remain at final producer cutoff")
+
+          # Build a separate historical-results candidate lane from the exact same
+          # provider date feed. This is schedule identity only: no pre-match features
+          # or post-kickoff result fields are admitted into the upcoming spine.
+          historical_by_id={}
+          for match in period_fixtures:
+              fixture_id=str(match.get("id") or "").strip()
+              competition_id=str(match.get("competition_id") or "").strip()
+              kickoff_unix=match.get("date_unix")
+              try:
+                  kickoff_dt=datetime.fromtimestamp(float(kickoff_unix),tz=timezone.utc)
+              except Exception:
+                  raise SystemExit(f"FAIL-CLOSED: historical candidate has invalid provider kickoff: {fixture_id}")
+              if kickoff_dt > snap_dt:
+                  continue
+              fixture_day=kickoff_dt.date().isoformat()
+              if fixture_day < start.isoformat() or fixture_day > end.isoformat():
+                  continue
+              home_id=str(match.get("homeID") or "").strip()
+              away_id=str(match.get("awayID") or "").strip()
+              home_name=str(match.get("home_name") or "").strip()
+              away_name=str(match.get("away_name") or "").strip()
+              league_name=(
+                  league_name_by_season.get(competition_id)
+                  or match.get("competition_name")
+                  or match.get("league_name")
+                  or ""
+              )
+              if not all((fixture_id,competition_id,home_id,away_id,home_name,away_name,league_name)):
+                  raise SystemExit(f"FAIL-CLOSED: historical candidate exact identity incomplete: {fixture_id}")
+              row={
+                  "fixture_id":fixture_id,
+                  "date":fixture_day,
+                  "kickoff_utc":kickoff_dt.isoformat(),
+                  "home_team":home_name,
+                  "away_team":away_name,
+                  "league_season_id":competition_id,
+                  "league_code":str(league_name),
+                  "provider_home_id":home_id,
+                  "provider_away_id":away_id,
+                  "provider_status":str(match.get("status") or ""),
+                  "provider":"FootyStats",
+                  "identity_status":"EXACT_PROVIDER_FIXTURE_ID",
+                  "candidate_status":"PAST_FIXTURE_PENDING_DETAIL_VERIFICATION",
+              }
+              previous=historical_by_id.get(fixture_id)
+              if previous is not None and previous!=row:
+                  raise SystemExit(f"FAIL-CLOSED: duplicate historical Fixture ID has conflicting exact identity: {fixture_id}")
+              historical_by_id[fixture_id]=row
+          historical_candidates=sorted(
+              historical_by_id.values(),
+              key=lambda row:(row["date"],row["kickoff_utc"],row["league_season_id"],row["fixture_id"])
+          )
+          history_dir=Path("recovery/fixtures/current/historical")
+          history_dir.mkdir(parents=True,exist_ok=True)
+          history_csv=history_dir/"period_historical_fixture_candidates.csv"
+          history_fields=[
+              "fixture_id","date","kickoff_utc","home_team","away_team","league_season_id",
+              "league_code","provider_home_id","provider_away_id","provider_status","provider",
+              "identity_status","candidate_status"
+          ]
+          with history_csv.open("w",encoding="utf-8",newline="") as history_file:
+              history_writer=csv.DictWriter(history_file,fieldnames=history_fields)
+              history_writer.writeheader()
+              history_writer.writerows(historical_candidates)
+          history_ids=[row["fixture_id"] for row in historical_candidates]
+          if len(history_ids)!=len(set(history_ids)):
+              raise SystemExit("FAIL-CLOSED: duplicate IDs remain in historical candidate lane")
+          history_manifest={
+              "status":"CANDIDATES_CAPTURED" if historical_candidates else "NO_PAST_FIXTURES_AS_OF_CAPTURE",
+              "report_period_id":period["period_id"],
+              "window_start":start.isoformat(),
+              "window_end":end.isoformat(),
+              "as_of_utc":snap,
+              "governed_leagues":50,
+              "provider":"FootyStats",
+              "candidate_rows":len(historical_candidates),
+              "unique_fixture_ids":len(set(history_ids)),
+              "fixture_id_set_sha256":hashlib.sha256("\\n".join(sorted(history_ids)).encode()).hexdigest(),
+              "candidate_csv_sha256":hashlib.sha256(history_csv.read_bytes()).hexdigest(),
+              "candidate_source":"FootyStats todays-matches exact date query",
+              "exact_fixture_id_required":True,
+              "home_away_order_preserved":True,
+              "season_id_required":True,
+              "kickoff_utc_required":True,
+              "pre_match_features_included":False,
+              "results_verified":False,
+              "historical_actuals_retrieval_pending":True
+          }
+          history_manifest_path=history_dir/"period_historical_fixture_candidates_manifest.json"
+          history_manifest_path.write_text(json.dumps(history_manifest,indent=2)+"\\n",encoding="utf-8")
+
           keep_fixture_ids={r["fixture_id"] for r in spine}
           intel_by_fixture={k:v for k,v in intel_by_fixture.items() if k[0] in keep_fixture_ids}
           # The first CSV is provisional; rewrite it to exactly match the final spine.
@@ -819,6 +915,10 @@ jobs:
             "market_intelligence_A_ET_changed":False,"pre_match_only":True,
             "season_match_rows":sum(len(v) for v in season_matches.values()),"last5_fully_verified_fixtures":sum(1 for x in mi if x["last5_status"]=="VERIFIED_PRE_KICKOFF"),
             "api_requests_used":provider_attempts,
+            "historical_candidate_rows":len(historical_candidates),
+            "historical_candidate_fixture_id_set_sha256":history_manifest["fixture_id_set_sha256"],
+            "historical_candidate_manifest_path":str(history_manifest_path),
+            "historical_results_verified":False,
             "global_budget_reservation_id":reservation_id,
             "coordinator_run_id":coordinator_run_id,
             "generated_utc":snap,
@@ -943,10 +1043,15 @@ jobs:
           cp oracle_upcoming_50/footystats_market_intelligence.csv "$tmpdir/"
           cp oracle_upcoming_50/governed_50league_upcoming_fixtures.csv "$tmpdir/"
           cp oracle_upcoming_50/build_summary.json "$tmpdir/"
+          mkdir -p "$tmpdir/historical"
+          cp recovery/fixtures/current/historical/period_historical_fixture_candidates.csv "$tmpdir/historical/"
+          cp recovery/fixtures/current/historical/period_historical_fixture_candidates_manifest.json "$tmpdir/historical/"
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
-            mkdir -p data/fixtures oracle_upcoming_50 config database
+            mkdir -p data/fixtures oracle_upcoming_50 config database recovery/fixtures/current/historical
+            cp "$tmpdir/historical/period_historical_fixture_candidates.csv" recovery/fixtures/current/historical/period_historical_fixture_candidates.csv
+            cp "$tmpdir/historical/period_historical_fixture_candidates_manifest.json" recovery/fixtures/current/historical/period_historical_fixture_candidates_manifest.json
             cp "$tmpdir/governed_50league_current.csv" data/fixtures/governed_50league_current.csv
             cp "$tmpdir/governed_50league_current_manifest.json" data/fixtures/governed_50league_current_manifest.json
             cp "$tmpdir/current_prematch_team_state.csv" database/current_prematch_team_state.csv
@@ -955,7 +1060,7 @@ jobs:
             cp "$tmpdir/footystats_market_intelligence.csv" oracle_upcoming_50/footystats_market_intelligence.csv
             cp "$tmpdir/governed_50league_upcoming_fixtures.csv" oracle_upcoming_50/governed_50league_upcoming_fixtures.csv
             cp "$tmpdir/build_summary.json" oracle_upcoming_50/build_summary.json
-            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json
+            git add data/fixtures/governed_50league_current.csv data/fixtures/governed_50league_current_manifest.json database/current_prematch_team_state.csv data/current_team_state_manifest.json config/master_omi_reporting_period.json oracle_upcoming_50/footystats_market_intelligence.csv oracle_upcoming_50/governed_50league_upcoming_fixtures.csv oracle_upcoming_50/build_summary.json recovery/fixtures/current/historical/period_historical_fixture_candidates.csv recovery/fixtures/current/historical/period_historical_fixture_candidates_manifest.json
             if git diff --cached --quiet; then
               echo "No rolling-current changes."
               exit 0
