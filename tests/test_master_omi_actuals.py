@@ -14,6 +14,9 @@ def fixture():
         "league_code": "Paraguay Primera Division",
         "home_team": "Guaraní",
         "away_team": "Sportivo Trinidense",
+        "league_season_id": "17099",
+        "provider_home_id": "6672",
+        "provider_away_id": "6684",
         "kickoff_utc": "2026-12-04T23:00:00+00:00",
     }
 
@@ -25,9 +28,14 @@ def actual():
         "league_code": "Paraguay Primera Division",
         "home_team": "Guaraní",
         "away_team": "Sportivo Trinidense",
+        "league_season_id": "17099",
+        "provider_home_id": "6672",
+        "provider_away_id": "6684",
+        "provider_competition_id": "17099",
         "provider_status": "complete",
         "provider_kickoff_unix": "1796425200",
-        "kickoff_chronology_status": "MATCH_DATE_CONFIRMED",
+        "provider_kickoff_utc": "2026-12-04T23:00:00+00:00",
+        "kickoff_chronology_status": "EXACT_KICKOFF_CONFIRMED",
         "actuals_status": "VERIFIED_ACTUALS",
         "home_goals_actual": "1",
         "away_goals_actual": "1",
@@ -78,27 +86,30 @@ class VerifiedActualsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RETRIEVAL_CHRONOLOGY"):
             verified_actuals_by_fixture([fixture()], [row], now_utc=NOW)
 
-    def test_same_day_provider_reschedule_is_admitted_by_exact_fixture_identity(self):
-        target = dict(fixture(), kickoff_utc="2026-12-04T15:00:00+00:00")
+    def test_same_day_provider_reschedule_is_rejected_until_spine_is_reconciled(self):
         source = actual()
         provider_kickoff = datetime(2026, 12, 4, 16, 35, tzinfo=timezone.utc)
         source["provider_kickoff_unix"] = str(int(provider_kickoff.timestamp()))
+        source["provider_kickoff_utc"] = provider_kickoff.isoformat()
         source["retrieved_utc"] = "2026-12-04T18:00:00+00:00"
-        result = verified_actuals_by_fixture([target], [source], now_utc=NOW)
-        self.assertIn("8581489", result)
-        self.assertEqual(
-            result["8581489"]["_actuals_provider_kickoff_utc"],
-            "2026-12-04T16:35:00+00:00",
-        )
+        with self.assertRaisesRegex(ValueError, "PROVIDER_KICKOFF_MISMATCH"):
+            verified_actuals_by_fixture([fixture()], [source], now_utc=NOW)
 
-    def test_provider_reschedule_to_another_utc_date_is_rejected(self):
-        target = dict(fixture(), kickoff_utc="2026-12-04T23:00:00+00:00")
+    def test_exact_ordered_provider_team_ids_and_season_are_required(self):
+        for field in ("provider_home_id", "provider_away_id", "league_season_id", "provider_competition_id"):
+            with self.subTest(field=field):
+                source = actual()
+                source[field] = "999999"
+                with self.assertRaisesRegex(ValueError, "IDENTITY_MISMATCH"):
+                    verified_actuals_by_fixture([fixture()], [source], now_utc=NOW)
+
+    def test_kickoff_chronology_cannot_be_only_same_utc_date(self):
         source = actual()
-        provider_kickoff = datetime(2026, 12, 5, 0, 5, tzinfo=timezone.utc)
-        source["provider_kickoff_unix"] = str(int(provider_kickoff.timestamp()))
-        source["retrieved_utc"] = "2026-12-05T01:00:00+00:00"
-        with self.assertRaisesRegex(ValueError, "PROVIDER_KICKOFF_DATE_MISMATCH"):
-            verified_actuals_by_fixture([target], [source], now_utc=NOW)
+        source["provider_kickoff_unix"] = str(1796425200 + 60)
+        source["provider_kickoff_utc"] = "2026-12-04T23:01:00+00:00"
+        with self.assertRaisesRegex(ValueError, "PROVIDER_KICKOFF_MISMATCH"):
+            verified_actuals_by_fixture([fixture()], [source], now_utc=NOW)
+
 
 
 
