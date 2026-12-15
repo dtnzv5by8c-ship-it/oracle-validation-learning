@@ -1208,3 +1208,7 @@ Optional useful user input: an offline FootyStats completed-fixture/results expo
 Next actions: implement shared ledger/client/reservations; replace the legacy coordinator cap and propagate atomic reservations; implement exact-ID historical-actual plus future-pre-match cohort handling; offline tests and independent certification; only then dispatch the one-click pipeline for 11–23 December. Detailed report: docs/master_omi/reliability/FOOTYSTATS_BUDGET_AND_WINDOW_PREFLIGHT_2026-12-15.md.
 
 Nolan: no workflow is required now. Upload the 11–14 December results export only if you already have one; otherwise no additional action is needed while the software gates are built.
+
+## 44. 15 December 2026 06:41 UTC — documentation checkpoint confirmation
+
+Live main now resolves to 4153b4b60a0e87c122ffc1f557e68eb37604be3f (latest commit: “Record latest live state and optional results source”). This advances only the documentation trail after Section 43; it does not change provider workflow code, the locked config, the missing shared ledger, the coordinator's legacy 500 constant or the upcoming-only producer. All previous blockers and the no-dispatch decision remain in force. No provider request or workflow run was initiated.
