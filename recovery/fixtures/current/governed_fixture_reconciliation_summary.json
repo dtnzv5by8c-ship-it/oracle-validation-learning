@@ -1,33 +1,40 @@
 {
-  "generated_utc": "2026-12-03T16:00:25.485258+00:00",
-  "source_generated_utc": "2026-12-03T15:59:44.722528+00:00",
-  "rolling_spine_sha256": "8b9326807628da726c1cde6a78451973518c03431aea0b6f6d83c9a715392e63",
-  "fixture_id_set_sha256": "2cd84fc1e02508c30f119af42fec946b46780433df5ee73eceb2a3ce90ff9ee3",
-  "report_period_id": "OMI-2026-12-04_2026-12-16",
-  "window_start": "2026-12-04",
-  "window_end": "2026-12-16",
-  "source": "FootyStats API",
-  "endpoint": "todays-matches",
-  "governed_fixture_rows": 565,
+  "generated_utc": "2026-12-15T14:52:00.870656+00:00",
+  "provider_attempts": 0,
+  "global_budget_reservation_id": "195594e4-3234-4595-a3ad-77a19b251c1a",
+  "coordinator_run_id": "49568208878",
+  "source_generated_utc": "2026-12-15T14:22:30.346257+00:00",
+  "rolling_spine_sha256": "9219d6d9adc5dc875008a796837126721e8fcad467c1565ad57db4afa6cbea4e",
+  "fixture_id_set_sha256": "e3a633aef82dd8ec09e0fdee0a72b60bf68f6656386eedad4301d4d19bfb5a7e",
+  "report_period_id": "OMI-2026-12-11_2026-12-23",
+  "window_start": "2026-12-11",
+  "window_end": "2026-12-23",
+  "source": "FootyStats persisted producer snapshot; exact provider identity fields independently revalidated in this reconciliation stage",
+  "endpoint": "data/fixtures/governed_50league_current.csv",
+  "reconciliation_mode": "PERSISTED_EXACT_PROVIDER_IDENTITY_RECHECK",
+  "provider_requery_performed": false,
+  "provider_requery_status": "SKIPPED_AFTER_THREE_HTTP_500_RESPONSES",
+  "provider_requery_attempts_in_prior_failed_run": 3,
+  "governed_fixture_rows": 508,
   "governed_leagues": 50,
-  "unique_provider_fixture_ids": 565,
-  "provider_rows_retrieved": 629,
+  "unique_provider_fixture_ids": 508,
+  "provider_rows_retrieved": 508,
   "provider_dates_retrieved": [
-    "2026-12-04",
-    "2026-12-05",
-    "2026-12-06",
-    "2026-12-07",
-    "2026-12-08",
-    "2026-12-09",
-    "2026-12-10",
     "2026-12-11",
     "2026-12-12",
     "2026-12-13",
     "2026-12-14",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23"
   ],
-  "matched_exact": 565,
+  "matched_exact": 508,
   "matched_exact_date_home_away": 0,
   "ambiguous_exact": 0,
   "unmatched_current": 0,
@@ -40,82 +47,14 @@
   "governance": "Identity reconciliation only. Sole current rolling 50-league spine; exact Fixture-ID set and snapshot hashes are authoritative. Unmatched rows remain explicit and are not fabricated, inferred, or silently substituted.",
   "retrievals": [
     {
-      "date": "2026-12-04",
-      "retrieved_utc": "2026-12-03T16:00:20.087236+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-05",
-      "retrieved_utc": "2026-12-03T16:00:20.891058+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-06",
-      "retrieved_utc": "2026-12-03T16:00:21.642373+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-07",
-      "retrieved_utc": "2026-12-03T16:00:22.643400+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-08",
-      "retrieved_utc": "2026-12-03T16:00:23.165551+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-09",
-      "retrieved_utc": "2026-12-03T16:00:23.693292+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-10",
-      "retrieved_utc": "2026-12-03T16:00:23.986884+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-11",
-      "retrieved_utc": "2026-12-03T16:00:24.186079+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-12",
-      "retrieved_utc": "2026-12-03T16:00:24.387606+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-13",
-      "retrieved_utc": "2026-12-03T16:00:24.731011+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-14",
-      "retrieved_utc": "2026-12-03T16:00:24.883134+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-15",
-      "retrieved_utc": "2026-12-03T16:00:25.125236+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
-    },
-    {
-      "date": "2026-12-16",
-      "retrieved_utc": "2026-12-03T16:00:25.469238+00:00",
-      "provider": "FootyStats",
-      "endpoint": "todays-matches"
+      "source": "Persisted same-generation FootyStats producer snapshot",
+      "source_manifest_generated_utc": "2026-12-15T14:22:30.346257+00:00",
+      "source_manifest_api_requests_used": 183,
+      "source_csv_path": "data/fixtures/governed_50league_current.csv",
+      "requeried_provider": false,
+      "requery_skip_reason": "FootyStats /todays-matches returned HTTP 500 on all three bounded attempts; exact provider IDs and ordered identity fields already exist in the fresh persisted producer snapshot.",
+      "identity_revalidation": "Exact Fixture ID + ordered Home/Away Team IDs + league-season ID + UTC kickoff",
+      "reconciled_rows": 508
     }
   ],
   "resolver_diagnostics": {}
