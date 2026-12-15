@@ -11,6 +11,10 @@ on:
         description: "Last fixture date (YYYY-MM-DD)"
         required: true
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "data/dispatch/START_OMI-2026-12-11_2026-12-23_48_SELECTED.json"
 
 permissions:
   contents: write
@@ -68,23 +72,50 @@ jobs:
           def parse_time(value):
               return datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(timezone.utc)
 
+          def repo_json(path):
+              item=gh_api(f"repos/{repo}/contents/{path}?ref=main")
+              encoded=str(item.get("content") or "").replace("\\n","")
+              return json.loads(base64.b64decode(encoded).decode("utf-8"))
+
           from datetime import date
-          start_date=date.fromisoformat(os.environ["REPORT_START_DATE"])
-          end_date=date.fromisoformat(os.environ["REPORT_END_DATE"])
+          event_name=os.environ.get("GITHUB_EVENT_NAME","")
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          inputs=event.get("inputs") or {}
+          if event_name=="workflow_dispatch":
+              start_text=str(inputs.get("report_start_date") or os.environ.get("REPORT_START_DATE") or "").strip()
+              end_text=str(inputs.get("report_end_date") or os.environ.get("REPORT_END_DATE") or "").strip()
+          elif event_name=="push":
+              period_hint=repo_json("config/master_omi_reporting_period.json")
+              launch=repo_json("data/dispatch/START_OMI-2026-12-11_2026-12-23_48_SELECTED.json")
+              expected_id="OMI-2026-12-11_2026-12-23"
+              if (
+                  launch.get("status")!="APPROVED_TO_RUN_ONCE"
+                  or launch.get("report_period_id")!=expected_id
+                  or launch.get("provider_selected_leagues")!=48
+                  or launch.get("provider")!="FootyStats"
+                  or period_hint.get("period_id")!=expected_id
+                  or period_hint.get("provider_selected_leagues")!=48
+                  or period_hint.get("provider_dispatch_allowed") is not True
+              ):
+                  raise SystemExit("FAIL-CLOSED: one-time 48-league dispatch marker does not match the active reporting-period lock.")
+              start_text=str(period_hint.get("report_start_date") or "").strip()
+              end_text=str(period_hint.get("report_end_date") or "").strip()
+          else:
+              raise SystemExit("FAIL-CLOSED: coordinator supports only explicit workflow_dispatch or the approved one-time push marker.")
+
+          if not start_text or not end_text:
+              raise SystemExit("Report start/end dates are required.")
+          start_date=date.fromisoformat(start_text)
+          end_date=date.fromisoformat(end_text)
           if end_date < start_date or (end_date-start_date).days > 14:
               raise SystemExit("Report period must be ordered and no longer than 15 calendar dates.")
           report_start_date=start_date.isoformat()
           report_end_date=end_date.isoformat()
           report_period_id=f"OMI-{report_start_date}_{report_end_date}"
 
-          # Operator interface is dates-only. The shared ledger, not an operator
-          # input or per-run constant, determines dynamically available request capacity.
+          # The reporting-period lock, active shared ledger and dynamic parent reservation
+          # determine capacity; there is no manual per-run API allowance.
           PINNED_SNAPSHOT_PERIOD="OMI-2026-12-04_2026-12-16"
-
-          def repo_json(path):
-              item=gh_api(f"repos/{repo}/contents/{path}?ref=main")
-              encoded=str(item.get("content") or "").replace("\\n","")
-              return json.loads(base64.b64decode(encoded).decode("utf-8"))
 
           def stop_blocked(status, reasons):
               # A blocked readiness decision is an expected business outcome, not
