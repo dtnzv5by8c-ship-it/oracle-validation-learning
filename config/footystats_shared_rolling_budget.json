@@ -2252,13 +2252,21 @@
       "workflow_run_id": "49561522181"
     }
   ],
-  "integrity_sha256": "9f7982a0aa530befe12818310b9284f1be254fadeb87dfdd7c9b99e670bc6b69",
+  "integrity_sha256": "c99cb52307ab68a5d90598b70a6585572e2380e88aaa12beb97e418e75fc87cc",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
       "result": {
         "block_id": "0dd04f48-47c7-4044-8464-0869ede345a2",
         "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "reserved_attempts": 25
+      }
+    },
+    "reserve-block:3237ef75-8aed-4eef-9b35-a86e0f038b30": {
+      "applied_at_utc": "2026-12-15T14:34:18.965020Z",
+      "result": {
+        "block_id": "3237ef75-8aed-4eef-9b35-a86e0f038b30",
+        "reservation_id": "93b38c86-82cb-4a5b-987b-ff943aea7d90",
         "reserved_attempts": 25
       }
     },
@@ -2579,14 +2587,24 @@
       "status": "SETTLED"
     },
     "93b38c86-82cb-4a5b-987b-ff943aea7d90": {
-      "blocks": {},
+      "blocks": {
+        "3237ef75-8aed-4eef-9b35-a86e0f038b30": {
+          "block_id": "3237ef75-8aed-4eef-9b35-a86e0f038b30",
+          "child_run_id": "49564473364",
+          "child_workflow": "Oracle Public Fixture Reconciliation - FootyStats Current",
+          "created_at_utc": "2026-12-15T14:34:18.965020Z",
+          "events": [],
+          "reserved_attempts": 25,
+          "status": "ACTIVE"
+        }
+      },
       "created_at_utc": "2026-12-15T14:34:07.890457Z",
       "kind": "PARENT_RUN",
       "lease_expires_at_utc": "2026-12-16T04:34:07.890457Z",
       "max_attempts": 1166,
       "owner_run_id": "49564427236",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1166,
+      "remaining_attempts": 1141,
       "reservation_id": "93b38c86-82cb-4a5b-987b-ff943aea7d90",
       "settled_attempts": 0,
       "status": "ACTIVE"
@@ -2594,5 +2612,5 @@
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:34:07.890457Z"
+  "updated_at_utc": "2026-12-15T14:34:18.965020Z"
 }
