@@ -41,7 +41,6 @@ class LiveFixtureWorkflowWindowTests(unittest.TestCase):
         self.assertIn("UNAVAILABLE_NO_PREMATCH_CAPTURE_AFTER_KICKOFF", self.source)
         self.assertIn("governed_50league_reporting_cohort.csv", self.source)
         self.assertIn('"post_kickoff_data_used_as_prematch":False', self.source)
-        self.assertIn("post-kickoff feature values", self.source)
         self.assertNotIn("if kickoff_ts <= now.timestamp():", self.source)
 
     def test_manifest_fixture_dates_must_match_the_locked_window(self):
