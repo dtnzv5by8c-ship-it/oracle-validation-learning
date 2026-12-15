@@ -88,8 +88,7 @@ jobs:
           for r in rows:
               mid=r.get("provider_fixture_id") or r.get("fixture_id") or ""
               d=get(mid)
-              status=str(d.get("status") or r.get("provider_status") or "").lower()
-              complete=status in ("complete","completed","finished","post-match")
+              status=str(d.get("status") or "").strip().lower()
 
               hg=d.get("homeGoalCount",d.get("home_goals"))
               ag=d.get("awayGoalCount",d.get("away_goals"))
@@ -98,41 +97,59 @@ jobs:
                   total=num(hg)+num(ag)
 
               kickoff_unix=d.get("date_unix")
-              pre_home_ppg=d.get("pre_match_home_ppg")
-              pre_away_ppg=d.get("pre_match_away_ppg")
-
-              kickoff_chronology="UNVERIFIED"
               try:
-                  fixture_dt=datetime.fromisoformat(r.get("date","")+"T00:00:00+00:00")
-                  fixture_day=fixture_dt.date().isoformat()
-                  if kickoff_unix:
-                      provider_day=datetime.fromtimestamp(float(kickoff_unix),tz=timezone.utc).date().isoformat()
-                      kickoff_chronology="MATCH_DATE_CONFIRMED" if provider_day==fixture_day else "DATE_DIFFERENCE_REQUIRES_REVIEW"
-                  else:
-                      provider_day=""
-              except:
-                  provider_day=""
-                  kickoff_chronology="UNVERIFIED"
+                  provider_kickoff_utc=(
+                      datetime.fromtimestamp(float(kickoff_unix),tz=timezone.utc).isoformat()
+                      if kickoff_unix not in (None,"") else ""
+                  )
+              except (TypeError,ValueError,OverflowError,OSError):
+                  provider_kickoff_utc=""
+              provider_home_id=str(d.get("homeID") or "")
+              provider_away_id=str(d.get("awayID") or "")
+              provider_competition_id=str(d.get("competition_id") or "")
+              identity_ok=(
+                  str(d.get("id") or d.get("match_id") or "")==str(mid)
+                  and provider_home_id==str(r.get("provider_home_id") or "")
+                  and provider_away_id==str(r.get("provider_away_id") or "")
+                  and provider_competition_id==str(r.get("league_season_id") or "")
+                  and provider_kickoff_utc==str(r.get("kickoff_utc") or "")
+              )
+              kickoff_chronology="EXACT_KICKOFF_CONFIRMED" if identity_ok else "EXACT_KICKOFF_OR_FIXTURE_IDENTITY_MISMATCH"
 
-              if complete and hg is not None and ag is not None:
+              # Post-kickoff Match Details fields are actual-results evidence only.
+              # The endpoint's pre_match_* properties are deliberately not reused as
+              # a historical pre-match capture.
+              pre_home_ppg=""
+              pre_away_ppg=""
+              pre_match_capture_status="NOT_RECONSTRUCTED_FROM_POSTKICKOFF_MATCH_DETAILS"
+
+              if status=="complete" and identity_ok and hg not in (None,"") and ag not in (None,""):
                   actuals_status="VERIFIED_ACTUALS"
-              elif not complete:
-                  actuals_status="NOT_COMPLETED"
-              else:
+              elif status=="complete" and not identity_ok:
+                  actuals_status="ACTUALS_IDENTITY_OR_KICKOFF_MISMATCH"
+              elif status=="complete":
                   actuals_status="ACTUALS_MISSING"
+              else:
+                  actuals_status="NOT_COMPLETED"
 
               out.append({
                 "league_code":r.get("league_code",""),
                 "date":r.get("date",""),
                 "home_team":r.get("home_team",""),
                 "away_team":r.get("away_team",""),
+                "league_season_id":r.get("league_season_id",""),
                 "provider_fixture_id":mid,
+                "provider_home_id":provider_home_id,
+                "provider_away_id":provider_away_id,
+                "provider_competition_id":provider_competition_id,
                 "provider_status":status,
                 "provider_kickoff_unix":kickoff_unix if kickoff_unix is not None else "",
-                "provider_kickoff_utc_date":provider_day,
+                "provider_kickoff_utc":provider_kickoff_utc,
+                "provider_kickoff_utc_date":provider_kickoff_utc[:10] if provider_kickoff_utc else "",
                 "kickoff_chronology_status":kickoff_chronology,
-                "pre_match_home_ppg":pre_home_ppg if pre_home_ppg is not None else "",
-                "pre_match_away_ppg":pre_away_ppg if pre_away_ppg is not None else "",
+                "pre_match_home_ppg":pre_home_ppg,
+                "pre_match_away_ppg":pre_away_ppg,
+                "pre_match_capture_status":pre_match_capture_status,
                 "actuals_status":actuals_status,
                 "home_goals_actual":hg if hg is not None else "",
                 "away_goals_actual":ag if ag is not None else "",
