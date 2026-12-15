@@ -1,22 +1,24 @@
 # Project Oracle — Always-On Continuation Prompt
 
-## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (HOBBY / 48 SELECTED)
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (48 SELECTED / CI PASS)
 
-**Authoritative repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only. Recheck live main and the dedicated budget branch before every execution.
+**Authoritative repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only. Verify live main and budget branch before every execution. Latest main at this checkpoint: `1194875c1e92a7232ec8f0ae81e784faa8112ec9`.
 
-**Delivery target:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive. The new cohort is NOT GENERATED; `provider_dispatch_allowed=false`.
+**Delivery target:** `OMI-2026-12-11_2026-12-23`, 11–23 December 2026 UTC inclusive. New exact cohort not generated.
 
-**Active account scope:** The FootyStats settings screenshot confirms Hobby, 1,800 requests/hour, and 48/50 league selections. Nolan explicitly approved the current report using the **48 selected leagues**; defer the two unselected slots. Preserve `governed_leagues=50` as the entitlement ceiling, but require `provider_selected_leagues=48`, `provider_selection_mode=chosen_leagues_only`, and `deferred_provider_league_slots=2` for this report. Never claim coverage for deferred leagues.
+**Active account scope:** Hobby subscription limit is 1,800 requests/hour; screenshot confirms 48/50 league selections. Nolan approved using the **48 selected leagues** this cycle; two unused slots are deferred, not a blocker. Preserve 50 as governance ceiling and require 48 active selected league manifest metadata. Never report deferred leagues as covered.
 
-**Producer update:** Use FootyStats `league-list?chosen_leagues_only=true`, dynamically derive exact season IDs, require exactly 48 selected competitions and fail closed on mismatch. Do not use the retired hard-coded 50-ID list. Record the selected names/hash and quota response metadata. The response fields `request_limit`, `request_remaining` and `request_reset_message` are telemetry only; do not treat them as exact rolling-60-minute usage evidence without provider confirmation.
+**Producer and downstream scope checks:** Producer uses `league-list?chosen_leagues_only=true`, dynamically resolves exact season IDs and requires exactly 48. It records selected names/hash. A shared fail-closed validator gates reconciliation, actuals, current FootyStats MI, Recent Form, H2H, V1.6 integration, risk coverage, final gate, Excel export and export-resume.
 
-**Budget:** Keep Oracle hard limit 1,500 actual attempts/rolling 60 minutes, operating target 1,350, reserve 150. Hobby's 1,800/hour allowance does not increase Oracle's lower limit. Account allowance is verified, but the provider-side rolling-hour usage baseline is still missing; shared ledger remains NOT_CERTIFIED and provider guard OFF. No provider calls, dispatch or refresh until the full gate is independently certified.
+**Offline validation:** [Run 49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed provider caller/bypass audit, quota contracts, locked window and full upstream/downstream 48-scope regression. This run made zero provider calls.
 
-**Current workbook:** N3 remains stale-source, analysis-only. No new 11–23 December workbook has been built or independently QA-certified. Preserve canonical formulas, sheet layout, locked A:ET content, protection extents and Oracle V1.6 production logic.
+**Budget:** Oracle hard ceiling 1,500 actual attempts/rolling 60 minutes; 1,350 operating target; 150 reserve. Provider account limit 1,800 is verified. Provider-side rolling-hour usage baseline remains missing; shared ledger NOT_CERTIFIED, guard OFF, provider dispatch prohibited. Response `request_remaining` is telemetry, not proof of prior rolling-60-minute usage. Do not make provider requests until a trustworthy baseline or provider confirmation and independent sign-off are recorded.
 
-**Automations:** Builder V3, Signal V3 and Artifact QA V3 remain paused. Do not enable or dispatch them until quota certification, current cohort, workbook build and independent final QA all pass.
+**Current data/workbook:** The 11–23 December cohort is not generated; no new workbook built or QA-certified. N3 remains historical stale-source / analysis-only. Preserve canonical formulas, workbook schema, protection extents and V1.6 production logic.
 
-**Required next sequence:** certify a trustworthy current provider-side rolling usage baseline (or an independently reviewed, strictly metered bootstrap); activate ledger; authorise one-click pipeline; build the 48-selected-league cohort with historical actuals and future pre-match lanes; QA the resulting workbook; only then restore automations. Never dispatch provider child workflows directly.
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 remain paused. Keep them paused until quota certification, current cohort, workbook build and independent release QA all pass.
+
+**Next sequence:** obtain provider-side rolling-hour usage evidence or exact provider clarification, update and certify ledger, dispatch only the one-click 11–23 December / 48-selected-league pipeline, build and independently QA the XLSX, then restore schedules. No direct child dispatch.
 
 Historical sections below are retained as audit records. Their older report windows, SHAs, automation states, request caps, counts and pre-merge statuses are not current operating instructions unless explicitly labelled historical.
 
