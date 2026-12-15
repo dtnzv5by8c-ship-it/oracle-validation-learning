@@ -2252,7 +2252,7 @@
       "workflow_run_id": "49561522181"
     }
   ],
-  "integrity_sha256": "c37e9db05f8fc3d7e48ceb91ba948e49fdc794d3b66f53984f2fb4866391adbe",
+  "integrity_sha256": "9dcafddd6a73a2b9ba7fe90c77f68eecaf0270426fda12a2c63dd691e0d49c34",
   "operations": {
     "reserve-block:0dd04f48-47c7-4044-8464-0869ede345a2": {
       "applied_at_utc": "2026-12-15T14:20:46.788022Z",
@@ -2416,6 +2416,15 @@
         "settled_attempts": 0,
         "status": "SETTLED"
       }
+    },
+    "settle-parent:7eafddad-f4ed-468c-a096-8b6044ac3883": {
+      "result": {
+        "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
+        "settled_attempts": 183,
+        "released_unused_attempts": 1166,
+        "status": "SETTLED"
+      },
+      "applied_at_utc": "2026-12-15T14:31:00Z"
     }
   },
   "policy": {
@@ -2554,13 +2563,14 @@
       "max_attempts": 1349,
       "owner_run_id": "49561475952",
       "owner_workflow": "Oracle Master OMI — One-Click Public Pipeline",
-      "remaining_attempts": 1166,
+      "remaining_attempts": 0,
       "reservation_id": "7eafddad-f4ed-468c-a096-8b6044ac3883",
       "settled_attempts": 183,
-      "status": "ACTIVE"
+      "status": "SETTLED",
+      "settled_at_utc": "2026-12-15T14:31:00Z"
     }
   },
   "schema_version": 1,
   "status": "ACTIVE",
-  "updated_at_utc": "2026-12-15T14:22:33.587504Z"
+  "updated_at_utc": "2026-12-15T14:31:00Z"
 }
