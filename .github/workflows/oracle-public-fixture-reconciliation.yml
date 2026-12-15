@@ -47,6 +47,8 @@ jobs:
           from collections import Counter
           from datetime import datetime, timezone
           from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path.cwd()))
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from scripts.footystats_shared_budget import BudgetedFootyStatsClient
