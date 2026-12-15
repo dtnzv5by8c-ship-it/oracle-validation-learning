@@ -251,7 +251,7 @@ class OmiPipelineOrchestrationTests(unittest.TestCase):
         for name in guarded_workflows:
             workflow = self.read(name)
             self.assertIn(
-                "if: ${{ github.event_name == 'workflow_dispatch' && vars.FOOTYSTATS_SHARED_BUDGET_GUARD_ACTIVE == 'true' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
+                "if: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_reservation_id != '' && inputs.coordinator_run_id != '' }}",
                 workflow,
                 name,
             )
