@@ -19,9 +19,9 @@
   "approval_source": "Nolan explicitly instructed on 2026-12-15 to make an assumption, run a bounded test, and proceed with Project Oracle using the 48 selected leagues.",
   "max_concurrent_runs": 1,
   "created_utc": "2026-12-15T14:12:50Z",
-  "retry_attempt": 4,
-  "retry_reason": "Resume from fresh validated 508-fixture, 48-selected manifest; prior producer succeeded and its 183 attempts are recorded. Reconciliation failed before calls due path ordering, which is now fixed across all provider callers. Old parent reservation settled and unused 1,166 attempts released.",
-  "retry_utc": "2026-12-15T14:33:45Z",
+  "retry_attempt": 5,
+  "retry_reason": "Reconciliation failed on first /todays-matches call with HTTP 500. The confirmed call was recovered in the ledger; the unused 24 slots from its 25-attempt block were released. Reconciliation now flushes events on process exit and performs bounded, separately metered 429/5xx retries. Budget and alignment CI pass.",
+  "retry_utc": "2026-12-15T14:41:00Z",
   "resume_mode": "FRESH_CURRENT_SPINE_REUSE",
   "producer_run_id": 49561522181,
   "producer_manifest_blob_sha": "bc56d6778f624239927bacc6b2620ab7be9370c7"
