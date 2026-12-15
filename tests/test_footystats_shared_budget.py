@@ -282,6 +282,36 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         self.assertEqual(active_reserved_attempts(ledger, NOW + timedelta(hours=13, minutes=59)), 100)
         self.assertEqual(active_reserved_attempts(ledger, NOW + timedelta(hours=14, seconds=1)), 0)
 
+    def test_existing_child_block_cannot_make_http_calls_after_parent_lease_expires(self):
+        from types import SimpleNamespace
+        from scripts.footystats_shared_budget import iso_utc
+
+        store = active_store()
+        parent = reserve_parent(
+            store, owner_run_id="coordinator", owner_workflow="coord",
+            requested_attempts=40, now=NOW,
+        )
+        transport = Mock(return_value=SimpleNamespace(status=200))
+        client = BudgetedFootyStatsClient(
+            parent["reservation_id"], "coordinator", store=store, transport=transport,
+            workflow_run_id="child-run", workflow_name="expiry-test",
+        )
+        request = Request("https://api.football-data-api.com/match?key=redacted")
+        client.urlopen(request)
+
+        ledger, version = store.read()
+        ledger["reservations"][parent["reservation_id"]]["lease_expires_at_utc"] = iso_utc(
+            datetime.now(timezone.utc) - timedelta(seconds=1)
+        )
+        seal_ledger(ledger)
+        store.write(ledger, version)
+
+        with self.assertRaisesRegex(BudgetError, "lease expired"):
+            client.urlopen(request)
+        self.assertEqual(client.attempt_count, 1)
+        self.assertEqual(transport.call_count, 1)
+
+
     def test_parent_reservation_cannot_be_settled_after_its_lease_expires(self):
         store = active_store()
         parent = reserve_parent(
