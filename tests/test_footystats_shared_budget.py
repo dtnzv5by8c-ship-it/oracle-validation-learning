@@ -31,16 +31,21 @@ from scripts.footystats_shared_budget import (
 NOW = datetime.now(timezone.utc).replace(microsecond=0)
 
 
-def active_store(account_limit=1500):
+def active_store(account_limit=1500, baseline_attempts=0):
     ledger = new_ledger(
         provider_account_limit=account_limit,
         provider_account_limit_verified=True,
+        provider_usage_baseline_attempts=baseline_attempts,
+        provider_usage_baseline_verified=True,
+        provider_usage_baseline_at=NOW,
+        provider_usage_baseline_source="offline test provider-account usage snapshot",
         now=NOW,
     )
     activate_ledger(
         ledger,
         evidence={
             "provider_account_limit_verified": True,
+            "provider_usage_baseline_verified": True,
             "all_provider_callers_routed": True,
             "all_provider_jobs_share_queue": True,
             "atomic_cas_test_passed": True,
@@ -95,6 +100,41 @@ class FootyStatsSharedBudgetTests(unittest.TestCase):
         store.write(ledger, version)
         self.assertEqual(rolling_usage(ledger, NOW), 1350)
         self.assertEqual(available_attempts(ledger, NOW), 0)
+
+    def test_provider_usage_baseline_is_subtracted_from_dynamic_capacity(self):
+        store = active_store(baseline_attempts=425)
+        ledger, _ = store.read()
+        self.assertEqual(available_attempts(ledger, NOW), 925)
+
+    def test_verified_provider_usage_baseline_expires_after_one_rolling_hour(self):
+        store = active_store(baseline_attempts=425)
+        ledger, _ = store.read()
+        self.assertEqual(available_attempts(ledger, NOW + timedelta(minutes=59)), 925)
+        self.assertEqual(available_attempts(ledger, NOW + timedelta(minutes=60)), 1350)
+
+    def test_activation_rejects_stale_provider_usage_baseline(self):
+        ledger = new_ledger(
+            provider_account_limit=1500,
+            provider_account_limit_verified=True,
+            provider_usage_baseline_attempts=0,
+            provider_usage_baseline_verified=True,
+            provider_usage_baseline_at=NOW - timedelta(hours=2),
+            provider_usage_baseline_source="stale account snapshot",
+            now=NOW,
+        )
+        evidence = {
+            "provider_account_limit_verified": True,
+            "provider_usage_baseline_verified": True,
+            "all_provider_callers_routed": True,
+            "all_provider_jobs_share_queue": True,
+            "atomic_cas_test_passed": True,
+            "crash_recovery_test_passed": True,
+            "rolling_boundary_test_passed": True,
+            "independent_bypass_audit_passed": True,
+            "integration_tests_passed": True,
+        }
+        with self.assertRaises(BudgetError):
+            activate_ledger(ledger, evidence=evidence, now=NOW)
 
     def test_lower_account_limit_reduces_safe_ceiling(self):
         store = active_store(account_limit=1000)
