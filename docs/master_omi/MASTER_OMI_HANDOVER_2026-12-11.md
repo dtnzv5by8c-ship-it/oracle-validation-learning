@@ -1,42 +1,40 @@
 # Project Oracle / Master OMI — Continuation Handover
 
 **Current checkpoint:** 15 December 2026  
-**Live main before this handover update:** `6bb63820e9854d65b9e6d843b2ea0df45befb6a6`  
+**Live main before this handover update:** `1194875c1e92a7232ec8f0ae81e784faa8112ec9`  
 **Authoritative repository:** `dtnzv5by8c-ship-it/oracle-validation-learning` only  
 **Provider:** FootyStats only. OpenFoot retired.
 
-## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026
+## CURRENT CONTROLLING CHECKPOINT — 15 DECEMBER 2026 (48 SELECTED LEAGUES / DOWNSTREAM GATES PASS)
 
 **Delivery target:** `OMI-2026-12-11_2026-12-23`, exact inclusive UTC dates 11–23 December 2026.
 
-**League scope decision:** Nolan has approved proceeding with the **48 FootyStats leagues already selected in the Hobby account**. The two remaining account selection slots are explicitly deferred and are not a blocker for this reporting cycle. The config preserves `governed_leagues=50` as the entitlement/governance ceiling and records `provider_selected_leagues=48`, `provider_selection_mode=chosen_leagues_only`, and `deferred_provider_league_slots=2`. The report must disclose 48 selected leagues; it must never claim that the two deferred slots were covered.
+**League scope decision:** Nolan has approved proceeding with the **48 FootyStats leagues already selected in the Hobby account**. The two remaining account selection slots are explicitly deferred and are not a blocker for this reporting cycle. The config preserves `governed_leagues=50` as the entitlement/governance ceiling and records `provider_selected_leagues=48`, `provider_selection_mode=chosen_leagues_only`, and `deferred_provider_league_slots=2`. The report must disclose 48 selected leagues; it must never claim that the two deferred leagues were covered.
 
-**Account evidence:** A redacted FootyStats settings screenshot supplied 15 December confirms Hobby Package and an account request allowance of **1,800 requests/hour**, with 48 of 50 league slots selected. The account limit is recorded as verified in the dedicated ledger.
+**Account evidence:** The redacted FootyStats settings screenshot confirms Hobby and **1,800 requests/hour**, with 48 of 50 league slots selected. The account limit is recorded as verified in the shared ledger.
 
 **Quota policy:** Oracle's stricter limits remain unchanged:
 - 1,500 actual HTTP attempts maximum in any rolling 60-minute window;
 - 1,350 operating target;
 - 150 protected reserve;
-- all pages, retries, errors, 429s, timeouts and concurrent attempts counted;
-- lower provider-side limits take precedence.
+- every page, retry, error, 429, timeout and concurrent attempt counted;
+- any lower provider-side limit takes precedence.
 
-**Producer recalibration now on main:** The static 50-season ID allowlist has been removed. The producer now queries FootyStats `league-list` with `chosen_leagues_only=true`, verifies exactly 48 selected competitions, derives exact season IDs from that returned account list, and fails closed on a mismatch. The build manifest records the account-selected competition names/hash and FootyStats quota metadata (`request_limit`, `request_remaining`, `request_reset_message`) on authorised API responses. Quota response metadata is telemetry only; it does not prove an exact rolling-60-minute usage baseline.
+**Producer and downstream scope controls:** The static 50-season ID allowlist has been removed. The producer queries FootyStats `league-list` with `chosen_leagues_only=true`, verifies exactly 48 selected competitions, derives exact season IDs from that account list, and fails closed on mismatch. The manifest records the 48 selected league names and catalogue hash. A shared fail-closed active-scope validator now checks that manifest against the locked report config in fixture reconciliation, actuals, Match Potential/Market Intelligence, Recent Form, H2H, V1.6 integration, risk coverage, final release gate, Excel export and export-resume. A 50-league governance ceiling alone is no longer accepted as proof of 48 selected coverage.
 
-**Offline validation:** Request-budget contract and repository-wide caller audit passed after the producer change:
-- [Run 49549106736](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49549106736)
-- [Run 49549125907](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49549125907)
+**Offline CI:** [FootyStats Request Budget Contract run 49550844078](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49550844078) passed all stages: repository-wide caller/bypass audit, request-budget contract, locked reporting-period/48-league contract, and upstream/downstream active-scope contract. This run made **zero FootyStats requests**.
 
-**What remains uncertified:** The ledger branch `budget/footystats-global-ledger` records the verified provider account limit as 1,800/hour, but its provider-side rolling-60-minute usage baseline remains null/unverified. Its zero internal events do not prove zero provider usage. Ledger status remains `NOT_CERTIFIED`; provider guard remains OFF; report config retains `provider_dispatch_allowed=false`. Do not dispatch a provider workflow, manual API request or scheduled provider task until the usage baseline/bootstrap evidence and independent activation sign-off are complete.
+**Quota remains the one live release blocker:** The ledger branch `budget/footystats-global-ledger` records the verified account-side limit as 1,800/hour, but the provider-side rolling-60-minute usage baseline remains null/unverified. The ledger status remains `NOT_CERTIFIED`; provider guard remains OFF; locked config retains `provider_dispatch_allowed=false`. FootyStats' sample response includes `request_limit`, `request_remaining` and `request_reset_message` and says the limit refreshes every hour; this is useful quota telemetry but does not prove the precise prior rolling-60-minute usage required by Oracle's stricter controller. Do not treat an empty internal ledger as proof of zero provider usage.
 
-**Reporting data state:** The new exact 11–23 December fixture cohort has not been generated. The old 533-row 4–16 December cohort and incompatible 565-row generation must not be reused. Historical actual-results and future pre-match lanes must remain separate, with exact IDs and strict pre-kickoff source cutoffs.
+**Reporting data state:** The exact 11–23 December fixture cohort has not been generated. Do not reuse the 533-row 4–16 December cohort or the incompatible 565-row generation. Historical actuals and future pre-match lanes must remain separate, using exact IDs and strict pre-kickoff cutoffs.
 
-**Workbook state:** N3 remains a historical stale-source, analysis-only reference. No workbook for 11–23 December has been built or independently QA-certified.
+**Workbook state:** N3 remains a historical stale-source, analysis-only reference. No workbook for 11–23 December has been generated or independently QA-certified.
 
-**Automations:** Oracle Master OMI Build & Forecast V3, Oracle Signal & Forecast Validation V3 and Oracle Master OMI Artifact QA V3 are all confirmed paused. Keep them paused until provider budget certification, a fresh same-generation cohort, workbook build and independent QA/release gates pass. Their saved prompts are being aligned to the 48-league cycle scope without enabling them.
+**Automations:** Builder V3, Signal V3 and Artifact QA V3 are all confirmed paused. Their saved prompts now state that 48 selected leagues are approved, two league slots are deferred and do not block this cycle, and the provider gate must remain closed. Keep all three paused until quota certification, cohort generation, workbook build and independent QA pass.
 
-**Next actions:** (1) Resolve and certify a fresh provider-side rolling-60-minute usage baseline, using an independently reviewed metered bootstrap only if the provider offers no suitable usage view; (2) complete independent ledger activation sign-off; (3) authorise the locked 11–23 December/48-selected-league pipeline; (4) generate and reconcile its exact cohort; (5) build and independently QA the XLSX; (6) restore schedules only after release.
+**Next action:** Obtain a trustworthy provider-side rolling-60-minute usage baseline, or written confirmation from FootyStats of how its quota metadata can establish that exact rolling-window figure. Then update the shared ledger and complete independent activation sign-off. Only after that may the locked 11–23 December / 48-selected-league one-click pipeline run. No direct provider child dispatch.
 
-**No provider requests or workflow dispatches were made during this checkpoint.** No API key or credential was collected.
+**No provider requests or provider workflow dispatches were made during this checkpoint.** No API key or credential was collected.
 
 ---
 
