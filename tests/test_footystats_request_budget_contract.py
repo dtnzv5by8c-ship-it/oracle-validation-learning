@@ -140,6 +140,19 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertFalse(receipt["api_key_saved"])
         self.assertFalse(receipt["raw_provider_payload_saved"])
 
+    def test_coordinator_reuses_fresh_exact_48_selected_spine_without_repeating_producer(self):
+        self.assertIn("reuse_fresh_current_spine=False", self.coordinator)
+        self.assertIn('current_manifest.get("provider_selected_leagues")==48', self.coordinator)
+        self.assertIn('current_manifest.get("provider_selection_mode")=="chosen_leagues_only"', self.coordinator)
+        self.assertIn("0 <= source_age_seconds < 3600", self.coordinator)
+        self.assertIn('current_manifest.get("unique_provider_fixture_ids")', self.coordinator)
+        self.assertIn('current_manifest.get("post_kickoff_data_used_as_prematch") is False', self.coordinator)
+        self.assertIn('"FRESH_CURRENT_SPINE_REUSE"', self.coordinator)
+        reuse_branch = self.coordinator.split("elif reuse_fresh_current_spine:", 1)[1].split("else:", 1)[0]
+        self.assertIn("oracle-public-fixture-reconciliation.yml", reuse_branch)
+        self.assertNotIn("oracle-50league-upcoming-mi-build.yml", reuse_branch)
+        self.assertIn("settle_parent_reservation(", self.coordinator)
+
     def test_parent_capacity_is_settled_only_after_all_stages_succeed(self):
         stages_loop = self.coordinator.index("for workflow_file,label,timeout_minutes,workflow_inputs in stages:")
         settle = self.coordinator.index("settle_parent_reservation(")
