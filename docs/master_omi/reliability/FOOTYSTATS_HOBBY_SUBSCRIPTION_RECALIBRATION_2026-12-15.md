@@ -85,6 +85,9 @@ These are offline checks and made **zero FootyStats API requests**.
 
 The current ledger remains `NOT_CERTIFIED`: account-side Hobby limit 1,800/hour is verified; active selection is recorded as `APPROVED_48_ACTIVE_2_DEFERRED`; provider rolling-60-minute usage baseline remains unverified; provider dispatch remains blocked. Latest ledger reseal commit: `7ceef12f653397669ba5209b7a086aac56f5d6c1`.
 
+**Post-reseal controller CI — 15 December 2026:** [Run 49555586787](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49555586787) passed after the current ledger was resealed. The controller workflow now validates both `NOT_CERTIFIED` and `ACTIVE` states: it requires the provider baseline and dispatch permission to remain absent while blocked, and requires fresh baseline plus all activation evidence before accepting ACTIVE. This prevents the controller CI itself from failing when the ledger is legitimately activated. No provider API requests were made.
+
+
 
 ## 5. Remaining quota certification blocker
 
