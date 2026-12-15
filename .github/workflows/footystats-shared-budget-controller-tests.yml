@@ -1,5 +1,7 @@
 name: FootyStats Shared Budget Controller Offline Tests
 
+# Verify prior provider HTTP 500 retries are all ledgered and no parent reservations remain active.
+
 # Validate the newly settled 11–23 Dec coordinator reservation before resume.
 
 # Confirm unused parent capacity is released after a no-call producer failure.
