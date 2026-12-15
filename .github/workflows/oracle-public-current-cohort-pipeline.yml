@@ -127,6 +127,7 @@ jobs:
                   guard_ready=(
                       budget_guard.get("status")=="ACTIVE"
                       and budget_guard.get("provider_account_limit_verified") is True
+                      and evidence.get("provider_usage_baseline_verified") is True
                       and evidence.get("all_provider_callers_routed") is True
                       and evidence.get("all_provider_jobs_share_queue") is True
                       and evidence.get("atomic_cas_test_passed") is True
