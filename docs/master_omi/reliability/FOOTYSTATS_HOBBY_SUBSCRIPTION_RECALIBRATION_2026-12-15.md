@@ -81,6 +81,11 @@ The latest complete offline validation is:
 
 These are offline checks and made **zero FootyStats API requests**.
 
+**Additional controller validation — 15 December 2026:** [FootyStats Shared Budget Controller Offline Tests run 49554520724](https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/actions/runs/49554520724), attempt 2, passed. It fetched and validated the durable ledger, verified fail-closed state, compiled the shared controller, and passed the full durable reservation/recovery unit suite. The first attempt caught an invalid integrity seal after the selected-scope metadata edit; the canonical SHA-256 seal was corrected and the second attempt passed. No provider API requests were made.
+
+The current ledger remains `NOT_CERTIFIED`: account-side Hobby limit 1,800/hour is verified; active selection is recorded as `APPROVED_48_ACTIVE_2_DEFERRED`; provider rolling-60-minute usage baseline remains unverified; provider dispatch remains blocked. Latest ledger reseal commit: `7ceef12f653397669ba5209b7a086aac56f5d6c1`.
+
+
 ## 5. Remaining quota certification blocker
 
 The dedicated ledger branch is `budget/footystats-global-ledger`.
