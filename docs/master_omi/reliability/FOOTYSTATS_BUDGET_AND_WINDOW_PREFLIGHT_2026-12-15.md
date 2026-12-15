@@ -84,3 +84,15 @@ Workflow URL: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/a
 
 **Nolan: no manual workflow action is required now.** Keep the provider guard OFF and the three scheduled tasks paused. Do not enter any API key into chat or commit a secret. The next permitted workflow action is the one-click pipeline only after all seven release conditions above are independently evidenced.
 
+
+## 15 December 2026 — live follow-up check (main HEAD 8bb212aa2dfa324e15a301dc4ee5f23b4f7391ba)
+
+- Live main HEAD confirmed as 8bb212aa2dfa324e15a301dc4ee5f23b4f7391ba. No push-triggered workflow runs were returned for this documentation checkpoint.
+- config/master_omi_reporting_period.json still reads OMI-2026-12-11_2026-12-23, 50 leagues, FootyStats only, fixture cohort NOT_GENERATED, provider_dispatch_allowed=false, budget NOT_CERTIFIED / BLOCKED.
+- config/footystats_shared_rolling_budget.json still returns 404 / is absent.
+- The coordinator still contains APPROVED_MAX_API_REQUESTS=500, and the producer remains upcoming-only. The preflight report remains valid; this addendum updates its inspected main SHA.
+- The three Oracle automations remain PAUSED: Builder latest stored run FAILED (12 Dec); Signal latest stored run COMPLETED (14 Dec); QA latest stored run FAILED (12 Dec). Saved prompts contain the new report window and the workflow-readiness override. No task was enabled or run.
+- Open repository PRs include #81 and #83 as drafts; neither certifies the shared budget controller or resolves the new period. No merge/readiness credit is assigned.
+- Authorized Library search surfaced the N3 report and the old Run100 FootyStats fixture spine. N3's admitted actuals source was retrieved through 2026-12-09T06:06:12.733880Z; it is not results coverage for 11–14 December. Run100 is an old 4–16 December fixture-spine export, not the new 11–23 December cohort. No newer 11–14 December completed-results export was identified in the relevant returned Library records.
+- If Nolan can supply an offline FootyStats completed-fixture/results export for 11–14 December, prefer it as actuals-only input, requiring Fixture ID, ordered home/away provider Team IDs, league-season ID, kickoff UTC, final status, home/away goals, source/export provenance and retrieval timestamp. Do not use it to create pre-match features; those require original pre-kickoff captures. No API key or credentials are needed in chat.
+- Provider requests made in this follow-up: 0. Provider guard remains OFF. User action is optional: upload the dated results export if already available; otherwise recovery can proceed later after the controller is certified.
