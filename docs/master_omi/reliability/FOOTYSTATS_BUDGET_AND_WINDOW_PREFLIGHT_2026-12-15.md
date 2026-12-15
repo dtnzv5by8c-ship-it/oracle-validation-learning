@@ -96,3 +96,51 @@ Workflow URL: https://github.com/dtnzv5by8c-ship-it/oracle-validation-learning/a
 - Authorized Library search surfaced the N3 report and the old Run100 FootyStats fixture spine. N3's admitted actuals source was retrieved through 2026-12-09T06:06:12.733880Z; it is not results coverage for 11–14 December. Run100 is an old 4–16 December fixture-spine export, not the new 11–23 December cohort. No newer 11–14 December completed-results export was identified in the relevant returned Library records.
 - If Nolan can supply an offline FootyStats completed-fixture/results export for 11–14 December, prefer it as actuals-only input, requiring Fixture ID, ordered home/away provider Team IDs, league-season ID, kickoff UTC, final status, home/away goals, source/export provenance and retrieval timestamp. Do not use it to create pre-match features; those require original pre-kickoff captures. No API key or credentials are needed in chat.
 - Provider requests made in this follow-up: 0. Provider guard remains OFF. User action is optional: upload the dated results export if already available; otherwise recovery can proceed later after the controller is certified.
+
+## 8. 15 December 2026 — direct-caller and workbook integration audit
+
+**Current main checked:** `b8d825dc70a0e5b6e9f2220c212730da40ebc98c`.
+
+### Budget implementation — still blocked
+
+The shared ledger/config file `config/footystats_shared_rolling_budget.json` is absent. A common client at `scripts/footystats_request_budget.py` is also absent. Static code search found direct FootyStats HTTP call sites in three scripts and seven workflows:
+
+Scripts:
+- `scripts/oracle_footystats_form_rebuild.py`
+- `scripts/oracle_selected50_one_season_identity_probe.py`
+- `scripts/footystats_match_potential_enrichment.py`
+
+Workflows:
+- `.github/workflows/oracle-public-selected50-current-gap-probe.yml`
+- `.github/workflows/oracle-public-fixture-reconciliation.yml`
+- `.github/workflows/oracle-public-fixture-actuals-integrity.yml`
+- `.github/workflows/footystats-selected50-catalogue-resolver.yml`
+- `.github/workflows/oracle-public-schedule-difference-diagnostic.yml`
+- `.github/workflows/oracle-50league-upcoming-mi-build.yml`
+- `.github/workflows/oracle-public-footystats-market-intelligence.yml`
+
+Some downstream workflows delegate to these entry points. The full set of active callers still requires a static call-graph audit. Existing guards are environment-variable/job-level controls; shared concurrency groups serialize some workflows but do not count actual provider requests.
+
+### Contract-test defect
+
+`tests/test_footystats_request_budget_contract.py` includes an assertion that the coordinator must contain `APPROVED_MAX_API_REQUESTS=500`, and tests only a per-workflow counter. It does not exercise the user's approved 1,500-attempt rolling-hour ceiling, target 1,350, reserve 150, shared concurrent reservations, child reservation propagation, durable attempt ledger, retries/pages across callers or crash recovery. Replace this test; do not simply change 500 to 1,350.
+
+### Workflow status evidence
+
+The current 15 December scheduled actuals-integrity workflow run (49483766762) ended `skipped`, behind its guarded provider job. It did not refresh results. The freshness watchdog and offline duplicate reconciler can complete successfully without proving provider freshness or release readiness.
+
+### Workbook observations (uploaded review copies)
+
+- All four uploaded review workbooks have zero protected worksheets in their workbook package.
+- The 6-Dec review copy stores all 533 values in `Market Intelligence CURRENT!BK2:BK534` as native numeric cells.
+- N1 and N3 store all 533 corresponding `BK2:BK534` values as inline text. Carry the native numeric type contract into the upstream generator and regression tests.
+- N3 has 44 worksheets; `Market Intelligence CURRENT` is populated through KB; `OMI REBUILD` through KC and contains 153,504 formula cells; its static `Market Intelligence` sheet is through JD. No cached formula-error cells were found in the XML package scan, but that scan does not recalculate formulas.
+- Dynamic protection must be applied on each candidate workbook through each sheet's own measured last populated column. Do not use a fixed A:ET/A:JD boundary for all sheets.
+
+### Automation configuration
+
+The Builder, Signal and Artifact QA task prompts were consolidated on 15 December to the current report window, FootyStats-only policy, quota controls and role boundaries. All three remain PAUSED. Builder is the only writer; Signal and QA are read-only. Their old stored run outcomes are historical and are not new build evidence.
+
+### Next non-duplicative work
+
+Implement the shared quota controller and all-caller client coverage on a development branch; replace the obsolete tests; design the past-actuals/future-pre-match split; carry native numeric typing and dynamic protection into the generator; add end-to-end tests. Keep provider workflows disabled until independent review passes.
