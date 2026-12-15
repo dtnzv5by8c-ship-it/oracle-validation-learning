@@ -253,7 +253,7 @@ jobs:
           for m in cohort_fixtures:
               ts=m.get("date_unix")
               kickoff=datetime.fromtimestamp(float(ts),tz=timezone.utc).isoformat() if ts is not None else ""
-              spine.append({
+              cohort_spine.append({
                 "fixture_id":str(m.get("id")),
                 "date":date_of(m),
                 "kickoff_utc":kickoff,
