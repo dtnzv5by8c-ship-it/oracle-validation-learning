@@ -5,13 +5,19 @@ on:
     branches: [main]
     paths:
       - "scripts/footystats_shared_budget.py"
+      - "scripts/footystats_historical_results.py"
+      - "scripts/build_footystats_historical_results.py"
       - "tests/test_footystats_shared_budget.py"
+      - "tests/test_footystats_historical_results.py"
       - ".github/workflows/footystats-shared-budget-controller-tests.yml"
   push:
     branches: [main]
     paths:
       - "scripts/footystats_shared_budget.py"
+      - "scripts/footystats_historical_results.py"
+      - "scripts/build_footystats_historical_results.py"
       - "tests/test_footystats_shared_budget.py"
+      - "tests/test_footystats_historical_results.py"
       - ".github/workflows/footystats-shared-budget-controller-tests.yml"
   workflow_dispatch:
 
