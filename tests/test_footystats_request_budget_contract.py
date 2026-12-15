@@ -122,6 +122,42 @@ class FootyStatsRequestBudgetContractTests(unittest.TestCase):
         self.assertIn("oracle-master-omi-excel.yml", pinned)
         self.assertIn('"reuse_locked_snapshot":"true"', pinned)
 
+    def test_all_direct_footystats_call_sites_use_the_shared_budget_client(self):
+        script_paths = (
+            "scripts/oracle_footystats_form_rebuild.py",
+            "scripts/oracle_selected50_one_season_identity_probe.py",
+            "scripts/footystats_match_potential_enrichment.py",
+        )
+        inline_workflows = (
+            ".github/workflows/oracle-50league-upcoming-mi-build.yml",
+            ".github/workflows/oracle-public-fixture-reconciliation.yml",
+            ".github/workflows/oracle-public-fixture-actuals-integrity.yml",
+            ".github/workflows/oracle-public-selected50-current-gap-probe.yml",
+            ".github/workflows/footystats-selected50-catalogue-resolver.yml",
+            ".github/workflows/oracle-public-schedule-difference-diagnostic.yml",
+            ".github/workflows/oracle-public-footystats-market-intelligence.yml",
+        )
+        for relative_path in script_paths + inline_workflows:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertIn("BudgetedFootyStatsClient", source, relative_path)
+            self.assertIn("budget_client.urlopen(", source, relative_path)
+
+        form_script = (ROOT / "scripts/oracle_footystats_form_rebuild.py").read_text(encoding="utf-8")
+        self.assertNotIn("requests.Session", form_script)
+        self.assertNotIn("session.get(", form_script)
+        identity_script = (ROOT / "scripts/oracle_selected50_one_season_identity_probe.py").read_text(encoding="utf-8")
+        self.assertIn("budget_client.close()", identity_script)
+        potential_script = (ROOT / "scripts/footystats_match_potential_enrichment.py").read_text(encoding="utf-8")
+        self.assertIn("budget_client.close()", potential_script)
+
+    def test_provider_workflow_wrappers_invoke_budgeted_scripts(self):
+        form_workflow = (ROOT / ".github/workflows/oracle-footystats-form-rebuild.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/oracle_footystats_form_rebuild.py", form_workflow)
+        potential_workflow = (
+            ROOT / ".github/workflows/oracle-public-current-footystats-fixture-intelligence.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("scripts/footystats_match_potential_enrichment.py", potential_workflow)
+
     def test_refresh_dates_are_explicit_and_period_is_bounded(self):
         self.assertIn("report_start_date:", self.source)
         self.assertIn("report_end_date:", self.source)
