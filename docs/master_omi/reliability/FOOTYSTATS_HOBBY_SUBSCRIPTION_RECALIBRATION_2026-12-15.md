@@ -1,90 +1,84 @@
 # Project Oracle — FootyStats Hobby Subscription Recalibration
 
 **Date:** 15 December 2026  
-**Repository baseline before this documentation update:** `865571637b8305d09ef35809da1df85feda57923`  
+**Live main at verification:** `671c329043fcc1befea6a1aa93f1b788119474bb`  
 **Reporting period:** `OMI-2026-12-11_2026-12-23` (11–23 December 2026 UTC inclusive)  
 **Governed universe:** 50 leagues  
 **Provider:** FootyStats only; OpenFoot retired
 
-## 1. Subscription facts
+## 1. Subscription evidence — account screenshot reviewed
 
-Nolan has confirmed that the active FootyStats API subscription is **Hobby**.
+A user-provided, redacted FootyStats API Settings screenshot was reviewed on 15 December 2026. It visibly confirms:
+- Active package: **Hobby Package**.
+- Account request allowance: **1,800 requests per hour** ("Your limit: 1,800 requests / hour").
+- League selector: **48 out of 50 selected**.
+- An active API key is displayed, but the key itself is redacted and was not collected.
 
-The FootyStats public API pricing page, checked 15 December 2026, advertises the Hobby tier at **£29.99/month**, with **up to 50 selected leagues**, **1,800 API requests/hour**, and all API endpoints. This is the published tier specification, not yet an independently captured account-dashboard entitlement.
+The account screenshot is stronger evidence for this user's entitlement than the public pricing page. The account-side limit is now recorded in the dedicated ledger branch as 1,800/hour and marked verified.
 
-Official provider sources:
+**League-selection gap:** the account currently has 48 of the 50 available league selections enabled. Two selections remain. Project Oracle's governed universe remains 50 leagues, so the account selection must be reconciled to the governed 50 before a 50-league refresh. The screenshot does not reveal the full selected-league list, so the two missing league names cannot be safely identified from this image alone.
+
+The screenshot does **not** show actual API usage during the preceding rolling 60 minutes. That value remains unknown and must not be inferred from the empty Oracle ledger.
+
+Official provider references:
 - Pricing and package comparison: https://footystats.org/api
 - API FAQ and league-specific data coverage: https://footystats.org/api/documentations/faq
 - API account setup and league selection: https://footystats.org/api/documentations/setup-the-api
 
-Important data qualification: FootyStats says that data availability varies by league; match statistics are usually available within about 20 minutes after full-time. Its API is not a live/in-play data feed.
+FootyStats coverage/data availability differs by league. Match statistics are generally available around 20 minutes after full-time; this is a data update cadence, not permission to poll every endpoint every 20 minutes.
 
 ## 2. Oracle quota policy — unchanged
 
-The Hobby allowance does **not** supersede Nolan's stricter Project Oracle controls:
-
 | Control | Project Oracle setting |
 |---|---:|
-| Published Hobby tier allowance | 1,800 requests/hour |
+| Verified account-side Hobby allowance | **1,800 requests/hour** |
 | Oracle hard ceiling | **1,500 actual HTTP attempts per rolling 60 minutes** |
 | Oracle operating target | **1,350 attempts per rolling 60 minutes** |
 | Protected reserve | **150 attempts** |
 | Provider | FootyStats only |
-| Leagues | 50 governed leagues |
+| Governed universe | 50 leagues |
 
-The shared controller already supports a provider-account limit higher than Oracle's hard ceiling. With a verified Hobby allowance of 1,800/hour, the effective hard capacity remains `min(1,500, 1,800) = 1,500`; the safe operating ceiling remains 1,350 before subtracting the verified provider-side usage baseline, recorded rolling-hour attempts and active reservations.
+The effective Oracle hard capacity is `min(1,500, 1,800) = 1,500`. The safe operating ceiling remains 1,350 before subtracting the provider-side usage baseline, recorded Oracle attempts and active reservations.
 
-**No code change to increase Oracle's 1,500 hard ceiling is required or approved. Do not change the 1,350 target or 150 reserve. Do not replace the dynamic reservation with a fixed 1,350-per-run value.**
+**No increase to Oracle's 1,500 hard ceiling is approved. Do not change the 1,350 target or 150 reserve. Do not replace dynamic reservations with a fixed 1,350-per-run allowance.**
 
-## 3. Current controller and repository status
+## 3. Shared controller and current ledger state
 
-At the start of this recalibration, live `main` was `865571637b8305d09ef35809da1df85feda57923`.
-
-Merged controls:
+Merged controls include:
 - PR #101: durable shared rolling-hour ledger, atomic parent/child reservations, common FootyStats HTTP client, attempt accounting and recovery leases.
-- PR #105: preserves the true provider-account limit even when it exceeds Oracle's 1,500 hard ceiling.
-- PR #106: repository-wide provider-caller and secret-reference bypass audit, integrated into budget-contract CI.
-- PR #104: separates historical actuals/results from future pre-match fixture lanes for the mixed 11–23 December reporting window.
+- PR #105: preserves provider account limits above Oracle's hard ceiling.
+- PR #106: repository-wide provider-caller and secret-reference bypass audit integrated into budget-contract CI.
+- PR #104: separates historical actuals/results from future pre-match fixture lanes for the 11–23 December window.
 
-The latest main-branch FootyStats Request Budget Contract run observed during this review, run **49542342664**, completed successfully. Its repository-wide caller audit and request-budget contract tests passed. These are offline controls; they do not prove the individual FootyStats account entitlement or its live usage.
+The latest main-branch FootyStats Request Budget Contract run reviewed, run **49542342664**, passed its offline repository-wide caller audit and request-budget tests.
 
-The dedicated ledger branch remains:
-`budget/footystats-global-ledger`
+The dedicated ledger branch is `budget/footystats-global-ledger`. Its account limit is now recorded as **1,800/hour, verified from the user's account screenshot**. However:
+- provider-side rolling-60-minute usage baseline: **NOT PROVIDED / NOT VERIFIED**;
+- Oracle ledger events: 0 recorded events (this is not proof of zero provider usage);
+- active Oracle reservations: 0;
+- ledger status: **NOT_CERTIFIED**.
 
-Its current ledger is still **NOT_CERTIFIED**:
-- provider-account hourly limit: null / unverified;
-- provider-side rolling-60-minute usage baseline: null / unverified;
-- ledger attempt events: 0;
-- active reservations: 0.
+The ledger remains fail-closed. Account allowance verification alone does not certify available capacity. The provider usage baseline must be current, sourced and timestamped; all activation evidence and independent sign-off are still required.
 
-An empty internal ledger is not evidence that FootyStats has received zero requests.
+## 4. Remaining operator evidence and account setup
 
-The locked reporting-period config remains `provider_dispatch_allowed=false`; the provider guard remains blocked; the three Project Oracle automations remain paused. No provider request was made as part of this recalibration.
+1. **Complete the league selection:** enable the two remaining leagues from the governed 50. Because the screenshot shows only the top portion of the selector and does not show all selected names, compare the full account selection with the governed league list before choosing the final two. Do not select arbitrary leagues.
+2. **Provide a fresh usage baseline:** open the FootyStats account/API usage view, if available, and capture actual requests used over the preceding rolling 60 minutes with measurement time. This screenshot's request-limit panel does not show that information.
+3. Record the verified account usage baseline in the shared ledger and complete independent activation sign-off. Keep the provider guard OFF until all requirements pass.
 
-## 4. What remains before safe dispatch
+Never paste the API key, token or credentials into chat or commit them to the repository. The supplied screenshot redacted the key correctly.
 
-The plan class is now user-confirmed and its published tier specification is independently visible. The remaining account evidence is:
+## 5. Reporting window and dispatch decision
 
-1. Capture the FootyStats API account settings showing the active Hobby subscription, the account's actual hourly request entitlement, and the selected leagues (confirm the exact governed 50).
-2. Capture the account's actual request usage over the preceding rolling 60 minutes, including the observation timestamp and source.
-3. Enter the account allowance and usage baseline into the shared ledger as verified evidence, then complete independent activation sign-off. Keep the provider guard OFF until this is done.
-
-Redact the API key, token and all credentials from any screenshot or written extract. Never paste a credential into chat or commit it to the repository.
-
-## 5. Dispatch decision
-
-**BLOCKED — DO NOT DISPATCH YET.**
-
-Do not run the one-click OMI producer, any provider child workflow, manual API script or scheduled provider task until the shared ledger is independently certified and the locked report-period config is deliberately authorised.
-
-After certification, use only the one-click public pipeline for the locked dates:
+The locked reporting period remains:
 - `report_start_date=2026-12-11`
 - `report_end_date=2026-12-23`
+- UTC inclusive; 50 governed leagues.
 
-Do not reuse the previous 533-fixture cohort, and do not use post-kickoff retrievals to manufacture pre-match features.
+The locked period config remains `provider_dispatch_allowed=false`. **BLOCKED — DO NOT DISPATCH YET.** Do not run the one-click OMI producer, any provider child workflow, manual API script or scheduled provider task until the shared ledger is independently certified, the 50-league account selection is reconciled, and the locked report-period config is deliberately authorised.
+
+Do not reuse the previous 533-fixture cohort. Keep historical actuals/results separate from future pre-match features, use exact provider identities, and never use post-kickoff retrievals to manufacture pre-match intelligence.
 
 ## 6. Operating recommendation after activation
 
-Use cached/delta refreshes and the common budgeted FootyStats client. Do not repeatedly re-pull all team, player and match detail for all 50 leagues when the stored values have not changed. Count every page, retry, failed request, timeout and HTTP 429 as an attempt. Maintain one shared ledger across all workflows and prevent independent jobs from bypassing it.
-
-The 20-minute data update frequency is a provider data cadence, not permission to poll each endpoint every 20 minutes.
+Use cached/delta refreshes and the shared budgeted FootyStats client. Avoid repeatedly retrieving unchanged team, player and match detail across all 50 leagues. Every page, retry, failed request, timeout and HTTP 429 counts as an attempt. All provider callers must share the same durable ledger.
