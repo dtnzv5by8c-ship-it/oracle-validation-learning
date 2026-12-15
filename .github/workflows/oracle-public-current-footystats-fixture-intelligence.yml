@@ -208,9 +208,11 @@ jobs:
       - name: Audit persisted producer FootyStats intelligence by exact Fixture and Team IDs
         shell: python
         run: |
-          import csv, hashlib, json
+          import csv, hashlib, json, sys
           from datetime import datetime, timezone
           from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
+          from scripts.validate_omi_active_scope import validate_active_scope
 
           SPINE=Path("data/fixtures/governed_50league_current.csv")
           MANIFEST=Path("data/fixtures/governed_50league_current_manifest.json")
@@ -241,6 +243,7 @@ jobs:
           spine=read(SPINE)
           mi=read(MI)
           manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
+          validate_active_scope(manifest)
           ids=[norm(x.get("fixture_id")) for x in spine]
           mi_ids=[norm(x.get("fixture_id")) for x in mi]
           if not ids or any(not x for x in ids) or len(ids)!=len(set(ids)):
