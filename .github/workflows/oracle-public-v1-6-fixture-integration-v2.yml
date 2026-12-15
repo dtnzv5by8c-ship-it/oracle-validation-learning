@@ -60,15 +60,21 @@ jobs:
           from pathlib import Path
           from datetime import datetime,timezone
           from scripts.validate_omi_snapshot_contract import validate_snapshot_alignment
+          from scripts.validate_omi_active_scope import validate_active_scope
           root=Path("."); out=root/"recovery/fixtures/current/intelligence"; out.mkdir(parents=True,exist_ok=True)
           fix=root/"recovery/fixtures/current/governed_fixture_reconciliation.csv"
           manifest_path=root/"data/fixtures/governed_50league_current_manifest.json"
           spine_path=root/"data/fixtures/governed_50league_current.csv"
           recon_summary_path=root/"recovery/fixtures/current/governed_fixture_reconciliation_summary.json"
           mi_summary_path=out/"footystats_current_fixture_intelligence_summary.json"
+          current_manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          try:
+              validate_active_scope(current_manifest)
+          except ValueError as exc:
+              raise SystemExit(f"FAIL-CLOSED: {exc}") from exc
           snapshot_alignment=validate_snapshot_alignment(
               spine_path.read_bytes(),
-              json.loads(manifest_path.read_text(encoding="utf-8")),
+              current_manifest,
               json.loads(recon_summary_path.read_text(encoding="utf-8")),
               json.loads(mi_summary_path.read_text(encoding="utf-8")),
           )
